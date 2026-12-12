@@ -153,7 +153,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <div id="lights" class="pan hidden"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="toast" class="pan"></div>
   <div id="mbar" hidden aria-hidden="true"><i></i><b id="mdot"></b></div>
-  <div id="hint" class="pan">F overtake / boost · B battery mode · C camera · L racing line · R back on track · Esc pause</div>
+  <div id="hint" class="pan">F Boost · B Battery · C Camera · L Line · R Rejoin · Esc Pause</div>
 </div>
 
 <style>
@@ -240,10 +240,105 @@ button.pri{background:var(--red)}
 #resTable .n{text-align:right}
 #resTable tr.me td{background:rgba(232,17,45,.22)}
 .pur{color:var(--pur)}
+/* Leave sightlines around the apex and mirrors even on short laptop screens. */
+
+#hud .pan{background:linear-gradient(112deg,rgba(8,13,21,.96),rgba(12,16,24,.77));border:1px solid #ffffff20;border-radius:4px;box-shadow:0 3px 14px #0003}
+#lb{width:206px;transform-origin:top left}
+#tower{margin:4px 0 0;padding:3px 0}
+#tower li{padding:2px 9px;line-height:1.35;gap:6px}
+#tower li.me{background:linear-gradient(100deg,#e31c3a,#a10b2eb3)}
+#tower li i{height:14px;transform:skew(-10deg)}
+#pPos{font-size:38px;font-style:italic}
+#pLap{color:#fff;text-transform:uppercase}
+#timing{width:187px;transform-origin:top right;padding:8px 12px}
+#tDelta:empty,#tInv:empty{display:none}
+#tCur{line-height:1.16}
+#map{width:156px;height:156px;transform-origin:bottom left}
+#dash{transform-origin:bottom right;width:304px;padding:11px 13px;gap:2px 9px;grid-template-columns:42px auto}
+#car{width:42px;height:82px}
+#hud #tach{height:88px}
+#tach svg{width:106px}
+#tach #gear{width:106px;top:22px;font-size:48px}
+#tach .sp{left:102px;top:7px;text-align:right}
+#tach #spd{display:block;font-size:56px;line-height:1}
+#tach .sp small{font-size:16px;text-transform:uppercase}
+#leds{gap:2px;margin-bottom:5px}
+#leds i{border-radius:1px;height:6px;transform:skew(-14deg)}
+#ers{padding-top:6px;margin-top:5px}
+#hint{max-width:calc(100% - 640px);font-size:13px;white-space:normal;text-align:center}
+#lights{padding:8px 10px;gap:7px}
+#lights i{height:28px;width:28px}
+@media(max-height:780px){#lb,#dash,#timing,#map{transform:scale(.89)}}
+@media(max-height:600px),(max-width:900px){#lb,#dash,#timing,#map{transform:scale(.77)}#hint,#tower{display:none}}
+@media(max-width:600px),(max-height:440px){#lb,#timing,#map,#dash{transform:scale(.66)}#map,#lb{left:6px}#timing,#dash{right:6px}#lights{top:58px;transform:translateX(-50%) scale(.68)}}
+@media(max-width:360px){#map{display:none}}
+/* Grid walk */
+#menu{display:block;background:none;padding:0;scrollbar-color:#585d65 #0d1015}
+#menu .wrap{width:100%;gap:0;display:block}
+#gridwalk{position:relative;height:100vh;height:100dvh;min-height:336px;display:flex;flex-direction:column;justify-content:space-between;padding:5vh 5.25vw;
+ background:linear-gradient(90deg,#040913dc 0%,#080d174a 31%,transparent 60%),linear-gradient(0deg,#060910fc,transparent 32%,transparent 73%,#060913ad);
+ isolation:isolate;overflow:hidden;user-select:none}
+#orbit{position:absolute;inset:0;touch-action:pan-y;cursor:grab;z-index:-1}
+#orbit:active{cursor:grabbing}
+#gridwalk header{display:flex;align-items:center;gap:14px;justify-content:space-between;pointer-events:none}
+#menu #gridwalk h1{font:italic 900 clamp(30px,3.35vw,68px)/.9 Arial,sans-serif;letter-spacing:-.072em;text-transform:uppercase;transform:skew(-6deg);display:flex;align-items:center}
+#gridwalk h1::before{content:'';display:block;width:.56em;height:.67em;background:linear-gradient(90deg,#ff2446 29%,transparent 29% 39%,#ff2446 39% 100%);transform:skew(-14deg);margin-right:.16em}
+#menu h1 em{font-style:inherit;color:#ff2747}
+#gridwalk .venue{text-align:right;text-shadow:0 1px 6px #0008}
+#trkName{font:700 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.025em}
+#gridwalk .eyebrow{display:block;font:700 12px/1.45 Barlow,Arial,sans-serif;letter-spacing:.19em;text-transform:uppercase;color:#dce3ed;margin-top:5px}
+#gridwalk .car-info{position:absolute;left:5.25vw;top:36%;max-width:30vw}
+#paint{height:5px;width:64px;margin-bottom:16px;transform:skewX(-23deg)}
+#previewName{font:italic 700 clamp(40px,5.75vw,108px)/.95 'Barlow Condensed',sans-serif;letter-spacing:-.035em;text-transform:uppercase;margin:.1em 0 .18em;overflow-wrap:break-word}
+#previewDriver{font:500 clamp(16px,1.45vw,24px)/1.35 Barlow,sans-serif}
+.switches{display:flex;gap:8px;align-items:center;margin-top:22px}
+#gridwalk button,#backGrid{background:#0c101bc9;color:#fff;border:1px solid #ffffff47;font:600 18px/1 'Barlow Condensed',sans-serif;border-radius:4px;transition:background .15s}
+#gridwalk button:hover,#backGrid:hover{background:#343c4a}
+#gridwalk .switches button{padding:0;width:48px;font:400 24px/1 Arial,sans-serif}
+#gridwalk .switches span{font:600 16px 'Barlow Condensed',sans-serif;padding:0 2px;white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+#gridwalk footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#gridwalk #quick{background:#ed1235;margin-left:auto;min-height:56px;min-width:202px;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:22px;border:0}
+#gridwalk #quick:hover{background:#ff3351}
+#quick::after{content:'⟶';font-family:Arial,sans-serif}
+#gridwalk .drag-tip{position:absolute;bottom:16%;right:5.25vw;font:500 13px Barlow,Arial,sans-serif;letter-spacing:.03em;pointer-events:none;text-shadow:0 1px 3px #000}
+#setup{padding:12px max(14px,calc(50% - 510px)) 44px;display:grid;gap:16px;background:linear-gradient(120deg,#121926f2,#080c11f2);position:relative}
+#setup .card{border-radius:7px;background:rgba(23,28,37,.94)}
+#setup nav{position:sticky;top:0;padding:8px 0;display:flex;align-items:center;justify-content:space-between;background:#10151dfc;z-index:1}
+#setup nav span{color:#b4becd;font-size:14px;padding-right:8px}
+#setup section,#session{scroll-margin-top:68px}
+@media(max-width:720px){#gridwalk{padding:4vh 4vw}#gridwalk .car-info{left:4vw;top:15%;max-width:92vw;text-shadow:0 2px 7px #080b12}#gridwalk #previewName{font-size:38px}#paint{margin-bottom:5px}#gridwalk #quick{min-width:0;gap:12px}#gridwalk footer button{padding:0 12px}
+#gridwalk .switches{margin-top:12px}#gridwalk .drag-tip{display:none}#gridwalk .eyebrow{font-size:10px;letter-spacing:.12em}#trkName{font-size:18px}}
+@media(max-width:540px){#gridwalk #quick{width:100%}#gridwalk footer button{flex:auto}#gridwalk .switches{position:absolute;top:0;left:calc(92vw - 140px);width:140px;background:#10151daa;border-radius:4px}#previewName{max-width:55vw}#gridwalk #previewName{font-size:32px}#gridwalk h1::before{display:none}#menu #gridwalk h1{font-size:23px}#gridwalk #watch{display:none}#setup nav span{font-size:12px}}
+@media(max-height:530px) and (orientation:landscape){#gridwalk .car-info{top:24%}#paint,.drag-tip{display:none}#gridwalk #previewName{font-size:32px}#gridwalk .switches{margin-top:8px}#gridwalk footer button,#gridwalk #quick{padding:0 10px;min-height:42px;font-size:17px}}
 </style>
 <div id="menu" class="screen hidden">
   <div class="wrap">
-    <header><h1>Slip<em>stream</em></h1><p class="sub"><span id="trkName">Ridgeway Park</span> · <span id="trkLen">3.5</span> km · twelve circuits, eleven teams, 22 drivers · 2026-style hybrid cars: 400 kW V6 plus 350 kW MGU-K, 4 MJ battery, active aero and Overtake mode</p></header>
+    <div id="gridwalk">
+      <div id="orbit" aria-hidden="true"></div>
+      <header>
+        <h1>Slip<em>stream</em></h1>
+        <div class="venue"><div id="trkName"></div><span class="eyebrow"><span id="trkLen"></span> km &nbsp; / &nbsp; <span id="lapInfo"></span></span></div>
+      </header>
+      <div class="car-info">
+        <div id="paint"></div>
+        <span class="eyebrow" id="carNo"></span>
+        <h2 id="previewName"></h2>
+        <div id="previewDriver"></div>
+        <div class="switches">
+          <button id="prevTeam" aria-label="Previous team">‹</button><span id="teamIndex"></span><button id="nextTeam" aria-label="Next team">›</button>
+        </div>
+      </div>
+      <div class="drag-tip">↔ &nbsp; Drag to rotate</div>
+      <footer>
+        <button data-panel="calendar">Calendar</button>
+        <button data-panel="garage">Garage</button>
+        <button data-panel="session">Session</button>
+        <button id="watch">Watch race</button>
+        <button id="quick">Start race</button>
+      </footer>
+    </div>
+    <div id="setup">
+      <nav><button id="backGrid">‹ &nbsp; Grid view</button><span id="sessionInfo"></span></nav>
     <section class="card" id="calendar">
       <div class="gh"><h2>Calendar</h2><span id="cRound"></span></div>
       <div class="rounds" id="rounds" role="radiogroup" aria-label="Circuit"></div>
@@ -260,7 +355,7 @@ button.pri{background:var(--red)}
       <p class="note" style="margin-top:10px">Every figure comes from the car's own physics: the same tyres and rules for all, different mass, engines, aero, brakes, suspension and hybrid systems. You take the seat you choose, and your teammate is always on the grid.</p>
       <p class="note" style="margin-top:0">Slipstream is a parody. Its teams, drivers, engine makers and team bosses are made-up names, and it is not affiliated with Formula 1, the FIA or any real team, driver or manufacturer.</p>
     </section>
-    <div class="cards">
+    <div class="cards" id="session">
       <section class="card">
         <h2>Session</h2>
         <div class="f"><span>Mode</span><div class="seg" id="sMode">
@@ -294,6 +389,7 @@ button.pri{background:var(--red)}
           <p class="note" style="margin:6px 0 0">Mouse: move left or right of the screen's centre to steer, further for more lock (the slider sets how far). Left button or W to accelerate, right button or S to brake.</p></div></div>
         <div class="f"><span>Sound</span><div class="rng"><label class="tgl"><input type="checkbox" id="aSound" checked><span>On</span></label><input id="sVol" type="range" min="0" max="100" value="80" aria-label="Volume"><b id="vVol" class="num">80%</b></div></div>
         <div class="f"><span>Graphics</span><div><div class="seg">
+          <label><input type="radio" name="gfx" value="auto"><span>Auto</span></label>
           <label><input type="radio" name="gfx" value="low"><span>Low</span></label>
           <label><input type="radio" name="gfx" value="medium" checked><span>Medium</span></label>
           <label><input type="radio" name="gfx" value="high"><span>High</span></label></div><p id="gfxNote" class="note" style="margin:6px 0 0"></p></div></div>
@@ -311,6 +407,7 @@ button.pri{background:var(--red)}
         </dl>
         <p class="note">Stewards watch every car. Run wide and keep your speed, or cut a corner, and you get a track-limits warning and lose that lap time; use up your warnings and it becomes a time penalty. Pass someone off the track and you have 12 seconds to give the place back. Contact is investigated: whoever caused it gets a warning, or a penalty if the other car was damaged, spun or lost the place. Shorter races allow fewer warnings with smaller penalties. The cars run 2026-style hybrids: a 4 MJ battery charged by braking, lifting, part throttle and superclipping (the MGU-K turning generator at the end of a straight, up to 8.5 MJ a lap), deploying up to 350 kW out of corners and 250 kW elsewhere, fading out above 290 km/h. Off the line the MGU-K stays off until 50 km/h. Every car flattens its wings into Straight Mode on the two long straights. Cross the green-and-white detection line within a second of the car ahead and Overtake is armed for the next lap: hold F and the MGU-K keeps full power to 337 km/h, with an extra 0.5 MJ of harvesting that lap. The racing line turns red where you need to brake for your current speed, yellow where to ease off and green where you can go flat out. Grip builds with speed as the downforce loads the tyres, so fast corners take more commitment than slow ones. Steering help keeps the front tyres at their peak and catches slides; turn it and traction control off for full control.</p>
       </section>
+    </div>
     </div>
   </div>
 </div>

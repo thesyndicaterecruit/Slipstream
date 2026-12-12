@@ -1,0 +1,106 @@
+"""Render a full grid on each circuit and exercise the graphics controls.
+
+Run python build.py test.html first. Set CHROME to use a system Chromium.
+Optional arguments are one or more circuit ids. The smoke test drives the
+frame callback itself so it also works on a slow software rasterizer.
+"""
+import os
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SHOTS = ROOT / 'shots'
+SHOTS.mkdir(exist_ok=True)
+
+
+def local_assets(route):
+    if 'three.min.js' in route.request.url:
+        route.fulfill(path=ROOT / 'node_modules/three/build/three.min.js',
+                      content_type='application/javascript')
+    elif route.request.url.startswith('file:'):
+        route.continue_()
+    else:
+        route.abort()
+
+
+def check(browser, circuit, quality):
+    page = browser.new_page(viewport={'width': 768, 'height': 432})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error'
+            and 'Failed to load resource' not in m.text else None)
+    page.route('**/*', local_assets)
+    page.add_init_script("""
+        window.requestAnimationFrame = fn => { window.paintFrame = fn; };
+        localStorage.setItem('slipstream-hyper',JSON.stringify({
+          gfx: '%s', gfxAuto: %s, sound: false, opp: 21, line: true
+        }));
+    """ % ('medium' if quality == 'auto' else quality, str(quality == 'auto').lower()))
+    page.goto((ROOT / 'test.html').as_uri() + '#track=' + circuit + '&go=race')
+    page.wait_for_function('!!window.paintFrame', polling=100, timeout=60000)
+    info = page.evaluate("""() => {
+      const d = window.__dbg();
+      window.drawFrame = () => window.paintFrame(performance.now());
+      window.drawFrame();
+      const gl = d.renderer.getContext();
+      return [d.SIM.T.id, d.meshes.size, gl.getError(), d.renderer.info.render.triangles,
+              d.SIM.TRACKS.map(t => t.id)];
+    }""")
+    assert info[:3] == [circuit, 22, 0], (info, errors)
+    assert info[3] > 10000
+    page.screenshot(path=SHOTS / f'{circuit}-{quality}.png', timeout=60000)
+    if circuit == 'monzza':
+        for _ in range(4):
+            page.keyboard.press('KeyC')
+            page.evaluate('drawFrame()')
+        state = page.evaluate("""() => {
+          const {race, meshes, renderer} = __dbg(), c = race.player, m = meshes.get(c);
+          const angle = m.hinge.rotation.x;
+          c.smA = 1;
+          c.dmg.lost.fwL = true;
+          c.dmg.off[3] = true;
+          drawFrame();
+          return [m.hinge.rotation.x < angle, !m.parts.fwL.visible,
+                  !m.pivots[3].visible, m.head.visible, renderer.getContext().getError()];
+        }""")
+        assert state == [True, True, True, True, 0], state
+        for setting in ('low', 'medium', 'high', 'auto'):
+            page.evaluate("""value => {
+              document.querySelector('input[name=gfx][value='+value+']').click();
+              drawFrame();
+            }""", setting)
+            assert page.evaluate('__dbg().renderer.getContext().getError()') == 0
+        page.keyboard.press('Escape')
+        page.evaluate("document.getElementById('bQuit').click(); drawFrame()")
+        names = page.evaluate("""() => {
+          const seen = new Set();
+          for(let i=0; i<11; i++) {
+            document.getElementById('nextTeam').click();
+            const c = [...__dbg().meshes.keys()][0];
+            if(c.team.name !== document.getElementById('previewName').textContent) return -1;
+            seen.add(c.team.id);
+          }
+          drawFrame();
+          return seen.size;
+        }""")
+        assert names == 11, names
+    assert not errors, errors
+    print(circuit, quality, info[3], 'triangles', flush=True)
+    page.close()
+    return info[4]
+
+
+if __name__ == '__main__':
+    with sync_playwright() as p:
+        chrome = p.chromium.launch(executable_path=os.environ.get('CHROME') or None,
+                                   args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+                                         '--ignore-gpu-blocklist'])
+        ids = sys.argv[1:]
+        first = ids[0] if ids else 'monzza'
+        all_tracks = check(chrome, first, 'auto')
+        for i, tid in enumerate(ids or all_tracks):
+            if tid != first:
+                check(chrome, tid, 'low' if i % 2 else 'auto')
+        chrome.close()
