@@ -1,0 +1,939 @@
+const SIM = (() => {
+  'use strict';
+  const G = 9.81, H = 1 / 480;
+  let W = 7, WALL = 18;   // the current circuit's half-width and usual barrier distance (set by setTrack)
+  const RIDGEWAY = [[-150,0],[100,0],[430,0],[540,15],[590,75],[570,140],[500,150],[420,118],[340,112],[275,140],[240,210],[250,290],[300,355],[390,390],[480,420],[530,490],[500,565],[400,590],[150,585],[-150,575],[-320,550],[-385,480],[-350,405],[-390,330],[-350,255],[-420,190],[-480,120],[-470,45],[-400,5]];
+  // Formula-style hypercar to 2026-style rules: 1.6 V6 turbo (~400 kW) plus a 350 kW MGU-K, 8 speeds, control slick tyres.
+  // BASE holds what every car shares; each team's car is built from its own specs by carP().
+  const BASE = { m: 798, a: 1.95, b: 1.65, h: 0.3, Iz: 1150, tf: 1.6, tr: 1.55, R: 0.36, IwF: 1.2, IwR: 1.5, Ie: 0.035,
+    gears: [14.0, 11.6, 9.8, 8.4, 7.3, 6.3, 5.35, 4.5], eff: 0.92, idle: 4000, launch: 9000, red: 11700, lim: 12000,
+    brakeT: 15000, bias: 0.57, kd: 0.72, kl: 2.2, dfF: 0.40, mu: 1.75, ls: 0.13, rsdF: 0.62, kp: 0.09, ap: 0.11, apR: 0.085, muR: 1.07, lsd: 45, lock: 0.38,
+    shift: 0.04, turbo: 2.6, ice: 400, kEff: 0.93 };
+  BASE.Fz0 = BASE.m * G / 4;   // the tyre's reference load: the same control tyre on every car
+  const WY = [BASE.tf / 2, -BASE.tf / 2, BASE.tr / 2, -BASE.tr / 2];
+  const TQ = [[0,350],[4000,420],[7000,560],[9000,630],[10500,660],[11500,640],[12000,600],[13000,400]];
+  const tq = r => { for (let i = 1; i < TQ.length; i++) if (r <= TQ[i][0]) { const [r0,t0] = TQ[i-1], [r1,t1] = TQ[i]; return t0 + (t1 - t0) * (r - r0) / (r1 - r0); } return 400; };
+  let TQPK = 0; for (let r = 6000; r <= 12000; r += 50) TQPK = Math.max(TQPK, tq(r) * r / 9549.3);   // the curve's peak power, kW
+  // ---------- Energy rules (2026 style) ----------
+  // 4 MJ usable battery, MGU-K up to 350 kW both ways, 8.5 MJ harvest per lap (+0.5 MJ on an Overtake lap),
+  // deployment fades from 290 km/h to nothing at 355 km/h (Overtake holds 350 kW to 337 km/h),
+  // 350 kW from corner exit to the braking point and 250 kW elsewhere, no deployment off the line until 50 km/h,
+  // MGU-K torque capped at 500 Nm, superclipping limited to a few seconds a lap.
+  const ERS = { store: 4e6, kMax: 350e3, kElse: 250e3, harvest: 8.5e6, otBonus: 0.5e6, v0: 290 / 3.6, v1: 355 / 3.6, vOt: 337 / 3.6, start: 50 / 3.6, tMax: 500, clipT: 4, gap: 1.0 };
+  const ERS_MODES = ['Harvest', 'Balanced', 'Attack'];
+  // ---------- Teams: a parody of the real grid ----------
+  // Slipstream is a parody: every team, engine maker, driver and team boss is a made-up name. None is affiliated with Formula 1, the FIA or any real team.
+  // Power units: ICE power (kW), hybrid efficiency, turbo response (1/s), reliability (chance of finishing a race without a PU failure)
+  const PUS = {
+    mercedeez: { name: 'Mercedeez', ice: 408, kEff: 0.955, turbo: 2.9, rel: 0.985 },
+    ferrarei: { name: 'Ferrarei', ice: 404, kEff: 0.945, turbo: 2.8, rel: 0.98 },
+    bulbfjord: { name: 'Bulb-Fjord', ice: 400, kEff: 0.94, turbo: 2.8, rel: 0.975 },
+    oddi: { name: 'Oddi', ice: 393, kEff: 0.925, turbo: 2.5, rel: 0.94 },
+    hondo: { name: 'Hondo', ice: 389, kEff: 0.915, turbo: 2.4, rel: 0.95 } };
+  // chassis: mass with driver (kg), drag and downforce areas CdA / ClA (m²), aero balance (% front), wheelbase (m), weight on the front,
+  // CG height (m), mechanical grip (x), brake torque (Nm), brake bias, shift time (ms), diff preload (Nm per rad/s), front roll stiffness share.
+  // Team facts for the management game: works or customer engine, budget ($M a season), staff, team boss, 2026 constructors' position. Approximate, for gameplay.
+  const TEAMS = [
+    { id: 'mercedeez', name: 'Mercedeez', col: 0xb9bec4, acc: 0x00a19c, spon: 'KESTREL', pu: 'mercedeez', works: true, mass: 769, cda: 1.12, cla: 3.88, bal: 40.6, wb: 3.40, wd: 0.455, cg: 0.283, mech: 1.012, brake: 15400, bias: 0.57, shift: 24, diff: 48, rsd: 0.62,
+      budget: 420, staff: 1250, boss: 'Toto Woolf', last: 1, note: 'The champions. The best engine on the grid in a car that does everything well, especially in fast corners.' },
+    { id: 'ferrarei', name: 'Ferrarei', col: 0xdc0000, acc: 0xf2f2f2, spon: 'VOLTARE', pu: 'ferrarei', works: true, mass: 771, cda: 1.14, cla: 3.84, bal: 40.9, wb: 3.40, wd: 0.457, cg: 0.284, mech: 1.010, brake: 15800, bias: 0.575, shift: 24, diff: 50, rsd: 0.62,
+      budget: 450, staff: 1450, boss: 'Fred Vasselin', last: 2, note: 'The biggest budget and the best brakes. A sharp front end that loves slow corners; a touch draggy on the straights.' },
+    { id: 'redbulb', name: 'Red Bulb', col: 0x23326a, acc: 0xffc906, spon: 'ARCLIGHT', pu: 'bulbfjord', works: true, mass: 770, cda: 1.09, cla: 3.74, bal: 40.2, wb: 3.38, wd: 0.452, cg: 0.285, mech: 1.008, brake: 15200, bias: 0.565, shift: 23, diff: 46, rsd: 0.6,
+      budget: 400, staff: 1400, boss: 'Laurent Meekies', last: 3, note: 'Slippery and pointy, with its own new engine. Brilliant in the right hands, nervous at the rear in anyone else\'s.' },
+    { id: 'mclaran', name: 'McLaran', col: 0xff8000, acc: 0x1c1d20, spon: 'NORTHWIND', pu: 'mercedeez', works: false, mass: 773, cda: 1.17, cla: 3.82, bal: 41.0, wb: 3.40, wd: 0.458, cg: 0.284, mech: 1.012, brake: 15400, bias: 0.57, shift: 25, diff: 50, rsd: 0.63,
+      budget: 400, staff: 1100, boss: 'Andrea Stellar', last: 4, note: 'The most downforce on the grid on customer Mercedeez power. Glued down in corners, a little short on the straights.' },
+    { id: 'racingbulbs', name: 'Racing Bulbs', col: 0xf2f2f2, acc: 0x2b4ce0, spon: 'TALON', pu: 'bulbfjord', works: false, mass: 774, cda: 1.13, cla: 3.66, bal: 40.4, wb: 3.38, wd: 0.455, cg: 0.288, mech: 1.002, brake: 15000, bias: 0.57, shift: 26, diff: 45, rsd: 0.61,
+      budget: 240, staff: 650, boss: 'Alan Permanent', last: 5, note: 'The sister team, sharing an engine and parts with Red Bulb. Punches well above its budget.' },
+    { id: 'alpain', name: 'Alpain', col: 0xf47cb0, acc: 0x1d5fd6, spon: 'HALCYON', pu: 'mercedeez', works: false, mass: 775, cda: 1.15, cla: 3.62, bal: 40.4, wb: 3.40, wd: 0.456, cg: 0.29, mech: 1.0, brake: 15000, bias: 0.57, shift: 27, diff: 44, rsd: 0.62,
+      budget: 270, staff: 1000, boss: 'Flavio Briatori', last: 6, note: 'A works team turned customer. Mercedeez power in a simple, stable chassis that is easy to drive.' },
+    { id: 'haaz', name: 'Haaz', col: 0xe4e4e4, acc: 0xcc1f2b, spon: 'MERIDIAN', pu: 'ferrarei', works: false, mass: 778, cda: 1.17, cla: 3.64, bal: 40.6, wb: 3.40, wd: 0.457, cg: 0.292, mech: 0.998, brake: 15200, bias: 0.575, shift: 28, diff: 46, rsd: 0.62,
+      budget: 200, staff: 420, boss: 'Ayao Komatsoo', last: 7, note: 'The smallest team, buying most of its car from Ferrarei. Cheap, cheerful and kind to its tyres.' },
+    { id: 'oddi', name: 'Oddi', col: 0x6b7075, acc: 0xf50537, spon: 'SLIPSTREAM', pu: 'oddi', works: true, mass: 776, cda: 1.14, cla: 3.60, bal: 40.3, wb: 3.40, wd: 0.455, cg: 0.29, mech: 0.998, brake: 14900, bias: 0.57, shift: 28, diff: 45, rsd: 0.62,
+      budget: 340, staff: 950, boss: 'Mattia Binotti', last: 8, note: 'A new works team with deep pockets. The chassis is decent; the young engine is short on power and pops too often.' },
+    { id: 'willyams', name: 'Willyams', col: 0x1b4fd0, acc: 0x37bedd, spon: 'KESTREL', pu: 'mercedeez', works: false, mass: 777, cda: 1.11, cla: 3.48, bal: 40.0, wb: 3.40, wd: 0.452, cg: 0.292, mech: 0.996, brake: 14800, bias: 0.565, shift: 30, diff: 42, rsd: 0.6,
+      budget: 280, staff: 1000, boss: 'James Vowels', last: 9, note: 'Mid-rebuild. Low drag and a strong engine make it quick on the straights, but it slides around in slow corners.' },
+    { id: 'faston', name: 'Faston Martins', col: 0x0a6b4f, acc: 0xcedc00, spon: 'VOLTARE', pu: 'hondo', works: true, mass: 784, cda: 1.18, cla: 3.60, bal: 41.2, wb: 3.38, wd: 0.46, cg: 0.29, mech: 1.0, brake: 15000, bias: 0.575, shift: 27, diff: 46, rsd: 0.63,
+      budget: 380, staff: 950, boss: 'Adrian Nooey', last: 10, note: 'Big money, a famous designer in charge and a clever chassis, held back by a Hondo engine that is not there yet.' },
+    { id: 'calidac', name: 'Calidac', col: 0x1a1a1a, acc: 0xf2f2f2, spon: 'TALON', pu: 'ferrarei', works: false, mass: 785, cda: 1.20, cla: 3.42, bal: 40.8, wb: 3.40, wd: 0.462, cg: 0.30, mech: 0.99, brake: 14600, bias: 0.58, shift: 33, diff: 44, rsd: 0.63,
+      budget: 300, staff: 600, boss: 'Marcin Budkowsky', last: 11, note: 'The newcomer. Customer Ferrarei power in a heavy first car, with everything still to learn.' }];
+  for (const t of TEAMS) { const p = PUS[t.pu]; t.ice = p.ice; t.kEff = p.kEff; t.turbo = p.turbo; t.puName = p.name; t.rel = p.rel; }
+  function carP(t, fuel = 12) {
+    const m = t.mass + fuel, L = t.wb, b = L * t.wd, a = L - b;
+    const p = Object.assign({}, BASE, { m, a, b, L, h: t.cg, Iz: BASE.Iz * (m / BASE.m) * (L / 3.6), kd: 0.6125 * t.cda, kl: 0.6125 * t.cla, dfF: t.bal / 100,
+      mu: BASE.mu * t.mech, brakeT: t.brake, bias: t.bias, lsd: t.diff, shift: t.shift / 1000, turbo: t.turbo, rsdF: t.rsd, ice: t.ice, kEff: t.kEff, team: t, fuel });
+    p.iceS = t.ice / TQPK; p.WX = [a, a, -b, -b]; p.WY = WY;
+    return p;
+  }
+  const MID = TEAMS.find(t => t.id === 'alpain'), P = carP(MID);   // the reference car: racing line colours and the stewards' pace reference
+  const WX = P.WX;
+  // normalised combined-slip curve: peaks at s = 1, settles to 0.85 when sliding
+  const SB = Math.tan(Math.PI / 2 / 1.35), shape = s => Math.sin(1.35 * Math.atan(SB * s));
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  // 22 drivers, two per team in team order, with race numbers and a pace rating (0-1). Parody names.
+  const DRIVERS = [
+    ['Kimi Antonello', 12, 0.9], ['George Rustle', 63, 0.85], ['Lewis Hamiltoon', 44, 0.82], ['Charles LeClerk', 16, 0.88],
+    ['Max Verstoppen', 3, 1.0], ['Isack Hadjaar', 6, 0.72], ['Lando Morris', 1, 0.86], ['Oscar Pastry', 81, 0.8],
+    ['Liam Lawnson', 30, 0.62], ['Arvid Lindblood', 41, 0.55], ['Pierre Gassly', 10, 0.64], ['Franco Colapinta', 43, 0.52],
+    ['Ollie Bareman', 87, 0.62], ['Rafael Kamera', 26, 0.45], ['Nico Hulkenburger', 27, 0.58], ['Gabriel Bortolotto', 5, 0.6],
+    ['Carlos Sines', 55, 0.68], ['Alex Albun', 23, 0.65], ['Fernando Alfonso', 14, 0.7], ['Lance Strolls', 18, 0.4],
+    ['Sergio Peres', 11, 0.58], ['Valtteri Bottass', 77, 0.55]];
+  // grip the car can use at speed v (per unit mass), allowing for load sensitivity and transfer losses
+  const GRIPK = 0.86;
+  const grip = (v, P) => { const df = P.kl * v * v, fz = (P.m * G + df) / 4, mu = P.mu * (1 - P.ls * (fz / P.Fz0 - 1)); return GRIPK * mu * (G + df / P.m); };
+
+  // ---------- The calendar: twelve circuits drawn from the real classics ----------
+  // Each is a driving sequence from the start line: ['S', metres] a straight, ['T', degrees, radius m] a corner (+ right, − left).
+  // trace() closes the loop by stretching two straights and scales it to the real lap length.
+  // theme: how the world around it looks (the game reads it); width: half the track width; wall: usual barrier distance from the centre.
+  const TRACKS = [
+    { id: 'sakheer', name: 'Sakheer', place: 'Sakheer Desert Circuit', country: 'Bahreign', real: 'Bahrain', len: 5412, width: 7.5, wall: 18, runoff: 'asphalt', kind: 'Stop-start, heavy braking',
+      prog: [['S', 600], ['T', 120, 22], ['S', 70], ['T', -50, 40], ['S', 100], ['T', 25, 200], ['S', 450], ['T', 90, 30], ['S', 150], ['T', -35, 90], ['T', 40, 80], ['T', -30, 90], ['S', 150], ['T', 170, 17], ['S', 100], ['T', -60, 60], ['S', 80], ['T', -110, 30], ['S', 600], ['T', -100, 45], ['S', 120], ['T', 80, 140], ['S', 280], ['T', 90, 35], ['S', 600], ['T', 60, 35], ['S', 100], ['T', 70, 40], ['S', 490]],
+      theme: { sky: 'dusk', ground: 'sand', trees: { palm: 1, density: 0.25 }, hills: 'dunes', city: 'far', lamps: true } },
+    { id: 'melbun', name: 'Melbun Park', place: 'Melbun Park Circuit', country: 'Ostralia', real: 'Australian', len: 5278, width: 6.5, wall: 15.5, runoff: 'gravel', kind: 'Fast parkland, walls close',
+      prog: [['S', 420], ['T', 62, 55], ['T', -48, 60], ['S', 280], ['T', 92, 28], ['S', 40], ['T', -38, 50], ['S', 200], ['T', 45, 150], ['S', 260], ['T', 82, 50], ['S', 160], ['T', -32, 80], ['S', 380], ['T', 38, 220], ['T', -36, 220], ['S', 620], ['T', -30, 120], ['T', 42, 95], ['S', 160], ['T', 90, 32], ['S', 120], ['T', -40, 60], ['S', 110], ['T', 88, 38], ['S', 180], ['T', 49, 70], ['S', 560]],
+      theme: { sky: 'clear', ground: 'grass', trees: { oak: 1, palm: 0.15, density: 0.9 }, hills: 'none', city: 'skyline', water: [{ type: 'infield', margin: 30 }] } },
+    { id: 'suzooka', name: 'Suzooka', place: 'Suzooka International Course', country: 'Japon', real: 'Japanese', len: 5807, width: 6.5, wall: 17, runoff: 'gravel', kind: 'Figure of eight, flowing esses', cross: true,
+      prog: [['S', 350], ['T', 90, 110], ['S', 60], ['T', 60, 60], ['S', 50], ['T', -45, 80], ['T', 50, 70], ['T', -50, 70], ['T', 45, 80], ['S', 40], ['T', -100, 95], ['S', 300], ['T', 45, 60], ['S', 80], ['T', 75, 45], ['S', 500], ['T', -170, 16], ['S', 200], ['T', 60, 200], ['S', 300], ['T', -150, 55], ['S', 900], ['T', -70, 130], ['S', 250], ['T', 60, 16], ['T', -25, 16], ['S', 80], ['T', 125, 55], ['S', 250]],
+      theme: { sky: 'clear', ground: 'grass', trees: { pine: 0.6, oak: 0.6, density: 1.1 }, hills: 'green', city: 'none', ferris: true } },
+    { id: 'monoco', name: 'Monoco', place: 'Circuit de Monoco', country: 'Monoco', real: 'Monaco', len: 3337, width: 4.8, wall: 6.6, runoff: 'street', kind: 'Street circuit, no margin for error',
+      prog: [['S', 150], ['T', 80, 16], ['S', 200], ['T', -15, 200], ['S', 180], ['T', -60, 45], ['T', 95, 30], ['S', 150], ['T', 90, 15], ['S', 80], ['T', -175, 10], ['S', 60], ['T', 80, 20], ['S', 100], ['T', 85, 20], ['S', 150], ['T', 55, 130], ['S', 250], ['T', -45, 15], ['T', 45, 15], ['S', 150], ['T', -40, 40], ['S', 100], ['T', -25, 22], ['T', 25, 22], ['S', 80], ['T', 25, 20], ['T', -25, 20], ['S', 80], ['T', 110, 12], ['S', 60], ['T', 55, 18], ['S', 300]],
+      theme: { sky: 'clear', ground: 'city', trees: { palm: 1, density: 0.12 }, hills: 'rocky', city: 'street', water: [{ type: 'side', from: 0.42, to: 0.82, side: 'out', near: 14, far: 700 }], yachts: true } },
+    { id: 'montreel', name: 'Montreel', place: 'Circuit Gilles Villenoove', country: 'Canadia', real: 'Canadian', len: 4361, width: 6.2, wall: 11, runoff: 'grass', kind: 'Island, chicanes and long straights',
+      walls: [[0.93, 0.985, 8.2]],
+      prog: [['S', 150], ['T', -20, 60], ['T', 150, 15], ['S', 150], ['T', 40, 30], ['T', -40, 30], ['S', 420], ['T', 15, 150], ['S', 300], ['T', 40, 30], ['T', -40, 30], ['S', 480], ['T', 36, 32], ['T', -36, 32], ['S', 320], ['T', 160, 16], ['S', 500], ['T', 30, 300], ['S', 450], ['T', 50, 20], ['T', -25, 20], ['S', 520]],
+      theme: { sky: 'clear', ground: 'grass', trees: { oak: 1, density: 0.8 }, hills: 'none', city: 'skyline', water: [{ type: 'side', from: 0.5, to: 0.95, side: 'out', near: 40, far: 260 }, { type: 'side', from: 0.05, to: 0.45, side: 'out', near: 120, far: 900 }] } },
+    { id: 'silverstown', name: 'Silverstown', place: 'Silverstown Circuit', country: 'Grate Britain', real: 'British', len: 5891, width: 7.5, wall: 22, runoff: 'gravel', kind: 'High-speed airfield, the esses',
+      prog: [['S', 300], ['T', 65, 110], ['T', -30, 120], ['S', 80], ['T', 105, 35], ['S', 80], ['T', -110, 22], ['S', 60], ['T', -30, 60], ['S', 680], ['T', -70, 45], ['S', 50], ['T', 180, 35], ['S', 60], ['T', 20, 150], ['S', 480], ['T', 100, 110], ['S', 120], ['T', -30, 140], ['T', 90, 60], ['T', -60, 90], ['S', 780], ['T', 90, 100], ['S', 200], ['T', -70, 30], ['T', 110, 50], ['S', 360]],
+      theme: { sky: 'overcast', ground: 'grass', trees: { oak: 1, density: 0.35 }, hills: 'none', city: 'none', stands: 6 } },
+    { id: 'spa', name: 'Spa-Frankenchamps', place: 'Circuit de Spa-Frankenchamps', country: 'Belgique', real: 'Belgian', len: 7004, width: 7, wall: 20, runoff: 'gravel', kind: 'Long, fast, through the forest',
+      prog: [['S', 200], ['T', 140, 14], ['S', 400], ['T', -40, 60], ['T', 35, 70], ['T', -60, 100], ['S', 1050], ['T', 60, 30], ['S', 40], ['T', -60, 35], ['S', 120], ['T', 80, 50], ['S', 220], ['T', 130, 20], ['S', 150], ['T', -20, 80], ['S', 60], ['T', -80, 90], ['S', 200], ['T', 40, 40], ['T', -40, 40], ['S', 220], ['T', 90, 45], ['S', 250], ['T', 25, 150], ['S', 500], ['T', -25, 250], ['S', 500], ['T', 70, 18], ['T', -60, 18], ['S', 60], ['T', 75, 80], ['S', 300]],
+      theme: { sky: 'overcast', ground: 'grass', trees: { pine: 1, oak: 0.3, density: 1.6 }, hills: 'forest', city: 'none' } },
+    { id: 'sandfoort', name: 'Sandfoort', place: 'Circuit Sandfoort', country: 'Nedderlands', real: 'Dutch', len: 4259, width: 6, wall: 14, runoff: 'gravel', kind: 'Narrow, banked, among the dunes',
+      prog: [['S', 400], ['T', 180, 25], ['S', 100], ['T', -45, 80], ['S', 80], ['T', -150, 30], ['S', 250], ['T', 60, 50], ['S', 150], ['T', -60, 60], ['S', 200], ['T', 110, 90], ['S', 200], ['T', 70, 40], ['S', 80], ['T', -40, 60], ['T', 40, 60], ['S', 200], ['T', 60, 25], ['T', -40, 25], ['S', 300], ['T', 80, 80], ['S', 200], ['T', 95, 70], ['S', 300]],
+      theme: { sky: 'clear', ground: 'grass', trees: { pine: 0.4, density: 0.25 }, hills: 'dunes-near', city: 'none', water: [{ type: 'far', dir: -1, dist: 1400 }] } },
+    { id: 'monzza', name: 'Monzza', place: 'Autodromo di Monzza', country: 'Itallia', real: 'Italian', len: 5793, width: 7, wall: 19, runoff: 'gravel', kind: 'The temple of speed',
+      prog: [['S', 600], ['T', 60, 15], ['T', -60, 15], ['S', 150], ['T', 75, 330], ['S', 450], ['T', -45, 20], ['T', 45, 20], ['S', 250], ['T', 85, 45], ['S', 150], ['T', 55, 35], ['S', 450], ['T', -10, 400], ['S', 400], ['T', -25, 60], ['T', 40, 50], ['T', -20, 80], ['S', 1000], ['T', 160, 140], ['S', 500]],
+      theme: { sky: 'haze', ground: 'grass', trees: { oak: 1, density: 1.5 }, hills: 'far', city: 'none' } },
+    { id: 'marinabae', name: 'Marina Bae', place: 'Marina Bae Street Circuit', country: 'Singapoor', real: 'Singapore', len: 4940, width: 6, wall: 8, runoff: 'street', kind: 'Night street race', ccw: true,
+      prog: [['S', 200], ['T', -75, 22], ['T', 40, 35], ['T', -55, 25], ['S', 600], ['T', -90, 20], ['S', 700], ['T', -90, 20], ['S', 150], ['T', 90, 20], ['S', 150], ['T', -90, 20], ['S', 250], ['T', 50, 30], ['T', -50, 30], ['S', 250], ['T', -180, 16], ['S', 400], ['T', 90, 20], ['S', 300], ['T', 60, 30], ['T', -60, 30], ['S', 250], ['T', -90, 20], ['S', 150], ['T', 90, 20], ['S', 400]],
+      theme: { sky: 'night', ground: 'city', trees: { palm: 1, density: 0.2 }, hills: 'none', city: 'street-tall', water: [{ type: 'side', from: 0.55, to: 0.85, side: 'out', near: 30, far: 600 }], ferris: true, towers: true, lamps: true } },
+    { id: 'interlagoon', name: 'Interlagoon', place: 'Autodromo Jose Carlos Pace', country: 'Brazill', real: 'São Paulo', len: 4309, width: 6.5, wall: 15, runoff: 'gravel', kind: 'Anticlockwise, up and down the bowl', ccw: true,
+      prog: [['S', 280], ['T', -80, 25], ['T', 60, 35], ['T', -80, 120], ['S', 650], ['T', -80, 40], ['T', -40, 60], ['S', 150], ['T', 70, 60], ['T', 50, 50], ['S', 150], ['T', -30, 60], ['T', -90, 30], ['S', 100], ['T', 150, 18], ['S', 100], ['T', -80, 80], ['S', 120], ['T', -120, 40], ['S', 250], ['T', -90, 300], ['S', 300]],
+      theme: { sky: 'clear', ground: 'grass', trees: { oak: 1, palm: 0.3, density: 0.6 }, hills: 'green', city: 'dense', water: [{ type: 'infield', margin: 40 }] } },
+    { id: 'yasmarinaa', name: 'Yas Marinaa', place: 'Yas Marinaa Circuit', country: 'Abu Dabby', real: 'Abu Dhabi', len: 5281, width: 7.5, wall: 20, runoff: 'asphalt', kind: 'Twilight finale, long straights', ccw: true,
+      prog: [['S', 450], ['T', -90, 30], ['S', 200], ['T', 45, 80], ['T', -45, 100], ['S', 450], ['T', -170, 18], ['S', 100], ['T', 100, 40], ['S', 1100], ['T', -90, 50], ['S', 800], ['T', -100, 40], ['S', 120], ['T', 60, 30], ['S', 120], ['T', -90, 25], ['S', 150], ['T', 60, 25], ['S', 120], ['T', -45, 40], ['S', 320]],
+      theme: { sky: 'dusk', ground: 'sand', trees: { palm: 1, density: 0.3 }, hills: 'none', city: 'far', water: [{ type: 'side', from: 0.7, to: 0.95, side: 'out', near: 30, far: 500 }], yachts: true, hotel: true, lamps: true } },
+    { id: 'ridgeway', name: 'Ridgeway Park', place: 'Ridgeway Park', country: 'Test track', real: '', len: 0, width: 7, wall: 18, runoff: 'gravel', kind: 'The test track', pts: RIDGEWAY,
+      theme: { sky: 'clear', ground: 'grass', trees: { pine: 0.6, oak: 0.4, density: 1 }, hills: 'mountains', city: 'none' } }];
+  function trace(def) {
+    if (def.pts) return { pts: def.pts, report: 'fixed points' };
+    const D = Math.PI / 180, prog = def.prog.map(c => c.slice()), target = def.ccw ? -360 : def.cross ? 0 : 360;
+    let sum = 0, abs = 0; for (const c of prog) if (c[0] === 'T') { sum += c[1]; abs += Math.abs(c[1]); }
+    const fix = (target - sum) / abs; for (const c of prog) if (c[0] === 'T') c[1] += (target - sum) * Math.abs(c[1]) / abs;
+    const walk = (p, out) => { let x = 0, z = 0, h = 0; for (const c of p) {
+      if (c[0] === 'S') { const n = Math.max(1, Math.round(c[1] / 8)); for (let k = 0; k < n; k++) { x += Math.sin(h) * c[1] / n; z -= Math.cos(h) * c[1] / n; if (out) out.push([x, z]); } }
+      else { const a = c[1] * D, n = Math.max(2, Math.ceil(Math.abs(a) * c[2] / 6)); for (let k = 0; k < n; k++) { h += a / n / 2; x += Math.sin(h) * Math.abs(a) * c[2] / n; z -= Math.cos(h) * Math.abs(a) * c[2] / n; h += a / n / 2; if (out) out.push([x, z]); } } }
+      return [x, z]; };
+    // close the loop: stretch every straight a little, long ones more (least squares on length²); repeat while
+    // scaling the straights (never the corners) towards the real lap length
+    let E = [0, 0], best = { worst: 0 };
+    for (let it = 0; it < 8; it++) {
+      E = walk(prog); const sts = []; let h = 0;
+      prog.forEach((c, k) => { if (c[0] === 'S' && k !== prog.length - 1 && k !== 0) sts.push({ k, len: c[1], dx: Math.sin(h), dz: -Math.cos(h) }); else if (c[0] === 'T') h += c[1] * D; });
+      let a11 = 0, a12 = 0, a22 = 0; for (const t of sts) { const w2 = t.len * t.len; a11 += w2 * t.dx * t.dx; a12 += w2 * t.dx * t.dz; a22 += w2 * t.dz * t.dz; }
+      const det = a11 * a22 - a12 * a12, lx = (-E[0] * a22 + E[1] * a12) / det, lz = (-E[1] * a11 + E[0] * a12) / det;
+      let worst = 0; for (const t of sts) { const d = t.len * t.len * (t.dx * lx + t.dz * lz); prog[t.k][1] = Math.max(25, t.len + d); worst = Math.max(worst, Math.abs(d) / t.len); }
+      if (it === 0) best.worst = worst;
+      if (def.len) { let cl = 0, sl = 0; for (const c of prog) if (c[0] === 'S') sl += c[1]; else cl += Math.abs(c[1]) * D * c[2]; const f = clamp((def.len - cl) / sl, 0.5, 2); for (const c of prog) if (c[0] === 'S') c[1] *= f; }
+    }
+    { const sts = []; let h = 0; E = walk(prog);
+      prog.forEach((c, k) => { if (c[0] === 'S' && k !== prog.length - 1 && k !== 0) sts.push({ k, len: c[1], dx: Math.sin(h), dz: -Math.cos(h) }); else if (c[0] === 'T') h += c[1] * D; });
+      let a11 = 0, a12 = 0, a22 = 0; for (const t of sts) { const w2 = t.len * t.len; a11 += w2 * t.dx * t.dx; a12 += w2 * t.dx * t.dz; a22 += w2 * t.dz * t.dz; }
+      const det = a11 * a22 - a12 * a12, lx = (-E[0] * a22 + E[1] * a12) / det, lz = (-E[1] * a11 + E[0] * a12) / det;
+      for (const t of sts) prog[t.k][1] = Math.max(25, t.len + t.len * t.len * (t.dx * lx + t.dz * lz)); }
+    const pts = [[0, 0]]; walk(prog, pts); pts.pop();
+    let L = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    const sc = def.len ? def.len / L : 1;
+    const thin = pts.filter((p, i) => i % 2 === 0).map(p => [p[0] * sc, p[1] * sc]);
+    return { pts: thin, report: `angles ${(fix * 100).toFixed(1)}%, gap ${Math.hypot(E[0], E[1]).toFixed(0)} m, straights changed up to ${(best.worst * 100).toFixed(0)}%, scale x${sc.toFixed(3)}` };
+  }
+  const TRACK_INFO = TRACKS.map(({ prog, pts, ...m }) => m);
+  function setTrack(id) {
+    const def = TRACKS.find(t => t.id === id) || TRACKS[TRACKS.length - 1];
+    if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._report = tr.report; }
+    T = buildTrack(Object.assign({}, def, { pts: def.pts || def._pts }));
+    for (const k in PROF) delete PROF[k]; STATS = null;
+    return T;
+  }
+  // ---------- Track ----------
+  let T = null;
+  function buildTrack(def) {
+    W = def.width; WALL = def.wall;
+    const curve = new THREE.CatmullRomCurve3(def.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal');
+    const len = curve.getLength(), sp = curve.getSpacedPoints(Math.round(len / 2.5)); sp.pop();
+    const n = sp.length, ds = len / n, A = () => new Float64Array(n), w = i => ((i % n) + n) % n;
+    const px = A(), pz = A(), fx = A(), fz = A(), lx = A(), lz = A(), k = A();
+    for (let i = 0; i < n; i++) { px[i] = sp[i].x; pz[i] = sp[i].z; }
+    for (let i = 0; i < n; i++) {
+      const a = w(i - 1), b = w(i + 1), dx = px[b] - px[a], dz = pz[b] - pz[a], d = Math.hypot(dx, dz);
+      fx[i] = dx / d; fz[i] = dz / d; lx[i] = fz[i]; lz[i] = -fx[i];
+    }
+    for (let i = 0; i < n; i++) { const a = w(i - 3), b = w(i + 3); k[i] = -Math.asin(clamp(fx[a] * fz[b] - fz[a] * fx[b], -1, 1)) / (6 * ds); }
+    const ks = A(), kerb = new Int8Array(n), grav = new Int8Array(n);
+    for (let i = 0; i < n; i++) { let s = 0; for (let d = -8; d <= 8; d++) s += k[w(i + d)]; ks[i] = s / 17; }
+    for (let i = 0; i < n; i++) { let m = 0; for (let d = -10; d <= 10; d++) { const v = ks[w(i + d)]; if (Math.abs(v) > Math.abs(m)) m = v; } kerb[i] = Math.abs(m) > 1 / 260 ? 1 : 0; grav[i] = def.runoff === 'gravel' && Math.abs(m) > 1 / 120 ? -Math.sign(m) : 0; }
+    // barriers: the circuit's usual distance, closer where the definition says so (street sections, walls of champions)
+    const wall = new Float32Array(n).fill(def.wall);
+    for (const [a, b, d] of def.walls || []) for (let i = Math.floor(a * n); i <= Math.floor(b * n); i++) wall[w(i)] = d;
+    for (let pass = 0; pass < 3; pass++) { const c = wall.slice(); for (let i = 0; i < n; i++) wall[i] = Math.min(c[i], (c[w(i - 1)] + c[w(i + 1)]) / 2 + 0.6); }
+    // racing line: minimum-curvature relaxation inside the track edges
+    const off = A(), lim = W - 1.4;
+    for (const s of [24, 12, 6, 3, 1]) for (let it = 0; it < (s > 3 ? 140 : 220); it++) for (let i = 0; i < n; i++) {
+      const a2 = w(i - 2 * s), a1 = w(i - s), b1 = w(i + s), b2 = w(i + 2 * s);
+      const tx = (-(px[a2] + lx[a2] * off[a2]) + 4 * (px[a1] + lx[a1] * off[a1]) + 4 * (px[b1] + lx[b1] * off[b1]) - (px[b2] + lx[b2] * off[b2])) / 6;
+      const tz = (-(pz[a2] + lz[a2] * off[a2]) + 4 * (pz[a1] + lz[a1] * off[a1]) + 4 * (pz[b1] + lz[b1] * off[b1]) - (pz[b2] + lz[b2] * off[b2])) / 6;
+      const d = (tx - px[i] - lx[i] * off[i]) * lx[i] + (tz - pz[i] - lz[i] * off[i]) * lz[i];
+      off[i] = clamp(off[i] + 0.6 * d, -lim, lim);
+    }
+    const Lx = A(), Lz = A(), kl = A(), sl = A();
+    for (let i = 0; i < n; i++) { Lx[i] = px[i] + lx[i] * off[i]; Lz[i] = pz[i] + lz[i] * off[i]; }
+    for (let i = 0; i < n; i++) {
+      const a = w(i - 4), b = w(i + 4);
+      const ab = Math.hypot(Lx[i] - Lx[a], Lz[i] - Lz[a]), bc = Math.hypot(Lx[b] - Lx[i], Lz[b] - Lz[i]), ca = Math.hypot(Lx[a] - Lx[b], Lz[a] - Lz[b]);
+      const cr = (Lx[i] - Lx[a]) * (Lz[b] - Lz[a]) - (Lz[i] - Lz[a]) * (Lx[b] - Lx[a]);
+      kl[i] = 2 * Math.abs(cr) / (ab * bc * ca + 1e-9);
+      sl[i] = Math.hypot(Lx[w(i + 1)] - Lx[i], Lz[w(i + 1)] - Lz[i]);
+    }
+    for (let pass = 0; pass < 2; pass++) { const c = kl.slice(); for (let i = 0; i < n; i++) kl[i] = (c[w(i - 2)] + c[w(i - 1)] + c[i] + c[w(i + 1)] + c[w(i + 2)]) / 5; }
+    // speed profile for one car: cornering limit, then acceleration (forward) and braking (backward) passes
+    function profile(P) {
+      const vp = A(), vc = A();
+      const maxDrive = v => { let best = 0; for (const r of P.gears) { const rpm = v / P.R * r * 9.5493; if (rpm > P.red) continue;
+        const we = Math.max(rpm, 7000) / 9.5493, tk = v > ERS.start ? Math.min(ERS.tMax, 280e3 * taper(v) / we) : 0;
+        best = Math.max(best, (tq(Math.max(rpm, 7000)) * P.iceS + tk) * r * P.eff / P.R); } return best; };
+      for (let i = 0; i < n; i++) { let lo = 5, hi = 110; for (let it = 0; it < 40; it++) { const v = (lo + hi) / 2; if (v * v * kl[i] < grip(v, P)) lo = v; else hi = v; } vp[i] = vc[i] = lo; }
+      const comb = (v, i) => { const aT = grip(v, P), aL = v * v * kl[i]; return Math.sqrt(Math.max(0, aT * aT - aL * aL)); };
+      const vb = vp.slice();
+      for (let pass = 0; pass < 2; pass++) for (let q = n - 1; q >= 0; q--) {
+        const i = w(q + 1), v = vb[i];
+        vb[q] = Math.min(vb[q], Math.sqrt(v * v + 2 * (comb(v, i) * 0.92 + P.kd * v * v / P.m) * sl[q]));
+      }
+      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {
+        const j = w(i + 1), v = vp[i];
+        const ae = Math.min(comb(v, i) * 0.55, maxDrive(v) / P.m) - P.kd * v * v / P.m - 0.012 * G;
+        vp[j] = Math.min(vp[j], Math.sqrt(v * v + 2 * Math.max(0, ae) * sl[i]));
+      }
+      for (let pass = 0; pass < 2; pass++) for (let q = n - 1; q >= 0; q--) {
+        const i = w(q + 1), v = vp[i];
+        vp[q] = Math.min(vp[q], Math.sqrt(v * v + 2 * (comb(v, i) * 0.92 + P.kd * v * v / P.m) * sl[q]));
+      }
+      let est = 0; for (let i = 0; i < n; i++) est += sl[i] / vp[i];
+      return { vp, vb, vc, est };
+    }
+    const { vp, vb, vc, est } = profile(P);
+    // MGU-K "acceleration zones": from corner exit to the braking point, where 350 kW is allowed (250 kW elsewhere)
+    const acc = new Uint8Array(n);
+    for (let i = 0; i < n; i++) acc[i] = vp[w(i + 1)] >= vp[i] - 1e-6 && vp[i] < vc[i] * 0.995 ? 1 : 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) if (!acc[i] && acc[w(i - 1)] && acc[w(i + 3)]) acc[i] = 1;
+    const apexes = [];
+    for (let i = 0; i < n; i++) if (vp[i] < 78 && vp[i] < vp[w(i - 1)] && vp[i] <= vp[w(i + 1)]) { const p = apexes[apexes.length - 1]; if (p !== undefined && i - p < 24) { if (vp[i] < vp[p]) apexes[apexes.length - 1] = i; } else apexes.push(i); }
+    const nextApex = new Int32Array(n), side = new Int8Array(n);
+    for (let i = 0; i < n; i++) { let best = 1e9, bi = apexes[0]; for (const a of apexes) { const d = (a - i + n) % n; if (d < best) { best = d; bi = a; } } nextApex[i] = bi; }
+    for (const a of apexes) side[a] = Math.sign(ks[a]) || 1;
+    let turn = 0; for (let i = 0; i < n; i++) turn += k[i] * ds;
+    let drs = [], st = -1;
+    for (const vz of [78, 70, 62, 55]) { drs = []; st = -1;
+    for (let q = 0; q < n * 2; q++) {
+      const fast = vp[q % n] > vz;
+      if (fast && st < 0) st = q;
+      if (!fast && st >= 0) { if ((q - st) * ds > 300 && !drs.some(z => z.b === ((q - 25) % n) * ds)) { const a = ((st + 24) % n) * ds, b = ((q - 25) % n) * ds; drs.push({ a, b, det: (a - 150 + len) % len }); } st = -1; }
+      if (q >= n && st < 0) break;
+    }
+    if (drs.length) break; }
+    // Overtake detection: one line a lap, just before the braking point for the corner onto the longest straight
+    const main = drs.reduce((p, z) => (z.b - z.a + len) % len > (p.b - p.a + len) % len ? z : p, drs[0]);
+    let oi = Math.floor(main.a / ds), lo = oi;
+    for (let q = 0; q < 160; q++) { const j = w(oi - q); if (vp[j] < vp[lo]) lo = j; }
+    let bp = lo; for (let q = 0; q < 200 && vp[w(bp - 1)] > vp[bp] + 0.02; q++) bp = w(bp - 1);
+    const otI = w(bp - 14), ot = { i: otI, s: otI * ds, zone: drs.indexOf(main) };
+    // a figure-of-eight crosses itself once: the later branch goes over a bridge
+    const y = new Float32Array(n); let cross = null;
+    if (def.cross) {
+      let best = 1e9, bi = 0, bj = 0;
+      for (let i = 0; i < n; i += 2) for (let j = i + Math.floor(n / 8); j < n - Math.floor(n / 8) + i && j < n; j += 2) { const d = (px[i] - px[j]) ** 2 + (pz[i] - pz[j]) ** 2; if (d < best) { best = d; bi = i; bj = j; } }
+      cross = { lower: bi, upper: bj, h: 7.5 };
+      for (let q = -120; q <= 120; q++) { const d = Math.abs(q * ds), t = d < 55 ? 1 : d > 55 + 150 ? 0 : 1 - (d - 55) / 150; y[w(bj + q)] = cross.h * t * t * (3 - 2 * t); }
+    }
+    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
+  }
+  const taper = (v, ot) => v < (ot ? ERS.vOt : ERS.v0) ? 1 : clamp((ERS.v1 - v) / (ERS.v1 - (ot ? ERS.vOt : ERS.v0)), 0, 1);
+  // ---------- Cars ----------
+  const newDmg = () => ({ fwL: 0, fwR: 0, rw: 0, floor: 0, susp: [0, 0, 0, 0], off: [false, false, false, false], lost: {} });
+  const PROF = {};
+  const profFor = t => PROF[t.id] || (PROF[t.id] = T.profile(carP(t)));
+  const newErs = () => ({ soc: ERS.store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
+  function newCar(id, name, team, fuel) {
+    team = team || MID;
+    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? 12, ers: newErs(), sm: false, smA: 0, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
+      clutch: 0, boost: 0, holdT: 0, hm: {}, pen: { time: 0, warn: 0, cwarn: 0, list: [] }, hist: [], histT: 0, exc: null, gb: null, paceR: 0.95, lapInv: false, reset: false, w: [0, 0, 0, 0], wa: [0, 0, 0, 0], ab: [1, 1, 1, 1], tcF: 1, Fz: [0, 0, 0, 0], sl: [0, 0, 0, 0], scrape: [false, false, false, false],
+      ax: 0, ay: 0, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
+      finished: false, finishT: 0, out: false, gone: false, outT: 0, in: { steer: 0, steerRad: 0, thr: 0, brk: 0, up: false, dn: false, ot: false }, ai: null, player: false,
+      stuck: 0, wrong: 0, slipF: 0, slipR: 0, lockF: false, spinR: false, absAct: false, tcAct: false, surf: 0, hold: true, auto: true,
+      assist: { abs: true, tc: true, steer: true }, trace: null, best: null, bin: -1, draft: 1, dirty: 1, dmg: newDmg() };
+  }
+  function locate(c, full) {
+    const { n, px, pz, fx, fz, lx, lz, ds, len } = T;
+    let best = 1e18, bi = c.idx;
+    for (let d = full ? 0 : -16; d <= (full ? n - 1 : 16); d++) {
+      const j = full ? d : ((c.idx + d) % n + n) % n, dx = c.x - px[j], dz = c.z - pz[j], q = dx * dx + dz * dz;
+      if (q < best) { best = q; bi = j; }
+    }
+    c.idx = bi;
+    const dx = c.x - px[bi], dz = c.z - pz[bi];
+    let s = bi * ds + dx * fx[bi] + dz * fz[bi];
+    if (s < 0) s += len; else if (s >= len) s -= len;
+    c.s = s; c.lat = dx * lx[bi] + dz * lz[bi];
+  }
+  function place(c, s, lat) {
+    const i = Math.floor(((s % T.len) + T.len) % T.len / T.ds) % T.n, fr = s - i * T.ds;
+    c.x = T.px[i] + T.fx[i] * fr + T.lx[i] * lat; c.z = T.pz[i] + T.fz[i] * fr + T.lz[i] * lat;
+    c.h = Math.atan2(T.fx[i], T.fz[i]); c.idx = i; locate(c); c.prevS = c.s;
+  }
+  function sync(c) { const sh = Math.sin(c.h), ch = Math.cos(c.h); c.u = c.vx * sh + c.vz * ch; c.v = c.vx * ch - c.vz * sh; }
+
+  // ---------- Vehicle dynamics: 4 wheels, combined-slip tyres, wheel spin, LSD, aero ----------
+  function surfaceMu(c, k) {
+    const sh = Math.sin(c.h), ch = Math.cos(c.h), i = c.idx;
+    const WX = c.P.WX, ox = sh * WX[k] + ch * WY[k], oz = ch * WX[k] - sh * WY[k];
+    const lat = c.lat + ox * T.lx[i] + oz * T.lz[i], al = Math.abs(lat);
+    if (al <= W || c.test) return [1, 0.012, 0];
+    if (al <= W + 1.4) return [0.95, 0.02, 1];
+    if (T.runoff === 'asphalt' || T.runoff === 'street') return [0.9, 0.015, 1];
+    if (T.grav[i] === Math.sign(lat) && al < Math.min(W + 11, T.wall[i] - 1)) return [0.38, 0.3, 3];
+    return [0.45, 0.09, 2];
+  }
+  function tyre(muFz, kap, sy) {
+    const sx = kap / P.kp, s = Math.hypot(sx, sy);
+    if (s < 1e-9) return [0, 0, 0];
+    const F = muFz * shape(s);
+    return [F * sx / s, -F * sy / s, s];
+  }
+  function step(c, dt) {
+    const I = c.in, D = c.dmg, P = c.P, WX = P.WX, E = c.ers;
+    P.m = P.team.mass + c.fuel;
+    let thr = I.thr, brk = I.brk;
+    if (c.hold) { thr = 0; brk = 1; }
+    if (c.out) { thr = 0; brk = 1; }
+    if (c.auto && !c.hold) {
+      if (c.gear > 0) { if (c.u < 0.8 && I.brk > 0.5 && I.thr < 0.05) { c.revT += dt; if (c.revT > 0.6) { c.gear = -1; c.revT = 0; } } else c.revT = 0; }
+      else if (I.thr > 0.3 && c.u > -1) c.gear = 1;
+      if (c.gear === -1) { thr = I.brk; brk = I.thr; }
+    }
+    if (!c.auto) {
+      if (I.up) { if (c.gear === -1) c.gear = 1; else if (c.gear < 8) { c.gear++; c.shiftT = P.shift; } }
+      if (I.dn) { if (c.gear > 1) { c.gear--; c.shiftT = P.shift; } else if (c.gear === 1 && Math.abs(c.u) < 2) c.gear = -1; }
+    }
+    I.up = I.dn = false;
+    const rev = c.gear === -1;
+    let ratio = rev ? -P.gears[0] * 1.1 : P.gears[c.gear - 1];
+    const wr = (c.w[2] + c.w[3]) / 2, rpm = Math.max(0, wr * ratio * 9.5493);
+    const slipping = (c.gear === 1 || rev) && rpm < P.launch - 1500;
+    // clutch bites progressively when pulling away; the engine bogs as it takes up the load
+    if (c.hold) c.clutch = 0;
+    else if (slipping) { if (thr > 0.05) c.clutch = Math.min(1, c.clutch + dt * (c.ai ? c.ai.clutch : 1.6)); }
+    else c.clutch = 1;
+    const free = P.idle + thr * (P.launch - P.idle);
+    let erpm = slipping ? Math.max(rpm, free * (1 - 0.2 * c.clutch)) : Math.max(rpm, P.idle);
+    if (c.hold) erpm = P.idle + I.thr * 6500;
+    // turbo: boost builds with revs and throttle and takes a moment to arrive
+    const bth = c.hold ? I.thr : thr, bmax = clamp((erpm - 4500) / 4500, 0.2, 1);
+    c.boost += clamp((bth > 0.05 ? bmax * Math.min(1, bth * 1.2) : 0) - c.boost, -dt * 5, dt * P.turbo);
+    if (c.auto && c.gear > 0 && c.shiftT <= 0 && !c.hold) {
+      if (c.gear < 8 && erpm > 11600) { c.gear++; c.shiftT = P.shift; }
+      else if (c.gear > 1 && erpm < 8200 && erpm * P.gears[c.gear - 2] / P.gears[c.gear - 1] < 11000) { c.gear--; c.shiftT = P.shift; }
+      ratio = P.gears[c.gear - 1];
+    }
+    c.shiftT -= dt;
+    c.rpm += (Math.min(erpm, P.lim + 80) - c.rpm) * Math.min(1, dt * 30);
+    let Te = 0;
+    if (c.shiftT <= 0 && !c.hold && !c.out) {
+      if (thr > 0.01) Te = erpm >= P.lim ? 0 : tq(erpm) * P.iceS * thr * (0.58 + 0.42 * c.boost) * (slipping ? 0.12 + 0.88 * c.clutch : 1);
+      else if (!slipping) Te = -(30 + erpm * 0.004);
+    }
+    // ---------- ERS: the MGU-K deploys from the battery or harvests into it ----------
+    const v = Math.max(0, c.u), we = Math.max(erpm, 3000) / 9.5493, frac = E.soc / ERS.store;
+    const live = c.gear > 0 && c.shiftT <= 0 && !slipping && !c.hold && !c.out;
+    if (E.start && v > ERS.start) E.start = false;
+    if (c.player || !c.ai) { E.otOn = E.otArm && I.ot; E.boost = !E.otArm && I.ot; }
+    if (E.otOn) E.otLap = true;
+    const cap = (E.otOn || T.acc[c.idx] ? ERS.kMax : ERS.kElse) * taper(v, E.otOn);
+    let pk = 0, hv = 0;
+    if (live && !E.start && thr > 0.6 && erpm < P.lim && E.soc > 0) {
+      // the energy manager spends the battery where it buys the most time: at low speed out of corners first,
+      // reaching further up the straight the fuller the battery is (Attack, Boost and Overtake spend it everywhere)
+      const vth = clamp(E.mode === 1 ? 180 + 400 * (frac - 0.25) : 100 + 300 * (frac - 0.25), 80, 360) / 3.6;
+      const want = E.mode === 2 || E.boost || E.otOn ? cap : frac < 0.02 ? 0 : cap * (v < vth ? 1 : clamp(1 - (v - vth) / 8, 0.08, 1));
+      pk = Math.min(want * clamp((thr - 0.6) / 0.3, 0, 1), ERS.tMax * we);
+    }
+    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = E.harv < hCap && E.soc < ERS.store;
+    if (canH && live && v > 15) {
+      // superclipping: still flat out, but the MGU-K turns generator at the end of the straight
+      if (thr > 0.9 && E.mode < 2 && !E.boost && !E.otOn && E.clipT < ERS.clipT && pk < 60e3 && v > (E.mode === 0 ? 64 : 77) && frac < (E.mode === 0 ? 0.98 : 0.5)) {
+        const g = Math.min(ERS.kMax * (E.mode === 0 ? 1 : 0.7), ERS.tMax * we); pk = -g; hv = g; E.clipT += dt;
+      } else if (thr < 0.05 && brk < 0.05) {   // lift and coast: the rear only feels it on a straight at speed, never mid-corner
+        const g = Math.min(E.mode === 0 ? 220e3 : 120e3, ERS.tMax * we) * clamp(1 - Math.abs(c.steer) / 0.03, 0, 1) * clamp((v - 40) / 20, 0, 1); if (g > 1e3) { pk = -g; hv = g; } }
+      else if (thr < 0.6 && brk < 0.05) hv = 90e3 * (1 - thr / 0.6);   // part throttle: the engine charges the battery
+    }
+    // braking: the rear brakes are blended with the MGU-K (brake-by-wire), so harvesting doesn't change the stop
+    if (canH && brk > 0.05 && v > 8 && !c.out) hv = Math.max(hv, ERS.kMax * clamp(brk * 3, 0, 1) * clamp((v - 8) / 22, 0, 1));
+    if (hv > 0) { const e = Math.min(hv * dt, hCap - E.harv); E.harv += e; E.lapHarv += e; E.soc = Math.min(ERS.store, E.soc + e * P.kEff); }
+    if (pk > 0) { const e = pk / P.kEff * dt; if (e > E.soc) { pk *= E.soc / e; E.soc = 0; } else E.soc -= e; E.dep += pk * dt; E.lapDep += pk * dt; }
+    E.flow = pk > 0 ? pk : -hv; E.clip = pk < 0 && thr > 0.9;
+    if (pk > 0) Te += pk / we * (slipping ? 0 : 1); else if (pk < 0) Te += pk / we;
+    if (Te > 0 && (c.assist.tc || c.ai)) Te *= c.tcF;
+    if (!c.out && !c.hold) c.fuel = Math.max(0, c.fuel - dt * 0.0208 * Math.max(0.05, thr) * (erpm / 11500));
+    const Ta = Te * ratio * P.eff;
+    // aerodynamics: downforce, drag, slipstream and dirty air, damage losses
+    const u = c.u, q = u * u;
+    const df = P.kl * q * (1 - 0.3 * D.floor) * c.dirty;
+    // active aero: in Straight Mode both wings flatten, shedding drag and downforce; Corner Mode snaps back under braking
+    c.smA += clamp((c.sm ? 1 : 0) - c.smA, -dt * 5, dt * 3);
+    const dfF = df * P.dfF * (1 - 0.3 * (D.fwL + D.fwR)) * (1 - 0.45 * c.smA), dfR = df * (1 - P.dfF) * (1 - 0.65 * D.rw) * (1 - 0.5 * c.smA);
+    const drag = P.kd * (1 - 0.2 * D.rw) * c.draft * (1 - 0.3 * c.smA);
+    // wheel loads: static, longitudinal and lateral transfer, downforce
+    const dL = P.m * c.ax * P.h / P.L, dLf = P.m * c.ay * P.h * P.rsdF / P.tf, dLr = P.m * c.ay * P.h * (1 - P.rsdF) / P.tr;
+    const sF = P.m * G * P.b / P.L / 2, sR = P.m * G * P.a / P.L / 2, Fz = c.Fz;
+    Fz[0] = Math.max(0, sF - dL / 2 + dfF / 2 - dLf); Fz[1] = Math.max(0, sF - dL / 2 + dfF / 2 + dLf);
+    Fz[2] = Math.max(0, sR + dL / 2 + dfR / 2 - dLr); Fz[3] = Math.max(0, sR + dL / 2 + dfR / 2 + dLr);
+    // steering: AI commands an angle; the steering help targets peak front slip and counter-steers for you
+    let tgt;
+    if (c.ai) tgt = I.steerRad;
+    else if (c.assist.steer) {
+      const bf = Math.atan2(c.v + P.a * c.r, Math.max(Math.abs(u), 1)), wgt = clamp((Math.abs(u) - 6) / 10, 0, 1);
+      tgt = (1 - wgt) * I.steer * P.lock + wgt * (bf * Math.sign(u || 1) + I.steer * P.ap);
+    } else tgt = I.steer * P.lock / (1 + q / 1500);
+    tgt = clamp(tgt, -P.lock, P.lock);
+    c.steer += clamp(tgt - c.steer, -3.2 * dt, 3.2 * dt);
+    const toe = [0.045 * D.susp[0], -0.045 * D.susp[1], -0.03 * D.susp[2], 0.03 * D.susp[3]];
+    let Fx = 0, Fy = 0, Mz = 0, sf = 0, sr = 0;
+    c.lockF = c.spinR = c.absAct = c.tcAct = false; c.surf = 0;
+    let rearKap = -9;
+    for (let k = 0; k < 4; k++) {
+      const xk = WX[k], yk = WY[k], vxb = u - c.r * yk, vyb = c.v + c.r * xk;
+      const [smu, rr, surf] = surfaceMu(c, k); if (surf > c.surf) c.surf = surf;
+      c.scrape[k] = false;
+      if (D.off[k]) { // corner dragging on the ground
+        const sp = Math.hypot(vxb, vyb), f = 0.6 * Math.max(Fz[k], 600) / Math.max(sp, 0.6);
+        const fx = -vxb * f, fy = -vyb * f; Fx += fx; Fy += fy; Mz += xk * fy - yk * fx; c.scrape[k] = sp > 2; c.w[k] = 0; continue;
+      }
+      const d = (k < 2 ? c.steer : 0) + toe[k], cd = Math.cos(d), sd = Math.sin(d);
+      const vx = vxb * cd + vyb * sd, vy = -vxb * sd + vyb * cd;
+      const muFz = P.mu * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
+      const den = Math.max(Math.abs(vx), 4), sy = Math.atan(vy / den) / (k < 2 ? P.ap : P.apR);
+      // wheel spin: drive, brake and tyre torque, integrated implicitly so it stays stable
+      let Tw = 0, Iw = k < 2 ? P.IwF : P.IwR;
+      if (k >= 2) {
+        const other = D.off[5 - k] ? 0 : 1, share = other ? 0.5 : 1;
+        Tw = Ta * share + (other ? (k === 2 ? -1 : 1) * P.lsd * (c.w[2] - c.w[3]) : 0);
+        if (!slipping && c.shiftT <= 0) Iw += P.Ie * ratio * ratio * share;
+      }
+      const useAbs = c.assist.abs || c.ai;
+      const Tb = brk * P.brakeT * (k < 2 ? P.bias : 1 - P.bias) / 2 * (useAbs ? c.ab[k] : 1);
+      const w0 = c.w[k], f0 = tyre(muFz, (w0 * P.R - vx) / den, sy), f1 = tyre(muFz, ((w0 + 0.05) * P.R - vx) / den, sy);
+      const kw = Math.max(0, (f1[0] - f0[0]) / 0.05), rrT = rr * Fz[k] * P.R;
+      const To = Tw - P.R * f0[0] - (Math.abs(w0) > 0.3 ? Math.sign(w0) * rrT : 0), dn = Iw + dt * P.R * kw;
+      let w1;
+      if (Math.abs(w0) < 0.3) w1 = Math.abs(To) <= Tb ? 0 : w0 + dt * (To - Math.sign(To) * Tb) / dn;
+      else { w1 = w0 + dt * (To - Math.sign(w0) * Tb) / dn; if (Math.sign(w1) !== Math.sign(w0)) w1 = 0; }
+      c.w[k] = w1; c.wa[k] += w1 * dt;
+      const kap = (w1 * P.R - vx) / den, [tx, ty, s] = tyre(muFz, kap, sy);
+      if (useAbs) { if (brk > 0.02 && kap < -P.kp * 1.05 && Math.abs(vx) > 2.5) { c.ab[k] = Math.max(0.1, c.ab[k] - dt * 30); c.absAct = true; } else c.ab[k] = Math.min(1, c.ab[k] + dt * 6); }
+      if (k >= 2) rearKap = Math.max(rearKap, kap);
+      const bx = tx * cd - ty * sd, by = tx * sd + ty * cd;
+      Fx += bx; Fy += by; Mz += xk * by - yk * bx;
+      c.sl[k] = s; if (k < 2) { sf = Math.max(sf, s); if (kap < -0.35) c.lockF = true; } else { sr = Math.max(sr, s); if (kap > 0.35) c.spinR = true; }
+    }
+    if (c.assist.tc || c.ai) { if (rearKap > P.kp * 1.1 || (sr > 1.08 && rearKap > P.kp * 0.25 && thr > 0.05)) { c.tcF = Math.max(0.04, c.tcF * (1 - dt * 40) - dt * 8); c.tcAct = thr > 0.05; } else c.tcF = Math.min(1, c.tcF + dt * (rearKap < P.kp * 0.8 && sr < 0.95 ? 4 : 0.5)); }
+    c.slipF = sf; c.slipR = sr;
+    Fx -= drag * u * Math.abs(u); Fy -= 1.6 * c.v * Math.abs(c.v);
+    const axn = Fx / P.m, ayn = Fy / P.m;
+    c.u += (axn + c.v * c.r) * dt; c.v += (ayn - c.u * c.r) * dt; c.r += Mz / P.Iz * dt;
+    c.ax += (axn - c.ax) * Math.min(1, dt * 14); c.ay += (ayn - c.ay) * Math.min(1, dt * 14);
+    if (Math.abs(c.u) < 0.3 && brk > 0.3 && thr < 0.1) { c.u *= 0.9; c.v *= 0.9; c.r *= 0.9; }
+    c.h += c.r * dt;
+    const sh = Math.sin(c.h), ch = Math.cos(c.h);
+    c.vx = sh * c.u + ch * c.v; c.vz = ch * c.u - sh * c.v;
+    c.x += c.vx * dt; c.z += c.vz * dt;
+  }
+
+  // ---------- Damage ----------
+  const dmgF = (v, th, k) => v > th ? ((v - th) / k) ** 1.5 : 0;
+  function wheelHit(c, k, v, base, R) {
+    const D = c.dmg;
+    D.susp[k] = Math.min(1, D.susp[k] + dmgF(v, 9, 13) - dmgF(base, 9, 13));
+    if (!D.off[k] && (v > 23 || (D.susp[k] >= 1 && v > 15))) { D.off[k] = true; R.events.push({ type: 'part', car: c, part: 'w' + k, v }); }
+  }
+  function hurt(c, fx, ly, v, R) {
+    if (!R.damage || c.gone) return;
+    v *= R.damage;
+    if (v < 3) return;
+    const D = c.dmg, left = ly > 0, al = Math.abs(ly), before = D.fwL + D.fwR + D.rw;
+    // one contact = one hit: repeated physics steps of the same touch only count if they hit harder
+    const zone = fx > 1.5 ? 'f' : fx < -1.2 ? 'r' : 's', key = zone + (left ? 'L' : 'R'), hm = c.hm[key];
+    let base = 0;
+    if (hm && R.clock - hm.t < 0.4) { if (v <= hm.v) { hm.t = R.clock; return; } base = hm.v; }
+    c.hm[key] = { t: R.clock, v };
+    const inc = (th, k) => dmgF(v, th, k) - dmgF(base, th, k);
+    if (zone === 'f') {
+      if (al < 0.35) { const d = inc(3, 16) * 0.7; D.fwL = Math.min(1, D.fwL + d); D.fwR = Math.min(1, D.fwR + d); }
+      else if (left) D.fwL = Math.min(1, D.fwL + inc(3, 14)); else D.fwR = Math.min(1, D.fwR + inc(3, 14));
+      if (al > 0.45 && fx < 2.4) wheelHit(c, left ? 0 : 1, v, base, R);
+      else if (v > 14) { wheelHit(c, left ? 0 : 1, v * 0.85, base * 0.85, R); wheelHit(c, left ? 1 : 0, v * 0.6, base * 0.6, R); }
+    } else if (zone === 'r') {
+      if (al < 0.55 || fx < -2.2) D.rw = Math.min(1, D.rw + inc(4, 16));
+      if (al > 0.45 && fx > -2.2) wheelHit(c, left ? 2 : 3, v, base, R);
+      else if (v > 14) { wheelHit(c, left ? 2 : 3, v * 0.8, base * 0.8, R); wheelHit(c, left ? 3 : 2, v * 0.55, base * 0.55, R); }
+    } else {
+      D.floor = Math.min(1, D.floor + inc(6, 30));
+      if (v > 10) wheelHit(c, (fx > 0 ? 0 : 2) + (left ? 0 : 1), v * 0.6, base * 0.6, R);
+    }
+    for (const p of ['fwL', 'fwR', 'rw']) if (D[p] >= 1 && !D.lost[p]) { D.lost[p] = true; R.events.push({ type: 'part', car: c, part: p, v }); }
+    if (c.player && D.fwL + D.fwR + D.rw > before + 0.05) R.events.push({ type: 'damage', car: c });
+  }
+
+  // ---------- Contacts ----------
+  const CIRC = [1.95, 0, -1.75], WALLPTS = [[2.75, 0.95], [2.75, -0.95], [1.95, 1.0], [1.95, -1.0], [-1.65, 1.0], [-1.65, -1.0], [-2.55, 0.5], [-2.55, -0.5]];
+  function collide(a, b, R) {
+    const dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 49) return;
+    if (Math.abs(T.y[a.idx] - T.y[b.idx]) > 2) return;
+    const sa = Math.sin(a.h), ca = Math.cos(a.h), sb = Math.sin(b.h), cb = Math.cos(b.h), Ia = a.P.Iz * 3, Ib = b.P.Iz * 3, ma = a.P.m, mb = b.P.m;
+    for (const oa of CIRC) for (const ob of CIRC) {
+      const ax = a.x + sa * oa, az = a.z + ca * oa, bx = b.x + sb * ob, bz = b.z + cb * ob;
+      let nx = bx - ax, nz = bz - az; const d = Math.hypot(nx, nz); if (d >= 1.9 || d < 1e-4) continue;
+      nx /= d; nz /= d; const pen = (1.9 - d) * 0.35;
+      a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
+      const cx = ax + nx * 0.95, cz = az + nz * 0.95, rax = cx - a.x, raz = cz - a.z, rbx = cx - b.x, rbz = cz - b.z;
+      const vn = (b.vx + b.r * rbz - a.vx - a.r * raz) * nx + (b.vz - b.r * rbx - a.vz + a.r * rax) * nz;
+      if (vn >= 0) continue;
+      const cra = raz * nx - rax * nz, crb = rbz * nx - rbx * nz;
+      const j = -(vn < -2 ? 1.15 : 1.0) * vn / (1 / ma + 1 / mb + cra * cra / Ia + crb * crb / Ib);
+      a.vx -= j * nx / ma; a.vz -= j * nz / ma; a.r -= j * cra / Ia;
+      b.vx += j * nx / mb; b.vz += j * nz / mb; b.r += j * crb / Ib;
+      sync(a); sync(b);
+      if (-vn > 2.5) noteContact(R, a, b, -vn, [rax * sa + raz * ca, rax * ca - raz * sa], [rbx * sb + rbz * cb, rbx * cb - rbz * sb]);
+      hurt(a, rax * sa + raz * ca, rax * ca - raz * sa, -vn, R);
+      hurt(b, rbx * sb + rbz * cb, rbx * cb - rbz * sb, -vn, R);
+      if (-vn > 2.5) R.events.push({ type: 'hit', a, b, m: -vn, x: cx, z: cz });
+    }
+  }
+  function wall(c, R) {
+    const P = c.P, i = c.idx, lx = T.lx[i], lz = T.lz[i], sh = Math.sin(c.h), ch = Math.cos(c.h);
+    for (const [pf, pl] of WALLPTS) {
+      const ox = sh * pf + ch * pl, oz = ch * pf - sh * pl, lat = c.lat + ox * lx + oz * lz, pen = Math.abs(lat) - T.wall[i];
+      if (pen <= 0) continue;
+      const sg = Math.sign(lat), nx = -lx * sg, nz = -lz * sg;
+      c.x += nx * pen; c.z += nz * pen; c.lat -= sg * pen;
+      const vpx = c.vx + c.r * oz, vpz = c.vz - c.r * ox, vn = vpx * nx + vpz * nz;
+      if (vn >= 0) continue;
+      const cr = oz * nx - ox * nz, j = -1.15 * vn / (1 / P.m + cr * cr / (P.Iz * 1.6));
+      c.vx += j * nx / P.m; c.vz += j * nz / P.m; c.r += j * cr / (P.Iz * 1.6);
+      const tx = -nz, tz = nx, vt = (c.vx + c.r * oz) * tx + (c.vz - c.r * ox) * tz, ct = oz * tx - ox * tz;
+      const jt = -Math.sign(vt) * Math.min(0.3 * j, Math.abs(vt) / (1 / P.m + ct * ct / P.Iz));
+      c.vx += jt * tx / P.m; c.vz += jt * tz / P.m; c.r += jt * ct / P.Iz;
+      sync(c);
+      hurt(c, pf, pl, -vn, R);
+      if (-vn > 2.5) R.events.push({ type: 'hit', a: c, m: -vn, x: c.x + ox, z: c.z + oz });
+    }
+  }
+
+  // ---------- AI driver ----------
+  // Each driver has a character: how hard they attack, how they defend, how consistent they are,
+  // and slightly different strengths on the brakes and in the corners.
+  const newAI = (skill, seed) => {
+    const hz = k => hash(seed * 3.17 + k * 11.3 + skill);
+    return { skill, seed, off: 0, tOff: 0, pt: hz(0) * 0.1, react: 0.1 + hz(1) * 0.18, clutch: 1.4 + hz(2) * 0.5,
+      aggr: 0.35 + hz(3) * 0.65, def: 0.3 + hz(4) * 0.7, cons: 0.7 + hz(5) * 0.3, brk: 0.99 + hz(6) * 0.03, cor: 0.988 + hz(7) * 0.024,
+      mode: 'line', target: null, cover: -1, apex: -1, err: 1, startLane: null };
+  };
+  const wrapD = d => d > T.len / 2 ? d - T.len : d < -T.len / 2 ? d + T.len : d;
+  // choose where to be across the track a second from now: racing line vs traffic vs attacking or covering the inside
+  function plan(c, cars, t) {
+    const A = c.ai, { n, ds, off } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.3, u = Math.max(c.u, 5), tau = 0.9;
+    const j = (i + Math.max(4, Math.round((u * tau + 8) / ds))) % n, ap = T.nextApex[i], dA = ((ap - i + n) % n) * ds;
+    const inside = T.side[ap], cornerSoon = dA < 230 && vp[ap] < c.u - 6, straight = !cornerSoon && vp[j] > 80;
+    const curLat = off[j] + A.off;
+    let wl = dA < 70 ? 1.0 : dA < 160 ? 0.3 : 0.03;
+    if (c.lap < 1 && t < 7) wl *= 0.05;
+    // who is around us
+    let ahead = null, ga = 1e9, behind = null, gb = 1e9, overlap = false;
+    const cars2 = [];
+    for (const o of cars) {
+      if (o === c || o.gone) continue;
+      const d = wrapD(o.s - c.s); if (d < -30 || d > 80) continue;
+      const g = d + (o.u - c.u) * tau, olat = clamp(o.lat + (o.vlat || 0) * 0.4, -W, W);
+      cars2.push({ o, d, g, olat });
+      if (d > 3 && d < ga && Math.abs(o.lat - c.lat) < 7) { ga = d; ahead = o; }
+      if (d < -3 && -d < gb) { gb = -d; behind = o; }
+      if (Math.abs(d) < 6 && Math.abs(o.lat - c.lat) < 3.6) overlap = true;
+    }
+    A.stuckT = ahead && ga < 6 + u * 0.6 ? (A.stuckT || 0) + 0.1 : Math.max(0, (A.stuckT || 0) - 0.3);
+    const ag = Math.min(1, A.aggr + A.stuckT / 25);
+    // attack: car ahead, corner coming -> dive down the inside and brake late, or go round the outside if the inside is shut
+    const attacking = ahead && cornerSoon && ga < 8 + u * 0.45 * ag && (c.u > ahead.u - 1.5 || ga < 8);
+    const atkSide = attacking ? (ahead.lat * inside > 1.6 ? -inside : inside) : 0;
+    // defend: someone close behind and quicker, before the braking zone, one move per corner
+    const threat = behind && gb < 4 + u * 0.4 && (behind.u > c.u - 0.5 || gb < 10);
+    const defending = threat && cornerSoon && (dA > 70 || A.cover === ap) && hash(c.id * 1.7 + ap * 0.37 + c.lap * 5.3) < A.def;
+    if (attacking || defending) wl *= 0.12;
+    if (straight && ahead && ga < 40) wl *= 0.3;
+    let best = curLat, bc = 1e18;
+    for (let lat = -lim; lat <= lim + 1e-6; lat += 0.5) {
+      let cost = wl * (lat - off[j]) ** 2 + (c.lap < 1 && t < 6 ? 0.3 : 0.1) * (lat - curLat) ** 2;
+      for (const q of cars2) {
+        const x = Math.abs(lat - q.olat);
+        if (q.g > -6.5 && q.g < 7.5) { if (x < 2.8) cost += 45 * (1 - x / 2.8) ** 2 + 4; }          // never drive into a car we'd be alongside
+        else if (q.g >= 7.5 && q.d < 70 && x < 2.5) {                                                // stuck behind
+          const closing = clamp((c.u - q.o.u) / 4, 0, 1);
+          // on a straight sit in the tow until close, then pull out; elsewhere get out of the dirty air if quicker
+          const early = c.lap < 1 && t < 6, pull = early ? closing > 0.5 && q.d < 14 : c.ers.otOn || closing > 0.25 ? q.d < 40 : q.d < 14;
+          const k = straight ? (!pull ? -1.0 * Math.min(1, (c.u / 75) ** 2) : 2 + 7 * A.aggr * Math.max(closing, 0.3)) : cornerSoon && closing > 0.3 ? 1 + 3 * A.aggr * closing : 0;
+          cost += k * (1 - x / 2.5);
+        }
+      }
+      if (attacking) cost -= (2.5 + 2 * ag) * clamp(atkSide * lat / lim, -1, 1);
+      if (defending) cost -= 2.6 * A.def * clamp(inside * lat / lim, -1, 1);
+      if (cost < bc) { bc = cost; best = lat; }
+    }
+    // no swerving under braking unless it avoids a car
+    if (c.in.brk > 0.35 && !overlap) best = curLat + clamp(best - curLat, -0.4, 0.4);
+    A.tOff = best - off[j];
+    A.mode = attacking ? 'attack' : defending ? 'defend' : ahead && ga < 25 ? 'follow' : 'line';
+    if (defending) A.cover = ap;
+    if (ap !== A.apex) { // new corner: occasionally a small mistake (late on the brakes)
+      A.apex = ap; A.err = hash(c.id * 7.7 + ap * 1.3 + c.lap * 3.1) < (1 - A.cons) * (A.pressured ? 0.8 : 0.3) ? 1.035 + 0.03 * hash(c.id + ap) : 1;
+      if (A.cover !== ap) A.cover = -1;
+    }
+    A.target = ahead; A.ga = ga; A.cornerSoon = cornerSoon; A.attacking = attacking; A.ag = ag; A.pressured = !!(behind && gb < 4 + u * 0.5);
+    // energy: save it when low, spend it to attack or defend, and use Overtake on the straights when it is armed
+    const E = c.ers, fr = E.soc / ERS.store, close = ahead && ga < 70;
+    E.mode = fr < 0.05 ? 0 : (attacking || (close && straight) || A.pressured) && fr > 0.25 ? 2 : 1;
+    E.otOn = E.otArm && !!ahead && ga < 90 && (straight || attacking) && fr > 0.03;
+    E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
+  }
+  function aiDrive(c, cars, t, dt) {
+    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2, D = c.dmg;
+    if (c.out) { I.thr = 0; I.brk = 1; I.steerRad = 0; return; }
+    A.pt -= dt; if (A.pt <= 0) { A.pt = 0.1; plan(c, cars, t); }
+    const look = Math.max(3, Math.round((c.u * 0.45 + 4) / ds));
+    let vt = 1e9; for (let q = 0; q <= look; q++) { const v = vp[(i + q) % n]; if (v < vt) vt = v; }
+    const braking = vt < c.u - 1, inCorner = vp[i] < 70 || braking;
+    const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
+    const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
+    if (c.gb) vt *= 0.86;
+    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
+    if (inCorner) vt *= (1 - (vp[i] < 70 ? Math.min(0.06, Math.abs(c.lat - off[i]) * 0.008) : 0)) * Math.sqrt(0.6 + 0.4 * c.dirty);
+    // car directly ahead in our lane: match its speed rather than run into it
+    let push = 0, blk = null, bg = 1e9;
+    for (const o of cars) {
+      if (o === c || o.gone) continue;
+      const d = wrapD(o.s - c.s), dl = o.lat - c.lat;
+      if (d > 0 && d < 45 && Math.abs(dl) < 2.3 && d < bg) { bg = d; blk = o; }
+      if (Math.abs(d) < 6 && Math.abs(dl) < 3.2) push += (dl > 0 ? -1 : 1) * (3.2 - Math.abs(dl));
+    }
+    if (blk) vt = Math.min(vt, blk.u + Math.min(0, blk.ax) * 0.12 + Math.max(-3, bg - 7.5) * (vp[i] > 80 && !braking ? 0.9 : 0.36));
+    A.off += clamp(A.tOff + push * 0.6 - A.off, -3.5 * dt, 3.5 * dt);
+    const Ld = 7 + c.u * 0.34, j = (i + Math.max(2, Math.round(Ld / ds))) % n;
+    const lt = clamp(off[j] + A.off, -lim, lim);
+    const dx = px[j] + lx[j] * lt - c.x, dz = pz[j] + lz[j] * lt - c.z, sh = Math.sin(c.h), ch = Math.cos(c.h);
+    const fw = dx * sh + dz * ch, lf = dx * ch - dz * sh, al = Math.atan2(lf, Math.max(fw, 0.5)), dd = Math.hypot(dx, dz);
+    const rd = c.u * 2 * Math.sin(al) / dd;
+    I.steerRad = Math.atan(2 * c.P.L * Math.sin(al) / dd) + (rd - c.r) * 0.06 + Math.atan2(c.v, Math.max(c.u, 3)) * 0.5;
+    const e = vt - c.u;
+    if (e > 0.5) { I.thr = Math.min(1, 0.35 + e * 0.3); I.brk = 0; }
+    else if (e > -0.7) { I.thr = 0.15; I.brk = 0; }
+    else { I.thr = 0; I.brk = Math.min(1, -e * (blk && bg < 25 ? 0.4 : 0.22)); }
+  }
+
+  // ---------- Stewards: track limits, corner cuts and collisions, judged for every car ----------
+  const CARLEN = 5.4;
+  const turnOf = i => { let best = 0, bd = 1e9; T.apexes.forEach((a, k) => { let d = Math.abs(a - i); d = Math.min(d, T.n - d); if (d < bd) { bd = d; best = k; } }); return bd < 70 ? 'Turn ' + (best + 1) : 'the straight'; };
+  // harsher per offence in longer races, fewer warnings in short ones
+  function rulesFor(o) {
+    const laps = o.laps || 3, level = o.stewards === undefined ? 1 : o.stewards, strict = level === 2;
+    const base = laps <= 2 ? 2 : laps <= 4 ? 3 : 5;
+    return { on: level > 0, warnings: Math.max(1, (laps <= 2 ? 1 : laps <= 4 ? 2 : 3) - (strict ? 1 : 0)), limitsPen: base, cutPen: base, colMinor: base, colMajor: Math.min(10, base * 2),
+      giveBack: 12, cutGain: strict ? 0.35 : 0.5, warnGain: strict ? 0.08 : 0.15, blameMin: strict ? 0.4 : 0.45 };
+  }
+  const dmgSum = c => { const D = c.dmg; return D.fwL + D.fwR + D.rw + D.floor + D.susp.reduce((x, y) => x + y, 0) + D.off.filter(Boolean).length * 2; };
+  function say(R, c, level, text, sub, other) { R.events.push({ type: 'steward', level, car: c, other, text, sub }); }
+  function penalise(R, c, sec, reason, other) { c.pen.time += sec; c.pen.list.push({ sec, reason }); say(R, c, 'pen', `${sec} second time penalty`, reason, other); }
+  // all four wheels past the white line and kerb on the same side
+  function offAll(c) {
+    const i = c.idx, sh = Math.sin(c.h), ch = Math.cos(c.h), lim = W + (T.kerb[i] ? 1.5 : 0.3), WX = c.P.WX; let side = 0;
+    for (let k = 0; k < 4; k++) {
+      const ox = sh * WX[k] + ch * WY[k], oz = ch * WX[k] - sh * WY[k], lat = c.lat + ox * T.lx[i] + oz * T.lz[i];
+      if (Math.abs(lat) - 0.2 <= lim) return 0; const sg = Math.sign(lat); if (side && sg !== side) return 0; side = sg;
+    }
+    return side;
+  }
+  function strike(R, c, turn) {
+    const p = c.pen, lim = R.rules.warnings; p.warn++;
+    if (p.warn > lim) { p.warn = 0; penalise(R, c, R.rules.limitsPen, `Repeatedly leaving the track (${turn})`); }
+    else say(R, c, 'warn', `Track limits warning ${p.warn} of ${lim}`, p.warn === lim ? `${turn} · black and white flag, next time is a penalty` : `${turn} · lap time deleted`);
+  }
+  // after a car rejoins: did it gain time or places by being off the track?
+  function judgeExcursion(c, R) {
+    const e = c.exc, tAct = R.t - e.t0, dist = total(c) - e.tot0;
+    if (dist < 5 || dist > 900 || c.reset) return;
+    let tRef = 0; for (let i = e.i0; i !== c.idx; i = (i + 1) % T.n) tRef += T.ds / Math.max(6, c.prof.vp[i] * c.paceR);
+    const gain = tRef - tAct, turn = turnOf(e.i0);
+    if (R.mode !== 'race') { if (gain > R.rules.warnGain || c.u >= e.u0 * 0.8) { c.lapInv = true; if (c.player) say(R, c, 'info', 'Lap time deleted', `Track limits at ${turn}`); } return; }
+    const passed = e.ahead.filter(o => !o.out && !o.gone && total(o) < total(c));
+    if (passed.length) { c.lapInv = true; c.gb = { cars: passed, until: R.t + R.rules.giveBack, turn }; say(R, c, 'give', `Give the place back to ${passed.map(o => o.name).join(' and ')}`, `Gained by leaving the track at ${turn}`, passed[0]); return; }
+    if (gain >= R.rules.cutGain) { c.lapInv = true; penalise(R, c, R.rules.cutPen, `Cut ${turn} and gained ${gain.toFixed(1)} s`); return; }
+    const kept = c.u >= e.u0 * 0.8 && e.maxOff < 7 && tAct < 4;   // ran wide but kept the speed: a track-limits strike
+    if (gain >= R.rules.warnGain || (kept && turn !== 'the straight')) { c.lapInv = true; strike(R, c, turn); }
+  }
+  function snap(c, R, ago) {
+    const h = c.hist; let e = h[0];
+    for (let k = h.length - 1; k >= 0; k--) if (h[k].t <= R.t - ago) { e = h[k]; break; }
+    const offRecent = h.some(x => x.t >= R.t - 1.8 && x.t <= R.t - 0.15 && x.surf >= 2);
+    return Object.assign({}, e || { u: c.u, lat: c.lat, vlat: 0, brk: 0, beta: 0, r: 0, surf: 0, idx: c.idx, wrong: 0 }, { offRecent });
+  }
+  function noteContact(R, a, b, vn, la, lb) {
+    if (R.mode !== 'race' || R.state !== 'run' || !R.rules.on || a.out || b.out) return;
+    const key = Math.min(a.id, b.id) + '-' + Math.max(a.id, b.id);
+    let inc = R.incs.find(x => x.key === key && (x.stage === 0 || R.t - x.last < 5));
+    if (inc && inc.stage > 0) { if (inc.stage === 1) { inc.last = R.t; inc.vn = Math.max(inc.vn, vn); } return; }   // same crash still settling
+    const traffic = c => R.cars.some(o => o !== a && o !== b && !o.gone && total(o) - total(c) > 0 && total(o) - total(c) < 30 && Math.abs(o.lat - c.lat) < 3);
+    if (!inc) { inc = { key, a, b, t0: R.t, last: R.t, vn, la, lb, sa: Object.assign(snap(a, R, 0.35), { traffic: traffic(a) }), sb: Object.assign(snap(b, R, 0.35), { traffic: traffic(b) }), dA: dmgSum(a), dB: dmgSum(b), totA: total(a), totB: total(b), mbA: 0, mbB: 0, offA: false, offB: false, stage: 0, idx: a.idx }; R.incs.push(inc); }
+    inc.last = R.t; inc.vn = Math.max(inc.vn, vn);
+  }
+  // who caused it? weigh the evidence from just before the contact
+  function decide(R, inc) {
+    const { a, b } = inc, ru = R.rules;
+    let A = 0, B = 0; const why = { a: '', b: '' };
+    const add = (c, v, reason) => { if (c === a) { A += v; if (v > 0.25 && !why.a) why.a = reason; } else { B += v; if (v > 0.25 && !why.b) why.b = reason; } };
+    const sn = c => c === a ? inc.sa : inc.sb;
+    const ahead = inc.totB > inc.totA ? b : a, behind = ahead === a ? b : a;
+    const overlap = clamp(1 - Math.abs(inc.totB - inc.totA) / CARLEN, 0, 1);
+    const zone = l => l[0] > 1.5 ? 'f' : l[0] < -1.2 ? 'r' : 's', zA = zone(inc.la), zB = zone(inc.lb);
+    if (((zA === 'f' && zB === 'r') || (zB === 'f' && zA === 'r')) && overlap < 0.6) {
+      // nose into gearbox: the car behind is responsible unless the one in front brake-tested or rejoined in its path
+      const hitter = zA === 'f' ? a : b, hit = hitter === a ? b : a, sh = sn(hitter), sv = sn(hit), closing = sh.u - sv.u;
+      const brakeTest = sv.brk > 0.6 && hit.prof.vb[sv.idx] > sv.u + 10 && !sv.traffic && sv.surf < 2 && Math.abs(sv.beta) < 0.15 && !hit.dmg.off.some(Boolean);
+      if (brakeTest) add(hit, 0.9, `Braked unnecessarily in front of ${hitter.name}`);
+      else if (!sv.offRecent) add(hitter, 0.55 + 0.35 * clamp(closing / 8, 0, 1), `Ran into the back of ${hit.name}`);
+    } else {
+      // side by side: who moved across into the other's space
+      const toward = (c, o) => sn(c).vlat * Math.sign(sn(o).lat - sn(c).lat);
+      const d = toward(a, b) - toward(b, a);
+      if (d > 0.6) add(a, clamp(d / 3, 0, 0.8), overlap > 0.4 ? `Did not leave room for ${b.name}` : `Moved across into ${b.name}`);
+      if (d < -0.6) add(b, clamp(-d / 3, 0, 0.8), overlap > 0.4 ? `Did not leave room for ${a.name}` : `Moved across into ${a.name}`);
+      const sb = sn(behind), sa = sn(ahead);
+      if (overlap < 0.35 && sb.u - sa.u > 4 && behind.prof.vb[sb.idx] < sb.u - 4) add(behind, 0.5, `Dived in too late on ${ahead.name}`);
+    }
+    for (const c of [a, b]) {
+      const sc = sn(c), o = c === a ? b : a;
+      if (Math.abs(sc.beta) > 0.22 || Math.abs(sc.r) > 1.3) add(c, 0.6, `Lost control and collected ${o.name}`);
+      if (sc.offRecent && !sn(o).offRecent) add(c, 0.6, 'Rejoined the track unsafely');
+      if (sc.wrong > 0.3) add(c, 0.9, 'Driving the wrong way');
+    }
+    const lap1 = Math.min(a.lap, b.lap) <= 1 ? 0.15 : 0, diff = A - B, turn = turnOf(inc.idx), who = `${a.name} and ${b.name}`;
+    if (Math.max(A, B) < ru.blameMin + lap1 || Math.abs(diff) < 0.3 + lap1) {
+      if (inc.announced) say(R, a.player ? a : b, 'nfa', 'No further action', `${turn}: ${who}, racing incident`, a.player ? b : a);
+      return;
+    }
+    const f = diff > 0 ? a : b, v = f === a ? b : a, reason = (f === a ? why.a : why.b) || `Caused a collision with ${v.name}`;
+    const dv = dmgSum(v) - (v === a ? inc.dA : inc.dB), spun = (v === a ? inc.mbA : inc.mbB) > 0.6, off = v === a ? inc.offA : inc.offB;
+    const gained = (v === a ? inc.totA > inc.totB : inc.totB > inc.totA) && total(f) > total(v);
+    const major = dv > 0.5 || v.dmg.off.some(Boolean) || spun || off || v.out;
+    if (!major && !gained && dv < 0.15 && inc.vn < 5) { if (inc.announced) say(R, a.player ? a : b, 'nfa', 'No further action', `${turn}: minor contact between ${who}`, a.player ? b : a); return; }
+    if (major || gained) penalise(R, f, major ? ru.colMajor : ru.colMinor, `${reason} (${turn})`, v);
+    else { f.pen.cwarn++; if (f.pen.cwarn > 1) { f.pen.cwarn = 0; penalise(R, f, ru.colMinor, `${reason} (${turn}), second warning`, v); } else say(R, f, 'warn', 'Warning for contact', `${reason} (${turn})`, v); }
+  }
+  function stewardTick(c, R, dt) {
+    if (R.state !== 'run' || R.mode === 'attract' || !R.rules.on || c.out || c.finished || c.gone) { c.exc = null; return; }
+    const side = offAll(c);
+    if (!side && c.surf === 0 && R.t > 4 && Math.abs(c.u) > 5) c.paceR += (clamp(c.u / Math.max(5, c.prof.vp[c.idx]), 0.6, 1.08) - c.paceR) * dt / 8;
+    c.histT -= dt;
+    if (c.histT <= 0) { c.histT = 0.1; c.hist.push({ t: R.t, u: c.u, lat: c.lat, vlat: c.vlat || 0, brk: c.in.brk, beta: Math.atan2(c.v, Math.max(Math.abs(c.u), 3)), r: c.r, surf: c.surf, idx: c.idx, wrong: c.wrong }); if (c.hist.length > 30) c.hist.shift(); }
+    if (side) {
+      if (!c.exc) c.exc = { t0: R.t, tot0: total(c), i0: c.idx, u0: Math.abs(c.u), side, quiet: 0, maxOff: 0, ahead: R.cars.filter(o => o !== c && !o.out && !o.gone && total(o) > total(c) && total(o) - total(c) < 150) };
+      c.exc.quiet = 0; c.exc.maxOff = Math.max(c.exc.maxOff, Math.abs(c.lat) - W);
+    } else if (c.exc) { c.exc.quiet += dt; if (c.exc.quiet > 0.4) { judgeExcursion(c, R); c.exc = null; } }
+    c.reset = false;
+    const g = c.gb;
+    if (g) {
+      if (g.cars.every(o => o.out || o.gone || total(o) - total(c) > 2)) { c.gb = null; say(R, c, 'ok', 'Position given back', 'No further action'); }
+      else if (R.t > g.until) { c.gb = null; penalise(R, c, R.rules.cutPen, `Gained a position by leaving the track at ${g.turn}`); }
+    }
+  }
+  function stewardIncidents(R) {
+    for (const inc of R.incs) {
+      if (inc.stage > 1) continue;
+      for (const [c, k] of [[inc.a, 'A'], [inc.b, 'B']]) { inc['mb' + k] = Math.max(inc['mb' + k], Math.abs(Math.atan2(c.v, Math.max(Math.abs(c.u), 3)))); if (c.surf >= 2) inc['off' + k] = true; }
+      if (inc.stage === 0 && R.t - inc.last > 1) {
+        inc.stage = 1; inc.tc = R.t;
+        if ((inc.a.player || inc.b.player) && inc.vn > 3) { inc.announced = true; say(R, inc.a.player ? inc.a : inc.b, 'inv', 'Incident under investigation', `${turnOf(inc.idx)}: ${inc.a.name} and ${inc.b.name}`); }
+      }
+      if (inc.stage === 1 && R.t - inc.tc > 2.5) { inc.stage = 2; decide(R, inc); }
+    }
+    if (R.incs.length > 40) R.incs = R.incs.filter(x => x.stage < 2);
+  }
+
+  // ---------- Timing and race control ----------
+  function reset(c) {
+    const i = c.idx;
+    place(c, i * T.ds, T.off[i]);
+    c.u = 6; c.v = 0; c.r = 0; c.steer = 0; c.gear = Math.max(1, Math.min(c.gear, 2)); c.stuck = 0; c.wrong = 0; c.vx = c.vz = 0;
+    for (let k = 0; k < 4; k++) c.w[k] = 6 / P.R;
+    if (c.ai) c.ai.off = c.ai.tOff = 0;
+    c.exc = null; c.reset = true;
+  }
+  function timing(c, R) {
+    const L = T.len, ps = c.prevS, s = c.s; c.prevS = s;
+    const E = c.ers;
+    if (R.state !== 'run' || c.out) { c.sm = false; E.otOn = false; return; }
+    const inZ = (x, a, b) => a <= b ? x >= a && x <= b : x >= a || x <= b, crossed = x => (ps < x && s >= x) || (ps > L * 0.9 && s < L * 0.1 && (x >= ps || x <= s));
+    // Straight Mode: every car, every lap, on the designated straights; braking puts the wings back to Corner Mode
+    const inSM = T.drs.some(z => inZ(s, z.a, z.b));
+    if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
+    // Overtake detection line: within a second of the car ahead arms Overtake for the next lap
+    if (crossed(T.ot.s)) {
+      let gap = 1e9, who = null; for (const o of R.cars) if (o !== c && !o.gone && !o.out) { let d = o.s - c.s; if (d < 0) d += L; if (d < gap) { gap = d; who = o; } }
+      const tg = gap / Math.max(c.u, 10), was = E.otArm;
+      E.otArm = R.mode !== 'race' || (c.lap >= 1 && R.t > 15 && tg < ERS.gap);
+      if (!E.otArm) E.otOn = false;
+      if (c.player && R.mode === 'race') R.events.push({ type: 'ot', car: c, on: E.otArm, was, gap: tg, who });
+    }
+    const sec = Math.min(2, Math.floor(s / (L / 3)));
+    if (sec !== c.sec) {
+      if (sec === (c.sec + 1) % 3 && c.lap >= 1) { const st = R.t - c.secStart; c.secT[c.sec] = st; if (c.player) R.events.push({ type: 'sector', i: c.sec, t: st }); }
+      c.secStart = R.t; c.sec = sec;
+    }
+    if (ps > L * 0.75 && s < L * 0.25) { c.lap++; if (c.lap > c.maxLap) { c.maxLap = c.lap; lapDone(c, R); } E.harv = 0; E.clipT = 0; E.otLap = E.otOn; E.lastDep = E.lapDep; E.lastHarv = E.lapHarv; E.lapDep = E.lapHarv = 0; }
+    else if (ps < L * 0.25 && s > L * 0.75) c.lap--;
+    if (c.player && c.lap >= 1 && c.trace) { const b = Math.floor(s / 10); if (b !== c.bin) { c.bin = b; c.trace[b] = R.t - c.lapStart; } }
+  }
+  function lapDone(c, R) {
+    const k = c.lap;
+    if (k === 1) { if (R.mode !== 'race') c.lapStart = R.t; }
+    else {
+      const lt = R.t - c.lapStart, inv = c.lapInv; c.lapStart = R.t; c.lastLap = lt; c.lastInv = inv;
+      const pb = !inv && (!c.bestLap || lt < c.bestLap); if (pb) { c.bestLap = lt; if (c.trace) c.best = c.trace.slice(); }
+      if (!inv && (!R.fastest || lt < R.fastest.t)) { R.fastest = { t: lt, car: c }; if (R.mode === 'race') R.events.push({ type: 'fastest', car: c, t: lt }); }
+      if (c.player) R.events.push({ type: 'lap', t: lt, pb, inv });
+    }
+    c.lapInv = false;
+    if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
+    if (R.mode === 'race' && k > R.laps && !c.finished) {
+      c.finished = true; c.finishT = R.t; R.events.push({ type: 'finish', car: c });
+      if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; }
+      else c.ai.skill *= 0.85;
+    }
+  }
+  function retire(c, R, why) {
+    if (c.out || c.finished) return;
+    c.out = true; c.outT = 0; c.why = why || 'DNF';
+    R.events.push({ type: 'retire', car: c });
+    if (c.player) R.playerDone = true;
+  }
+  function recover(c, R, dt) {
+    if (R.state !== 'run') return;
+    const back = Math.sin(c.h) * T.fx[c.idx] + Math.cos(c.h) * T.fz[c.idx] < -0.3;
+    c.wrong = back && Math.abs(c.u) > 2 ? c.wrong + dt : 0;
+    if (c.out) { c.outT += dt; if (c.outT > 7 && Math.abs(c.u) < 2) c.gone = true; return; }
+    if (!c.ai) return;
+    const D = c.dmg;
+    if (!c.finished && (D.off.some(Boolean) || D.susp.reduce((a, b) => a + b, 0) > 2.6)) retire(c, R);
+    c.stuck = Math.abs(c.u) < 1.5 ? c.stuck + dt : 0;
+    if (c.stuck > 2.5 || c.wrong > 1.2) reset(c);
+  }
+  const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const GRID = 10;
+  // ---------- Garage figures, worked out from each car's own physics ----------
+  function measure(t) {
+    const p = carP(t, 10), pr = profFor(t);
+    // standing start on a flat test strip: engine only until 50 km/h, then the MGU-K joins in
+    const c = newCar(0, 'test', t, 10); c.test = true; c.hold = false; c.ers.mode = 2; c.ers.start = true;
+    c.idx = T.acc.indexOf(1); let t100 = 0, t200 = 0, th = 0;
+    for (let tt = 0; tt < 10 && !t200; tt += H) { c.in.thr = th = Math.min(1, th + 4 * H); step(c, H); const k = c.u * 3.6; if (!t100 && k >= 100) t100 = tt; if (!t200 && k >= 200) t200 = tt; }
+    const vmax = p.lim / 9.5493 / p.gears[7] * p.R;
+    const top = ot => { let lo = 40, hi = 110; for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2, f = (p.ice * 1000 + ERS.kMax * taper(v, ot)) * p.eff / v - p.kd * 0.7 * v * v - 0.012 * p.m * G; if (f > 0) lo = v; else hi = v; } return Math.min(lo, vmax); };
+    const lat = v => { const df = p.kl * v * v, fz = (p.m * G + df) / 4, mu = p.mu * (1 - p.ls * (fz / p.Fz0 - 1)); return mu * (G + df / p.m) / G; };
+    let d = 0; for (let v = 300 / 3.6; v > 100 / 3.6;) { const df = p.kl * v * v, fz = (p.m * G + df) / 4, mu = p.mu * (1 - p.ls * (fz / p.Fz0 - 1)), a = Math.min(p.brakeT / p.R / p.m * 0.92, mu * 0.95 * (G + df / p.m)) + p.kd * v * v / p.m; d += v * 0.002; v -= a * 0.002; }
+    const hp = (t.ice + ERS.kMax / 1000) * 1.341;
+    return { t, hp, iceHp: t.ice * 1.341, kHp: ERS.kMax / 1000 * 1.341, pw: hp / (t.mass / 1000), top: top(false) * 3.6, topOt: top(true) * 3.6, t100, t200, g80: lat(80 / 3.6), g250: lat(250 / 3.6), brk: d,
+      ld: t.cla / t.cda, Iz: p.Iz, lap: pr.est, mass: t.mass, fuel: 0 };
+  }
+  let STATS = null;
+  function carStats() {
+    if (STATS) return STATS;
+    const all = TEAMS.map(measure), rate = (f, lower) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return x => Math.round(52 + 46 * (lower ? hi - f(x) : f(x) - lo) / Math.max(1e-9, hi - lo)); };
+    const R = { power: rate(s => s.pw + s.top * 1.2), aero: rate(s => s.g250), grip: rate(s => s.g80), brakes: rate(s => s.brk, true), traction: rate(s => s.t100, true), agility: rate(s => s.Iz / s.mass, true), energy: rate(s => s.t.kEff), overall: rate(s => s.lap, true) };
+    for (const s of all) { s.r = {}; for (const k in R) s.r[k] = R[k](s); }
+    const order = all.slice().sort((a, b) => a.lap - b.lap); order.forEach((s, i) => s.rank = i + 1);
+    return (STATS = all);
+  }
+  function createRace(o) {
+    const attract = o.mode === 'attract', race = o.mode === 'race' || attract;
+    const R = { mode: o.mode, laps: o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: o.mode === 'race' ? 'lights' : 'run',
+      lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
+    const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
+    // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
+    const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
+    const pool = DRIVERS.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
+    const nAI = race ? Math.min(attract ? o.opp : o.opp, pool.length) : 0;
+    const fuel = o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
+    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating: DRIVERS[di][2] }));
+    if (!attract) entries.push({ di: -1, team: pTeam, rating: 0.7 });
+    // the grid follows pace, roughly: car speed, driver rating and a little luck
+    for (const e of entries) e.q = profFor(e.team).est * (1 - 0.006 * e.rating) + (hash(seed * 7.1 + e.di * 3.3) - 0.5) * 0.6;
+    entries.sort((a, b) => a.q - b.q);
+    entries.forEach((e, k) => {
+      const isP = e.di < 0, c = newCar(k, isP ? 'You' : DRIVERS[e.di][0], e.team, fuel);
+      c.num = isP ? DRIVERS[out][1] : DRIVERS[e.di][1]; c.di = e.di;
+      place(c, T.len - 14 - k * GRID, (k % 2 ? -1 : 1) * 3.2);
+      c.ers.start = R.state !== 'run';
+      if (isP) { c.player = true; c.auto = o.auto; c.assist = o.assist; c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); R.player = c; }
+      else { c.ai = newAI(o.diff * (0.99 + 0.02 * e.rating) * (0.996 + 0.008 * hash(k * 3.7 + seed)), k); c.ai.off = c.ai.tOff = c.lat - T.off[c.idx]; }
+      c.hold = R.state !== 'run';
+      if (!c.hold) { c.u = 0; }
+      R.cars.push(c);
+    });
+    return R;
+  }
+  function update(R, dt) {
+    if (R.state === 'lights') {
+      R.lightT += dt; R.lights = Math.min(5, Math.floor(R.lightT));
+      if (R.lightT >= R.goAt) { R.state = 'run'; R.lights = 0; R.t = 0; for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
+    }
+    const cars = R.cars, L = T.len;
+    R.clock += dt;
+    for (const c of cars) {
+      if (c.gone) continue;
+      if (c.holdT > 0) { c.holdT -= dt; if (c.holdT <= 0) c.hold = false; }
+      c.draft = 1; c.dirty = 1;
+      for (const o of cars) {
+        if (o === c || o.gone) continue;
+        let d = o.s - c.s; if (d > L / 2) d -= L; else if (d < -L / 2) d += L;
+        if (d > 0 && d < 80 && Math.abs(o.lat - c.lat) < 1.8) { c.draft = Math.min(c.draft, 1 - 0.3 * (1 - d / 80)); if (d < 25) c.dirty = Math.min(c.dirty, 1 - 0.1 * (1 - d / 25)); }
+      }
+      if (c.ai && !c.hold) aiDrive(c, cars, R.t, dt);
+      step(c, dt); locate(c); c.vlat = c.vx * T.lx[c.idx] + c.vz * T.lz[c.idx];
+    }
+    for (let i = 0; i < cars.length; i++) if (!cars[i].gone) for (let j = i + 1; j < cars.length; j++) if (!cars[j].gone) collide(cars[i], cars[j], R);
+    for (const c of cars) { if (c.gone) continue; locate(c); if (!c.test) wall(c, R); timing(c, R); recover(c, R, dt); stewardTick(c, R, dt); }
+    if (R.state === 'run') stewardIncidents(R);
+    if (R.state === 'run') R.t += dt;
+  }
+  const total = c => c.lap * T.len + c.s;
+  const rank = c => c.finished ? 0 : c.out ? 2 : 1;
+  function standings(R) {
+    return R.cars.slice().sort((a, b) => rank(a) - rank(b) || (a.finished ? (a.finishT + a.pen.time) - (b.finishT + b.pen.time) : total(b) - total(a)));
+  }
+  setTrack('ridgeway');
+  return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
+    createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
+})();

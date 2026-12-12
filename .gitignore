@@ -1,0 +1,5 @@
+node_modules/
+shots/
+test.html
+preview.json
+__pycache__/
