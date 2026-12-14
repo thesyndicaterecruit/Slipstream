@@ -276,7 +276,7 @@ const SIM = (() => {
     team = team || MID;
     return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? 12, ers: newErs(), sm: false, smA: 0, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
       clutch: 0, boost: 0, holdT: 0, hm: {}, pen: { time: 0, warn: 0, cwarn: 0, list: [] }, hist: [], histT: 0, exc: null, gb: null, paceR: 0.95, lapInv: false, reset: false, w: [0, 0, 0, 0], wa: [0, 0, 0, 0], ab: [1, 1, 1, 1], tcF: 1, Fz: [0, 0, 0, 0], sl: [0, 0, 0, 0], scrape: [false, false, false, false],
-      ax: 0, ay: 0, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
+      ax: 0, ay: 0, moved: false, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
       finished: false, finishT: 0, out: false, gone: false, outT: 0, in: { steer: 0, steerRad: 0, thr: 0, brk: 0, up: false, dn: false, ot: false }, ai: null, player: false,
       stuck: 0, wrong: 0, slipF: 0, slipR: 0, lockF: false, spinR: false, absAct: false, tcAct: false, surf: 0, hold: true, auto: true,
       assist: { abs: true, tc: true, steer: true }, trace: null, best: null, bin: -1, draft: 1, dirty: 1, dmg: newDmg() };
@@ -284,9 +284,13 @@ const SIM = (() => {
   function locate(c, full) {
     const { n, px, pz, fx, fz, lx, lz, ds, len } = T;
     let best = 1e18, bi = c.idx;
-    for (let d = full ? 0 : -16; d <= (full ? n - 1 : 16); d++) {
-      const j = full ? d : ((c.idx + d) % n + n) % n, dx = c.x - px[j], dz = c.z - pz[j], q = dx * dx + dz * dz;
+    // Same 33 samples and tie order, wrapping only at the start/finish line.
+    let j = full ? 0 : bi - 16;
+    if (j < 0) j += n;
+    for (let left = full ? n : 33; left > 0; left--) {
+      const dx = c.x - px[j], dz = c.z - pz[j], q = dx * dx + dz * dz;
       if (q < best) { best = q; bi = j; }
+      if (++j === n) j = 0;
     }
     c.idx = bi;
     const dx = c.x - px[bi], dz = c.z - pz[bi];
@@ -302,22 +306,13 @@ const SIM = (() => {
   function sync(c) { const sh = Math.sin(c.h), ch = Math.cos(c.h); c.u = c.vx * sh + c.vz * ch; c.v = c.vx * ch - c.vz * sh; }
 
   // ---------- Vehicle dynamics: 4 wheels, combined-slip tyres, wheel spin, LSD, aero ----------
-  function surfaceMu(c, k) {
-    const sh = Math.sin(c.h), ch = Math.cos(c.h), i = c.idx;
-    const WX = c.P.WX, ox = sh * WX[k] + ch * WY[k], oz = ch * WX[k] - sh * WY[k];
-    const lat = c.lat + ox * T.lx[i] + oz * T.lz[i], al = Math.abs(lat);
-    if (al <= W || c.test) return [1, 0.012, 0];
-    if (al <= W + 1.4) return [0.95, 0.02, 1];
-    if (T.runoff === 'asphalt' || T.runoff === 'street') return [0.9, 0.015, 1];
-    if (T.grav[i] === Math.sign(lat) && al < Math.min(W + 11, T.wall[i] - 1)) return [0.38, 0.3, 3];
-    return [0.45, 0.09, 2];
+  // The two trial evaluations of the implicit wheel solver only need longitudinal force.
+  // The final evaluation below computes both components, without per-wheel result arrays.
+  function longitudinal(muFz, kap, sy) {
+    const sx = kap / P.kp, slip = Math.hypot(sx, sy);
+    return slip < 1e-9 ? 0 : muFz * shape(slip) * sx / slip;
   }
-  function tyre(muFz, kap, sy) {
-    const sx = kap / P.kp, s = Math.hypot(sx, sy);
-    if (s < 1e-9) return [0, 0, 0];
-    const F = muFz * shape(s);
-    return [F * sx / s, -F * sy / s, s];
-  }
+  const toe = [0.045, -0.045, -0.03, 0.03];
   function step(c, dt) {
     const I = c.in, D = c.dmg, P = c.P, WX = P.WX, E = c.ers;
     P.m = P.team.mass + c.fuel;
@@ -414,19 +409,34 @@ const SIM = (() => {
     } else tgt = I.steer * P.lock / (1 + q / 1500);
     tgt = clamp(tgt, -P.lock, P.lock);
     c.steer += clamp(tgt - c.steer, -3.2 * dt, 3.2 * dt);
-    const toe = [0.045 * D.susp[0], -0.045 * D.susp[1], -0.03 * D.susp[2], 0.03 * D.susp[3]];
+    // On the racing surface all four tyres share the same grip. Only project
+    // the contact patches close to the white line (wheel radius from CG < 3 m).
+    const nearEdge = !c.test && Math.abs(c.lat) > W - 3, i = c.idx;
+    const sinH = nearEdge ? Math.sin(c.h) : 0, cosH = nearEdge ? Math.cos(c.h) : 0;
     let Fx = 0, Fy = 0, Mz = 0, sf = 0, sr = 0;
     c.lockF = c.spinR = c.absAct = c.tcAct = false; c.surf = 0;
     let rearKap = -9;
     for (let k = 0; k < 4; k++) {
       const xk = WX[k], yk = WY[k], vxb = u - c.r * yk, vyb = c.v + c.r * xk;
-      const [smu, rr, surf] = surfaceMu(c, k); if (surf > c.surf) c.surf = surf;
+      let smu = 1, rr = 0.012;
+      if (nearEdge) {
+        const ox = sinH * xk + cosH * yk, oz = cosH * xk - sinH * yk;
+        const lat = c.lat + ox * T.lx[i] + oz * T.lz[i], al = Math.abs(lat);
+        if (al > W) {
+          let surf = 1;
+          if (al <= W + 1.4) { smu = .95; rr = .02; }
+          else if (T.runoff === 'asphalt' || T.runoff === 'street') { smu = .9; rr = .015; }
+          else if (T.grav[i] === Math.sign(lat) && al < Math.min(W + 11, T.wall[i] - 1)) { smu = .38; rr = .3; surf = 3; }
+          else { smu = .45; rr = .09; surf = 2; }
+          if (surf > c.surf) c.surf = surf;
+        }
+      }
       c.scrape[k] = false;
       if (D.off[k]) { // corner dragging on the ground
         const sp = Math.hypot(vxb, vyb), f = 0.6 * Math.max(Fz[k], 600) / Math.max(sp, 0.6);
         const fx = -vxb * f, fy = -vyb * f; Fx += fx; Fy += fy; Mz += xk * fy - yk * fx; c.scrape[k] = sp > 2; c.w[k] = 0; continue;
       }
-      const d = (k < 2 ? c.steer : 0) + toe[k], cd = Math.cos(d), sd = Math.sin(d);
+      const d = (k < 2 ? c.steer : 0) + toe[k] * D.susp[k], cd = Math.cos(d), sd = Math.sin(d);
       const vx = vxb * cd + vyb * sd, vy = -vxb * sd + vyb * cd;
       const muFz = P.mu * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
       const den = Math.max(Math.abs(vx), 4), sy = Math.atan(vy / den) / (k < 2 ? P.ap : P.apR);
@@ -439,14 +449,16 @@ const SIM = (() => {
       }
       const useAbs = c.assist.abs || c.ai;
       const Tb = brk * P.brakeT * (k < 2 ? P.bias : 1 - P.bias) / 2 * (useAbs ? c.ab[k] : 1);
-      const w0 = c.w[k], f0 = tyre(muFz, (w0 * P.R - vx) / den, sy), f1 = tyre(muFz, ((w0 + 0.05) * P.R - vx) / den, sy);
-      const kw = Math.max(0, (f1[0] - f0[0]) / 0.05), rrT = rr * Fz[k] * P.R;
-      const To = Tw - P.R * f0[0] - (Math.abs(w0) > 0.3 ? Math.sign(w0) * rrT : 0), dn = Iw + dt * P.R * kw;
+      const w0 = c.w[k], f0 = longitudinal(muFz, (w0 * P.R - vx) / den, sy), f1 = longitudinal(muFz, ((w0 + 0.05) * P.R - vx) / den, sy);
+      const kw = Math.max(0, (f1 - f0) / 0.05), rrT = rr * Fz[k] * P.R;
+      const To = Tw - P.R * f0 - (Math.abs(w0) > 0.3 ? Math.sign(w0) * rrT : 0), dn = Iw + dt * P.R * kw;
       let w1;
       if (Math.abs(w0) < 0.3) w1 = Math.abs(To) <= Tb ? 0 : w0 + dt * (To - Math.sign(To) * Tb) / dn;
       else { w1 = w0 + dt * (To - Math.sign(w0) * Tb) / dn; if (Math.sign(w1) !== Math.sign(w0)) w1 = 0; }
       c.w[k] = w1; c.wa[k] += w1 * dt;
-      const kap = (w1 * P.R - vx) / den, [tx, ty, s] = tyre(muFz, kap, sy);
+      const kap = (w1 * P.R - vx) / den, sx = kap / P.kp, slip = Math.hypot(sx, sy);
+      const s = slip < 1e-9 ? 0 : slip, F = s ? muFz * shape(s) : 0;
+      const tx = s ? F * sx / s : 0, ty = s ? -F * sy / s : 0;
       if (useAbs) { if (brk > 0.02 && kap < -P.kp * 1.05 && Math.abs(vx) > 2.5) { c.ab[k] = Math.max(0.1, c.ab[k] - dt * 30); c.absAct = true; } else c.ab[k] = Math.min(1, c.ab[k] + dt * 6); }
       if (k >= 2) rearKap = Math.max(rearKap, kap);
       const bx = tx * cd - ty * sd, by = tx * sd + ty * cd;
@@ -511,6 +523,7 @@ const SIM = (() => {
       const ax = a.x + sa * oa, az = a.z + ca * oa, bx = b.x + sb * ob, bz = b.z + cb * ob;
       let nx = bx - ax, nz = bz - az; const d = Math.hypot(nx, nz); if (d >= 1.9 || d < 1e-4) continue;
       nx /= d; nz /= d; const pen = (1.9 - d) * 0.35;
+      a.moved = b.moved = true;
       a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
       const cx = ax + nx * 0.95, cz = az + nz * 0.95, rax = cx - a.x, raz = cz - a.z, rbx = cx - b.x, rbz = cz - b.z;
       const vn = (b.vx + b.r * rbz - a.vx - a.r * raz) * nx + (b.vz - b.r * rbx - a.vz + a.r * rax) * nz;
@@ -527,6 +540,8 @@ const SIM = (() => {
     }
   }
   function wall(c, R) {
+    // All wall probes lie within 3 m of the centre, in any orientation.
+    if (Math.abs(c.lat) + 3 < T.wall[c.idx]) return;
     const P = c.P, i = c.idx, lx = T.lx[i], lz = T.lz[i], sh = Math.sin(c.h), ch = Math.cos(c.h);
     for (const [pf, pl] of WALLPTS) {
       const ox = sh * pf + ch * pl, oz = ch * pf - sh * pl, lat = c.lat + ox * lx + oz * lz, pen = Math.abs(lat) - T.wall[i];
@@ -620,7 +635,7 @@ const SIM = (() => {
     E.otOn = E.otArm && !!ahead && ga < 90 && (straight || attacking) && fr > 0.03;
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
   }
-  function aiDrive(c, cars, t, dt) {
+  function aiDrive(c, cars, t, dt, blk, bg, push) {
     const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2, D = c.dmg;
     if (c.out) { I.thr = 0; I.brk = 1; I.steerRad = 0; return; }
     A.pt -= dt; if (A.pt <= 0) { A.pt = 0.1; plan(c, cars, t); }
@@ -633,13 +648,6 @@ const SIM = (() => {
     vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
     if (inCorner) vt *= (1 - (vp[i] < 70 ? Math.min(0.06, Math.abs(c.lat - off[i]) * 0.008) : 0)) * Math.sqrt(0.6 + 0.4 * c.dirty);
     // car directly ahead in our lane: match its speed rather than run into it
-    let push = 0, blk = null, bg = 1e9;
-    for (const o of cars) {
-      if (o === c || o.gone) continue;
-      const d = wrapD(o.s - c.s), dl = o.lat - c.lat;
-      if (d > 0 && d < 45 && Math.abs(dl) < 2.3 && d < bg) { bg = d; blk = o; }
-      if (Math.abs(d) < 6 && Math.abs(dl) < 3.2) push += (dl > 0 ? -1 : 1) * (3.2 - Math.abs(dl));
-    }
     if (blk) vt = Math.min(vt, blk.u + Math.min(0, blk.ax) * 0.12 + Math.max(-3, bg - 7.5) * (vp[i] > 80 && !braking ? 0.9 : 0.36));
     A.off += clamp(A.tOff + push * 0.6 - A.off, -3.5 * dt, 3.5 * dt);
     const Ld = 7 + c.u * 0.34, j = (i + Math.max(2, Math.round(Ld / ds))) % n;
@@ -669,6 +677,7 @@ const SIM = (() => {
   function penalise(R, c, sec, reason, other) { c.pen.time += sec; c.pen.list.push({ sec, reason }); say(R, c, 'pen', `${sec} second time penalty`, reason, other); }
   // all four wheels past the white line and kerb on the same side
   function offAll(c) {
+    if (Math.abs(c.lat) < W - 3) return 0;
     const i = c.idx, sh = Math.sin(c.h), ch = Math.cos(c.h), lim = W + (T.kerb[i] ? 1.5 : 0.3), WX = c.P.WX; let side = 0;
     for (let k = 0; k < 4; k++) {
       const ox = sh * WX[k] + ch * WY[k], oz = ch * WX[k] - sh * WY[k], lat = c.lat + ox * T.lx[i] + oz * T.lz[i];
@@ -779,7 +788,14 @@ const SIM = (() => {
       }
       if (inc.stage === 1 && R.t - inc.tc > 2.5) { inc.stage = 2; decide(R, inc); }
     }
-    if (R.incs.length > 40) R.incs = R.incs.filter(x => x.stage < 2);
+    // Resolved incidents are only consulted during a five-second contact cooldown.
+    // Preserve the original overflow rule for pile-ups.
+    const overflow = R.incs.length > 40;
+    let kept = 0;
+    for (const inc of R.incs) {
+      if (inc.stage < 2 || (!overflow && R.t - inc.last < 5)) R.incs[kept++] = inc;
+    }
+    R.incs.length = kept;
   }
 
   // ---------- Timing and race control ----------
@@ -846,7 +862,8 @@ const SIM = (() => {
     if (c.out) { c.outT += dt; if (c.outT > 7 && Math.abs(c.u) < 2) c.gone = true; return; }
     if (!c.ai) return;
     const D = c.dmg;
-    if (!c.finished && (D.off.some(Boolean) || D.susp.reduce((a, b) => a + b, 0) > 2.6)) retire(c, R);
+    const w = D.off, s = D.susp;
+    if (!c.finished && (w[0] || w[1] || w[2] || w[3] || s[0] + s[1] + s[2] + s[3] > 2.6)) retire(c, R);
     c.stuck = Math.abs(c.u) < 1.5 ? c.stuck + dt : 0;
     if (c.stuck > 2.5 || c.wrong > 1.2) reset(c);
   }
@@ -915,17 +932,30 @@ const SIM = (() => {
       if (c.gone) continue;
       if (c.holdT > 0) { c.holdT -= dt; if (c.holdT <= 0) c.hold = false; }
       c.draft = 1; c.dirty = 1;
+      // AI uses the same neighbours and wrapped distances as the slipstream.
+      const driving = c.ai && !c.hold;
+      let push = 0, blk = null, bg = 1e9;
       for (const o of cars) {
         if (o === c || o.gone) continue;
         let d = o.s - c.s; if (d > L / 2) d -= L; else if (d < -L / 2) d += L;
-        if (d > 0 && d < 80 && Math.abs(o.lat - c.lat) < 1.8) { c.draft = Math.min(c.draft, 1 - 0.3 * (1 - d / 80)); if (d < 25) c.dirty = Math.min(c.dirty, 1 - 0.1 * (1 - d / 25)); }
+        if (d <= -6 || d >= 80) continue;
+        const dl = o.lat - c.lat, gap = Math.abs(dl);
+        if (driving) {
+          if (d > 0 && d < 45 && gap < 2.3 && d < bg) { bg = d; blk = o; }
+          if (d < 6 && gap < 3.2) push += (dl > 0 ? -1 : 1) * (3.2 - gap);
+        }
+        if (d > 0 && gap < 1.8) { c.draft = Math.min(c.draft, 1 - 0.3 * (1 - d / 80)); if (d < 25) c.dirty = Math.min(c.dirty, 1 - 0.1 * (1 - d / 25)); }
       }
-      if (c.ai && !c.hold) aiDrive(c, cars, R.t, dt);
-      step(c, dt); locate(c); c.vlat = c.vx * T.lx[c.idx] + c.vz * T.lz[c.idx];
+      if (driving) aiDrive(c, cars, R.t, dt, blk, bg, push);
+      const prevIndex = c.idx;
+      step(c, dt); locate(c);
+      // Repeat the search only if its window changed or contact displaced the car.
+      c.moved = prevIndex !== c.idx;
+      c.vlat = c.vx * T.lx[c.idx] + c.vz * T.lz[c.idx];
     }
     for (let i = 0; i < cars.length; i++) if (!cars[i].gone) for (let j = i + 1; j < cars.length; j++) if (!cars[j].gone) collide(cars[i], cars[j], R);
-    for (const c of cars) { if (c.gone) continue; locate(c); if (!c.test) wall(c, R); timing(c, R); recover(c, R, dt); stewardTick(c, R, dt); }
-    if (R.state === 'run') stewardIncidents(R);
+    for (const c of cars) { if (c.gone) continue; if (c.moved) locate(c); if (!c.test) wall(c, R); timing(c, R); recover(c, R, dt); stewardTick(c, R, dt); }
+    if (R.state === 'run' && R.incs.length) stewardIncidents(R);
     if (R.state === 'run') R.t += dt;
   }
   const total = c => c.lap * T.len + c.s;

@@ -45,6 +45,8 @@ def check(browser, circuit, quality):
       window.drawFrame = () => window.paintFrame(performance.now());
       window.drawFrame();
       const gl = d.renderer.getContext();
+      const maps = [...d.meshes.values()].flatMap(m => m.lv.maps);
+      if (new Set(maps).size !== 99) throw Error('Expected 3 unique maps per car and 3 per team');
       return [d.SIM.T.id, d.meshes.size, gl.getError(), d.renderer.info.render.triangles,
               d.SIM.TRACKS.map(t => t.id)];
     }""")
@@ -72,7 +74,41 @@ def check(browser, circuit, quality):
               drawFrame();
             }""", setting)
             assert page.evaluate('__dbg().renderer.getContext().getError()') == 0
+        # Exercise sustained load, recovery and manual overrides without
+        # depending on the host GPU's wall-clock speed.
+        auto = page.evaluate("""() => {
+          const {renderer, perf, adaptQuality} = __dbg();
+          const sample = (frames, dt) => {
+            for(let i=0; i<frames; i++) adaptQuality(dt);
+            return [perf.level, renderer.getPixelRatio()];
+          };
+          const initial = sample(0,0);
+          const warm = sample(180,1/60);
+          adaptQuality(.25);
+          const stable = sample(100,1/60);
+          const busy = sample(400,1/30);
+          drawFrame();
+          const recovered = sample(3600,1/60);
+          drawFrame();
+          document.querySelector('input[name=gfx][value=medium]').click();
+          const manual = sample(500,1/30);
+          const errors = renderer.getContext().getError();
+          document.querySelector('input[name=gfx][value=auto]').click();
+          drawFrame();
+          return [initial, warm, stable, busy, recovered, manual, errors];
+        }""")
+        assert auto[0] == auto[1] == auto[2] == auto[4] == auto[5], auto
+        assert auto[3][0] > 0 and auto[3][1] < auto[0][1] and auto[-1] == 0, auto
+        page.keyboard.press('KeyI')
+        assert page.evaluate("!document.getElementById('frameStats').hidden")
         page.keyboard.press('Escape')
+        freeze = page.evaluate("""() => {
+          const {race,renderer} = __dbg();
+          const start = race.clock, frame = renderer.info.render.frame;
+          drawFrame(); drawFrame();
+          return race.clock === start && renderer.info.render.frame === frame;
+        }""")
+        assert freeze
         page.evaluate("document.getElementById('bQuit').click(); drawFrame()")
         names = page.evaluate("""() => {
           const seen = new Set();

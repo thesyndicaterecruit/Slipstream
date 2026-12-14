@@ -36,6 +36,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div id="boot"><div class="ld"><b>Slip<em>stream</em></b><span>Loading the 3D engine</span><i><s style="width:4%"></s></i></div></div>
 
 <style>
+#frameStats{position:absolute;left:50%;transform:translateX(-50%);top:16px;padding:5px 11px;font:600 15px 'Barlow Condensed',sans-serif;white-space:nowrap}
+#hud:has(#lights:not(.hidden)) #frameStats{top:83px}
 #hud{position:fixed;inset:0;pointer-events:none}
 .pan{background:linear-gradient(180deg,rgba(20,22,28,.9),rgba(10,11,15,.84));border:1px solid rgba(255,255,255,.08);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #lb{position:absolute;left:14px;top:14px;width:230px}
@@ -110,6 +112,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .sn svg{width:26px;height:26px;margin-left:10px;display:block}
 @keyframes snin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
 #tPen b{color:#ff5a6e}#tInv{color:#ff5a6e;font-size:13px;text-align:right;height:16px}
+#tower li .pt:empty{display:none}
 #tower li .pt{color:#ff5a6e;font-size:13px;margin-left:6px}
 #hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100% - 760px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--dim);padding:6px 12px;transition:opacity .6s}#hint.fade{opacity:0}
 #mbar{position:absolute;bottom:58px;left:50%;width:300px;margin-left:-150px;height:10px;border-radius:5px;background:rgba(20,22,27,.55);border:1px solid rgba(255,255,255,.18)}
@@ -118,6 +121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:820px){#ers .ef{display:none}#tower{display:none}#map{width:130px;height:130px}#dash{width:280px}#gear{font-size:52px}#tach{height:112px}#hint{display:none}#timing{width:180px}}
 </style>
 <div id="hud" class="hidden">
+  <div id="frameStats" class="pan num" hidden></div>
   <div id="lb"><div id="posbox" class="pan num"><span id="pPos">–</span><span id="pOf"></span><span id="pLap"></span></div><ol id="tower" class="pan num"></ol></div>
   <div id="timing" class="pan num">
     <div class="r"><span>Lap</span><b id="tCur">0:00.000</b></div>
@@ -143,7 +147,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <div class="main"><div id="leds"></div>
     <div id="tach"><svg viewBox="0 0 160 140" preserveAspectRatio="xMidYMid meet"><path id="tTrack" d="M34.7 125.3 A64 64 0 1 1 125.3 125.3"/><path id="tFill" d="M34.7 125.3 A64 64 0 1 1 125.3 125.3" stroke-dasharray="0 400"/></svg>
     <div id="gear">N</div><div class="sp"><span id="spd">0</span><small>km/h</small></div></div></div>
-    <div id="dfoot" style="grid-column:2"><span></span><div id="aids"></div></div>
+    <div id="dfoot" style="grid-column:2"><span></span><div id="aids"><span>ABS</span><span>TC</span><span title="Active aero">Corner</span><span class="on">Auto</span></div></div>
     <div id="ers" style="grid-column:1/-1" aria-label="Battery and energy recovery">
       <div class="eh"><span id="eMode">Balanced</span><b id="ePct">100%</b><span id="eMJ">4.0 MJ</span><span id="eOt">Overtake</span></div>
       <div class="eb" id="eBar"><i id="eFill"></i></div>
@@ -392,7 +396,7 @@ button.pri{background:var(--red)}
           <label><input type="radio" name="gfx" value="auto"><span>Auto</span></label>
           <label><input type="radio" name="gfx" value="low"><span>Low</span></label>
           <label><input type="radio" name="gfx" value="medium" checked><span>Medium</span></label>
-          <label><input type="radio" name="gfx" value="high"><span>High</span></label></div><p id="gfxNote" class="note" style="margin:6px 0 0"></p></div></div>
+          <label><input type="radio" name="gfx" value="high"><span>High</span></label></div><p id="gfxNote" class="note" style="margin:6px 0 0">Auto adjusts 3D resolution and shadows during the race to keep the frame rate steady. Press I during a race to see FPS, peak frame time and resolution.</p></div></div>
         <button id="go">Start race</button>
       </section>
       <section class="card">

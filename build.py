@@ -8,10 +8,8 @@ sim = Path('sim.js').read_text(encoding='utf-8')
 debug = len(sys.argv) > 1
 if debug:
     game = game.replace('/*DBG*/', '''window.__dbg = () => ({
-      race, showResults, SIM, cam, meshes, AU, scene, renderer
+      race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality
     });''')
-    game = game.replace('if (perf.w++ > 0 && S.gfxAuto',
-                        'if (false && S.gfxAuto')
     game = game.replace('if (race) { updateCamera(',
                         'if (race) { if (!window.__camLock) updateCamera(')
 output = Path(sys.argv[1] if debug else 'index.html')
