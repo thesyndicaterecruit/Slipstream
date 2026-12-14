@@ -30,6 +30,7 @@ async def main():
         await pg.evaluate("document.getElementById('calendar').scrollIntoView()")
         await pg.screenshot(path='shots/menu_cal2.png')
         await pg.click('#go')
+        await pg.click('#confirmPlan')
         await pg.wait_for_timeout(3000)
         for k in range(120):
             try:

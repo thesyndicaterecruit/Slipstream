@@ -162,6 +162,7 @@ const SIM = (() => {
     const def = TRACKS.find(t => t.id === id) || TRACKS[TRACKS.length - 1];
     if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._report = tr.report; }
     T = buildTrack(Object.assign({}, def, { pts: def.pts || def._pts }));
+    T.pit = pitLayout(T);
     for (const k in PROF) delete PROF[k]; STATS = null;
     return T;
   }
@@ -438,7 +439,7 @@ const SIM = (() => {
       }
       const d = (k < 2 ? c.steer : 0) + toe[k] * D.susp[k], cd = Math.cos(d), sd = Math.sin(d);
       const vx = vxb * cd + vyb * sd, vy = -vxb * sd + vyb * cd;
-      const muFz = P.mu * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
+      const muFz = P.mu * (c.pit ? c.pit.grip : 1) * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
       const den = Math.max(Math.abs(vx), 4), sy = Math.atan(vy / den) / (k < 2 ? P.ap : P.apR);
       // wheel spin: drive, brake and tyre torque, integrated implicitly so it stays stable
       let Tw = 0, Iw = k < 2 ? P.IwF : P.IwR;
@@ -541,10 +542,12 @@ const SIM = (() => {
   }
   function wall(c, R) {
     // All wall probes lie within 3 m of the centre, in any orientation.
-    if (Math.abs(c.lat) + 3 < T.wall[c.idx]) return;
+    const pit=T.pit, d=c.s>T.len/2?c.s-T.len:c.s;
+    const barrier = d>=pit.limit && d<=pit.clear && pit.side*c.lat>0 ? pit.wall : T.wall[c.idx];
+    if (Math.abs(c.lat)+3<barrier) return;
     const P = c.P, i = c.idx, lx = T.lx[i], lz = T.lz[i], sh = Math.sin(c.h), ch = Math.cos(c.h);
     for (const [pf, pl] of WALLPTS) {
-      const ox = sh * pf + ch * pl, oz = ch * pf - sh * pl, lat = c.lat + ox * lx + oz * lz, pen = Math.abs(lat) - T.wall[i];
+      const ox = sh * pf + ch * pl, oz = ch * pf - sh * pl, lat = c.lat + ox * lx + oz * lz, pen = Math.abs(lat) - barrier;
       if (pen <= 0) continue;
       const sg = Math.sign(lat), nx = -lx * sg, nz = -lz * sg;
       c.x += nx * pen; c.z += nz * pen; c.lat -= sg * pen;
@@ -583,7 +586,7 @@ const SIM = (() => {
     let ahead = null, ga = 1e9, behind = null, gb = 1e9, overlap = false;
     const cars2 = [];
     for (const o of cars) {
-      if (o === c || o.gone) continue;
+      if (o === c || o.gone || o.pit?.phase) continue;
       const d = wrapD(o.s - c.s); if (d < -30 || d > 80) continue;
       const g = d + (o.u - c.u) * tau, olat = clamp(o.lat + (o.vlat || 0) * 0.4, -W, W);
       cars2.push({ o, d, g, olat });
@@ -646,6 +649,13 @@ const SIM = (() => {
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
     vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
+    if (c.pit) {
+      const grip=c.pit.grip;
+      // Back off sooner on worn tyres, but don't exceed the car's straight-line speed.
+      // Leave a margin for dirty air and side-by-side approaches on fresh softs.
+      if (braking || vp[i]<78) vt *= 1 + (grip-1)*(grip<1 ? .78 : .33);
+      else if (grip<.94) vt *= 1+(grip-.94)*.22;
+    }
     if (inCorner) vt *= (1 - (vp[i] < 70 ? Math.min(0.06, Math.abs(c.lat - off[i]) * 0.008) : 0)) * Math.sqrt(0.6 + 0.4 * c.dirty);
     // car directly ahead in our lane: match its speed rather than run into it
     if (blk) vt = Math.min(vt, blk.u + Math.min(0, blk.ax) * 0.12 + Math.max(-3, bg - 7.5) * (vp[i] > 80 && !braking ? 0.9 : 0.36));
@@ -800,6 +810,7 @@ const SIM = (() => {
 
   // ---------- Timing and race control ----------
   function reset(c) {
+    if (c.pit?.phase) return;
     const i = c.idx;
     place(c, i * T.ds, T.off[i]);
     c.u = 6; c.v = 0; c.r = 0; c.steer = 0; c.gear = Math.max(1, Math.min(c.gear, 2)); c.stuck = 0; c.wrong = 0; c.vx = c.vz = 0;
@@ -816,8 +827,9 @@ const SIM = (() => {
     const inSM = T.drs.some(z => inZ(s, z.a, z.b));
     if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
     // Overtake detection line: within a second of the car ahead arms Overtake for the next lap
-    if (crossed(T.ot.s)) {
-      let gap = 1e9, who = null; for (const o of R.cars) if (o !== c && !o.gone && !o.out) { let d = o.s - c.s; if (d < 0) d += L; if (d < gap) { gap = d; who = o; } }
+    if (c.pit?.phase) { c.sm=false; E.otOn=false; }
+    if (!c.pit?.phase && crossed(T.ot.s)) {
+      let gap = 1e9, who = null; for (const o of R.cars) if (o !== c && !o.gone && !o.out && !o.pit?.phase) { let d = o.s - c.s; if (d < 0) d += L; if (d < gap) { gap = d; who = o; } }
       const tg = gap / Math.max(c.u, 10), was = E.otArm;
       E.otArm = R.mode !== 'race' || (c.lap >= 1 && R.t > 15 && tg < ERS.gap);
       if (!E.otArm) E.otOn = false;
@@ -834,6 +846,7 @@ const SIM = (() => {
   }
   function lapDone(c, R) {
     const k = c.lap;
+    if (k > 1) prepareLap(c,R);
     if (k === 1) { if (R.mode !== 'race') c.lapStart = R.t; }
     else {
       const lt = R.t - c.lapStart, inv = c.lapInv; c.lapStart = R.t; c.lastLap = lt; c.lastInv = inv;
@@ -851,6 +864,7 @@ const SIM = (() => {
   }
   function retire(c, R, why) {
     if (c.out || c.finished) return;
+    if (c.pit) { c.pit.call=false; if (c.pit.phase) { c.pit.phase=''; c.gone=true; } }
     c.out = true; c.outT = 0; c.why = why || 'DNF';
     R.events.push({ type: 'retire', car: c });
     if (c.player) R.playerDone = true;
@@ -893,10 +907,279 @@ const SIM = (() => {
     const order = all.slice().sort((a, b) => a.lap - b.lap); order.forEach((s, i) => s.rank = i + 1);
     return (STATS = all);
   }
+  // ---------- Sprint strategy ----------
+  // Life is measured in racing laps, so even the short circuits reward a tyre call.
+  const COMPOUNDS = {
+    S: {name:'Soft',   colour:'#ff4054', life:2.15, grip:1.095},
+    M: {name:'Medium', colour:'#ffce37', life:3.65, grip:1.015},
+    H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
+  };
+  const rubbers = ['S','M','H'];
+  const stintTyre = n => n <= 2 ? 'S' : n <= 3 ? 'M' : 'H';
+  function strategy(laps, count = laps < 4 ? 0 : 1, reverse = false) {
+    count = clamp(count, 0, Math.min(2,laps-1));
+    const parts = count+1, stops = [];
+    let lap = 0, start;
+    for (let i=0; i<parts; i++) {
+      const end = (reverse ? Math.ceil : Math.floor)(laps*(i+1)/parts);
+      const compound = stintTyre(end-lap);
+      if (!i) start = compound;
+      else stops.push({lap, compound});
+      lap=end;
+    }
+    return {start, stops, wing:'auto', assist:true};
+  }
+  function cleanPlan(plan, laps) {
+    const value = plan || strategy(laps);
+    const stops = [];
+    if (Array.isArray(value.stops)) for (const s of value.stops) {
+      if (stops.length === 2) break;
+      if (s && Number.isInteger(s.lap) && s.lap > (stops.length ? stops[0].lap : 0) &&
+          s.lap < laps && rubbers.includes(s.compound)) stops.push({lap:s.lap,compound:s.compound});
+    }
+    return {start:rubbers.includes(value.start) ? value.start : 'M', stops,
+      wing:['auto','change','keep'].includes(value.wing) ? value.wing : 'auto', assist:value.assist !== false};
+  }
+  // Signed metres from start/finish, with all service bays BEFORE the timing line.
+  // Artist and simulation use the same offsets, including on anticlockwise tracks.
+  function pitLayout(track) {
+    return {side:track.inside || 1, entry:-305, manual:-232, limit:-193, clear:4, merge:116,
+      speed:80/3.6, lane:track.W+5.8, stall:track.W+11.3, wall:track.W+1.6,
+      boxes: TEAMS.map((_,i)=>-150+12*i)};
+  }
+  function pitDistance(c) {
+    const gate=c.pit?.assist===false ? T.pit.manual : T.pit.entry;
+    const d=T.len+gate-c.s;
+    return d < 0 ? d+T.len : d;
+  }
+  function aiStrategy(c, laps, seed) {
+    const a = hash(seed*3.13+c.id*1.7), flip = hash(seed+c.id*31) > .5;
+    const n = laps<=2 ? 0 : laps===3 ? +(a<.37) : laps<=5 ? +(a<.72) : a < .29 ? 2 : 1;
+    const plan = strategy(laps,n,flip);
+    if (laps===2 && a < .27) plan.start='M';
+    if (laps===3 && !n && a>.89) plan.start='H';
+    if (laps===8 && n===1) {
+      plan.start = flip ? 'M':'H';
+      plan.stops[0] = {lap:flip ? 3:5,compound:flip ? 'H':'M'};
+    }
+    return plan;
+  }
+  function prepareLap(c,R) {
+    const p=c.pit;
+    if (!p || c.finished || c.out) return;
+    while (p.plan.length && p.plan[0].lap<c.lap) p.plan.shift();
+    const pending = p.plan[0];
+    p.call = !!pending && pending.lap===c.lap;
+    if(!p.selected) p.next = pending ? pending.compound : R.mode==='practice' ? 'S' : stintTyre(R.laps-c.lap);
+    p.skip = false;
+  }
+  function setupPit(c,R,plan) {
+    c.pit={plan:plan.stops, compound:plan.start, next:plan.stops[0]?.compound || 'S', selected:false,
+      wing:plan.wing, assist:plan.assist, wear:0, age:0, grip:1, tick:0, distance:0,
+      box:T.pit.boxes[TEAMS.indexOf(c.team)], phase:'', d:0, call:false, skip:false,
+      history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
+  }
+  function pitCommand(R,action) {
+    const c=R.player,p=c?.pit;
+    if (!p || c.out || c.finished || R.playerDone || (c.lap>=R.laps && !p.phase)) return false;
+    if (action==='box') {
+      if (p.phase) return false;
+      // Once past turn-in the next legal visit would be on the following lap.
+      const gate=p.assist ? T.pit.entry : T.pit.manual;
+      if (c.lap>0 && c.s>=T.len+gate) return false;
+      p.call=!p.call; p.skip=!p.call;
+      return true;
+    }
+    if (!['','entry','lane','queue'].includes(p.phase)) return false;
+    if (action==='tyre') {
+      p.next = rubbers[(rubbers.indexOf(p.next)+1)%3];
+      // A radio choice lasts until the next actual visit, even across a lap line.
+      p.selected=true;
+    }
+    else if (action==='wing') p.wing = p.wing==='auto'?'change':p.wing==='change'?'keep':'auto';
+    else return false;
+    return true;
+  }
+  function tyreTick(c, R, dt) {
+    const p=c.pit;
+    p.tick+=dt;
+    if (p.tick<.05) return;
+    const laps=Math.abs(c.u)*p.tick/T.len, spec=COMPOUNDS[p.compound];
+    p.tick=0;
+    const stress=clamp(Math.max(c.slipF,c.slipR)-.92,0,2);
+    p.age+=laps;
+    p.wear=Math.min(1,p.wear+laps*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+    const fade=clamp((p.wear-.55)/.45,0,1);
+    p.grip=spec.grip-.058*p.wear-.205*fade*fade-.026*Math.max(0,1-p.age*9);
+    if (c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
+    // A broken nose or a set going off can bring the next scheduled stop forward.
+    if (p.wear>.92 || c.dmg.fwL+c.dmg.fwR>.64) {
+      p.call=true;
+      if (p.plan[0]?.lap===c.lap+1) p.plan.shift();
+      p.next=stintTyre((p.plan[0]?.lap || R.laps)-c.lap);
+    }
+  }
+  const smooth = t => { t=clamp(t,0,1); return t*t*(3-2*t); };
+  function pitEvent(R,c,kind) {
+    if (c.player) R.events.push({type:'pit',kind,car:c});
+  }
+  function tryEntry(c,R) {
+    const p=c.pit, a=T.pit;
+    if (!p.call || c.lap<1 || c.lap>=R.laps || c.out || c.finished) return;
+    const gate = p.assist ? a.entry : a.manual;
+    if (c.prevS>=T.len+gate || c.s<T.len+gate || c.s-c.prevS>3) return;
+    if (c.u < 1 || (!p.assist && a.side*c.lat < W-1.8)) {
+      p.call=false; p.skip=true; pitEvent(R,c,'missed'); return;
+    }
+    p.phase='entry'; p.d=p.from=c.s-T.len; p.startLat=c.lat; p.startSpeed=c.u;
+    p.startTime=R.t; p.serial=++R.pitSerial; p.fitted=false;
+    p.wait=p.elapsed=p.service=0; p.change=false; p.call=false;
+    c.sm=false; c.ers.otOn=c.ers.boost=false; c.ers.flow=0;
+    c.exc=null; c.wrong=c.stuck=0; c.surf=0; c.slipF=c.slipR=0;
+    c.absAct=c.tcAct=c.lockF=c.spinR=false;
+    c.in.up=c.in.dn=c.in.ot=false; c.in.steer=0; c.sl.fill(0);
+    pitEvent(R,c,'entry');
+  }
+  function startService(c,R) {
+    const p=c.pit, D=c.dmg;
+    p.phase='service';
+    p.change=p.wing==='change'||(p.wing==='auto' && (D.lost.fwL || D.lost.fwR || D.fwL+D.fwR>=.22));
+    // Reproducible variation per team, driver and visit, independent of rendering FPS.
+    const key=R.pitSeed*17.3+c.id*47.9+p.history.length*7.1;
+    const roll=hash(key+.71), f=hash(key+12);
+    p.quality=roll<.16?'Quick':roll>.90?'Slow':'Clean';
+    p.tyreTime=roll<.16?1.82+.24*f:roll>.90?3.35+2.45*f:2.14+.65*f;
+    p.service=p.tyreTime+(p.change?3.25:0);
+    p.old=p.compound; p.elapsed=0;
+    pitEvent(R,c,'service');
+  }
+  function fitTyres(c) {
+    const p=c.pit;
+    p.compound=p.next; p.age=p.wear=p.tick=0; p.grip=COMPOUNDS[p.compound].grip-.026;
+    p.fitted=true; p.selected=false; c.tcF=1; c.ab.fill(1);
+  }
+  function finishService(c,R) {
+    const p=c.pit;
+    if (p.change) {
+      c.dmg.fwL=c.dmg.fwR=0;
+      delete c.dmg.lost.fwL; delete c.dmg.lost.fwR;
+    }
+    p.phase='release'; p.last=p.service; p.elapsed=p.service;
+    p.history.push({lap:c.lap,from:p.old,to:p.compound,wing:p.change,quality:p.quality,time:p.service,wait:p.wait});
+    pitEvent(R,c,'release');
+  }
+  function safeMerge(c,R) {
+    // Project traffic to our merge point. A stationary car back at the line
+    // cannot catch us, but a fast car coming down the straight can.
+    const remaining=T.pit.merge-c.pit.d;
+    const time=(Math.sqrt(c.u*c.u+20*remaining)-c.u)/10;
+    for (const o of R.cars) if (o!==c && !o.out && !o.gone && !o.pit?.phase) {
+      const d=wrapD(o.s-c.s);
+      if (d>remaining+12 || d<-340)continue;
+      if (o.u<3 && d<remaining-22)continue;
+      const atMerge=d+Math.max(0,o.u)*time-remaining;
+      if (Math.abs(atMerge)<18 || (d<16 && atMerge>=-23)) return false;
+    }
+    return true;
+  }
+  function pitPosition(c,p,v,dt) {
+    const a=T.pit,d=p.d, s=d<0?d+T.len:d, i=Math.floor(s/T.ds)%T.n, j=(i+1)%T.n;
+    const frac=s/T.ds-i, off=a.side*a.lane;
+    let lat=off;
+    if (d<a.limit) lat=p.startLat+(off-p.startLat)*smooth((d-p.from)/(a.limit-p.from));
+    else if (d<p.box+19) lat+=a.side*(a.stall-a.lane)*smooth(1-Math.abs(d-p.box)/19);
+    else if (d>24) lat+=(T.off[i]-off)*smooth((d-24)/(a.merge-24));
+    const x=T.px[i]+(T.px[j]-T.px[i])*frac+T.lx[i]*lat;
+    const z=T.pz[i]+(T.pz[j]-T.pz[i])*frac+T.lz[i]*lat;
+    const yaw=Math.atan2(T.fx[i],T.fz[i])+Math.atan2(lat-c.lat,Math.max(.001,v*dt));
+    const turn=Math.atan2(Math.sin(yaw-c.h),Math.cos(yaw-c.h));
+    c.h+=clamp(turn,-dt*2.8,dt*2.8);
+    c.steer=clamp(turn*2,-.4,.4); c.r=c.v=c.vlat=0;
+    c.x=x; c.z=z; c.s=s; c.lat=lat; c.idx=i;
+    const accel=(v-c.u)/dt;
+    c.ax=clamp(accel,-18,12); c.ay=0; c.u=v;
+    c.in.brk=accel<-.2 ? .55 : 0; c.in.thr=accel>.2 ? .65 : v>1 ? .18 : 0;
+    c.gear=v<26?1:v<38?2:3; c.rpm=4000+Math.min(7250,v*200);
+    c.vx=v*Math.sin(c.h); c.vz=v*Math.cos(c.h);
+    c.smA=Math.max(0,c.smA-dt*5);
+    for(let k=0;k<4;k++){ c.w[k]=v/c.P.R; c.wa[k]+=c.w[k]*dt; }
+  }
+  function pitStep(c,R,dt) {
+    const p=c.pit,a=T.pit;
+    if (p.phase==='service') {
+      p.elapsed+=dt;
+      if (!p.fitted && p.elapsed>=p.tyreTime*.68) {fitTyres(c);pitEvent(R,c,'fitted');}
+      if (p.elapsed>=p.service) finishService(c,R);
+      return;
+    }
+    let v=c.u, target=a.speed, stop=Infinity, follow=Infinity;
+    if (p.phase==='entry') {
+      const f=clamp((a.limit-p.d)/(a.limit-p.from),0,1);
+      target=Math.sqrt(a.speed*a.speed+(p.startSpeed*p.startSpeed-a.speed*a.speed)*f);
+    }
+    if (p.phase==='lane' || p.phase==='queue') {
+      p.phase='lane'; stop=p.box;
+      for (const o of R.cars) {
+        const other=o.pit;
+        if (o!==c && other?.phase && o.team===c.team && other.serial<p.serial && other.d<p.box+11) {
+          stop=p.box-20; p.phase='queue'; break;
+        }
+      }
+    }
+    if (p.phase==='release') {
+      // Give fast-lane cars priority while the crew holds the car in its box.
+      for(const o of R.cars) {
+        const other=o.pit;
+        if(o!==c && other?.phase && other.box!==p.box && other.d>p.d-22 && other.d<p.d+7 &&
+           (Math.abs(other.d-other.box)>12 || other.phase==='queue') && o.u>2) {
+          p.wait+=dt; return;
+        }
+      }
+      p.phase='exit';
+    }
+    if (p.phase==='exit' && p.d>=a.clear) {
+      if (safeMerge(c,R)) p.phase='merge';
+      else stop=24;
+    }
+    if (p.phase==='merge') {
+      const ahead=T.w(c.idx+14);
+      target=Math.min(48,T.vb[ahead]*.86);
+    }
+    // Follow traffic in the through lane, bypassing cars already pulled into a bay.
+    for (const o of R.cars) {
+      const q=o.pit;
+      if (c===o || !q?.phase || q.d<p.d || (q.d===p.d && q.serial>p.serial)) continue;
+      if (q.d-p.d>30 || Math.abs(o.lat-c.lat)>3.6) continue;
+      if (p.phase==='lane' && p.box<=q.d-6.5) continue;
+      const gap=q.d-p.d-6.5;
+      target=Math.min(target, Math.max(0,o.u+gap*2.4));
+      // A moving car is not a stationary obstacle. Match its speed without
+      // leaving an entire braking distance empty in the queue.
+      follow=Math.min(follow,Math.max(p.d,q.d-6.5));
+      target=Math.min(target,Math.sqrt(o.u*o.u+28*Math.max(0,gap)));
+    }
+    v=Math.min(v+dt*(p.phase==='entry'?12:10),target);
+    if (Number.isFinite(stop)) v=Math.min(v, Math.sqrt(28*Math.max(0,stop-p.d)));
+    if (v<.1 && stop!==p.box) p.wait+=dt;
+    p.d=Math.min(stop,follow,p.d+v*dt);
+    if (p.phase==='entry' && p.d>=a.limit) { p.phase='lane'; v=Math.min(v,a.speed); }
+    if (p.phase==='lane' && p.d>=p.box-.0001 && stop===p.box) {
+      p.d=p.box; v=0; startService(c,R);
+    }
+    pitPosition(c,p,v,dt);
+    if (p.d>=a.merge) {
+      p.phase=''; c.steer=c.ax=c.ay=0; c.shiftT=0; c.clutch=1; c.in.thr=0; c.in.brk=0;
+      if (c.ai) { c.ai.off=c.ai.tOff=c.lat-T.off[c.idx]; c.ai.pt=0; }
+      p.history[p.history.length-1].laneTime=R.t-p.startTime;
+      pitEvent(R,c,'merge');
+    }
+  }
+
   function createRace(o) {
     const attract = o.mode === 'attract', race = o.mode === 'race' || attract;
     const R = { mode: o.mode, laps: o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
+    R.pitSeed=o.seed || 1; R.pitSerial=0;
     const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
@@ -917,6 +1200,12 @@ const SIM = (() => {
       else { c.ai = newAI(o.diff * (0.99 + 0.02 * e.rating) * (0.996 + 0.008 * hash(k * 3.7 + seed)), k); c.ai.off = c.ai.tOff = c.lat - T.off[c.idx]; }
       c.hold = R.state !== 'run';
       if (!c.hold) { c.u = 0; }
+      if (!attract && (race || o.strategy)) {
+        const plan = isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed);
+        if (!race) plan.stops=[];
+        setupPit(c,R,plan);
+        if (plan.stops[0]?.lap===1) c.pit.call=true;
+      }
       R.cars.push(c);
     });
     return R;
@@ -930,13 +1219,15 @@ const SIM = (() => {
     R.clock += dt;
     for (const c of cars) {
       if (c.gone) continue;
+      if (c.pit?.phase) { pitStep(c,R,dt); c.moved=false; continue; }
+      if (c.pit && R.state==='run' && !c.out && !c.finished) tyreTick(c,R,dt);
       if (c.holdT > 0) { c.holdT -= dt; if (c.holdT <= 0) c.hold = false; }
       c.draft = 1; c.dirty = 1;
       // AI uses the same neighbours and wrapped distances as the slipstream.
       const driving = c.ai && !c.hold;
       let push = 0, blk = null, bg = 1e9;
       for (const o of cars) {
-        if (o === c || o.gone) continue;
+        if (o === c || o.gone || o.pit?.phase) continue;
         let d = o.s - c.s; if (d > L / 2) d -= L; else if (d < -L / 2) d += L;
         if (d <= -6 || d >= 80) continue;
         const dl = o.lat - c.lat, gap = Math.abs(dl);
@@ -953,8 +1244,20 @@ const SIM = (() => {
       c.moved = prevIndex !== c.idx;
       c.vlat = c.vx * T.lx[c.idx] + c.vz * T.lz[c.idx];
     }
-    for (let i = 0; i < cars.length; i++) if (!cars[i].gone) for (let j = i + 1; j < cars.length; j++) if (!cars[j].gone) collide(cars[i], cars[j], R);
-    for (const c of cars) { if (c.gone) continue; if (c.moved) locate(c); if (!c.test) wall(c, R); timing(c, R); recover(c, R, dt); stewardTick(c, R, dt); }
+    for (let i=0; i<cars.length; i++) {
+      const a=cars[i]; if(a.gone || a.pit?.phase) continue;
+      for(let j=i+1;j<cars.length;j++) {
+        const b=cars[j]; if(!b.gone && !b.pit?.phase) collide(a,b,R);
+      }
+    }
+    for (const c of cars) {
+      if (c.gone) continue;
+      if (c.moved) locate(c);
+      if (c.pit?.call && !c.pit.phase) tryEntry(c,R);
+      if (c.pit?.phase) { timing(c,R); continue; }
+      if (!c.test) wall(c,R);
+      timing(c,R); recover(c,R,dt); stewardTick(c,R,dt);
+    }
     if (R.state === 'run' && R.incs.length) stewardIncidents(R);
     if (R.state === 'run') R.t += dt;
   }
@@ -965,5 +1268,5 @@ const SIM = (() => {
   }
   setTrack('ridgeway');
   return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
-    createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
+    COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
 })();
