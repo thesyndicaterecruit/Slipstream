@@ -50,7 +50,20 @@
 <button data-to="garage" id="homeTeam"><i id="paint"></i><strong id="previewName"></strong></button>
 <button id="nextTeam" aria-label="Next team"><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button><span id="teamIndex"></span>
 </div>
-<div class="drag-tip"><svg aria-hidden="true" class="icon"><use href="#rotate"/></svg> Drag to rotate</div>
+<button id="inspect" data-to="livery"><svg aria-hidden="true" class="icon"><use href="#rotate"/></svg> View livery</button>
+</section>
+<section id="look" class="page" data-view="livery" hidden>
+  <div id="spin" aria-label="Drag to orbit the car or scroll to zoom"></div>
+  <header><div id="lookCrest"></div><div><small id="lookScheme"></small><h2 id="lookName"></h2></div></header>
+  <div id="switchCar">
+    <button id="lookPrev" aria-label="Previous team"><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
+    <span id="lookTeam"></span>
+    <button id="lookNext" aria-label="Next team"><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
+  </div>
+  <div id="views">
+    <button data-viewpoint="side">Side</button><button data-viewpoint="front">Front</button><button data-viewpoint="rear">Rear</button><button data-viewpoint="top">Top</button>
+    <button id="farther" aria-label="Zoom out">−</button><button id="closer" aria-label="Zoom in">+</button>
+  </div>
 </section>
 <section id="spectate" class="page" data-view="spectate" hidden><div><i></i> LIVE &nbsp; / &nbsp; <span id="liveTrack"></span></div><button data-to="home">Exit broadcast</button></section>
 <section id="session" class="page stage" data-view="session" hidden>
@@ -85,7 +98,9 @@
 <div class="gh"><div><small>Constructor selection</small><h2>Garage</h2></div><span id="gRank"></span></div>
 <div class="columns"><div class="choices teams" id="teams" role="radiogroup" aria-label="Team"></div>
 <div class="rack"><b>Your seat</b><div class="seg" id="seats" role="radiogroup" aria-label="Your seat"></div>
-<p id="tNote"></p><div id="bars"></div><details id="technical"><summary>Technical specifications</summary><dl id="spec"></dl></details>
+<p id="tNote"></p><div id="bars"></div>
+<details id="partners"><summary id="partnerCount"></summary><div id="contracts"></div></details>
+<details id="technical"><summary>Technical specifications</summary><dl id="spec"></dl></details>
 <p class="note">Slipstream is a parody. All teams, drivers and manufacturers are fictional.</p></div></div></section>
 <section id="settings" class="page stage" data-view="settings" hidden>
 <div class="gh"><div><small>Preferences</small><h2>Settings</h2></div><div class="tabs"><button data-tab="driving">Driving</button><button data-tab="display">Display &amp; sound</button><button data-tab="controls">Controls</button></div></div>
@@ -216,6 +231,7 @@
 /*SIM*/
 </script>
 <script>
+/*LIVERIES*/
 /*GAME*/
 </script>
 </body>

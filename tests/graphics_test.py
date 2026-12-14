@@ -147,6 +147,25 @@ def check(browser, circuit, quality):
           return seen.size;
         }""")
         assert names == 11, names
+        assert page.evaluate("""() => {
+          const click=id=>document.getElementById(id).click();
+          click('inspect');
+          for(const button of document.querySelectorAll('[data-viewpoint]')){
+            button.click();drawFrame();
+            if(button.getAttribute('aria-pressed')!=='true')return false;
+          }
+          const {SIM,meshes}=__dbg(), c=[...meshes.keys()][0];
+          const team=SIM.TEAMS.find(t=>t.id===c.team.id);
+          const old=meshes.get(c).lv.pod.map.image.toDataURL();
+          team.sponsors={title:null};
+          click('lookNext');click('lookPrev');drawFrame();
+          const m=[...__dbg().meshes.values()][0];
+          const next=m.lv.pod.map.image.toDataURL();
+          delete team.sponsors;
+          click('applyChoice');
+          return old!==next && document.querySelectorAll('#teams .crest').length===11
+            && document.getElementById('menu').dataset.page==='home';
+        }""")
     assert not errors, errors
     print(circuit, quality, info[3], 'triangles', flush=True)
     page.close()

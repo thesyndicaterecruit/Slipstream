@@ -72,13 +72,11 @@ svg{display:block}
 .mode.selected:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(120deg,transparent 0 10px,#fff1 10px 14px);mask-image:linear-gradient(90deg,transparent 50%,#000)}
 .divider{border-top:1px solid var(--line);margin:1.25vh 0}
 .car-info{position:absolute;bottom:7%;left:66%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;white-space:nowrap}
-#paint{display:block;width:28px;height:13px;transform:skew(-21deg)}
 #homeTeam{display:flex;gap:15px;align-items:center;font:400 clamp(13px,1.25vw,24px) var(--wide);text-transform:uppercase}
 #teamIndex{position:absolute;top:105%;width:100%;text-align:center;pointer-events:none;font:400 clamp(9px,.77vw,14px) var(--type);color:var(--dim);letter-spacing:.12em}
 #prevTeam,#nextTeam{width:42px;height:38px;color:#d5deec}
 #prevTeam .icon{rotate:180deg}
 #prevTeam:hover,#nextTeam:hover{color:var(--team);background:#ffffff10}
-.drag-tip{position:absolute;right:var(--edge);bottom:8.8%;font-size:clamp(11px,.94vw,17px);color:#b7c3d9;pointer-events:none}
 #foot{background:#070b14a6;border-top:1px solid var(--line);justify-content:space-between}
 #prompts,#backGrid{display:flex;align-items:center;gap:7px;font:600 clamp(12px,1vw,17px) var(--body);color:#ced6e6}
 kbd{display:inline-block;border:1px solid #7a8398;border-bottom-width:2px;border-radius:4px;min-width:24px;text-align:center;font:700 .94em var(--body);color:white;padding:2px 6px;background:#151b29}
@@ -216,7 +214,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .bar{flex-wrap:wrap}
 .bar i{width:100%;order:3;background:#ffffff1d;height:5px;transform:skewX(-20deg)}
 .bar s{display:block;height:100%;background:var(--tc)}
-#technical summary{cursor:pointer;font:700 clamp(12px,1vw,18px) var(--type);padding:14px 0;border-block:1px solid var(--line)}
+#partners summary,#technical summary{cursor:pointer;font:700 clamp(12px,1vw,18px) var(--type);padding:14px 0;border-block:1px solid var(--line)}
 #garage .note{font-size:13px;color:#929fb6;margin-top:auto}
 #strategy,.panel{margin:auto;width:min(735px,94vw);max-width:none;max-height:94dvh;overflow:auto;border:1px solid #ffffff24;border-top:4px solid var(--red);color:var(--ink);background:linear-gradient(128deg,#1a2437 0,#0e1422 70%);box-shadow:0 30px 120px #0008;padding:0}
 #strategy[open],.panel{animation:reveal .18s ease-out both}
@@ -265,7 +263,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 #gapLabel{background:#26334bea;padding:.52em 1em;font-size:.74em;letter-spacing:.08em;color:#cfdaef}
 #gapLabel:before{content:"Position"}
 #tower{padding:0;list-style:none}
-#tower li{display:grid;align-items:center;grid-template-columns:2.3em .32em minmax(0,1fr) auto 1.54em 5.25em;gap:.52em;height:2.32em;font-size:.897em;padding-right:.75em;box-shadow:inset 0 -1px #d9edff10}
+#tower li{display:grid;align-items:center;height:2.32em;font-size:.897em;padding-right:.75em;box-shadow:inset 0 -1px #d9edff10}
 #tower li:nth-child(2n){background:#8aa3d30e}
 #tower li.gap{display:block;height:.58em;background:repeating-linear-gradient(125deg,#ffffff0a 0 4px,#ffffff25 4px 6px)}
 #tower li.gap>*{display:none}
@@ -273,7 +271,6 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 #tower li.out{opacity:.6}
 #tower li>b{display:grid;place-items:center;background:#03081482;height:100%;font-size:1.04em}
 #tower li.me>b{color:#091022;background:white}
-#tower li>i{height:58%;background:var(--stripe)}
 #tower li strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.98em}
 #tower .compound{display:grid;place-items:center;border:1.6px solid currentColor;border-radius:50%;font:700 .76em/1 var(--type);width:1.9em;height:1.9em;color:var(--compound);background:#0e131d}
 #tower .g{text-align:right;text-transform:none;font-size:.99em;white-space:nowrap}
@@ -371,7 +368,6 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
    reserves space for the map, independently of the number of starters. */
 @media(max-width:1060px),(max-height:620px){
  :root{--edge:3.2vw;--head:clamp(46px,10.8vh,70px);--foot:clamp(50px,10.4vh,68px)}
- .drag-tip{display:none}
  .stage{gap:12px;padding-block:14px}
  .selections button{gap:5px}
  .seg label span,.edit,.tgl span{padding:4px;min-height:32px;font-size:11px}
@@ -504,6 +500,65 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
  #hud #timing{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* Constructor marks and showroom */
+.crest{display:block;width:100%;height:100%}
+#paint{width:2em;height:2em}
+.choices .tt{grid-template-columns:2.62em 1fr}
+.tt .crest{grid-area:1/1/3/2;max-height:2.52em}
+#tower li{grid-template-columns:2.3em 1.84em minmax(0,1fr) auto 1.54em 5.25em;gap:.41em}
+#tower li>i{background:none;height:1.42em;border-left:.24em solid var(--stripe);padding-left:.22em}
+#contracts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));gap:6px;margin-top:9px}
+#contracts div{background:#080f1fcc;padding:10px;text-align:center}
+#contracts canvas{width:100%;height:auto;max-width:222px}
+#contracts small{display:block;color:#c1cde1;font:500 13px/1.2 var(--body)}
+#inspect,#switchCar,#views button,#look header{font:700 clamp(11px,1vw,16px) var(--type);text-transform:uppercase;display:flex;align-items:center;gap:.75em}
+#inspect{position:absolute;right:var(--edge);bottom:7%;background:#101a2edb;padding:.9em 1.3em;border:1px solid #ffffff46}
+#menu[data-page=livery]:before{background:linear-gradient(0deg,#04091799,transparent 30% 72%,#03071680)}
+#spin{position:absolute;inset:0;cursor:grab;touch-action:none}
+#spin:active{cursor:grabbing}
+#look header,#switchCar,#views{position:absolute}
+#look header{top:5%;left:var(--edge);pointer-events:none;gap:1em}
+#lookCrest{width:4.8em;height:4.8em}
+#lookScheme{letter-spacing:.14em;color:#c8d3e6}
+#lookName{font:400 clamp(18px,2.1vw,44px) var(--wide);letter-spacing:-.03em}
+#switchCar{top:6%;right:var(--edge);gap:1em}
+#switchCar button,#views button{border:1px solid #ffffff26;padding:.94em 1.2em;background:#101828e0}
+#lookPrev .icon{transform:rotate(180deg)}
+#views{display:flex;gap:.35em;bottom:5%;left:50%;transform:translateX(-50%)}
+#views button{justify-content:center;min-width:3em}
+#views button[aria-pressed=true],#look button:hover,#inspect:hover{background:var(--red)}
+@media(max-width:1050px){
+ #inspect{top:6%;bottom:auto;font-size:10px}
+ .choices .tt{grid-template-columns:2em 1fr}
+}
+@media(max-width:699px){
+ #tower li{gap:.26em}
+ #views{gap:2px}
+ #look button{padding:.8em .65em;font-size:10px}
+ #lookCrest{width:3em;height:3em}
+ #lookName{font-size:14px}
+ #switchCar{gap:.4em}
+ #switchCar button{padding:.62em}
+ #lookScheme{font-size:8px;letter-spacing:.02em}
+ #look header{gap:.45em}
+}
+@media(max-width:699px) and (orientation:portrait){
+ #inspect{top:2%}
+ #switchCar{top:auto;bottom:20%;left:0;right:0;justify-content:center}
+ #look header{top:9%}
+ #lookName{font-size:clamp(16px,5.5vw,29px)}
+ #lookCrest{width:4.5em;height:4.5em}
+ #lookScheme{font-size:10px}
+ #contracts{grid-template-columns:1fr 1fr}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #lookCrest{width:2.8em;height:2.8em}
+ #lookName{font-size:16px}
+ #look header{top:2%}
+ #switchCar{top:2%}
+ #views{bottom:2%}
+ #look button{padding:.55em .8em}
+}
 
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -546,7 +601,20 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <button data-to="garage" id="homeTeam"><i id="paint"></i><strong id="previewName"></strong></button>
 <button id="nextTeam" aria-label="Next team"><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button><span id="teamIndex"></span>
 </div>
-<div class="drag-tip"><svg aria-hidden="true" class="icon"><use href="#rotate"/></svg> Drag to rotate</div>
+<button id="inspect" data-to="livery"><svg aria-hidden="true" class="icon"><use href="#rotate"/></svg> View livery</button>
+</section>
+<section id="look" class="page" data-view="livery" hidden>
+  <div id="spin" aria-label="Drag to orbit the car or scroll to zoom"></div>
+  <header><div id="lookCrest"></div><div><small id="lookScheme"></small><h2 id="lookName"></h2></div></header>
+  <div id="switchCar">
+    <button id="lookPrev" aria-label="Previous team"><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
+    <span id="lookTeam"></span>
+    <button id="lookNext" aria-label="Next team"><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
+  </div>
+  <div id="views">
+    <button data-viewpoint="side">Side</button><button data-viewpoint="front">Front</button><button data-viewpoint="rear">Rear</button><button data-viewpoint="top">Top</button>
+    <button id="farther" aria-label="Zoom out">−</button><button id="closer" aria-label="Zoom in">+</button>
+  </div>
 </section>
 <section id="spectate" class="page" data-view="spectate" hidden><div><i></i> LIVE &nbsp; / &nbsp; <span id="liveTrack"></span></div><button data-to="home">Exit broadcast</button></section>
 <section id="session" class="page stage" data-view="session" hidden>
@@ -581,7 +649,9 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <div class="gh"><div><small>Constructor selection</small><h2>Garage</h2></div><span id="gRank"></span></div>
 <div class="columns"><div class="choices teams" id="teams" role="radiogroup" aria-label="Team"></div>
 <div class="rack"><b>Your seat</b><div class="seg" id="seats" role="radiogroup" aria-label="Your seat"></div>
-<p id="tNote"></p><div id="bars"></div><details id="technical"><summary>Technical specifications</summary><dl id="spec"></dl></details>
+<p id="tNote"></p><div id="bars"></div>
+<details id="partners"><summary id="partnerCount"></summary><div id="contracts"></div></details>
+<details id="technical"><summary>Technical specifications</summary><dl id="spec"></dl></details>
 <p class="note">Slipstream is a parody. All teams, drivers and manufacturers are fictional.</p></div></div></section>
 <section id="settings" class="page stage" data-view="settings" hidden>
 <div class="gh"><div><small>Preferences</small><h2>Settings</h2></div><div class="tabs"><button data-tab="driving">Driving</button><button data-tab="display">Display &amp; sound</button><button data-tab="controls">Controls</button></div></div>
@@ -745,27 +815,27 @@ const SIM = (() => {
   // CG height (m), mechanical grip (x), brake torque (Nm), brake bias, shift time (ms), diff preload (Nm per rad/s), front roll stiffness share.
   // Team facts for the management game: works or customer engine, budget ($M a season), staff, team boss, 2026 constructors' position. Approximate, for gameplay.
   const TEAMS = [
-    { id: 'mercedeez', name: 'Mercedeez', col: 0xb9bec4, acc: 0x00a19c, spon: 'KESTREL', pu: 'mercedeez', works: true, mass: 769, cda: 1.12, cla: 3.88, bal: 40.6, wb: 3.40, wd: 0.455, cg: 0.283, mech: 1.012, brake: 15400, bias: 0.57, shift: 24, diff: 48, rsd: 0.62,
+    { id: 'mercedeez', name: 'Mercedeez', col: 0xb9bec4, acc: 0x00a19c, pu: 'mercedeez', works: true, mass: 769, cda: 1.12, cla: 3.88, bal: 40.6, wb: 3.40, wd: 0.455, cg: 0.283, mech: 1.012, brake: 15400, bias: 0.57, shift: 24, diff: 48, rsd: 0.62,
       budget: 420, staff: 1250, boss: 'Toto Woolf', last: 1, note: 'The champions. The best engine on the grid in a car that does everything well, especially in fast corners.' },
-    { id: 'ferrarei', name: 'Ferrarei', col: 0xdc0000, acc: 0xf2f2f2, spon: 'VOLTARE', pu: 'ferrarei', works: true, mass: 771, cda: 1.14, cla: 3.84, bal: 40.9, wb: 3.40, wd: 0.457, cg: 0.284, mech: 1.010, brake: 15800, bias: 0.575, shift: 24, diff: 50, rsd: 0.62,
+    { id: 'ferrarei', name: 'Ferrarei', col: 0xdc0000, acc: 0xf2f2f2, pu: 'ferrarei', works: true, mass: 771, cda: 1.14, cla: 3.84, bal: 40.9, wb: 3.40, wd: 0.457, cg: 0.284, mech: 1.010, brake: 15800, bias: 0.575, shift: 24, diff: 50, rsd: 0.62,
       budget: 450, staff: 1450, boss: 'Fred Vasselin', last: 2, note: 'The biggest budget and the best brakes. A sharp front end that loves slow corners; a touch draggy on the straights.' },
-    { id: 'redbulb', name: 'Red Bulb', col: 0x23326a, acc: 0xffc906, spon: 'ARCLIGHT', pu: 'bulbfjord', works: true, mass: 770, cda: 1.09, cla: 3.74, bal: 40.2, wb: 3.38, wd: 0.452, cg: 0.285, mech: 1.008, brake: 15200, bias: 0.565, shift: 23, diff: 46, rsd: 0.6,
+    { id: 'redbulb', name: 'Red Bulb', col: 0x23326a, acc: 0xffc906, pu: 'bulbfjord', works: true, mass: 770, cda: 1.09, cla: 3.74, bal: 40.2, wb: 3.38, wd: 0.452, cg: 0.285, mech: 1.008, brake: 15200, bias: 0.565, shift: 23, diff: 46, rsd: 0.6,
       budget: 400, staff: 1400, boss: 'Laurent Meekies', last: 3, note: 'Slippery and pointy, with its own new engine. Brilliant in the right hands, nervous at the rear in anyone else\'s.' },
-    { id: 'mclaran', name: 'McLaran', col: 0xff8000, acc: 0x1c1d20, spon: 'NORTHWIND', pu: 'mercedeez', works: false, mass: 773, cda: 1.17, cla: 3.82, bal: 41.0, wb: 3.40, wd: 0.458, cg: 0.284, mech: 1.012, brake: 15400, bias: 0.57, shift: 25, diff: 50, rsd: 0.63,
+    { id: 'mclaran', name: 'McLaran', col: 0xff8000, acc: 0x1c1d20, pu: 'mercedeez', works: false, mass: 773, cda: 1.17, cla: 3.82, bal: 41.0, wb: 3.40, wd: 0.458, cg: 0.284, mech: 1.012, brake: 15400, bias: 0.57, shift: 25, diff: 50, rsd: 0.63,
       budget: 400, staff: 1100, boss: 'Andrea Stellar', last: 4, note: 'The most downforce on the grid on customer Mercedeez power. Glued down in corners, a little short on the straights.' },
-    { id: 'racingbulbs', name: 'Racing Bulbs', col: 0xf2f2f2, acc: 0x2b4ce0, spon: 'TALON', pu: 'bulbfjord', works: false, mass: 774, cda: 1.13, cla: 3.66, bal: 40.4, wb: 3.38, wd: 0.455, cg: 0.288, mech: 1.002, brake: 15000, bias: 0.57, shift: 26, diff: 45, rsd: 0.61,
+    { id: 'racingbulbs', name: 'Racing Bulbs', col: 0xf2f2f2, acc: 0x2b4ce0, pu: 'bulbfjord', works: false, mass: 774, cda: 1.13, cla: 3.66, bal: 40.4, wb: 3.38, wd: 0.455, cg: 0.288, mech: 1.002, brake: 15000, bias: 0.57, shift: 26, diff: 45, rsd: 0.61,
       budget: 240, staff: 650, boss: 'Alan Permanent', last: 5, note: 'The sister team, sharing an engine and parts with Red Bulb. Punches well above its budget.' },
-    { id: 'alpain', name: 'Alpain', col: 0xf47cb0, acc: 0x1d5fd6, spon: 'HALCYON', pu: 'mercedeez', works: false, mass: 775, cda: 1.15, cla: 3.62, bal: 40.4, wb: 3.40, wd: 0.456, cg: 0.29, mech: 1.0, brake: 15000, bias: 0.57, shift: 27, diff: 44, rsd: 0.62,
+    { id: 'alpain', name: 'Alpain', col: 0xf47cb0, acc: 0x1d5fd6, pu: 'mercedeez', works: false, mass: 775, cda: 1.15, cla: 3.62, bal: 40.4, wb: 3.40, wd: 0.456, cg: 0.29, mech: 1.0, brake: 15000, bias: 0.57, shift: 27, diff: 44, rsd: 0.62,
       budget: 270, staff: 1000, boss: 'Flavio Briatori', last: 6, note: 'A works team turned customer. Mercedeez power in a simple, stable chassis that is easy to drive.' },
-    { id: 'haaz', name: 'Haaz', col: 0xe4e4e4, acc: 0xcc1f2b, spon: 'MERIDIAN', pu: 'ferrarei', works: false, mass: 778, cda: 1.17, cla: 3.64, bal: 40.6, wb: 3.40, wd: 0.457, cg: 0.292, mech: 0.998, brake: 15200, bias: 0.575, shift: 28, diff: 46, rsd: 0.62,
+    { id: 'haaz', name: 'Haaz', col: 0xe4e4e4, acc: 0xcc1f2b, pu: 'ferrarei', works: false, mass: 778, cda: 1.17, cla: 3.64, bal: 40.6, wb: 3.40, wd: 0.457, cg: 0.292, mech: 0.998, brake: 15200, bias: 0.575, shift: 28, diff: 46, rsd: 0.62,
       budget: 200, staff: 420, boss: 'Ayao Komatsoo', last: 7, note: 'The smallest team, buying most of its car from Ferrarei. Cheap, cheerful and kind to its tyres.' },
-    { id: 'oddi', name: 'Oddi', col: 0x6b7075, acc: 0xf50537, spon: 'SLIPSTREAM', pu: 'oddi', works: true, mass: 776, cda: 1.14, cla: 3.60, bal: 40.3, wb: 3.40, wd: 0.455, cg: 0.29, mech: 0.998, brake: 14900, bias: 0.57, shift: 28, diff: 45, rsd: 0.62,
+    { id: 'oddi', name: 'Oddi', col: 0x6b7075, acc: 0xf50537, pu: 'oddi', works: true, mass: 776, cda: 1.14, cla: 3.60, bal: 40.3, wb: 3.40, wd: 0.455, cg: 0.29, mech: 0.998, brake: 14900, bias: 0.57, shift: 28, diff: 45, rsd: 0.62,
       budget: 340, staff: 950, boss: 'Mattia Binotti', last: 8, note: 'A new works team with deep pockets. The chassis is decent; the young engine is short on power and pops too often.' },
-    { id: 'willyams', name: 'Willyams', col: 0x1b4fd0, acc: 0x37bedd, spon: 'KESTREL', pu: 'mercedeez', works: false, mass: 777, cda: 1.11, cla: 3.48, bal: 40.0, wb: 3.40, wd: 0.452, cg: 0.292, mech: 0.996, brake: 14800, bias: 0.565, shift: 30, diff: 42, rsd: 0.6,
+    { id: 'willyams', name: 'Willyams', col: 0x1b4fd0, acc: 0x37bedd, pu: 'mercedeez', works: false, mass: 777, cda: 1.11, cla: 3.48, bal: 40.0, wb: 3.40, wd: 0.452, cg: 0.292, mech: 0.996, brake: 14800, bias: 0.565, shift: 30, diff: 42, rsd: 0.6,
       budget: 280, staff: 1000, boss: 'James Vowels', last: 9, note: 'Mid-rebuild. Low drag and a strong engine make it quick on the straights, but it slides around in slow corners.' },
-    { id: 'faston', name: 'Faston Martins', col: 0x0a6b4f, acc: 0xcedc00, spon: 'VOLTARE', pu: 'hondo', works: true, mass: 784, cda: 1.18, cla: 3.60, bal: 41.2, wb: 3.38, wd: 0.46, cg: 0.29, mech: 1.0, brake: 15000, bias: 0.575, shift: 27, diff: 46, rsd: 0.63,
+    { id: 'faston', name: 'Faston Martins', col: 0x0a6b4f, acc: 0xcedc00, pu: 'hondo', works: true, mass: 784, cda: 1.18, cla: 3.60, bal: 41.2, wb: 3.38, wd: 0.46, cg: 0.29, mech: 1.0, brake: 15000, bias: 0.575, shift: 27, diff: 46, rsd: 0.63,
       budget: 380, staff: 950, boss: 'Adrian Nooey', last: 10, note: 'Big money, a famous designer in charge and a clever chassis, held back by a Hondo engine that is not there yet.' },
-    { id: 'calidac', name: 'Calidac', col: 0x1a1a1a, acc: 0xf2f2f2, spon: 'TALON', pu: 'ferrarei', works: false, mass: 785, cda: 1.20, cla: 3.42, bal: 40.8, wb: 3.40, wd: 0.462, cg: 0.30, mech: 0.99, brake: 14600, bias: 0.58, shift: 33, diff: 44, rsd: 0.63,
+    { id: 'calidac', name: 'Calidac', col: 0x1a1a1a, acc: 0xf2f2f2, pu: 'ferrarei', works: false, mass: 785, cda: 1.20, cla: 3.42, bal: 40.8, wb: 3.40, wd: 0.462, cg: 0.30, mech: 0.99, brake: 14600, bias: 0.58, shift: 33, diff: 44, rsd: 0.63,
       budget: 300, staff: 600, boss: 'Marcin Budkowsky', last: 11, note: 'The newcomer. Customer Ferrarei power in a heavy first car, with everything still to learn.' }];
   for (const t of TEAMS) { const p = PUS[t.pu]; t.ice = p.ice; t.kEff = p.kEff; t.turbo = p.turbo; t.puName = p.name; t.rel = p.rel; }
   function carP(t, fuel = 12) {
@@ -1984,6 +2054,479 @@ const SIM = (() => {
 
 </script>
 <script>
+// Slipstream sign shop. Everything here is 2D artwork, independent of THREE and SIM.
+// The constructor owns its paint and crest. A contract owns a set of placements.
+const LIVERIES = (() => {
+  const white='#fafbff', dark='#0a101a', gold='#ffce32', red='#ff2046';
+  // Vector badges in a 100 x 100 box, ordered back to front.
+  const badges={
+    mercedeez:[
+      [white,'M50 2 96 28 96 72 50 98 4 72 4 28Z'],
+      [dark,'M50 8 90 31 90 69 50 92 10 69 10 31Z'],
+      ['#04e0c0','M15 36 31 27 50 49 69 27 85 36 85 65 73 72 73 41 50 68 27 41 27 72 15 65Z'],
+      [white,'M36 24 50 16 64 24 50 39Z']],
+    ferrarei:[
+      [dark,'M7 7H93L88 59Q85 80 50 99Q15 80 12 59Z'],
+      [gold,'M11 11H89L84 58Q81 78 50 94Q19 78 16 58Z'],
+      ['#018555','M12 11H38V21H13Z'],[white,'M38 11H62V21H38Z'],['#f22d3c','M62 11H88L87 21H62Z'],
+      [dark,'M23 28H80L73 39H49L45 48H66L59 58H41L33 72 27 66 36 39H28ZM76 44 71 57 51 80 40 75 50 64 62 62Z']],
+    redbulb:[
+      [gold,'M18 49A33 33 0 1 1 74 69L63 80H37L29 65Z'],
+      [white,'M26 80H72L67 89H33ZM36 92H63L56 99H43Z'],
+      [white,'M4 58 54 16 46 40 97 23 51 72 54 54 4 71Z'],
+      ['#f51c38','M0 62 49 23 41 45 100 26 48 77 58 49 1 71Z']],
+    mclaran:[
+      [white,'M3 73 23 31 39 31 26 58 46 31H61L40 73H26L33 60 20 73Z'],
+      ['#ff7200','M46 73 71 24 98 20 73 59 90 59 79 73Z']],
+    racingbulbs:[
+      [white,'M10 13H73Q105 13 94 46L87 62 92 86H5L15 58 3 58Z'],
+      ['#133ad3','M16 19H43Q65 19 56 40Q52 52 42 54L46 79H31L28 56 20 79H9L24 32H12ZM36 32 33 43Q43 44 44 37Q46 32 36 32Z'],
+      ['#e51741','M64 19H76Q97 19 88 39L79 49Q94 59 77 75L69 79H49ZM58 69 76 48H68L80 26 58 52H66Z']],
+    alpain:[
+      [white,'M3 81 47 12H61L37 55 59 55 67 39 95 81H76L69 68H30L22 81Z'],
+      ['#ff5eaa','M39 74H64L50 88H30ZM55 17 65 4 77 17 60 43 46 43Z']],
+    haaz:[
+      [red,'M5 11H95L78 46 95 89H5L22 46Z'],
+      [white,'M34 22H48L42 41H58L64 22H78L60 78H46L53 54H37L30 78H16Z']],
+    oddi:[
+      [red,'M26 13H93L74 87H7Z'],
+      [dark,'M30 26H77L64 75H17ZM40 38 34 63H54L60 38Z'],
+      [white,'M31 20H85L71 75H17ZM43 34 36 61H59L66 34Z']],
+    willyams:[
+      ['#19d6fa','M1 17H17L32 58 42 29 50 53 36 86H25Z'],
+      [white,'M30 17H47L62 58 78 17H98L71 86H56Z']],
+    faston:[
+      ['#dbfa5a','M1 32H99L86 45H62L50 72 38 45H14ZM18 50H35L42 62H30ZM82 50H65L58 62H70Z'],
+      [white,'M34 27 50 14 66 27ZM32 68H43L50 78 57 68H68L50 88Z']],
+    calidac:[
+      ['#e8c896','M4 22H96V57L50 93 4 57Z'],
+      [dark,'M10 28H90V54L50 84 10 54Z'],
+      [white,'M16 35H80L68 45H32L51 59 74 50 50 75 16 51Z'],
+      [red,'M11 9 35 17 49 5 65 17 89 9 88 19H12Z']]
+  };
+  // Each brand has a symbol, a typographic treatment and independent lettering.
+  // Shapes use even-odd winding so holes reveal the paint underneath.
+  const symbols={
+    avian:'M1 19 47 42 97 9 63 54 77 52 45 92 32 54Z',
+    bolt:'M42 2H90L57 40H88L16 99 36 57H9Z',
+    arc:'M4 90 44 10H63L98 90H73L53 37 26 90ZM37 83 51 55 65 83Z',
+    wind:'M2 22H71L95 42H24ZM15 51H92L78 67H33ZM33 74H71L56 91Z',
+    gem:'M50 4 99 50 50 96 1 50ZM50 24 77 50 50 76 23 50ZM49 35 66 49 49 66 34 49Z',
+    globe:'M1 50A49 49 0 1 0 99 50A49 49 0 1 0 1 50M15 47Q51 21 85 38L80 48Q53 36 23 56ZM26 66Q57 49 76 57L71 68Q50 62 33 74Z',
+    bird:'M1 21Q47 10 60 48L99 25 73 71 61 69 49 85Q43 38 1 21Z',
+    claw:'M3 26 31 7 4 85ZM27 35 66 5 32 96ZM61 41 98 10 70 82Z',
+    shell:'M49 4 61 8 55 62 71 12 84 23 64 63 92 33 98 54 70 76 69 87H29L28 76 2 54 7 33 36 63 16 23 29 12 45 62 39 8Z',
+    drop:'M50 2Q96 50 88 68A40 40 0 0 1 12 68Q4 50 50 2M40 44Q7 73 46 82Q32 67 40 44',
+    star:'M50 0 62 34 98 35 70 57 78 94 50 73 19 94 29 57 1 35 37 34Z',
+    horn:'M4 9 33 34 45 29 39 47 61 47 55 29 67 34 96 9 89 43 77 54 67 79 50 96 33 79 23 54 11 43ZM22 50 40 56 40 65ZM78 50 60 56 60 65Z',
+    cloud:'M24 82C-6 82-8 35 23 35C32-6 88 11 82 44C106 44 106 82 80 82Z',
+    fast:'M8 14H54L92 50 54 86H8L45 50ZM41 27 64 50 41 73H51L75 50 51 27Z',
+    box:'M4 26 49 3 96 26 50 49ZM4 36 44 57V97L4 73ZM55 57 96 36V73L55 97Z',
+    pay:'M4 54A36 36 0 1 0 76 54A36 36 0 1 0 4 54M29 34A34 34 0 1 0 97 34A34 34 0 1 0 29 34',
+    ring:'M3 50A47 47 0 1 0 97 50A47 47 0 1 0 3 50M25 50A25 25 0 1 0 75 50A25 25 0 1 0 25 50M44 8V55L72 70 79 58 58 46V8Z',
+    orbit:'M5 55A41 41 0 1 0 87 55A41 41 0 1 0 5 55M24 55A22 22 0 1 0 68 55A22 22 0 1 0 24 55M69 8H99V37H69Z',
+    wifi:'M1 35Q50-9 99 35L86 49Q50 18 14 49ZM21 55Q52 28 79 55L65 69Q50 56 35 69ZM35 78 50 67 65 78 50 94Z',
+    pill:'M13 27H87V73H13ZM24 42V58H78V42Z',
+    mountain:'M0 84 36 14 56 46 69 21 100 84 69 49 57 78 38 47 21 84Z',
+    chip:'M9 9H91V91H9ZM21 21V79H79V21ZM31 31H69V69H31Z',
+    key:'M52 4A31 31 0 1 0 80 50L98 68 89 94 48 60ZM31 23 18 36 34 50 47 37Z',
+    fizz:'M4 51A39 39 0 1 0 82 51A39 39 0 1 0 4 51M62 15A15 15 0 1 0 92 15A15 15 0 1 0 62 15M24 44Q33 29 58 33Q38 36 30 55Z',
+    leaf:'M4 18Q80 4 84 71L33 37 71 82Q12 98 4 18M59 12Q86 15 90 41L99 9Z',
+    sun:'M1 54A49 49 0 0 1 99 54ZM3 61H97L91 71H8ZM18 78H84L65 88H34Z',
+    link:'M0 51 40 11H69L29 51 49 72 35 88ZM100 49 60 89H31L71 49 51 28 65 12Z',
+    crown:'M6 23 33 47 50 10 67 47 94 23 83 75H17ZM19 81H81V91H19Z',
+    wing:'M1 28H99L80 45H19ZM22 52H78L62 67H37ZM40 73H59L50 86Z',
+    boltNut:'M50 1 94 26V74L50 99 6 74V26ZM50 30A20 20 0 1 0 50 70A20 20 0 1 0 50 30',
+    peak:'M8 85 31 12H51L29 85ZM38 85 61 12H92L72 36 55 85Z',
+    eye:'M0 50Q50-23 100 50Q50 123 0 50ZM28 50A22 22 0 1 0 72 50A22 22 0 1 0 28 50M40 50A10 10 0 1 0 60 50A10 10 0 1 0 40 50'
+  };
+
+  const brands={
+    kestrel:['KESTREL','avian','wide'], voltare:['VOLTARE','bolt','fast'], arclight:['ARCLIGHT','arc','wide'],
+    northwind:['NORTHWIND','wind','fast'], meridian:['Meridian','gem','serif'], talon:['TALON','claw','fast'],
+    halcyon:['HALCYON','bird','wide'], slipstream:['SLIPSTREAM','peak','fast'],
+    buck:['BuckMe','horn','heavy','Vehicle rental. Bring it back in one piece.'],
+    soda:['Sod Off!','fizz','pop','The aggressively refreshing soda.'],
+    shart:['SHARTLINK','orbit','fast','High-speed internet. Occasional brownouts.'],
+    skids:['SkidMarx','peak','pop','Performance underwear. Tested under pressure.'],
+    faux:['FAUXLEX','crown','serif','Correct twice a day.'],
+    pits:['PITSUBISHI','gem','block'], sheld:['Shellfish','shell','heavy','Premium oil. For cars with expensive tastes.'],
+    fuel:['PetrOlé','drop','pop'], drips:['DRIPCO','drop','wide'], slick:['SLICK 50/50','drop','fast'],
+    gassy:['GASOLINA','sun','fast'], gloss:['LUBE JOB','boltNut','block','We get into tight spaces.'],
+    oracle:['ORIFICE','eye','wide','Enterprise software. Pay through the nose.'],
+    soft:['MacroHard','box','heavy','Productivity software. Updates during qualifying.'],
+    nvid:['inVYDIA','eye','fast'], doodle:['Gaggle','orbit','heavy'], cloud:['Cloud Nein','cloud','heavy'],
+    gpus:['OVERCLOCK','chip','wide'], data:['DataLeak','link','heavy','Your data is our business. And everyone else’s.'],
+    sped:['DreadEx','fast','block','When it absolutely has to be late.'],
+    parcel:['DHLATER','wind','fast'], post:['OOPS','box','block','Worldwide parcel misplacement.'],
+    ship:['Ship Happens','box','pop'], move:['YEET','fast','fast','Same day. Wrong address.'],
+    watch:['TAG HOURS','ring','block'], tock:['TIKK','ring','wide'], clock:['LAST MINUTE','ring','fast'],
+    pay:['PayFoul','pay','heavy'], cash:['Crapital One','arc','pop','What’s left in your wallet?'],
+    overdraft:['Overdraft','gem','serif'], debt:['DEBT DIRECT','fast','block'], visa:['VISTA','wing','fast'],
+    drink:['Piston Pop','fizz','pop'], juice:['TURBO JUICE','bolt','fast'], milk:['MooD','horn','heavy'],
+    cola:['Choke Cola','fizz','pop','Best served under pressure.'], water:['WET.','drop','block'],
+    lemon:['Bitter Lemon','leaf','pop'], chips:['Crispy Bits','sun','heavy'], bun:['Bun Intended','sun','pop'],
+    nuts:['DEEZ NUTS','boltNut','block','Precision fasteners. Always check your torque.'],
+    tools:['Snap-Off','key','fast','Tools with a built-in breaking point.'],
+    spanner:['SPANNER','key','block'], fix:['BODGIT','boltNut','fast'], grip:['GRIPTEK','claw','wide'],
+    lens:['RayBanned','sun','pop'], cloth:['PÜFFA','mountain','block'], shoe:['Reboot','fast','heavy'],
+    kit:['TRIP STRIPE','peak','fast'], laces:['LACELESS','link','wide'], bag:['Excess','mountain','serif'],
+    air:['AIR FARES','wing','fast'], jet:['EASYDEBT','bird','block'], fly:['Ryanairball','avian','heavy'],
+    delays:['DELAYWAYS','wing','serif'], first:['LAST CLASS','bird','wide'],
+    tel:['No Signal','wifi','heavy'], bar:['onebar','wifi','wide'], roam:['ROAMING','orbit','wide'],
+    fibre:['LagMobile','link','heavy'], ping:['PING!','wifi','block'], stream:['Buffering','cloud','heavy'],
+    app:['OnlyFins','leaf','pop','Social networking for fish.'], song:['Splatify','globe','heavy'],
+    ride:['Ünder','arc','block'], swipe:['Fumble','fizz','heavy'], click:['ClickBait','eye','pop'],
+    bulb:['Red Bulb','bolt','heavy'], torque:['TORQUÉ','boltNut','serif'], crash:['Crash Test','star','block'],
+    brake:['BREMBRO','ring','fast'], brake2:['STOPIT','pill','block'], brake3:['NOPE','star','wide']
+  };
+  // Repeating one ID buys several panels. Null means the slot is left as bare paint.
+  const locations={
+    title:'Sidepod & helmet',rear:'Rear wing',engine:'Engine cover',front:'Front wing',
+    halo:'Halo',finance:'Sidepod deck',oil:'Nose & sidepod',tech:'Deck & halo',
+    freight:'Chassis',time:'Nose & rear endplate',drink:'Chassis',tools:'Lower sidepod',
+    phone:'Engine cover',app:'Nose',kit:'Skirt & halo',airline:'Shark fin',
+    brake:'Wing & skirt',nose:'Nose tip',mirror:'Mirrors'
+  };
+  const slots=Object.keys(locations);
+  // Main field, secondary, keyline, title ink, engine field, engine ink, rear field, rear ink.
+  const teams={
+    mercedeez:['Silver Current',['#c4d2db','#0b1920','#00f9c8',dark,'#101b22',white,'#00ecc0',dark],
+      'kestrel soft drips northwind shart meridian drips gpus parcel faux water nuts bar song cloth halcyon brake soft ping'],
+    ferrarei:['Rosso Corsa',['#e3071a','#700314','#ffca32',white,'#db0218',white,'#fff7ea','#ab0014'],
+      'voltare sheld soft talon faux overdraft sheld nvid sped faux cola spanner roam ride lens air brake2 voltare sheld'],
+    redbulb:['High Voltage',['#121c50','#090f29','#ffca13',white,'#162456',white,'#131934',white],
+      'oracle bulb arclight shart buck visa fuel cloud move watch bulb nuts shart app skids jet brake oracle click'],
+    mclaran:['Apex Peel',['#ff7800','#101217','#7fe5ff',dark,'#15171b',white,'#ff8000',dark],
+      'doodle northwind buck talon drink pay slick gpus parcel tock drink tools bar song kit first brake3 grip ping'],
+    racingbulbs:['Flashpoint',['#f6fbff','#1335d4','#ff143c','#1528b2','#1634cf',white,'#1432b8',white],
+      'visa pay bulb ride song cash gassy nvid post tock bulb nuts tel swipe shoe fly brake2 talon -'],
+    alpain:['Bubblegum Rally',['#ff70ac','#0844bd','#79e2ff','#091a51','#0a40b8',white,'#ff69ad','#091954'],
+      'soda halcyon shart skids fibre meridian fuel soft ship watch soda tools fibre app bag halcyon brake water ping'],
+    haaz:['Stars & Spanners',['#f2f4f8','#182130','#ef142b','#151b28','#e0162a',white,'#e21830',white],
+      'pits meridian fix buck post meridian gloss data post clock milk nuts bar click cloth air brake spanner -'],
+    oddi:['Signal Red',['#949ca8','#1c1c23','#ff1436','#0a101f','#21232c',white,'#ff1534',white],
+      'slipstream nvid gpus grip soft debt drips nvid sped faux water tools tel stream shoe - brake2 torque -'],
+    willyams:['Tidal Shift',['#0b32bf','#061747','#00dcff',white,'#081c5c',white,'#00d7fc',dark],
+      'cash buck kestrel parcel click cash sheld data parcel watch juice spanner ping song laces delays brake - -'],
+    faston:['British Racing Slime',['#02674e','#053632','#c6ff23',white,'#005443',white,'#054637','#d9ff57'],
+      'gassy voltare halcyon grip faux meridian gassy cloud ship faux lemon nuts roam app lens halcyon brake2 - -'],
+    calidac:['Black Tie',['#11151d','#fcfaf1','#e2ba78',white,'#f9f7ef','#15171d','#11151d','#efd69c'],
+      'sped talon cash crash skids cash slick soft sped clock cola nuts tel ride - - brake3 - -']
+  };
+  function resolve(id, swaps={}) {
+    const [name,palette,roster]=teams[id], ids=roster.split(' ');
+    if(ids.length!==slots.length)throw Error('Incomplete roster for '+id);
+    const deals=Object.fromEntries(slots.map((k,i)=>[k,ids[i]==='-'?null:ids[i]]));
+    for(const [slot,brand] of Object.entries(swaps)){
+      if(!slots.includes(slot))throw Error('Unknown livery placement '+slot);
+      deals[slot]=brand;
+    }
+    for(const key of Object.values(deals)){
+      if(key!==null&&!Object.hasOwn(brands,key))throw Error('Unknown partner '+key);
+    }
+    return {id,name,palette,deals,key:JSON.stringify([id,...Object.values(deals)])};
+  }
+  // Produce a serialisable override for the next grid without mutating
+  // the team, default roster, or another driver's overrides.
+  function replacePartner(id,oldKey,newKey,swaps={}){
+    const {deals}=resolve(id,swaps);
+    if(!oldKey || !Object.values(deals).includes(oldKey))throw Error('Partner is not on this car');
+    const next={...swaps};
+    for(const slot of slots)if(deals[slot]===oldKey)next[slot]=newKey;
+    resolve(id,next);
+    return next;
+  }
+  function box(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h);}
+  function path(g,c,d){g.fillStyle=c;g.fill(new Path2D(d),'evenodd');}
+  function place(g,x,y,sx,sy,fn) {
+    g.save();g.translate(x,y);g.scale(sx,sy);fn();g.restore();
+  }
+  function badge(g,id,x,y,h){
+    place(g,x,y,h/100,h/100,()=>{
+      g.translate(-50,-50);
+      for(const [c,d] of badges[id])path(g,c,d);
+    });
+  }
+  function crest(id){
+    const parts=badges[id].map(([c,d])=>'<path fill="'+c+'" fill-rule="evenodd" d="'+d+'"/>');
+    return '<svg aria-hidden="true" class="crest" viewBox="0 0 100 100">'+parts.join('')+'</svg>';
+  }
+  // Fit the actual ink, including italic overhang, into the reserved print area.
+  const fonts={serif:'bold 100px Georgia,serif',pop:'italic 900 100px Georgia,serif',wide:'700 100px GridWide,Arial,sans-serif',
+    fast:'italic 900 100px Arial,sans-serif',block:'700 100px "Barlow Condensed",Impact,Arial,sans-serif',
+    heavy:'900 100px Arial,sans-serif',number:'italic 900 100px Grid,Arial,sans-serif'};
+  function lettering(g,str,x,y,w,h,ink,style='heavy',line) {
+    g.save();g.font=fonts[style];g.textAlign='left';g.textBaseline='alphabetic';
+    const m=g.measureText(str),l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight,a=m.actualBoundingBoxAscent,b=m.actualBoundingBoxDescent;
+    g.translate(x,y);g.scale(w/Math.max(1,l+r),h/Math.max(1,a+b));
+    if(line){g.strokeStyle=line;g.lineWidth=7;g.lineJoin='round';g.strokeText(str,(l-r)/2,(a-b)/2);}
+    g.fillStyle=ink;g.fillText(str,(l-r)/2,(a-b)/2);g.restore();
+  }
+  function logo(g,key,x,y,w,h,ink=white){
+    if(!key)return;
+    const [str,mark,style]=brands[key],s=Math.min(h,w*.26),t=Math.min(h*.79,(w-s)*1.85/str.length);
+    const width=Math.min(w,s*1.23+t*str.length*1.34);
+    place(g,x,y,1,1,()=>{
+      if(style==='fast')g.transform(1,0,-.085,1,0,0);
+      const useMark=width>2.35*s;
+      const gap=useMark?s*1.18:0;
+      if(useMark)place(g,-width*.5,-s*.5,s/100,s/100,()=>path(g,ink,symbols[mark]));
+      lettering(g,str,gap*.5,0,width-gap,t,ink,style);
+    });
+  }
+  // Reflection applies to the paint only. Keep the lettering readable on both flanks.
+  function both(g,fn) {
+    for(const sign of [1,-1]){
+      g.save();if(sign<0){g.translate(1024,256);g.scale(-1,1);}
+      g.beginPath();g.rect(0,0,1024,256);g.clip();
+      const upright=(x,y,fn)=>place(g,x,y,sign,1,fn);
+      fn((key,x,y,w,h,c)=>upright(x,y,()=>logo(g,key,0,0,w,h,c)),upright);
+      g.restore();
+    }
+  }
+
+  // Design in vehicle coordinates. X runs from intake to tail.
+  function paintField(g,l,upper) {
+    const [base,shade,edge,,engine]=l.palette;
+    const fill=(c,d)=>path(g,c,d);
+    box(g,upper?engine:base,0,0,1024,256);
+    switch(l.id){
+      case 'mercedeez': {
+        const fade=g.createLinearGradient(260,0,835,110);
+        fade.addColorStop(0,upper?engine:base);fade.addColorStop(1,upper?base:shade);
+        box(g,fade,0,0,1024,256);
+        for(let j=0;j<6;j++)for(let i=0;i<12;i++){
+          const x=580+38*i+13*j,y=12+j*42;
+          g.globalAlpha=.16+.025*i;
+          fill(upper?dark:base,'M'+x+' '+y+'l12 -7 12 7v12l-12 7 -12 -7Z');
+        }
+        g.globalAlpha=1;
+        fill(shade,'M0 208Q285 250 615 126T1040 55V260H0Z');
+        fill(edge,'M0 202Q285 244 615 120T1040 49V59Q900 20 618 136T0 215Z');
+        fill(white,'M0 96Q159 89 411 99Q157 80 0 83Z');
+        break;
+      }
+      case 'ferrarei':
+        fill(upper?'#fff5de':'#9b000c','M-5 9H310L509 34Q690 68 1030 38V-5H-5Z');
+        fill(shade,'M0 221L600 202 1050 91V260H0Z');
+        fill(white,'M0 209L600 193 1050 82 1050 118 622 208 0 218Z');
+        fill(edge,'M0 225L603 213 1030 123 1030 133 600 218Z');
+        for(const [k,c] of ['#00783d',white,'#ff2546'].entries())box(g,c,0,88+k*4,370-k*7,4);
+        break;
+      case 'redbulb':
+        fill(shade,'M0 22 1024 80V260H0V225L500 211 386 64Z');
+        fill(red,'M-20 233 603 186 475 180 851 44 724 44 1050 -52 1050 64 651 153 814 154 599 213Z');
+        fill(edge,'M-10 245 630 205 559 183 903 62 750 75 1050 -13 1050 53 950 105 965 73 688 175 781 191Z');
+        fill('#ef1034','M0 0H501L377 28 469 28 0 83Z');
+        break;
+      case 'mclaran':
+        fill(upper?base:shade,'M0 12C160 45 553 -46 762 53L1067 161V260H-5V221Q685 217 566 120C497 65 65 93 0 91Z');
+        fill(edge,'M345 209Q785 175 519 107Q642 137 597 166Q548 202 345 209Z');
+        for(let i=0;i<10;i++)for(let j=0;j<6;j++){
+          const r=(11-i)*.92;
+          g.beginPath();g.arc(625+i*36+j*11,69+j*26,r,0,7);g.fillStyle=(upper?shade:base)+'ae';g.fill();
+        }
+        break;
+      case 'racingbulbs':
+        fill(upper?white:shade,'M0 0H1024V239L683 163 814 155 355 58 452 116 0 65Z');
+        fill(upper?red:shade,'M0 208L590 177 847 263H0Z');
+        fill(edge,'M0 84L400 110 341 73 707 142 580 137 140 103Z');
+        fill(edge,'M0 203L522 192 307 209 420 209 0 218Z');
+        break;
+      case 'alpain':
+        fill(upper?base:shade,'M0 0H753L572 86 731 96 291 106 443 76 0 98ZM-5 244L413 211 586 172 730 60 1024 23V256H0Z');
+        fill(edge,'M0 232 514 194 762 33 863 14 552 192 769 150 399 226 530 209Z');
+        fill(white,'M298 104 450 57 478 69 556 28 603 57 541 46 472 85 446 71Z');
+        for(let i=0;i<4;i++)fill(upper?shade:base,'M'+(698+i*37)+' 205l64 -42 -16 42Z');
+        break;
+      case 'haaz':
+        fill(upper?shade:edge,'M0 0H412L364 27H728L899 0H1024V240L475 52 275 99 0 87Z');
+        fill(shade,'M0 210H520L820 77H1024V260H0Z');
+        fill(edge,'M0 200H529L826 57 962 1 544 212H0Z');
+        for(let i=0;i<7;i++)place(g,647+i*53,174-i*19,.34,.34,()=>path(g,white,symbols.star));
+        break;
+      case 'oddi':
+        fill(upper?base:shade,'M0 12H212L96 92H0ZM567 0H1024V260H255Z');
+        fill(edge,'M473 0H728L511 260H397Z');
+        fill(dark,'M812 0H839L637 260H608Z');
+        for(let i=0;i<5;i++)box(g,upper?edge:dark,41+i*57,208,48,8);
+        break;
+      case 'willyams':
+        fill(upper?base:shade,'M0 0H620L477 78 602 79 295 115 0 93ZM0 240L640 155 746 0H1024V256H0Z');
+        for(let i=0;i<8;i++){
+          g.strokeStyle=i===2?white:edge;g.lineWidth=i===2?8:3;
+          g.beginPath();g.moveTo(0,220+7*i);g.bezierCurveTo(640,224,492+i*40,96,1050,14+18*i);g.stroke();
+        }
+        break;
+      case 'faston':
+        fill(shade,'M0 210C526 273 381 31 1030 96V260H0Z');
+        fill(edge,'M-5 199C514 264 405 20 1040 83V94C412 34 527 284 -5 207Z');
+        fill(white,'M-5 213Q200 251 415 176Q219 249 -5 219Z');
+        fill('#d5edbd','M0 86Q159 86 343 64Q207 89 0 89Z');
+        for(let i=0;i<6;i++)fill('#428f78','M'+(640+56*i)+' 133h42l-48 43h-40Z');
+        break;
+      case 'calidac':
+        fill(upper?base:shade,'M0 0H1024V34L528 226H0V210L514 201 640 79 0 91Z');
+        fill(edge,'M0 95L697 74 545 198 1034 19 1034 31 515 221 639 84Z');
+        for(let i=0;i<5;i++)fill(edge,'M'+(581+15*i)+' 239l371 -143 -347 143Z');
+        break;
+    }
+  }
+  function sidepods(g,l,team){
+    const [base,,edge,ink]=l.palette, d=l.deals;
+    both(g,(print,up)=>{
+      paintField(g,l,false);
+      // Title billboards sit on the vertical shoulder, away from the air inlet.
+      const finish=({oddi:372,faston:384,mercedeez:417,willyams:435,haaz:429})[l.id]||449;
+      const pre=({redbulb:77,calidac:65,mclaran:66})[l.id]||41;
+      print(d.title,(finish+pre)/2,151,finish-pre,73,ink);
+      const rail=l.id==='calidac'?base:dark;
+      const printed=({ferrarei:'#8c0305',racingbulbs:'#1628af',alpain:'#142fad',willyams:'#001644',faston:'#003929'})[l.id]||rail;
+      path(g,printed,l.id==='mercedeez'||l.id==='faston'?'M461 174Q648 97 859 127L724 212H447Z':
+        l.id==='redbulb'?'M478 137L728 130 786 197 473 195Z':
+        l.id==='ferrarei'||l.id==='alpain'?'M430 219L515 114 792 119 712 190Z':'M457 152 618 111 835 133 748 210H488Z');
+      print(d.oil,620,148,154,37);
+      print(d.tools,612,181,142,24,l.id==='haaz'?white:edge);
+      path(g,printed,'M31 40H533L493 90H13Z');
+      print(d.finance,159,64,165,24);print(d.tech,368,64,178,24);
+      if(['haaz','ferrarei','calidac','alpain'].includes(l.id)){
+        up(220,109,()=>lettering(g,team.toUpperCase(),0,0,164,11,ink,'wide'));
+      }
+      path(g,dark,'M0 221H447L404 260H0Z');
+      print(d.kit,96,231,137,17); print(d.brake,284,231,137,17);
+    });
+  }
+  function cowling(g,l,team){
+    const [,,edge,,engine,ink]=l.palette,d=l.deals;
+    both(g,(print,up)=>{
+      paintField(g,l,true);
+      // Put the engine partner above the crease and the team on the haunch.
+      path(g,engine,'M84 18 304 48 588 85 514 185 182 145 80 102Z');
+      up(157,92,()=>badge(g,l.id,0,0,91));
+      g.save();g.translate(223,92);g.rotate(.29);
+      up(114,0,()=>lettering(g,team.toUpperCase(),0,0,219,29,ink,'wide'));
+      print(d.phone,86,31,152,23,ink);g.restore();
+      g.save();g.translate(472,87);g.rotate(.143);
+      box(g,engine,-95,-16,190,32);print(d.engine,0,0,172,24,ink);g.restore();
+      if(d.airline){
+        path(g,dark,'M585 102L769 129 726 168 551 147Z');
+        g.save();g.translate(657,135);g.rotate(.135);print(d.airline,0,0,146,25);g.restore();
+      }
+      if(l.id==='redbulb')path(g,edge,'M0 57L139 22 76 29 276 4 104 42 162 39 0 103Z');
+    });
+  }
+  function nose(g,l,num){
+    const [base,shade,edge,ink]=l.palette,d=l.deals;
+    box(g,base,0,0,512,512);
+    for(const s of [-1,1]){
+      place(g,256,0,s,1,()=>{
+        path(g,shade,'M72 0L127 308 82 510H260V0Z');
+        path(g,edge,'M67 0L112 296 106 368 143 292Z');
+        if(['willyams','mercedeez','redbulb','calidac'].includes(l.id))
+          path(g,edge,'M0 0H21L2 58 9 320 0 424Z');
+        if(['haaz','ferrarei','racingbulbs'].includes(l.id))
+          path(g,white,'M64 7L56 192 85 269Z');
+        if(['alpain','mclaran','faston','oddi'].includes(l.id))
+          path(g,shade,'M6 0H90L105 114Z');
+      });
+      g.save();g.translate(256-s*132,306);g.rotate(s*Math.PI/2);
+      const panel=({ferrarei:base,haaz:base,mclaran:base,redbulb:base,alpain:shade,oddi:shade,willyams:shade,racingbulbs:shade,faston:base})[l.id]||dark;
+      const ink2=panel===base?ink:white;
+      path(g,panel,'M-111 -39H120L87 33H-129Z');
+      logo(g,d.freight,-39,0,69,28,ink2);logo(g,d.drink,33,0,57,26,ink2);
+      box(g,edge,-95,29,164,4);g.restore();
+    }
+    g.save();g.translate(256,0);g.rotate(Math.PI);
+    badge(g,l.id,0,-82,67);
+    lettering(g,String(num),0,-166,num<10?65:128,71,ink,'number',base);
+    for(const [k,y,w,h] of [[d.nose,233,150,27],[d.time,289,160,32],[d.app,345,161,30],[d.oil,393,148,26]]){
+      if(!k)continue;
+      box(g,base,-w/2,-y-h/2,w,h);logo(g,k,0,-y,w,h,ink);
+    }
+    g.restore();
+  }
+  function wings(g,l){
+    const [base,shade,edge,,,,field,ink]=l.palette,d=l.deals;
+    box(g,field,0,0,1024,166);
+    for(const s of [1,-1])place(g,512,0,s,1,()=>{
+      path(g,shade,'M369 167 465 0H520V167Z');
+      path(g,edge,'M359 167 433 0H454L381 167Z');
+    });
+    logo(g,d.rear,512,83,730,139,ink);
+    box(g,base,0,166,1024,90);
+    for(let i=0;i<2;i++){
+      const x=i*512;
+      const wingInk=['haaz','mclaran','mercedeez','racingbulbs','oddi'].includes(l.id)?dark:white;
+      const stripe=wingInk===dark?base:['alpain','willyams','faston','ferrarei'].includes(l.id)?shade:dark;
+      box(g,stripe,x+20,170,471,80);
+      box(g,edge,x+22,170,11,81);box(g,edge,x+479,170,11,81);
+      logo(g,d.front,x+256,210,401,65,wingInk);
+    }
+  }
+  function smallParts(g,l,num){
+    const [base,shade,edge,ink]=l.palette,d=l.deals;
+    box(g,base,0,0,512,256);
+    // The number panel stays clear of the cut-outs on either endplate.
+    const flag=(c,d)=>path(g,c,d);
+    switch(l.id){
+      case 'mercedeez':
+        flag(shade,'M0 254Q123 35 256 112V256Z');
+        flag(edge,'M0 253Q121 32 256 108V126Q120 62 0 253Z');break;
+      case 'ferrarei':
+        box(g,white,0,97,255,13);box(g,edge,0,111,255,4);break;
+      case 'redbulb':
+        flag(red,'M0 121 254 74 128 158 249 135 0 241 64 167Z');
+        flag(edge,'M0 108 254 88 161 148 232 137 83 201 180 131 98 148 151 114Z');break;
+      case 'mclaran':
+        flag(shade,'M0 22Q55 165 256 73V256H0Z');
+        for(let i=0;i<5;i++)box(g,edge,14+i*12,118,7,7);break;
+      case 'racingbulbs':
+        flag(shade,'M0 148 256 65V256H0Z');flag(edge,'M0 100 256 96 67 121Z');break;
+      case 'alpain':
+        flag(shade,'M0 183 90 93 144 118 252 34V256H0Z');
+        flag(edge,'M0 193 90 81 135 111 256 31 150 130 92 103Z');break;
+      case 'haaz':
+        flag(edge,'M0 26 257 144V256H0Z');flag(shade,'M0 100 257 161V256H0Z');
+        place(g,32,101,.42,.42,()=>path(g,white,symbols.star));break;
+      case 'oddi':
+        flag(shade,'M0 195 65 97 256 111V256H0Z');flag(edge,'M120 97H256L137 256H0Z');break;
+      case 'willyams':
+        for(let j=0;j<7;j++)flag(j===5?white:edge,'M0 '+(87+j*16)+'l256 14 -256 -9Z');break;
+      case 'faston':
+        flag(shade,'M0 73Q69 143 256 82V256H0Z');flag(edge,'M0 60Q70 128 256 79Q80 145 0 81Z');break;
+      case 'calidac':
+        flag(shade,'M0 85 128 153 256 85V256H0Z');flag(edge,'M0 74 128 142 256 74V88L128 156 0 88Z');break;
+    }
+    lettering(g,String(num),128,50,num<10?49:99,62,ink,'number',base);
+    box(g,dark,67,120,140,46);logo(g,d.time,137,143,124,37);
+    badge(g,l.id,128,196,46);
+    // Front endplate, mirror housings and halo.
+    box(g,dark,256,0,256,126);
+    path(g,base,'M256 0H512V27L384 63 256 27Z');
+    box(g,edge,256,115,256,5);
+    logo(g,d.brake,384,94,150,29);
+    box(g,edge,256,126,256,31);logo(g,d.mirror,384,141,151,17,dark);
+    box(g,dark,256,157,256,99);
+    logo(g,d.kit,384,173,149,18);
+    logo(g,d.halo,384,206,172,20);
+    logo(g,d.tech,384,239,149,18);
+  }
+  function helmet(g,l,num,player){
+    const [base,shade,edge,ink]=l.palette;
+    box(g,base,0,0,256,128);
+    for(const y of [0,21,78,98]){
+      box(g,y===21||y===78?edge:shade,0,y,256,10);
+      box(g,ink,0,y+12,256,2);
+    }
+    path(g,player?gold:shade,'M0 40 124 63 256 37V56L124 75 0 55Z');
+    box(g,dark,0,40,256,24);
+    lettering(g,String(num),192,52,28,15,white,'number');
+    logo(g,l.deals.title,60,52,93,17);
+  }
+  return {resolve,replacePartner,brands,slots,locations,crest,badge,logo,sidepods,cowling,nose,wings,smallParts,helmet};
+})();
+
 (async () => {
   const $ = id => document.getElementById(id);
   const boot = $('boot');
@@ -2770,10 +3313,10 @@ const SIM = (() => {
       const sky = g.createLinearGradient(0, 0, 0, 110); sky.addColorStop(0, '#5d7896'); sky.addColorStop(1, '#a9bfd4'); g.fillStyle = sky; g.fillRect(0, 14, w, 96);
       g.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x, 110); g.lineTo(x + 70, 14); g.lineTo(x + 100, 14); g.lineTo(x + 30, 110); g.fill(); }
       g.fillStyle = '#2b2f35'; for (let x = 0; x <= w; x += 64) g.fillRect(x - 2, 14, 4, 96); g.fillRect(0, 108, w, 6);
-      const teams = SIM.TEAMS.map(t => [t.name.toUpperCase(), css(t.col), ((t.col >> 16 & 255) * 0.3 + (t.col >> 8 & 255) * 0.59 + (t.col & 255) * 0.11) > 160 ? '#15171a' : '#fff']);
+      const teams = SIM.TEAMS.map(t => [t.id,t.name.toUpperCase(), css(t.col), ((t.col >> 16 & 255) * 0.3 + (t.col >> 8 & 255) * 0.59 + (t.col & 255) * 0.11) > 160 ? '#15171a' : '#fff']);
       if (OUT>0) teams.reverse();
-      teams.forEach(([n, c, tc], k) => { const x = k * 256; g.fillStyle = '#b9bdc2'; g.fillRect(x, 118, 14, h - 118); g.fillRect(x + 242, 118, 14, h - 118);
-        g.fillStyle = c; g.fillRect(x + 14, 118, 228, 26); g.fillStyle = tc; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + 128, 132);
+      teams.forEach(([id, n, c, tc], k) => { const x = k * 256; g.fillStyle = '#b9bdc2'; g.fillRect(x, 118, 14, h - 118); g.fillRect(x + 242, 118, 14, h - 118);
+        g.fillStyle = c; g.fillRect(x + 14, 118, 228, 26); g.fillStyle = tc; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + 144, 132,176); LIVERIES.badge(g,id,x+38,131,24);
         g.fillStyle = '#293442'; g.fillRect(x + 14, 144, 228, h - 144); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 148; y < h; y += 7) g.fillRect(x + 14, y, 228, 2); });
     });
     const s = T.len - 90, i = Math.round(s / T.ds) % T.n, len = 132, x = -OUT * (W + 24);
@@ -3298,102 +3841,64 @@ const SIM = (() => {
     shadow:new THREE.MeshBasicMaterial({map:shadowT,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1}),
     lens:new THREE.MeshBasicMaterial({map:softDot,color:0xff2010,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false})
   };
-  // Teammates share paint colours and carry their own numbers.
-  // Share artwork across teammates for this grid only. Driver numbers and
-  // helmets stay unique. All maps retain their original texel density.
+  // Six texture references per car. Material changes do not add meshes or
+  // draws. The three large panels are shared by matching sponsor contracts.
   const teamMaps = new Map(), liveryMaps = new Set();
-  function livery(c,num) {
-    const shared = teamMaps.get(c.team.id) || {};
-    const base=css(c.color), accent=css(c.acc), black='#0c101a', white='#f4f6fa';
-    const bright=hex=>((hex>>16)*.3+((hex>>8)&255)*.59+(hex&255)*.11)>154;
-    const ink=bright(c.color)?black:white, sp=c.team.spon, team=c.team.name.toUpperCase();
-    const paint=(map,props={})=>std({map,roughness:.245,metalness:.31,envMapIntensity:.82,...props});
-    const stroke=(g,pts,fill)=>{
-      g.fillStyle=fill;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
-    };
-    const label=(g,text,x,y,size,width,color)=>{
-      g.font='italic 900 '+size+'px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(text,x,y,width);
-    };
-    const body=draw(512,1024,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      for(const side of [1,-1]){
-        g.save();if(side<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[105,0],[153,420],[103,h],[0,h]],black);
-        stroke(g,[[103,0],[116,0],[178,412],[108,910],[154,405]],accent);
-        stroke(g,[[0,h],[0,740],[180,h]],accent);
-        stroke(g,[[220,0],[245,0],[210,434]],accent);
-        g.restore();
-      }
-      // The top of the nose faces oncoming spectators.
-      g.save();g.translate(256,161);g.rotate(Math.PI);g.scale(1,.43);
-      label(g,String(num),0,0,134,122,ink);
-      label(g,sp,0,168,45,134,ink);
-      label(g,'//',0,-125,78,72,ink);g.restore();
-      g.fillStyle=black;g.fillRect(245,202,22,3);
-    });
-    const onSide=(g,side,z,y,fn)=>{
-      g.save();g.translate(z,y);g.rotate(side*Math.PI/2);fn();g.restore();
-    };
-    const pod=shared.pod || draw(512,1024,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      const alt=c.team.id==='alpain'||c.team.id==='willyams'||c.team.id==='racingbulbs';
-      for(const sign of [1,-1]){
-        g.save();if(sign<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[134,0],[82,305],[98,688],[195,h],[0,h]],black);
-        stroke(g,[[134,0],[154,0],[92,309],[82,501],[81,309]],accent);
-        stroke(g,[[87,578],[188,855],[256,926],[256,h],[193,h]],accent);
-        stroke(g,[[179,370],[245,0],[256,0],[256,700]],alt?accent:black);
-        stroke(g,[[181,360],[193,352],[256,657],[256,703]],ink);
-        g.restore();
-        onSide(g,sign,sign>0?133:379,429,()=>{
-          label(g,sp,0,0,49,451,ink);label(g,'M O T O R S P O R T',0,34,13,220,ink);
-        });
-      }
-      g.save();g.translate(256,311);g.rotate(Math.PI/2);label(g,team,0,0,35,311,alt&&bright(c.acc)?black:white);g.restore();
-    });
-    const cover=shared.cover || draw(512,512,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      for(const s of [1,-1]){
-        g.save();if(s<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[98,0],[54,234],[191,h],[0,h]],black);
-        stroke(g,[[97,0],[130,0],[74,230],[206,h],[185,h],[49,234]],accent);
-        stroke(g,[[204,0],[256,0],[256,h],[225,h]],accent);
-        for(let k=0;k<6;k++){g.fillStyle=ink;g.fillRect(186+k*4,24,2,55-k*6);}
-        g.restore();
-        onSide(g,s,s>0?145:367,178,()=>{
-          g.scale(.74,1);label(g,team,-s*36,0,34,176,ink);
-        });
-      }
-    });
-    const wing=shared.wing || draw(1024,256,(g,w,h)=>{
-      g.fillStyle=black;g.fillRect(0,0,w,h);
-      for(const sign of [-1,1]){
-        g.save();if(sign<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[112,0],[38,h],[0,h]],base);
-        stroke(g,[[123,0],[154,0],[79,h],[49,h]],accent);g.restore();
-      }
-      label(g,sp,512,135,159,714,white);
-      g.fillStyle=base;g.fillRect(0,0,w,12);
-    });
-    const end=draw(256,256,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      stroke(g,[[0,78],[w,230],[w,h],[0,h]],black);
-      stroke(g,[[0,65],[w,201],[w,230],[0,78]],accent);
-      label(g,String(num),147,80,104,155,ink);label(g,'TALON',75,176,29,119,white);
-    });
-    const helm=draw(256,128,(g,w,h)=>{
-      g.fillStyle=c.player?'#ffc11c':white;g.fillRect(0,0,w,h);
-      for(const [y,size,col] of [[9,8,black],[22,11,base],[36,5,accent],[57,19,black],[80,7,accent],[90,12,base],[108,20,black]]){
-        g.fillStyle=col;g.fillRect(0,y,w,size);
-      }
-      label(g,String(num),193,54,29,38,white);
-    });
-    teamMaps.set(c.team.id, {pod,cover,wing});
+  function livery(c,num){
+    const art=LIVERIES, team=c.team;
+    const l=art.resolve(team.id, {...team.sponsors,...c.sponsors});
+    let shared=teamMaps.get(l.key);
+    if(!shared){
+      shared={
+        pod:draw(1024,512,g=>art.sidepods(g,l,team.name)),
+        cover:draw(1024,512,g=>art.cowling(g,l,team.name)),
+        wing:draw(1024,256,g=>art.wings(g,l))
+      };
+      teamMaps.set(l.key,shared);
+    }
+    const {pod,cover,wing}=shared;
+    const body=draw(512,512,g=>art.nose(g,l,num));
+    const end=draw(512,256,g=>art.smallParts(g,l,num));
+    const helm=draw(256,128,g=>art.helmet(g,l,num,c.player));
     const maps=[body,pod,cover,wing,end,helm];
-    for (const t of maps) liveryMaps.add(t);
-    maps.forEach(t=>{t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;});
-    return {body:paint(body),pod:paint(pod),cover:paint(cover),wing:paint(wing,{emissiveMap:wing,emissive:L(0xb6c8de),emissiveIntensity:.58}),end:paint(end),
+    for(const t of maps){
+      t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+      liveryMaps.add(t);
+    }
+    const paint=(map,props={})=>std({map,roughness:.285,metalness:.22,envMapIntensity:.72,...props});
+    return {body:paint(body),pod:paint(pod),cover:paint(cover),
+      wing:paint(wing,{emissiveMap:wing,emissive:L(0xb6c8de),emissiveIntensity:.47}),end:paint(end),
       helm:paint(helm),acc:paint(null,{color:L(c.acc)}),base:paint(null,{color:L(c.color)}),maps};
+  }
+
+  // Atlas coordinates are measured from the top-left, like Canvas2D.
+  function wrapPanel(geo,width,height,project){
+    const {position:p,uv}=geo.attributes;
+    for(let i=0;i<p.count;i++){
+      const [x,y]=project(p.getX(i),p.getY(i),p.getZ(i),uv.getX(i),uv.getY(i),i);
+      uv.setXY(i,x/width,1-y/height);
+    }
+    return geo;
+  }
+  function podPanel(geo,sign){
+    return wrapPanel(geo,1024,512,(x,y,z,u,v)=>{
+      // Give the outer shoulder most of the pixels. Unroll the top edge
+      // onto the deck so the small partners read from the TV camera.
+      const a=sign===1?u:1-u, t=(a-.25)*Math.PI*2;
+      const h=Math.sign(t)*Math.pow(Math.abs(Math.sin(t)),2/3.6);
+      const row=a<.08?245:a<.417?162-h*74:a<.584?95-(a-.417)*534:6;
+      return [(sign===1?1-v:v)*1024,(sign===1?0:256)+row];
+    });
+  }
+  function enginePanel(geo){
+    // Split the top seam so the other side never interpolates through
+    // half a texture, even where the cover meets the central fin.
+    const flat=geo.index?geo.toNonIndexed():geo,p=flat.attributes.position;
+    return wrapPanel(flat,1024,512,(x,y,z,u,v,i)=>{
+      const t=i-i%3, port=p.getX(t)+p.getX(t+1)+p.getX(t+2)>0;
+      const d=clamp((-z-.17)*484,2,1022);
+      return [port?d:1024-d,(port?0:256)+clamp((1.20-y)*320,3,252)];
+    });
   }
   // smooth bodywork: rounded-box cross-sections lofted along the car (u = around, v = along)
   function loft(secs, M = 22, n = 3.2) {
@@ -3470,14 +3975,35 @@ const SIM = (() => {
       [-.26,.946,.36,.435],[-.205,1.017,.304,.297],[-.189,1.029,.281,.264]
     ],28,2.25);
     const fin=plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
-    const carbon=[],dark=[],pods=[],paint=[fin],trim=[],metal=[],glass=[];
+    wrapPanel(tub,512,512,(x,y,z,u)=>[u*512,clamp((2.98-z)*176,1,510)]);
+    const carbon=[],dark=[],pods=[],paint=[],trim=[],metal=[],glass=[];
     dark.push(put(new THREE.SphereGeometry(1,24,12),0,.545,.085,0,0,0,.328,.04,.41),
       put(new THREE.CircleGeometry(1,30),0,1.03,-.187,0,0,0,.116,.103,1));
     carbon.push(B(.012,.215,.022,0,1.034,-.169), B(.048,.07,.076,0,1.176,-.294),
       B(.241,.04,.07,0,1.216,-.294), rod([0,.745,.99],[0,.887,.979],.004));
     const halo=pipe([[-.308,.755,-.36],[-.348,.938,-.16],[-.343,1.005,.112],[-.239,1.034,.355],
       [0,1.037,.456],[.239,1.034,.355],[.343,1.005,.112],[.348,.938,-.16],[.308,.755,-.36]],.028,48);
-    carbon.push(halo,pipe([[0,1.032,.46],[0,.991,.483],[0,.79,.642],[0,.72,.663]],.018,10));
+    // Unwrap the inner and outer faces separately. Cockpit lettering
+    // reads left to right from the driver's seat as well as trackside.
+    const hoop=halo.toNonIndexed(), hoopP=hoop.attributes.position;
+    const centres=Array.from({length:49},(_,i)=>halo.parameters.path.getPointAt(i/48));
+    let face=1, segment=0;
+    wrapPanel(hoop,512,256,(x,y,z,u,v,i)=>{
+      const centre=centres[Math.round(u*48)];
+      if(i%3===0){
+        const corner=new V3(), pos=new V3();
+        for(let k=0;k<3;k++)pos.add(corner.fromBufferAttribute(hoopP,i+k));
+        pos.multiplyScalar(1/3);
+        const mid=(hoop.attributes.uv.getX(i)+hoop.attributes.uv.getX(i+1)+hoop.attributes.uv.getX(i+2))*16;
+        const c=halo.parameters.path.getPointAt(mid/48);
+        face=(pos.x-c.x)*c.x+(pos.z-c.z)*(c.z-.03)>0?1:-1;
+        segment=Math.round((mid-24)/10);
+      }
+      const along=(u*48-24-segment*10)*24.5;
+      if(Math.abs(segment)>1)return [259,206];
+      return [384+face*along,206+segment*33-clamp((y-centre.y)*507,-14,14)];
+    });
+    carbon.push(pipe([[0,1.032,.46],[0,.991,.483],[0,.79,.642],[0,.72,.663]],.018,10));
     // Tapered raised diffuser tunnels and carbon strakes behind the rear axle.
     carbon.push(shell([[-2.38,.241,1.165,.035],[-2.24,.189,1.15,.04],[-1.77,.086,1.16,.047],[-1.31,.083,1.18,.05],
       [-1.19,.085,1.66,.049],[.37,.085,1.83,.052],[.83,.089,1.77,.056],[1.12,.113,1.19,.066],[1.32,.139,.49,.033]],20,7));
@@ -3488,12 +4014,12 @@ const SIM = (() => {
     dark.push(put(new THREE.CircleGeometry(.08,24),0,.558,-2.334,0,Math.PI));
     for(const s of [-1,1]){
       // The high inlet lip rolls into an undercut sidepod and a narrow coke-bottle tail.
-      pods.push(shell([
+      pods.push(podPanel(shell([
         [-1.63,.335,.083,.108,.283*s],[-1.42,.362,.197,.208,.332*s],[-1.18,.371,.286,.257,.383*s],
         [-.956,.385,.343,.294,.439*s],[-.7,.424,.427,.331,.519*s],[-.388,.468,.53,.361,.584*s],
         [-.12,.504,.564,.377,.605*s],[.245,.537,.575,.372,.616*s],[.429,.556,.56,.338,.625*s],
         [.591,.57,.531,.291,.62*s],[.681,.58,.494,.234,.612*s],[.711,.599,.425,.185,.607*s]
-      ],24,3.6));
+      ],24,3.6),s));
       dark.push(shell([[.705,.594,.422,.159,.605*s],[.716,.592,.393,.141,.606*s]],16,3.8));
       carbon.push(B(.019,.15,.026,.587*s,.594,.722),B(.44,.018,.159,.605*s,.502,.729,-.1),
         shell([[.331,.356,.341,.154,.532*s],[.599,.418,.381,.151,.56*s],[.786,.498,.436,.035,.592*s]],16,3));
@@ -3504,7 +4030,7 @@ const SIM = (() => {
       for(let k=0;k<3;k++) carbon.push(plate([[.43,.096],[.787,.21-k*.02],[1.08,.192-k*.02],[.909,.084]],s*(.534+.121*k),.012,0));
       carbon.push(plate([[-1.185,.103],[-1.144,.139],[-.078,.116],[.727,.193],[.746,.109]],.873*s,.019));
       carbon.push(rod([.305*s,.691,.535],[.611*s,.794,.527],.014),rod([.724*s,.687,.439],[.702*s,.796,.508],.01));
-      trim.push(shell([[.474,.791,.203,.083,.646*s],[.54,.796,.217,.087,.645*s],[.601,.792,.144,.046,.649*s]],12,3.4));
+      trim.push(wrapPanel(shell([[.474,.791,.203,.083,.646*s],[.54,.796,.217,.087,.645*s],[.601,.792,.144,.046,.649*s]],12,3.4),512,256,(x,y,z)=>[384+clamp((x-s*.646)*1170,-124,124),clamp(141-(y-.794)*336,128,154)]));
       glass.push(put(new THREE.PlaneGeometry(.18,.058),.647*s,.792,.472,0,Math.PI));
     }
     for(const [x,z,f] of WPOS){
@@ -3520,6 +4046,11 @@ const SIM = (() => {
       const main=foil(Math.min(0,s*.948),Math.max(0,s*.948),.03,.168,.31,.061,.112,.011);
       const vane=foil(Math.min(0,s*.935),Math.max(0,s*.935),.091,-.028,.17,.067,.093,.047);
       const flap=foil(Math.min(s*.923,s*.108),Math.max(s*.923,s*.108),.152,-.145,.145,.077,.101,.071);
+      wrapPanel(end,512,256,(x,y,z,u,v)=>[260+u*248,3+(1-v)*118]);
+      wrapPanel(flap,1024,256,(x,y,z)=>{
+        const across=(x-(s<0?-.923:.108))/.815;
+        return [(s<0?0:512)+5+across*502,210+(z+.145+.101*x*x)*547];
+      });
       return {carbon:merge([main,B(.112,.021,.588,s*.942,-.032,-.021),B(.012,.159,.15,s*.73,.08,-.124,.32)]),
         paint:vane,end,flap};
     });
@@ -3531,10 +4062,12 @@ const SIM = (() => {
     }
     // Hinge the secondary element about its lower edge, retaining the sponsor UVs.
     const flap=put(new THREE.PlaneGeometry(1.107,.208),0,.104,-.019,0,Math.PI);
+    wrapPanel(flap,1024,256,(x,y,z,u,v)=>[u*1024,3+(1-v)*159]);
+    for(const plate of plates)wrapPanel(plate,512,256,(x,y,z,u,v)=>[2+252*u,2+252*(1-v)]);
     const light=[], leds=[];
     for(let k=-1;k<=1;k++)for(let j=-3;j<=3;j++)light.push(B(.022,.019,.01,k*.031,.361+j*.026,-2.544));
     for(const s of [-1,1])for(let k=0;k<9;k++)leds.push(B(.017,.017,.015,s*.569,.838+k*.029,-.255));
-    return {tub,cover,pods:merge(pods),paint:merge(paint),trim:merge(trim),glass:merge(glass),metal:merge(metal),
+    return {tub,cover:enginePanel(merge([cover,fin])),pods:merge(pods),paint:merge(paint),trim:merge([...trim,hoop]),glass:merge(glass),metal:merge(metal),
       carbon:merge(carbon),dark:merge(dark),fw,rw:{carbon:merge(rearCarbon),plates:merge(plates),flap,
         back:B(1.107,.207,.035,0,.104,0),leds:merge(leds)},light:merge(light),front:wheelGeometry(.345),rear:wheelGeometry(.422),
       helmet:put(new THREE.SphereGeometry(.156,28,18),0,.865,-.02,0,0,0,1,1.105,1.15),
@@ -3599,7 +4132,7 @@ const SIM = (() => {
     };
     detail.add(b);g.add(detail,distant);
     mk(farCar.body,lv.base,distant);mk(farCar.carbon,MC.dark,distant);
-    mk(CG.tub,lv.body);mk(CG.cover,lv.cover);mk(CG.paint,lv.base);mk(CG.pods,lv.pod);mk(CG.trim,lv.acc);
+    mk(CG.tub,lv.body);mk(CG.cover,lv.cover);mk(CG.paint,lv.base);mk(CG.pods,lv.pod);mk(CG.trim,lv.end);
     mk(CG.carbon,MC.carbon);mk(CG.metal,MC.metal,b,false);mk(CG.dark,MC.dark);mk(CG.glass,MC.glass,b,false);
     const head=new THREE.Group();b.add(head);
     mk(CG.helmet,lv.helm,head);mk(CG.visor,MC.visor,head,false);
@@ -3616,8 +4149,8 @@ const SIM = (() => {
     ['fwL','fwR'].forEach((key,k)=>{
       const p=parts[key]=new THREE.Group(),fw=CG.fw[k];
       p.position.set(0,.11,2.66);b.add(p);
-      mk(fw.carbon,MC.carbon,p);mk(fw.paint,lv.acc,p);mk(fw.end,lv.base,p);
-      flaps.push(mk(fw.flap,lv.base,p));
+      mk(fw.carbon,MC.carbon,p);mk(fw.paint,lv.acc,p);mk(fw.end,lv.end,p);
+      flaps.push(mk(fw.flap,lv.wing,p));
     });
     const wing=parts.rw=new THREE.Group(), hinge=new THREE.Group();
     wing.position.set(0,0,-2.35);b.add(wing);
@@ -4395,6 +4928,7 @@ const SIM = (() => {
     if(!c){row.driver=null;return;}
     if(row.driver!==c) {
       row.driver=c;
+      cells[1].innerHTML=LIVERIES.crest(c.team.id);
       row.style.setProperty('--stripe',css(c.color));
       const driver=c.player?'YOU':c.name.split(' ').slice(1).join(' ').toUpperCase();
       showText(cells[2],driver);cells[2].dataset.code=driver.slice(0,3);
@@ -4630,7 +5164,12 @@ const SIM = (() => {
     $('carNo').textContent='No. '+driver[1]+'   /   '+t.puName;
     $('previewDriver').textContent=driver[0];
     $('teamIndex').textContent=(index+1)+' / '+SIM.TEAMS.length;
-    $('paint').style.background='linear-gradient(90deg,'+css(t.col)+' 68%, '+css(t.acc)+' 68%)';
+    const identity=LIVERIES.resolve(t.id,t.sponsors);
+    $('paint').innerHTML=$('lookCrest').innerHTML=LIVERIES.crest(t.id);
+    $('lookName').textContent=t.name;
+    $('lookTeam').textContent=(index+1)+' / '+SIM.TEAMS.length;
+    $('lookScheme').textContent=identity.name+'  /  Nº '+driver[1];
+    showPartners(identity);
     document.documentElement.style.setProperty('--team',css(t.col));
     $('setupTeam').textContent=t.name;
     $('setupDriver').textContent=driver[0]+'  /  #'+driver[1];
@@ -4729,6 +5268,32 @@ const SIM = (() => {
     }).catch(()=>{});
   }
   function gridCamera(now) {
+    if(page==='livery'){
+      const a=innerWidth/innerHeight, dist=11;
+      // Fit the wings and tyres between the heading and the controls.
+      // Account for perspective: the near wing is larger in three-quarter views.
+      const co=Math.cos(showroom.yaw),si=Math.sin(showroom.yaw);
+      const up=Math.cos(showroom.pitch),tilt=Math.sin(showroom.pitch);
+      let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+      for(const [half,y,z] of carOutline)for(const x of [-half,half]){
+        const depth=si*x+co*z, h=y-.57;
+        const scale=dist/(dist-up*depth-tilt*h);
+        const px=(co*x-si*z)*scale, py=(up*h-tilt*depth)*scale;
+        left=Math.min(left,px);right=Math.max(right,px);
+        low=Math.min(low,py);high=Math.max(high,py);
+      }
+      const span=Math.max((right-left)/.88,(high-low)*a/.52)/showroom.zoom;
+      displayCam.clearViewOffset();
+      displayCam.aspect=a;
+      displayCam.position.set(0,.57+dist*Math.sin(showroom.pitch),dist*Math.cos(showroom.pitch));
+      displayCam.lookAt(0,.57,0);
+      displayCam.fov=2*Math.atan(span/(2*dist*a))*180/Math.PI;
+      const px=innerWidth/(2*span);
+      displayCam.setViewOffset(innerWidth,innerHeight,px*(left+right),-px*(low+high),innerWidth,innerHeight);
+      studioRig.rotation.y=-showroom.yaw;
+      renderer.render(studio,displayCam);
+      return;
+    }
     const portrait=innerWidth<700 && innerHeight>innerWidth;
     const a=innerWidth/innerHeight, dist=9.8, width=portrait?7.4:Math.max(10.15,a*4.5);
     displayCam.position.set(0,portrait?1.49:1.71,dist);displayCam.lookAt(0,.61,0);
@@ -4737,6 +5302,39 @@ const SIM = (() => {
     studioRig.rotation.y=-previewAngle-(noMotion.matches||dragging?0:.052*Math.sin(now*.00028));
     renderer.render(studio,displayCam);
   }
+
+  // The viewer reuses the menu scene. Only redraw after a camera or car change.
+  const carOutline=[
+    [.96,.06,2.99],[.96,.4,2.34],[.98,.0,1.95],[.98,.72,1.95],[.97,.36,2.31],
+    [.9,.7,.7],[.87,.05,-.95],[.18,1.24,-.3],[.99,.72,-1.65],[.99,0,-1.65],
+    [.99,.36,-2.01],[.59,1.16,-2.62],[.58,.55,-2.45],[.58,.15,-2.4]
+  ];
+  const showroom={yaw:1.34,pitch:.17,zoom:1};
+  const angles={side:[Math.PI/2,.08],front:[.83,.30],rear:[2.33,.27],top:[Math.PI/2,1.54]};
+  function viewpoint(id){
+    if(id){[showroom.yaw,showroom.pitch]=angles[id];showroom.zoom=1;}
+    document.querySelectorAll('[data-viewpoint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.viewpoint===id));
+    redraw=true;
+  }
+  function zoom(delta){showroom.zoom=clamp(showroom.zoom+delta,.85,1.85);redraw=true;}
+  $('lookPrev').onclick=()=>$('prevTeam').click();
+  $('lookNext').onclick=()=>$('nextTeam').click();
+  $('farther').onclick=()=>zoom(-.15);
+  $('closer').onclick=()=>zoom(.15);
+  document.querySelectorAll('[data-viewpoint]').forEach(b=>b.onclick=()=>viewpoint(b.dataset.viewpoint));
+  $('spin').onwheel=e=>{e.preventDefault();zoom(-Math.sign(e.deltaY)*.1);};
+  $('spin').onpointerdown=e=>{
+    e.target.setPointerCapture(e.pointerId);
+    dragging={x:e.clientX,y:e.clientY,...showroom};
+    viewpoint(null);
+  };
+  $('spin').onpointermove=e=>{
+    if(!dragging)return;
+    showroom.yaw=dragging.yaw+(e.clientX-dragging.x)*6/innerWidth;
+    showroom.pitch=clamp(dragging.pitch+(e.clientY-dragging.y)*2/innerHeight,.02,1.55);
+    redraw=true;
+  };
+  $('spin').onlostpointercapture=()=>{dragging=null;};
 
   $('orbit').onpointerdown=e=>{
     if(watch)return;
@@ -4766,19 +5364,21 @@ const SIM = (() => {
       startAttract();
     }
     const home=page==='home', setup=page==='session';
+    if(page==='livery')viewpoint('side');
     $('menu').dataset.page=page;
     document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==page);
-    document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup?'home':page)?'page':'false'));
+    document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup||page==='livery'?'home':page)?'page':'false'));
     $('go').hidden=!setup;$('applyChoice').hidden=home||setup||watch;
     $('venue').hidden=$('prompts').hidden=!home;
     $('backGrid').hidden=home;
-    $('applyChoice').textContent=previous==='session'?'Back to setup':page==='settings'?'Done':'Confirm';
+    $('applyChoice').textContent=previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
     $('sessionName').textContent=isRace()?'Quick Race':'Practice';
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
+    else if(page==='livery')focusChoice(document.querySelector('[data-viewpoint=side]'));
     else if(setup)focusChoice(document.querySelector('[data-pick="'+old+'"]')||$('go'));
     else if(page==='settings')focusChoice(document.querySelector('[data-tab][aria-pressed=true]'));
     else if(watch)focusChoice(document.querySelector('#spectate button'));
@@ -4821,6 +5421,15 @@ const SIM = (() => {
     if(e.repeat&&!h&&!v)return;
     if(k==='Escape'){if(page!=='home')visit(previous);return;}
     if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$('applyChoice').click();return;}
+    if(page==='livery'){
+      if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
+      else if(v){
+        e.preventDefault();
+        const buttons=[...document.querySelectorAll('[data-viewpoint]')];
+        cycle(active,buttons,k);document.activeElement.click();
+      }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
+      return;
+    }
     if(!h&&!v)return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
@@ -5107,12 +5716,35 @@ const SIM = (() => {
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
   $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, a = SIM.DRIVERS[i * 2][0], b = SIM.DRIVERS[i * 2 + 1][0];
-    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}"><b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${t.puName} power · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
+    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${t.puName} power · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
     document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); AU.click(); });
   }
+  // The garage directory draws on demand from the same contracts as the car.
+  let displayedLivery;
+  function showPartners(l){
+    displayedLivery=l;
+    const grid=$('contracts');
+    const partners=[...new Set(Object.values(l.deals).filter(Boolean))];
+    $('partnerCount').textContent='Team partners  /  '+partners.length;
+    if(!$('partners').open||grid.dataset.key===l.key)return;
+    grid.dataset.key=l.key;
+    grid.replaceChildren();
+    for(const key of partners){
+      const [name,,,copy]=LIVERIES.brands[key],tile=document.createElement('div');
+      const mark=document.createElement('canvas');
+      mark.width=410;mark.height=86;mark.setAttribute('aria-label',name);
+      LIVERIES.logo(mark.getContext('2d'),key,205,43,334,55);
+      tile.append(mark);
+      const description=document.createElement('small');
+      const positions=Object.keys(l.deals).filter(slot=>l.deals[slot]===key);
+      description.textContent=copy||positions.map(k=>LIVERIES.locations[k]).join(' · ');
+      tile.append(description);grid.append(tile);
+    }
+  }
+  $('partners').ontoggle=()=>{if(displayedLivery)showPartners(displayedLivery);};
   function showTeam() {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));

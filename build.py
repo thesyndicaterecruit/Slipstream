@@ -9,6 +9,7 @@ parser.add_argument('--fonts', type=Path, metavar='DIR', help='Embed local Formu
 args = parser.parse_args()
 
 shell = Path('shell.html').read_text(encoding='utf-8')
+liveries = Path('liveries.js').read_text(encoding='utf-8')
 game = Path('game.js').read_text(encoding='utf-8')
 sim = Path('sim.js').read_text(encoding='utf-8')
 style = Path('ui.css').read_text(encoding='utf-8')
@@ -29,4 +30,4 @@ if debug:
     game = game.replace('if (race) { updateCamera(',
                         'if (race) { if (!window.__camLock) updateCamera(')
 output = Path(args.output if debug else 'index.html')
-output.write_text(shell.replace('/*SIM*/', sim).replace('/*GAME*/', game), encoding='utf-8')
+output.write_text(shell.replace('/*LIVERIES*/', liveries).replace('/*SIM*/', sim).replace('/*GAME*/', game), encoding='utf-8')

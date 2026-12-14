@@ -784,10 +784,10 @@
       const sky = g.createLinearGradient(0, 0, 0, 110); sky.addColorStop(0, '#5d7896'); sky.addColorStop(1, '#a9bfd4'); g.fillStyle = sky; g.fillRect(0, 14, w, 96);
       g.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x, 110); g.lineTo(x + 70, 14); g.lineTo(x + 100, 14); g.lineTo(x + 30, 110); g.fill(); }
       g.fillStyle = '#2b2f35'; for (let x = 0; x <= w; x += 64) g.fillRect(x - 2, 14, 4, 96); g.fillRect(0, 108, w, 6);
-      const teams = SIM.TEAMS.map(t => [t.name.toUpperCase(), css(t.col), ((t.col >> 16 & 255) * 0.3 + (t.col >> 8 & 255) * 0.59 + (t.col & 255) * 0.11) > 160 ? '#15171a' : '#fff']);
+      const teams = SIM.TEAMS.map(t => [t.id,t.name.toUpperCase(), css(t.col), ((t.col >> 16 & 255) * 0.3 + (t.col >> 8 & 255) * 0.59 + (t.col & 255) * 0.11) > 160 ? '#15171a' : '#fff']);
       if (OUT>0) teams.reverse();
-      teams.forEach(([n, c, tc], k) => { const x = k * 256; g.fillStyle = '#b9bdc2'; g.fillRect(x, 118, 14, h - 118); g.fillRect(x + 242, 118, 14, h - 118);
-        g.fillStyle = c; g.fillRect(x + 14, 118, 228, 26); g.fillStyle = tc; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + 128, 132);
+      teams.forEach(([id, n, c, tc], k) => { const x = k * 256; g.fillStyle = '#b9bdc2'; g.fillRect(x, 118, 14, h - 118); g.fillRect(x + 242, 118, 14, h - 118);
+        g.fillStyle = c; g.fillRect(x + 14, 118, 228, 26); g.fillStyle = tc; g.font = `700 22px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + 144, 132,176); LIVERIES.badge(g,id,x+38,131,24);
         g.fillStyle = '#293442'; g.fillRect(x + 14, 144, 228, h - 144); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 148; y < h; y += 7) g.fillRect(x + 14, y, 228, 2); });
     });
     const s = T.len - 90, i = Math.round(s / T.ds) % T.n, len = 132, x = -OUT * (W + 24);
@@ -1312,102 +1312,64 @@
     shadow:new THREE.MeshBasicMaterial({map:shadowT,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1}),
     lens:new THREE.MeshBasicMaterial({map:softDot,color:0xff2010,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false})
   };
-  // Teammates share paint colours and carry their own numbers.
-  // Share artwork across teammates for this grid only. Driver numbers and
-  // helmets stay unique. All maps retain their original texel density.
+  // Six texture references per car. Material changes do not add meshes or
+  // draws. The three large panels are shared by matching sponsor contracts.
   const teamMaps = new Map(), liveryMaps = new Set();
-  function livery(c,num) {
-    const shared = teamMaps.get(c.team.id) || {};
-    const base=css(c.color), accent=css(c.acc), black='#0c101a', white='#f4f6fa';
-    const bright=hex=>((hex>>16)*.3+((hex>>8)&255)*.59+(hex&255)*.11)>154;
-    const ink=bright(c.color)?black:white, sp=c.team.spon, team=c.team.name.toUpperCase();
-    const paint=(map,props={})=>std({map,roughness:.245,metalness:.31,envMapIntensity:.82,...props});
-    const stroke=(g,pts,fill)=>{
-      g.fillStyle=fill;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
-    };
-    const label=(g,text,x,y,size,width,color)=>{
-      g.font='italic 900 '+size+'px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(text,x,y,width);
-    };
-    const body=draw(512,1024,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      for(const side of [1,-1]){
-        g.save();if(side<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[105,0],[153,420],[103,h],[0,h]],black);
-        stroke(g,[[103,0],[116,0],[178,412],[108,910],[154,405]],accent);
-        stroke(g,[[0,h],[0,740],[180,h]],accent);
-        stroke(g,[[220,0],[245,0],[210,434]],accent);
-        g.restore();
-      }
-      // The top of the nose faces oncoming spectators.
-      g.save();g.translate(256,161);g.rotate(Math.PI);g.scale(1,.43);
-      label(g,String(num),0,0,134,122,ink);
-      label(g,sp,0,168,45,134,ink);
-      label(g,'//',0,-125,78,72,ink);g.restore();
-      g.fillStyle=black;g.fillRect(245,202,22,3);
-    });
-    const onSide=(g,side,z,y,fn)=>{
-      g.save();g.translate(z,y);g.rotate(side*Math.PI/2);fn();g.restore();
-    };
-    const pod=shared.pod || draw(512,1024,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      const alt=c.team.id==='alpain'||c.team.id==='willyams'||c.team.id==='racingbulbs';
-      for(const sign of [1,-1]){
-        g.save();if(sign<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[134,0],[82,305],[98,688],[195,h],[0,h]],black);
-        stroke(g,[[134,0],[154,0],[92,309],[82,501],[81,309]],accent);
-        stroke(g,[[87,578],[188,855],[256,926],[256,h],[193,h]],accent);
-        stroke(g,[[179,370],[245,0],[256,0],[256,700]],alt?accent:black);
-        stroke(g,[[181,360],[193,352],[256,657],[256,703]],ink);
-        g.restore();
-        onSide(g,sign,sign>0?133:379,429,()=>{
-          label(g,sp,0,0,49,451,ink);label(g,'M O T O R S P O R T',0,34,13,220,ink);
-        });
-      }
-      g.save();g.translate(256,311);g.rotate(Math.PI/2);label(g,team,0,0,35,311,alt&&bright(c.acc)?black:white);g.restore();
-    });
-    const cover=shared.cover || draw(512,512,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      for(const s of [1,-1]){
-        g.save();if(s<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[98,0],[54,234],[191,h],[0,h]],black);
-        stroke(g,[[97,0],[130,0],[74,230],[206,h],[185,h],[49,234]],accent);
-        stroke(g,[[204,0],[256,0],[256,h],[225,h]],accent);
-        for(let k=0;k<6;k++){g.fillStyle=ink;g.fillRect(186+k*4,24,2,55-k*6);}
-        g.restore();
-        onSide(g,s,s>0?145:367,178,()=>{
-          g.scale(.74,1);label(g,team,-s*36,0,34,176,ink);
-        });
-      }
-    });
-    const wing=shared.wing || draw(1024,256,(g,w,h)=>{
-      g.fillStyle=black;g.fillRect(0,0,w,h);
-      for(const sign of [-1,1]){
-        g.save();if(sign<0){g.translate(w,0);g.scale(-1,1);}
-        stroke(g,[[0,0],[112,0],[38,h],[0,h]],base);
-        stroke(g,[[123,0],[154,0],[79,h],[49,h]],accent);g.restore();
-      }
-      label(g,sp,512,135,159,714,white);
-      g.fillStyle=base;g.fillRect(0,0,w,12);
-    });
-    const end=draw(256,256,(g,w,h)=>{
-      g.fillStyle=base;g.fillRect(0,0,w,h);
-      stroke(g,[[0,78],[w,230],[w,h],[0,h]],black);
-      stroke(g,[[0,65],[w,201],[w,230],[0,78]],accent);
-      label(g,String(num),147,80,104,155,ink);label(g,'TALON',75,176,29,119,white);
-    });
-    const helm=draw(256,128,(g,w,h)=>{
-      g.fillStyle=c.player?'#ffc11c':white;g.fillRect(0,0,w,h);
-      for(const [y,size,col] of [[9,8,black],[22,11,base],[36,5,accent],[57,19,black],[80,7,accent],[90,12,base],[108,20,black]]){
-        g.fillStyle=col;g.fillRect(0,y,w,size);
-      }
-      label(g,String(num),193,54,29,38,white);
-    });
-    teamMaps.set(c.team.id, {pod,cover,wing});
+  function livery(c,num){
+    const art=LIVERIES, team=c.team;
+    const l=art.resolve(team.id, {...team.sponsors,...c.sponsors});
+    let shared=teamMaps.get(l.key);
+    if(!shared){
+      shared={
+        pod:draw(1024,512,g=>art.sidepods(g,l,team.name)),
+        cover:draw(1024,512,g=>art.cowling(g,l,team.name)),
+        wing:draw(1024,256,g=>art.wings(g,l))
+      };
+      teamMaps.set(l.key,shared);
+    }
+    const {pod,cover,wing}=shared;
+    const body=draw(512,512,g=>art.nose(g,l,num));
+    const end=draw(512,256,g=>art.smallParts(g,l,num));
+    const helm=draw(256,128,g=>art.helmet(g,l,num,c.player));
     const maps=[body,pod,cover,wing,end,helm];
-    for (const t of maps) liveryMaps.add(t);
-    maps.forEach(t=>{t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;});
-    return {body:paint(body),pod:paint(pod),cover:paint(cover),wing:paint(wing,{emissiveMap:wing,emissive:L(0xb6c8de),emissiveIntensity:.58}),end:paint(end),
+    for(const t of maps){
+      t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+      liveryMaps.add(t);
+    }
+    const paint=(map,props={})=>std({map,roughness:.285,metalness:.22,envMapIntensity:.72,...props});
+    return {body:paint(body),pod:paint(pod),cover:paint(cover),
+      wing:paint(wing,{emissiveMap:wing,emissive:L(0xb6c8de),emissiveIntensity:.47}),end:paint(end),
       helm:paint(helm),acc:paint(null,{color:L(c.acc)}),base:paint(null,{color:L(c.color)}),maps};
+  }
+
+  // Atlas coordinates are measured from the top-left, like Canvas2D.
+  function wrapPanel(geo,width,height,project){
+    const {position:p,uv}=geo.attributes;
+    for(let i=0;i<p.count;i++){
+      const [x,y]=project(p.getX(i),p.getY(i),p.getZ(i),uv.getX(i),uv.getY(i),i);
+      uv.setXY(i,x/width,1-y/height);
+    }
+    return geo;
+  }
+  function podPanel(geo,sign){
+    return wrapPanel(geo,1024,512,(x,y,z,u,v)=>{
+      // Give the outer shoulder most of the pixels. Unroll the top edge
+      // onto the deck so the small partners read from the TV camera.
+      const a=sign===1?u:1-u, t=(a-.25)*Math.PI*2;
+      const h=Math.sign(t)*Math.pow(Math.abs(Math.sin(t)),2/3.6);
+      const row=a<.08?245:a<.417?162-h*74:a<.584?95-(a-.417)*534:6;
+      return [(sign===1?1-v:v)*1024,(sign===1?0:256)+row];
+    });
+  }
+  function enginePanel(geo){
+    // Split the top seam so the other side never interpolates through
+    // half a texture, even where the cover meets the central fin.
+    const flat=geo.index?geo.toNonIndexed():geo,p=flat.attributes.position;
+    return wrapPanel(flat,1024,512,(x,y,z,u,v,i)=>{
+      const t=i-i%3, port=p.getX(t)+p.getX(t+1)+p.getX(t+2)>0;
+      const d=clamp((-z-.17)*484,2,1022);
+      return [port?d:1024-d,(port?0:256)+clamp((1.20-y)*320,3,252)];
+    });
   }
   // smooth bodywork: rounded-box cross-sections lofted along the car (u = around, v = along)
   function loft(secs, M = 22, n = 3.2) {
@@ -1484,14 +1446,35 @@
       [-.26,.946,.36,.435],[-.205,1.017,.304,.297],[-.189,1.029,.281,.264]
     ],28,2.25);
     const fin=plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
-    const carbon=[],dark=[],pods=[],paint=[fin],trim=[],metal=[],glass=[];
+    wrapPanel(tub,512,512,(x,y,z,u)=>[u*512,clamp((2.98-z)*176,1,510)]);
+    const carbon=[],dark=[],pods=[],paint=[],trim=[],metal=[],glass=[];
     dark.push(put(new THREE.SphereGeometry(1,24,12),0,.545,.085,0,0,0,.328,.04,.41),
       put(new THREE.CircleGeometry(1,30),0,1.03,-.187,0,0,0,.116,.103,1));
     carbon.push(B(.012,.215,.022,0,1.034,-.169), B(.048,.07,.076,0,1.176,-.294),
       B(.241,.04,.07,0,1.216,-.294), rod([0,.745,.99],[0,.887,.979],.004));
     const halo=pipe([[-.308,.755,-.36],[-.348,.938,-.16],[-.343,1.005,.112],[-.239,1.034,.355],
       [0,1.037,.456],[.239,1.034,.355],[.343,1.005,.112],[.348,.938,-.16],[.308,.755,-.36]],.028,48);
-    carbon.push(halo,pipe([[0,1.032,.46],[0,.991,.483],[0,.79,.642],[0,.72,.663]],.018,10));
+    // Unwrap the inner and outer faces separately. Cockpit lettering
+    // reads left to right from the driver's seat as well as trackside.
+    const hoop=halo.toNonIndexed(), hoopP=hoop.attributes.position;
+    const centres=Array.from({length:49},(_,i)=>halo.parameters.path.getPointAt(i/48));
+    let face=1, segment=0;
+    wrapPanel(hoop,512,256,(x,y,z,u,v,i)=>{
+      const centre=centres[Math.round(u*48)];
+      if(i%3===0){
+        const corner=new V3(), pos=new V3();
+        for(let k=0;k<3;k++)pos.add(corner.fromBufferAttribute(hoopP,i+k));
+        pos.multiplyScalar(1/3);
+        const mid=(hoop.attributes.uv.getX(i)+hoop.attributes.uv.getX(i+1)+hoop.attributes.uv.getX(i+2))*16;
+        const c=halo.parameters.path.getPointAt(mid/48);
+        face=(pos.x-c.x)*c.x+(pos.z-c.z)*(c.z-.03)>0?1:-1;
+        segment=Math.round((mid-24)/10);
+      }
+      const along=(u*48-24-segment*10)*24.5;
+      if(Math.abs(segment)>1)return [259,206];
+      return [384+face*along,206+segment*33-clamp((y-centre.y)*507,-14,14)];
+    });
+    carbon.push(pipe([[0,1.032,.46],[0,.991,.483],[0,.79,.642],[0,.72,.663]],.018,10));
     // Tapered raised diffuser tunnels and carbon strakes behind the rear axle.
     carbon.push(shell([[-2.38,.241,1.165,.035],[-2.24,.189,1.15,.04],[-1.77,.086,1.16,.047],[-1.31,.083,1.18,.05],
       [-1.19,.085,1.66,.049],[.37,.085,1.83,.052],[.83,.089,1.77,.056],[1.12,.113,1.19,.066],[1.32,.139,.49,.033]],20,7));
@@ -1502,12 +1485,12 @@
     dark.push(put(new THREE.CircleGeometry(.08,24),0,.558,-2.334,0,Math.PI));
     for(const s of [-1,1]){
       // The high inlet lip rolls into an undercut sidepod and a narrow coke-bottle tail.
-      pods.push(shell([
+      pods.push(podPanel(shell([
         [-1.63,.335,.083,.108,.283*s],[-1.42,.362,.197,.208,.332*s],[-1.18,.371,.286,.257,.383*s],
         [-.956,.385,.343,.294,.439*s],[-.7,.424,.427,.331,.519*s],[-.388,.468,.53,.361,.584*s],
         [-.12,.504,.564,.377,.605*s],[.245,.537,.575,.372,.616*s],[.429,.556,.56,.338,.625*s],
         [.591,.57,.531,.291,.62*s],[.681,.58,.494,.234,.612*s],[.711,.599,.425,.185,.607*s]
-      ],24,3.6));
+      ],24,3.6),s));
       dark.push(shell([[.705,.594,.422,.159,.605*s],[.716,.592,.393,.141,.606*s]],16,3.8));
       carbon.push(B(.019,.15,.026,.587*s,.594,.722),B(.44,.018,.159,.605*s,.502,.729,-.1),
         shell([[.331,.356,.341,.154,.532*s],[.599,.418,.381,.151,.56*s],[.786,.498,.436,.035,.592*s]],16,3));
@@ -1518,7 +1501,7 @@
       for(let k=0;k<3;k++) carbon.push(plate([[.43,.096],[.787,.21-k*.02],[1.08,.192-k*.02],[.909,.084]],s*(.534+.121*k),.012,0));
       carbon.push(plate([[-1.185,.103],[-1.144,.139],[-.078,.116],[.727,.193],[.746,.109]],.873*s,.019));
       carbon.push(rod([.305*s,.691,.535],[.611*s,.794,.527],.014),rod([.724*s,.687,.439],[.702*s,.796,.508],.01));
-      trim.push(shell([[.474,.791,.203,.083,.646*s],[.54,.796,.217,.087,.645*s],[.601,.792,.144,.046,.649*s]],12,3.4));
+      trim.push(wrapPanel(shell([[.474,.791,.203,.083,.646*s],[.54,.796,.217,.087,.645*s],[.601,.792,.144,.046,.649*s]],12,3.4),512,256,(x,y,z)=>[384+clamp((x-s*.646)*1170,-124,124),clamp(141-(y-.794)*336,128,154)]));
       glass.push(put(new THREE.PlaneGeometry(.18,.058),.647*s,.792,.472,0,Math.PI));
     }
     for(const [x,z,f] of WPOS){
@@ -1534,6 +1517,11 @@
       const main=foil(Math.min(0,s*.948),Math.max(0,s*.948),.03,.168,.31,.061,.112,.011);
       const vane=foil(Math.min(0,s*.935),Math.max(0,s*.935),.091,-.028,.17,.067,.093,.047);
       const flap=foil(Math.min(s*.923,s*.108),Math.max(s*.923,s*.108),.152,-.145,.145,.077,.101,.071);
+      wrapPanel(end,512,256,(x,y,z,u,v)=>[260+u*248,3+(1-v)*118]);
+      wrapPanel(flap,1024,256,(x,y,z)=>{
+        const across=(x-(s<0?-.923:.108))/.815;
+        return [(s<0?0:512)+5+across*502,210+(z+.145+.101*x*x)*547];
+      });
       return {carbon:merge([main,B(.112,.021,.588,s*.942,-.032,-.021),B(.012,.159,.15,s*.73,.08,-.124,.32)]),
         paint:vane,end,flap};
     });
@@ -1545,10 +1533,12 @@
     }
     // Hinge the secondary element about its lower edge, retaining the sponsor UVs.
     const flap=put(new THREE.PlaneGeometry(1.107,.208),0,.104,-.019,0,Math.PI);
+    wrapPanel(flap,1024,256,(x,y,z,u,v)=>[u*1024,3+(1-v)*159]);
+    for(const plate of plates)wrapPanel(plate,512,256,(x,y,z,u,v)=>[2+252*u,2+252*(1-v)]);
     const light=[], leds=[];
     for(let k=-1;k<=1;k++)for(let j=-3;j<=3;j++)light.push(B(.022,.019,.01,k*.031,.361+j*.026,-2.544));
     for(const s of [-1,1])for(let k=0;k<9;k++)leds.push(B(.017,.017,.015,s*.569,.838+k*.029,-.255));
-    return {tub,cover,pods:merge(pods),paint:merge(paint),trim:merge(trim),glass:merge(glass),metal:merge(metal),
+    return {tub,cover:enginePanel(merge([cover,fin])),pods:merge(pods),paint:merge(paint),trim:merge([...trim,hoop]),glass:merge(glass),metal:merge(metal),
       carbon:merge(carbon),dark:merge(dark),fw,rw:{carbon:merge(rearCarbon),plates:merge(plates),flap,
         back:B(1.107,.207,.035,0,.104,0),leds:merge(leds)},light:merge(light),front:wheelGeometry(.345),rear:wheelGeometry(.422),
       helmet:put(new THREE.SphereGeometry(.156,28,18),0,.865,-.02,0,0,0,1,1.105,1.15),
@@ -1613,7 +1603,7 @@
     };
     detail.add(b);g.add(detail,distant);
     mk(farCar.body,lv.base,distant);mk(farCar.carbon,MC.dark,distant);
-    mk(CG.tub,lv.body);mk(CG.cover,lv.cover);mk(CG.paint,lv.base);mk(CG.pods,lv.pod);mk(CG.trim,lv.acc);
+    mk(CG.tub,lv.body);mk(CG.cover,lv.cover);mk(CG.paint,lv.base);mk(CG.pods,lv.pod);mk(CG.trim,lv.end);
     mk(CG.carbon,MC.carbon);mk(CG.metal,MC.metal,b,false);mk(CG.dark,MC.dark);mk(CG.glass,MC.glass,b,false);
     const head=new THREE.Group();b.add(head);
     mk(CG.helmet,lv.helm,head);mk(CG.visor,MC.visor,head,false);
@@ -1630,8 +1620,8 @@
     ['fwL','fwR'].forEach((key,k)=>{
       const p=parts[key]=new THREE.Group(),fw=CG.fw[k];
       p.position.set(0,.11,2.66);b.add(p);
-      mk(fw.carbon,MC.carbon,p);mk(fw.paint,lv.acc,p);mk(fw.end,lv.base,p);
-      flaps.push(mk(fw.flap,lv.base,p));
+      mk(fw.carbon,MC.carbon,p);mk(fw.paint,lv.acc,p);mk(fw.end,lv.end,p);
+      flaps.push(mk(fw.flap,lv.wing,p));
     });
     const wing=parts.rw=new THREE.Group(), hinge=new THREE.Group();
     wing.position.set(0,0,-2.35);b.add(wing);
@@ -2409,6 +2399,7 @@
     if(!c){row.driver=null;return;}
     if(row.driver!==c) {
       row.driver=c;
+      cells[1].innerHTML=LIVERIES.crest(c.team.id);
       row.style.setProperty('--stripe',css(c.color));
       const driver=c.player?'YOU':c.name.split(' ').slice(1).join(' ').toUpperCase();
       showText(cells[2],driver);cells[2].dataset.code=driver.slice(0,3);
@@ -2644,7 +2635,12 @@
     $('carNo').textContent='No. '+driver[1]+'   /   '+t.puName;
     $('previewDriver').textContent=driver[0];
     $('teamIndex').textContent=(index+1)+' / '+SIM.TEAMS.length;
-    $('paint').style.background='linear-gradient(90deg,'+css(t.col)+' 68%, '+css(t.acc)+' 68%)';
+    const identity=LIVERIES.resolve(t.id,t.sponsors);
+    $('paint').innerHTML=$('lookCrest').innerHTML=LIVERIES.crest(t.id);
+    $('lookName').textContent=t.name;
+    $('lookTeam').textContent=(index+1)+' / '+SIM.TEAMS.length;
+    $('lookScheme').textContent=identity.name+'  /  Nº '+driver[1];
+    showPartners(identity);
     document.documentElement.style.setProperty('--team',css(t.col));
     $('setupTeam').textContent=t.name;
     $('setupDriver').textContent=driver[0]+'  /  #'+driver[1];
@@ -2743,6 +2739,32 @@
     }).catch(()=>{});
   }
   function gridCamera(now) {
+    if(page==='livery'){
+      const a=innerWidth/innerHeight, dist=11;
+      // Fit the wings and tyres between the heading and the controls.
+      // Account for perspective: the near wing is larger in three-quarter views.
+      const co=Math.cos(showroom.yaw),si=Math.sin(showroom.yaw);
+      const up=Math.cos(showroom.pitch),tilt=Math.sin(showroom.pitch);
+      let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+      for(const [half,y,z] of carOutline)for(const x of [-half,half]){
+        const depth=si*x+co*z, h=y-.57;
+        const scale=dist/(dist-up*depth-tilt*h);
+        const px=(co*x-si*z)*scale, py=(up*h-tilt*depth)*scale;
+        left=Math.min(left,px);right=Math.max(right,px);
+        low=Math.min(low,py);high=Math.max(high,py);
+      }
+      const span=Math.max((right-left)/.88,(high-low)*a/.52)/showroom.zoom;
+      displayCam.clearViewOffset();
+      displayCam.aspect=a;
+      displayCam.position.set(0,.57+dist*Math.sin(showroom.pitch),dist*Math.cos(showroom.pitch));
+      displayCam.lookAt(0,.57,0);
+      displayCam.fov=2*Math.atan(span/(2*dist*a))*180/Math.PI;
+      const px=innerWidth/(2*span);
+      displayCam.setViewOffset(innerWidth,innerHeight,px*(left+right),-px*(low+high),innerWidth,innerHeight);
+      studioRig.rotation.y=-showroom.yaw;
+      renderer.render(studio,displayCam);
+      return;
+    }
     const portrait=innerWidth<700 && innerHeight>innerWidth;
     const a=innerWidth/innerHeight, dist=9.8, width=portrait?7.4:Math.max(10.15,a*4.5);
     displayCam.position.set(0,portrait?1.49:1.71,dist);displayCam.lookAt(0,.61,0);
@@ -2751,6 +2773,39 @@
     studioRig.rotation.y=-previewAngle-(noMotion.matches||dragging?0:.052*Math.sin(now*.00028));
     renderer.render(studio,displayCam);
   }
+
+  // The viewer reuses the menu scene. Only redraw after a camera or car change.
+  const carOutline=[
+    [.96,.06,2.99],[.96,.4,2.34],[.98,.0,1.95],[.98,.72,1.95],[.97,.36,2.31],
+    [.9,.7,.7],[.87,.05,-.95],[.18,1.24,-.3],[.99,.72,-1.65],[.99,0,-1.65],
+    [.99,.36,-2.01],[.59,1.16,-2.62],[.58,.55,-2.45],[.58,.15,-2.4]
+  ];
+  const showroom={yaw:1.34,pitch:.17,zoom:1};
+  const angles={side:[Math.PI/2,.08],front:[.83,.30],rear:[2.33,.27],top:[Math.PI/2,1.54]};
+  function viewpoint(id){
+    if(id){[showroom.yaw,showroom.pitch]=angles[id];showroom.zoom=1;}
+    document.querySelectorAll('[data-viewpoint]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.viewpoint===id));
+    redraw=true;
+  }
+  function zoom(delta){showroom.zoom=clamp(showroom.zoom+delta,.85,1.85);redraw=true;}
+  $('lookPrev').onclick=()=>$('prevTeam').click();
+  $('lookNext').onclick=()=>$('nextTeam').click();
+  $('farther').onclick=()=>zoom(-.15);
+  $('closer').onclick=()=>zoom(.15);
+  document.querySelectorAll('[data-viewpoint]').forEach(b=>b.onclick=()=>viewpoint(b.dataset.viewpoint));
+  $('spin').onwheel=e=>{e.preventDefault();zoom(-Math.sign(e.deltaY)*.1);};
+  $('spin').onpointerdown=e=>{
+    e.target.setPointerCapture(e.pointerId);
+    dragging={x:e.clientX,y:e.clientY,...showroom};
+    viewpoint(null);
+  };
+  $('spin').onpointermove=e=>{
+    if(!dragging)return;
+    showroom.yaw=dragging.yaw+(e.clientX-dragging.x)*6/innerWidth;
+    showroom.pitch=clamp(dragging.pitch+(e.clientY-dragging.y)*2/innerHeight,.02,1.55);
+    redraw=true;
+  };
+  $('spin').onlostpointercapture=()=>{dragging=null;};
 
   $('orbit').onpointerdown=e=>{
     if(watch)return;
@@ -2780,19 +2835,21 @@
       startAttract();
     }
     const home=page==='home', setup=page==='session';
+    if(page==='livery')viewpoint('side');
     $('menu').dataset.page=page;
     document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==page);
-    document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup?'home':page)?'page':'false'));
+    document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup||page==='livery'?'home':page)?'page':'false'));
     $('go').hidden=!setup;$('applyChoice').hidden=home||setup||watch;
     $('venue').hidden=$('prompts').hidden=!home;
     $('backGrid').hidden=home;
-    $('applyChoice').textContent=previous==='session'?'Back to setup':page==='settings'?'Done':'Confirm';
+    $('applyChoice').textContent=previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
     $('sessionName').textContent=isRace()?'Quick Race':'Practice';
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
+    else if(page==='livery')focusChoice(document.querySelector('[data-viewpoint=side]'));
     else if(setup)focusChoice(document.querySelector('[data-pick="'+old+'"]')||$('go'));
     else if(page==='settings')focusChoice(document.querySelector('[data-tab][aria-pressed=true]'));
     else if(watch)focusChoice(document.querySelector('#spectate button'));
@@ -2835,6 +2892,15 @@
     if(e.repeat&&!h&&!v)return;
     if(k==='Escape'){if(page!=='home')visit(previous);return;}
     if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$('applyChoice').click();return;}
+    if(page==='livery'){
+      if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
+      else if(v){
+        e.preventDefault();
+        const buttons=[...document.querySelectorAll('[data-viewpoint]')];
+        cycle(active,buttons,k);document.activeElement.click();
+      }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
+      return;
+    }
     if(!h&&!v)return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
@@ -3121,12 +3187,35 @@
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
   $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, a = SIM.DRIVERS[i * 2][0], b = SIM.DRIVERS[i * 2 + 1][0];
-    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}"><b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${t.puName} power · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
+    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${t.puName} power · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
     document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); AU.click(); });
   }
+  // The garage directory draws on demand from the same contracts as the car.
+  let displayedLivery;
+  function showPartners(l){
+    displayedLivery=l;
+    const grid=$('contracts');
+    const partners=[...new Set(Object.values(l.deals).filter(Boolean))];
+    $('partnerCount').textContent='Team partners  /  '+partners.length;
+    if(!$('partners').open||grid.dataset.key===l.key)return;
+    grid.dataset.key=l.key;
+    grid.replaceChildren();
+    for(const key of partners){
+      const [name,,,copy]=LIVERIES.brands[key],tile=document.createElement('div');
+      const mark=document.createElement('canvas');
+      mark.width=410;mark.height=86;mark.setAttribute('aria-label',name);
+      LIVERIES.logo(mark.getContext('2d'),key,205,43,334,55);
+      tile.append(mark);
+      const description=document.createElement('small');
+      const positions=Object.keys(l.deals).filter(slot=>l.deals[slot]===key);
+      description.textContent=copy||positions.map(k=>LIVERIES.locations[k]).join(' · ');
+      tile.append(description);grid.append(tile);
+    }
+  }
+  $('partners').ontoggle=()=>{if(displayedLivery)showPartners(displayedLivery);};
   function showTeam() {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
