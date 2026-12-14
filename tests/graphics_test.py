@@ -99,6 +99,31 @@ def check(browser, circuit, quality):
         }""")
         assert auto[0] == auto[1] == auto[2] == auto[4] == auto[5], auto
         assert auto[3][0] > 0 and auto[3][1] < auto[0][1] and auto[-1] == 0, auto
+        # Cross the same timing point half a second apart. Use the same
+        # frame time so physics cannot alter the prescribed positions.
+        assert page.locator('#tower li:not(.gap)').count() == 5
+        page.evaluate("""() => {
+          const {race:r}=__dbg();
+          window.freezeAt=performance.now();
+          paintFrame(freezeAt);
+          r.state='run';r.t=10;
+          r.cars.forEach((c,i)=>{c.lap=1;c.s=400-i*10});
+          paintFrame(freezeAt);
+          r.t=11;
+          r.cars.forEach(c=>c.s+=20);
+          r.events.push({type:'fastest',car:r.cars[0],t:86.574});
+        }""")
+        page.keyboard.press('KeyH')
+        page.evaluate('paintFrame(freezeAt)')
+        assert page.locator('#tower li').count() == 22
+        assert page.locator('#tower li:nth-child(2) .g').text_content() == '+0.500'
+        assert page.locator('#eventName').text_content() == 'Fastest lap'
+        assert page.locator('#tower .me').count() == 1
+        assert page.locator('#tower .compound').count() == 22
+        page.keyboard.press('KeyH')
+        page.evaluate('paintFrame(freezeAt)')
+        assert page.locator('#tower li:not(.gap)').count() == 5
+        assert page.locator('#tower .me').count() == 1
         page.keyboard.press('KeyI')
         assert page.evaluate("!document.getElementById('frameStats').hidden")
         page.keyboard.press('Escape')

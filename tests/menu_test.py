@@ -21,14 +21,16 @@ async def main():
             if await pg.evaluate("!document.getElementById('boot')"): break
             await pg.wait_for_timeout(1000)
         print('menu up; header:', await pg.evaluate("document.getElementById('trkName') && document.getElementById('trkName').textContent"))
-        await pg.evaluate("document.getElementById('calendar').scrollIntoView()")
+        assert await pg.locator('.mode:disabled').count() == 3
+        await pg.click('#quick')
+        await pg.click('[data-pick="calendar"]')
         await pg.wait_for_timeout(600)
         await pg.screenshot(path='shots/menu_cal.png')
         await pg.click('.rounds input[value=spa] + .rd')
         await pg.wait_for_timeout(400)
         print('picked:', await pg.evaluate("document.getElementById('cName').textContent + ' | ' + document.getElementById('cRound').textContent"))
-        await pg.evaluate("document.getElementById('calendar').scrollIntoView()")
         await pg.screenshot(path='shots/menu_cal2.png')
+        await pg.click('#applyChoice')
         await pg.click('#go')
         await pg.click('#confirmPlan')
         await pg.wait_for_timeout(3000)
@@ -41,5 +43,7 @@ async def main():
         await pg.wait_for_timeout(1500)
         await pg.screenshot(path='shots/menu_after.png')
         print('errors', errs[:5])
+        assert await pg.is_visible('#hud') and 'Spa' in await pg.inner_text('#trkName')
+        assert not errs, errs
         await b.close()
 asyncio.run(main())

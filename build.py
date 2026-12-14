@@ -1,16 +1,32 @@
 """Build the single-page game. Passing an output name enables browser test hooks."""
 from pathlib import Path
-import sys
+import base64
+import argparse
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('output', nargs='?', help='Output name for a debug build')
+parser.add_argument('--fonts', type=Path, metavar='DIR', help='Embed local Formula1-{Regular,Bold,Wide}_web_0.ttf files from DIR')
+args = parser.parse_args()
 
 shell = Path('shell.html').read_text(encoding='utf-8')
 game = Path('game.js').read_text(encoding='utf-8')
 sim = Path('sim.js').read_text(encoding='utf-8')
-debug = len(sys.argv) > 1
+style = Path('ui.css').read_text(encoding='utf-8')
+faces = []
+for cut, family, weight in [('Regular','Grid',400), ('Bold','Grid',700), ('Wide','GridWide',400)]:
+    source = f'local("Formula1-Display-{cut}"),local("Formula1 Display {cut}")'
+    if args.fonts:
+        data = (args.fonts / f'Formula1-{cut}_web_0.ttf').read_bytes()
+        encoded = base64.b64encode(data).decode('ascii')
+        source = f'url(data:font/ttf;base64,{encoded}) format("truetype")'
+    faces.append(f'@font-face{{font-family:{family};font-weight:{weight};font-display:swap;src:{source}}}')
+shell = shell.replace('/*UI*/', '\n'.join(faces) + '\n' + style)
+debug = args.output is not None
 if debug:
     game = game.replace('/*DBG*/', '''window.__dbg = () => ({
       race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality
     });''')
     game = game.replace('if (race) { updateCamera(',
                         'if (race) { if (!window.__camLock) updateCamera(')
-output = Path(sys.argv[1] if debug else 'index.html')
+output = Path(args.output if debug else 'index.html')
 output.write_text(shell.replace('/*SIM*/', sim).replace('/*GAME*/', game), encoding='utf-8')
