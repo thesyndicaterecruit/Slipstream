@@ -30,7 +30,7 @@
 <main id="menu" class="screen hidden" data-page="home">
 <header id="mast">
 <button class="brand" data-to="home" aria-label="Slipstream home"><svg aria-hidden="true" class="icon"><use href="#mark"/></svg><span>SLIPSTREAM</span></button>
-<nav id="nav" aria-label="Main menu"><button data-to="home">Play</button><button data-to="calendar">Circuits</button><button data-to="garage">Garage</button><button data-to="settings">Settings</button></nav>
+<nav id="nav" aria-label="Main menu"><button data-to="home">Play</button><button data-to="calendar">Circuits</button><button data-to="garage">Garage</button><button data-to="drivers">Drivers</button><button data-to="settings">Settings</button></nav>
 <button id="identity" data-to="garage"><svg aria-hidden="true" class="icon"><use href="#helmet"/></svg><span><b id="previewDriver"></b><small id="carNo"></small></span></button>
 </header>
 <section id="gridwalk" class="page" data-view="home">
@@ -102,10 +102,38 @@
 <div class="gh"><div><small>Constructor selection</small><h2>Garage</h2></div><span id="gRank"></span></div>
 <div class="columns"><div class="choices teams" id="teams" role="radiogroup" aria-label="Team"></div>
 <div class="rack"><b>Your seat</b><div class="seg" id="seats" role="radiogroup" aria-label="Your seat"></div>
+<button id="inspectDriver" class="edit"></button>
 <p id="tNote"></p><div id="bars"></div>
 <details id="partners"><summary id="partnerCount"></summary><div id="contracts"></div></details>
 <details id="technical"><summary>Technical specifications</summary><dl id="spec"></dl></details>
 <p class="note">Slipstream is a parody. All teams, drivers and manufacturers are fictional.</p></div></div></section>
+<section id="drivers" class="page stage" data-view="drivers" hidden>
+  <div class="gh">
+    <div><small>2027 grid &nbsp; / &nbsp; 22 seats</small><h2>Drivers</h2></div>
+    <div id="driverTabs" class="tabs" role="group" aria-label="Driver information">
+      <button data-book="profile">Profile</button>
+      <button data-book="season">2026 form</button>
+      <button data-book="links">Team ties</button>
+      <button data-book="list">Shortlists</button>
+    </div>
+  </div>
+  <div class="dColumns">
+    <div id="dIndex">
+      <div id="dFilter"><input type="search" id="dSearch" autocomplete="off" placeholder="Find driver or team" aria-label="Search drivers and teams">
+        <select id="dSort" aria-label="Sort drivers by">
+          <option value="overall">Overall</option><option value="potential">Potential</option>
+          <option value="age">Age</option><option value="team">Team</option>
+          <option value="rank">2026 rank</option><option value="pace">Pace</option>
+        </select>
+      </div>
+      <div id="dRows" role="group" aria-label="Driver roster"></div>
+    </div>
+    <article id="dArticle" aria-label="Scouting report">
+      <div id="dHero"></div>
+      <div id="dBody" tabindex="0"></div>
+    </article>
+  </div>
+</section>
 <section id="settings" class="page stage" data-view="settings" hidden>
 <div class="gh"><div><small>Preferences</small><h2>Settings</h2></div><div class="tabs"><button data-tab="driving">Driving</button><button data-tab="display">Display &amp; sound</button><button data-tab="controls">Controls</button></div></div>
 <section id="driving" class="rack optionPanel"><div class="f"><span>Assists</span><div class="chk">

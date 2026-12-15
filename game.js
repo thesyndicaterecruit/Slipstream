@@ -2074,7 +2074,7 @@
   const keys = new Set(), kb = { st: 0, th: 0, br: 0 }, pad = { b: [] };
   const block = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   addEventListener('keydown', e => {
-    if(pitMenu.open || qLoad.open)return;
+    if(pitMenu.open || qLoad.open || e.target.id==='dSearch')return;
     if(!race || paused){
       if(e.code==='KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)setSound(!S.sound);
       if(!race || (e.code!=='Escape' && e.code!=='KeyP'))return;
@@ -2652,7 +2652,7 @@
     const driver=SIM.DRIVERS[index*2+Number(S.seat)];
     const track=SIM.TRACKS.find(t=>t.id===S.track);
     $('previewName').textContent=t.name;
-    $('carNo').textContent='No. '+driver[1]+'   /   '+t.puName;
+    $('carNo').textContent='No. '+driver[1]+'   /   '+t.name;
     $('previewDriver').textContent=driver[0];
     $('teamIndex').textContent=(index+1)+' / '+SIM.TEAMS.length;
     const identity=LIVERIES.resolve(t.id,t.sponsors);
@@ -2856,19 +2856,21 @@
     }
     const home=page==='home', setup=page==='session';
     if(page==='livery')viewpoint('side');
+    if(page==='drivers') driverBook.open();
     $('menu').dataset.page=page;
     document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==page);
     document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup||page==='livery'?'home':page)?'page':'false'));
     $('go').hidden=!setup;$('applyChoice').hidden=home||setup||watch;
     $('venue').hidden=$('prompts').hidden=!home;
     $('backGrid').hidden=home;
-    $('applyChoice').textContent=previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
+    $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
     $('sessionName').textContent=isRace()?'Quick Race':'Practice';
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
+    else if(page==='drivers')driverBook.focus();
     else if(page==='livery')focusChoice(document.querySelector('[data-viewpoint=side]'));
     else if(setup)focusChoice(document.querySelector('[data-pick="'+old+'"]')||$('go'));
     else if(page==='settings')focusChoice(document.querySelector('[data-tab][aria-pressed=true]'));
@@ -2885,7 +2887,9 @@
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  $('backGrid').onclick=$('applyChoice').onclick=()=>visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():visit(previous);
+  $('backGrid').onclick=backPage;
+  $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
     el.addEventListener('pointerenter',()=>activeMode(el));
     el.addEventListener('focus',()=>activeMode(el));
@@ -2910,7 +2914,8 @@
       return;
     }
     if(e.repeat&&!h&&!v)return;
-    if(k==='Escape'){if(page!=='home')visit(previous);return;}
+    if(page==='drivers' && driverBook.key(e))return;
+    if(k==='Escape'){if(page!=='home')backPage();return;}
     if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$('applyChoice').click();return;}
     if(page==='livery'){
       if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
@@ -3418,6 +3423,8 @@
   $('bRetire').onclick = () => { if (!race) return; SIM.retire(race.player, race); setPause(false); };
   $('bAgain').onclick = () => race?.mode==='osq' ? openPlan() : startRace(); $('bMenu').onclick = toMenu;
 
+  /*DRIVER_BOOK*/
+
   // garage: eleven teams, each car with its own specs and figures measured from its physics
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
@@ -3426,7 +3433,7 @@
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
-    document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); AU.click(); });
+    document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); driverBook.seatLabel(); AU.click(); });
   }
   // The garage directory draws on demand from the same contracts as the car.
   let displayedLivery;
@@ -3455,6 +3462,7 @@
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
     $('gRank').textContent = `${t.name} · ${st.rank === 1 ? 'fastest' : st.rank === STATS.length ? 'slowest' : 'predicted ' + nth(st.rank)} of ${STATS.length} on pace`; seats();
+    driverBook.seatLabel();
     $('tNote').textContent = t.note;
     const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']];
     $('bars').innerHTML = B.map(([l, k], i) => `<div class="bar${i ? '' : ' ov'}"><span>${l}</span><i><s style="width:${st.r[k]}%"></s></i><b>${st.r[k]}</b></div>`).join('');

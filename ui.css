@@ -578,3 +578,192 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
  #qBoard .qHead{font-size:.82em}
  #qBoard .qTarget{padding:.7em}
 }
+
+/* Driver directory */
+#drivers{--df:clamp(12px,1vw,19px);--ds:clamp(10px,.79vw,15px);padding-block:clamp(10px,2.9vh,34px);gap:clamp(10px,2.4vh,30px)}
+#driverTabs{gap:clamp(14px,2.2vw,46px)}
+#driverTabs button{font-size:clamp(10px,.96vw,17px)}
+.dColumns{display:grid;grid-template-columns:minmax(265px,29%) 1fr;gap:clamp(12px,1.5vw,32px);min-height:0;flex:1}
+#dIndex,#dArticle{display:flex;flex-direction:column;min-height:0;background:#0d1525ed;border:1px solid var(--line)}
+#dFilter{display:flex;align-items:center;gap:6px;background:#182238;padding:.68em;font-size:var(--df)}
+#drivers select,#dSearch{background:#25324a;color:white;border:1px solid #ffffff21;font:600 var(--df)/1.2 var(--body);height:2.5em;padding:0 .62em;border-radius:2px}
+#dSearch{flex:1;width:100%;background:#0e1728}
+#dSearch::placeholder{color:#a5b3ce}
+#dRows{overflow:auto;overscroll-behavior:contain}
+#dRows button{display:flex;align-items:center;gap:1.1em;width:100%;text-align:left;padding:.76em 1em;border-bottom:1px solid #afcaff18;border-left:4px solid transparent;font:700 var(--df) var(--type)}
+#dRows button:hover{background:#24314b}
+#dRows [aria-pressed=true]{border-left-color:var(--dc);background:linear-gradient(100deg,color-mix(in srgb,var(--dc),#151f31 22%),#222d42)}
+#dRows button:focus-visible,#dBody:focus-visible{outline-offset:-2px}
+#dRows .crest{width:2.1em;height:2.1em;flex:none}
+#dRows small{display:block;margin-top:.32em;font:600 var(--ds) var(--body);text-transform:uppercase;letter-spacing:.09em;color:#b8c5db}
+#dRows [aria-pressed=true] small{color:white}
+#dRows strong{margin-left:auto;font-size:1.25em}
+.dEmpty{padding:1em;color:var(--dim)}
+#dArticle{border-top:3px solid var(--dc);background:linear-gradient(115deg,#182235eb,#0c1424f7);--pad:clamp(12px,1.6vw,32px)}
+#dHero{position:relative;isolation:isolate;display:flex;align-items:center;gap:1.35em;flex:none;padding:.78em var(--pad);border-bottom:1px solid #ffffff27;font:700 var(--df) var(--type);overflow:hidden;
+ background:linear-gradient(112deg,color-mix(in srgb,var(--dc),#070e19 30%) 0%,#111c31 37%,#0b1322 82%)}
+#dHero:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(116deg,#ffffff0b 0 2px,transparent 2px 8px);mask-image:linear-gradient(90deg,#000,transparent 54%,#0004)}
+.dHelmet{width:20%;max-height:clamp(72px,15vh,230px);flex:none;filter:drop-shadow(0 5px 6px #04071277);transform:rotate(-5deg)}
+.dIdentity{flex:1}
+.dIdentity>div{display:flex;align-items:center;gap:.66em;text-transform:uppercase;font-size:.87em;letter-spacing:.06em;color:#d7e1f1}
+.dIdentity .crest{height:1.7em;width:1.7em}
+.dIdentity b{border-left:1px solid #ffffff4a;padding-left:.65em}
+.dIdentity h3{margin:.28em 0 .32em;font:700 clamp(18px,1.98vw,42px)/1.1 var(--type);letter-spacing:-.04em}
+.dIdentity p{font:500 1.06em/1.45 var(--body);color:#d7deeb}
+.dOverall{text-transform:uppercase;text-align:center;font-size:var(--ds);letter-spacing:.06em;color:#e5edf9}
+.dOverall b{display:block;font:400 clamp(22px,2.45vw,50px)/1.36 var(--wide);letter-spacing:-.06em;color:white}
+.dOverall.pot{border-left:1px solid #bcdcff38;padding-left:1.36em}
+.dOverall.pot b{color:var(--ice)}
+#dBody{flex:1;overflow:auto;min-height:0;font-size:var(--df);padding:var(--pad);overscroll-behavior:contain}
+.dControls,.dControls label,.dReport{display:flex;align-items:center;gap:1em}
+.dControls{justify-content:space-between;margin-bottom:.85em;color:#c4d1e7}
+.dControls b,.dReport b,.dMetric small{font:700 var(--ds)/1.32 var(--type);text-transform:uppercase;letter-spacing:.1em}
+.dControls b{color:#eef4ff;font-size:.93em}
+.dControls label{gap:.64em}
+.dSkills{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin-bottom:1.2em}
+.dSkill,.dDuel{display:grid;align-items:center;gap:.8em;grid-template-columns:7.3em 1fr 1.5em 2.3em;min-height:clamp(26px,4.25vh,55px);font:600 1.08em var(--body);border-bottom:1px solid #ffffff11}
+.dSkill strong,.dSkill b,.dDuel strong{font:700 .86em var(--type);text-align:right}
+.dSkill b{font-size:.77em}
+.dSkill i,.dDuel i{position:relative;display:block;height:.4em;background:#39445a;border-radius:1px}
+.dSkill s,.dDuel s{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--dc),#6588ba 40%),var(--dc))}
+.dSkill u{position:absolute;top:-3px;bottom:-3px;width:2px;background:white;box-shadow:0 0 2px #0008}
+.dReport{background:#060e1e88;border-left:3px solid var(--dc);padding:1em 1.2em;gap:1.4em;line-height:1.5}
+.dReport b{color:var(--ice);flex:none}
+.dReport span{font-size:1.1em}
+.dHint{font:500 clamp(12px,.98vw,18px)/1.35 var(--body);color:#afbdd3;margin-top:.78em}
+.dBio,.dMetrics{display:grid;gap:.6em;grid-template-columns:1fr 1fr 1.5fr;margin-top:1.2em}
+.dMetrics{grid-template-columns:repeat(4,1fr);margin:0 0 1.45em}
+.dMetric{display:flex;flex-direction:column;justify-content:center;gap:.45em;background:#ffffff09;padding:1em;border-top:2px solid #ffffff20}
+.dMetric small{color:#bcc9df}
+.dMetric b{font:700 1.02em var(--type)}
+.dMetrics b{font-size:1.72em}
+.dMetrics .dMetric:first-child{border-color:var(--dc);background:color-mix(in srgb,var(--dc) 17%,#131f31)}
+.dDuel{grid-template-columns:7.3em 1.8em 1fr 1.8em}
+.dDuel i{background:#62718a;height:.6em}
+.dDuel s{border-right:2px solid #111a2a}
+.dTable{margin-top:1em;overflow-x:auto}
+.dTable table{border-spacing:0;width:100%;text-align:left;font:600 1em var(--body);white-space:nowrap}
+.dTable :is(td,th){border-bottom:1px solid #acbfe71e;padding:.36em .5em;text-align:center}
+.dTable th{background:#28344a;color:#d2ddef;font-size:.93em}
+.dTable th button{padding:.3em 0}
+.dTable th[aria-sort]:not([aria-sort=none]),.dTable button:hover{color:var(--ice)}
+.dTable td button{display:flex;align-items:center;gap:.72em;font-weight:600;width:100%}
+.dTable .crest{height:1.45em;width:1.45em}
+.dTable td b{font:700 .86em var(--type)}
+.dTable :is(td,th):nth-child(2),.dTable .dReason{text-align:left}
+.dTable .dReason{color:#bfcee5;font-size:.92em}
+.dTable small{margin-left:.6em;color:var(--ice);text-transform:uppercase;font-size:.72em}
+.dHighlight{background:#31446177}
+#inspectDriver{grid-template-columns:auto 1fr auto;text-align:left;padding:9px 14px}
+#inspectDriver span{color:var(--ice)}
+@media(max-width:1130px){
+ #drivers{--df:12px}
+ .dColumns{grid-template-columns:26vw 1fr}
+ #dHero{gap:.9em}
+ .dSkills{gap:1em}
+ .dSkill{grid-template-columns:6em 1fr 1.5em 2.2em;gap:.55em}
+ .dTable .dReason{display:none}
+ #dRows button{font-size:11px;gap:.65em;padding-inline:.75em}
+ #dRows small{font-size:9px}
+ .dIdentity h3{font-size:18px}
+ .dHelmet{width:16%}
+}
+@media(max-width:970px){
+ #nav{gap:1.7vw}
+ #nav button{font-size:10px}
+ #dFilter{flex-wrap:wrap}
+ #dFilter :is(select,input){flex:1 1 100%}
+ #dRows button{font-size:10px}
+ .dOverall{font-size:9px}
+ .dSkills{grid-template-columns:1fr;gap:0}
+ .dColumns{grid-template-columns:minmax(190px,28%) 1fr}
+ .dBio .dMetric{padding:.7em}
+ .dMetric b{font-size:1em}
+ .dReport{display:block}
+ .dReport b{display:block;margin-bottom:.4em}
+}
+@media(max-width:700px),(max-height:490px){
+ #drivers{padding-block:8px;gap:8px}
+ #dHero{padding:.65em .85em}
+ .dIdentity h3{font-size:15px}
+ .dIdentity p,.dIdentity>div{font-size:10px}
+ .dHelmet{max-height:54px}
+ .dOverall b{font-size:19px}
+ .dOverall.pot{padding-left:.7em}
+ #dRows button{padding-block:.55em}
+ .dControls b{font-size:10px}
+ .dControls label{font-size:0}
+ #drivers select{font-size:11px}
+ #driverTabs button{font-size:9px}
+ .dTable :is(td,th){padding:.45em .3em}
+ #dArticle{--pad:10px}
+ .dBio{grid-template-columns:auto auto 1fr}
+ .dMetric{padding:.6em}
+ .dMetric small{font-size:9px}
+ #dFilter{gap:4px}
+ #drivers .gh h2{font-size:16px}
+}
+@media(max-width:699px) and (orientation:portrait){
+ #nav{gap:1.4vw}
+ #nav button{font-size:clamp(8px,2.45vw,11px)}
+ #drivers .gh>div:first-child{display:none}
+ #driverTabs{width:100%;height:32px;justify-content:space-between;gap:6px}
+ #driverTabs button{font-size:clamp(9px,2.5vw,12px)}
+ .dColumns{grid-template-columns:1fr;grid-template-rows:23% minmax(0,1fr);gap:8px}
+ #dFilter{flex-wrap:nowrap;padding:4px 6px}
+ #dFilter :is(input,select){flex:1 1 50%}
+ #dRows{display:grid;grid-template-columns:1fr 1fr}
+ #dRows button{font-size:9px;padding:.55em;gap:.45em}
+ #dRows small{font-size:8px}
+ #dRows .crest{width:1.5em;height:1.5em}
+ #dHero{gap:.68em}
+ .dIdentity h3{font-size:14px}
+ .dIdentity p{font-size:10px}
+ .dOverall{font-size:8px;letter-spacing:0}
+ .dOverall b{font-size:17px}
+ .dBio .dMetric{font-size:10px}
+ .dMetric small{font-size:8px}
+ .dTable table{font-size:10.5px}
+ .dTable .crest,.dTable small{display:none}
+ .dTable :is(td,th){padding:.67em .4em}
+ .dControls span{font-size:10px}
+}
+@media(max-width:510px) and (orientation:landscape){
+ .dColumns{grid-template-columns:31% 1fr}
+ .dHelmet,#dRows .crest,#drivers .gh>div:first-child{display:none}
+ #driverTabs{height:24px;width:100%;justify-content:space-around}
+}
+
+/* Keep the column controls in view when scanning the full shortlist. */
+.dTable th{position:sticky;top:0;z-index:1}
+.dTable th[aria-sort] button:hover{text-decoration:underline}
+.dTable th[aria-sort=none] button:after{content:" ↕";color:#9badce}
+@media(min-height:610px){
+ #dBody.dMarket{display:flex;flex-direction:column}
+ .dMarket .dControls{margin-bottom:0;flex:none}
+ .dMarket .dHint{flex:none;margin-top:.4em}
+ .dMarket .dTable{min-height:0;overflow:auto;margin-top:.7em}
+}
+@media(min-width:971px){
+ #drivers{padding-block:clamp(8px,2vh,36px);gap:clamp(8px,1.65vh,28px)}
+ #dBody{padding-block:clamp(12px,1.66vh,26px)}
+ .dHelmet{max-height:clamp(80px,13vh,195px)}
+ .dControls{margin-bottom:.46em}
+ .dSkills{margin-bottom:.84em}
+ .dSkill{min-height:clamp(24px,3.9vh,55px)}
+ .dReport{padding:.7em 1em}
+ .dMetric{padding:.8em}
+ .dTable :is(td,th){padding-block:clamp(1px,calc(1.5vh - 10px),6px)}
+ .dTable th button{padding-block:.2em}
+}
+@media(max-width:970px) and (orientation:landscape){
+ #drivers{gap:9px;padding-block:10px}
+ .dSkills{grid-template-columns:1fr 1fr;gap:1em}
+ .dSkill{font-size:11px;min-height:23px;grid-template-columns:6em minmax(18px,1fr) 1.5em 2.1em;gap:.4em}
+ .dReport span{font-size:1em}
+ .dTable{overflow:visible}
+}
+@media(max-width:699px) and (orientation:portrait){
+ .dTable th[aria-sort=none] button:after{content:""}
+ .dSkill{min-height:28px}
+}

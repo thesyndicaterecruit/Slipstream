@@ -69,14 +69,195 @@ function createSimulation(snapshot) {
   // normalised combined-slip curve: peaks at s = 1, settles to 0.85 when sliding
   const SB = Math.tan(Math.PI / 2 / 1.35), shape = s => Math.sin(1.35 * Math.atan(SB * s));
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  // 22 drivers, two per team in team order, with race numbers and a pace rating (0-1). Parody names.
-  const DRIVERS = [
-    ['Kimi Antonello', 12, 0.9], ['George Rustle', 63, 0.85], ['Lewis Hamiltoon', 44, 0.82], ['Charles LeClerk', 16, 0.88],
-    ['Max Verstoppen', 3, 1.0], ['Isack Hadjaar', 6, 0.72], ['Lando Morris', 1, 0.86], ['Oscar Pastry', 81, 0.8],
-    ['Liam Lawnson', 30, 0.62], ['Arvid Lindblood', 41, 0.55], ['Pierre Gassly', 10, 0.64], ['Franco Colapinta', 43, 0.52],
-    ['Ollie Bareman', 87, 0.62], ['Rafael Kamera', 26, 0.45], ['Nico Hulkenburger', 27, 0.58], ['Gabriel Bortolotto', 5, 0.6],
-    ['Carlos Sines', 55, 0.68], ['Alex Albun', 23, 0.65], ['Fernando Alfonso', 14, 0.7], ['Lance Strolls', 18, 0.4],
-    ['Sergio Peres', 11, 0.58], ['Valtteri Bottass', 77, 0.55]];
+  // 2027 seats, calibrated against the completed 2026 season. See DRIVERS.md.
+  // A profile follows the person, not the seat or race number. All grades are game estimates.
+  const weights = {pace:45, qualifying:14, racecraft:13, consistency:12, tyres:7, starts:4, experience:5};
+  const overall = p => Math.round(Object.entries(weights).reduce((n,[key,w])=>n+p[key]*w,0)/100);
+  const ageAt = (born, date) => +date.slice(0,4)- +born.slice(0,4)-(date.slice(5)<born.slice(5)?1:0);
+  const teamIds = ['mercedeez','ferrarei','redbulb','mclaran','racingbulbs','alpain','haaz','oddi','willyams','faston','calidac'];
+  const academies = {mercedeez:'Mercedeez Juniors',ferrarei:'Ferrarei Academy',mclaran:'McLaran Development',
+    redbulb:'Red Bulb Juniors',alpain:'Alpain Academy',willyams:'Willyams Academy',
+    test:'Willyams test programme',independent:'Independent route'};
+  function driver(id,name,num,nation,born,academy,debut,ceiling,skills,season,links,report) {
+    const [pace,qualifying,racecraft,consistency,tyres,starts,experience,feedback,aggression,ambition,loyalty,adaptability] = skills;
+    const [rank,points,wins,podiums,qWins,qLosses,rWins,rLosses] = season;
+    const p = {id,name,num,nation,born,academy:academies[academy],academyId:academy==='test'?'willyams':academy,
+      debut,age:ageAt(born,'2026-12-15'),pace,qualifying,racecraft,consistency,tyres,starts,experience,
+      feedback,aggression,ambition,loyalty,adaptability,report,links:Object.fromEntries(teamIds.map((key,i)=>[key,links[i]])),
+      season:{rank,points,wins,podiums,qWins,qLosses,rWins,rLosses}};
+    p.overall = overall(p);
+    p.potential = Math.max(ceiling,p.overall);
+    return p;
+  }
+  const profiles = [
+    driver('ant','Kimi Antonello',12,'Italy','2006-08-25','mercedeez',2025,99,
+      [98,96,93,96,94,92,62,84,83,96,93,93], [1,442,10,18,13,10,17,6],
+      [99,76,43,63,39,48,57,56,70,59,43],
+      'Converted a close qualifying battle into a 17–6 race advantage. Already a title winner, with room to grow as a technical leader.'),
+    driver('rus','George Rustle',63,'Britain','1998-02-15','mercedeez',2019,94,
+      [92,95,90,88,89,91,88,93,84,95,87,90], [3,294,3,9,10,13,6,17],
+      [92,64,38,72,40,53,44,65,89,70,52],
+      'Can put a car on the front row and defend it hard. Three wins show his ceiling, but the other side of the garage converted more Sundays.'),
+    driver('ham','Lewis Hamiltoon',44,'Britain','1985-01-07','mclaran',2007,90,
+      [91,88,95,93,96,91,99,98,72,92,86,96], [5,283,1,7,10,13,13,10],
+      [94,93,31,86,37,50,65,61,59,73,55],
+      'Edged LeClerk on race days after losing their qualifying duel. Excellent tyre judgement and the experience to guide a new car project.'),
+    driver('lec','Charles LeClerk',16,'Monaco','1997-10-16','ferrarei',2018,96,
+      [93,97,91,87,89,90,89,92,83,96,96,90], [6,262,1,6,13,10,10,13],
+      [68,99,56,72,42,53,79,81,48,61,54],
+      'Still a threat over a single lap. The qualifying advantage over Hamiltoon faded in races, where tyre life and execution cost him points.'),
+    driver('ver','Max Verstoppen',3,'Netherlands','1997-09-30','redbulb',2015,98,
+      [99,97,98,95,96,94,95,96,96,99,80,98], [2,341,5,14,13,7,17,3],
+      [72,68,96,57,86,38,39,62,50,78,46],
+      'Five wins and a 17–3 race record against Hadjaar. Particularly dangerous under braking and exceptionally hard to pass on worn tyres.'),
+    driver('had','Isack Hadjaar',6,'France','2004-09-28','redbulb',2025,93,
+      [86,91,82,80,81,84,59,78,90,90,78,83], [8,130,0,3,7,13,3,17],
+      [48,58,90,55,93,72,52,62,52,57,49],
+      'Outqualified Verstoppen seven times in their shared weekends and reached three podiums. Long-run consistency is the next step.'),
+    driver('nor','Lando Morris',1,'Britain','1999-11-13','mclaran',2019,96,
+      [94,94,91,89,96,86,87,91,74,96,96,88], [4,284,3,7,15,8,13,9],
+      [70,63,64,99,45,49,51,61,63,70,48],
+      'Three wins and an 84-point margin over Pastry. Particularly good at stretching a stint and keeping early pace in reserve.'),
+    driver('pia','Oscar Pastry',81,'Australia','2001-04-06','alpain',2023,96,
+      [89,88,92,86,87,93,73,87,79,96,77,91], [7,200,0,5,8,15,9,13],
+      [66,72,66,92,50,26,47,67,60,70,51],
+      'Five podiums without a win. Decisive in close traffic and quick off the line, but often started behind his team-mate.'),
+    driver('law','Liam Lawnson',30,'New Zealand','2002-02-11','redbulb',2023,92,
+      [86,83,91,89,87,90,69,80,90,88,72,89], [9,91,0,0,10,10,16,4],
+      [50,55,79,55,96,54,64,68,60,57,49],
+      'Level with Lindblood in qualifying, then beat him 16–4 in races. Gets through traffic quickly and can protect a narrow lead.'),
+    driver('lin','Arvid Lindblood',41,'Britain','2007-08-08','redbulb',2026,95,
+      [81,84,76,72,74,81,43,67,89,93,81,80], [11,38,0,0,10,10,4,16],
+      [52,47,88,64,95,47,51,58,64,51,41],
+      'Matched Lawnson on Saturdays in his first season. A strong development prospect who needs cleaner stints before taking a lead seat.'),
+    driver('gas','Pierre Gassly',10,'France','1996-02-07','redbulb',2017,89,
+      [87,91,86,87,87,84,88,91,72,80,86,90], [10,54,0,0,19,4,13,9],
+      [58,64,40,60,89,97,61,68,64,65,46],
+      'Won 19 of 23 qualifying duels. A strong benchmark for a midfield team, especially when a single grid position changes the strategy.'),
+    driver('col','Franco Colapinta',43,'Argentina','2003-05-27','willyams',2024,88,
+      [79,75,83,78,80,84,58,74,85,84,77,82], [12,35,0,0,4,19,9,13],
+      [52,51,63,52,60,89,62,60,89,52,65],
+      'Got much closer to Gassly on Sundays. Capable of recovering places, but a stronger qualifying lap would save him plenty of work.'),
+    driver('bea','Ollie Bareman',87,'Britain','2005-05-08','ferrarei',2024,94,
+      [84,86,84,80,81,88,61,82,87,90,84,89], [13,24,0,0,3,1,4,0],
+      [57,94,47,66,54,60,96,59,68,62,63],
+      'Scored 24 points in a difficult car. Finished ahead of Kamera in all four shared races and now leads the garage.'),
+    driver('kam','Rafael Kamera',26,'Brazil','2005-05-05','ferrarei',2026,92,
+      [75,79,73,72,74,78,35,67,78,87,83,85], [25,0,0,0,1,3,0,4],
+      [44,93,44,53,53,48,90,55,50,53,59],
+      'Third in Formula 2 with 207 points. Four Grands Prix give a small sample, but he already beat Bareman once in qualifying.'),
+    driver('hul','Nico Hulkenburger',27,'Germany','1987-08-19','test',2010,83,
+      [84,88,86,86,83,79,97,95,65,75,83,92], [15,14,0,0,13,10,13,10],
+      [64,52,47,48,42,78,86,95,79,72,67],
+      'Won both team-mate duels by three, yet lost by one point. An experienced development driver who can still find time over a single lap.'),
+    driver('bor','Gabriel Bortolotto',5,'Brazil','2004-10-14','mclaran',2025,92,
+      [82,82,82,82,86,80,58,83,66,89,84,88], [14,15,0,0,10,13,10,13],
+      [50,56,44,86,49,51,59,94,54,76,57],
+      'Edged Hulkenburger by a point. A patient racer with a good feel for tyre wear and time to improve his qualifying speed.'),
+    driver('sai','Carlos Sines',55,'Spain','1994-09-01','redbulb',2015,90,
+      [88,90,90,91,93,88,95,97,72,85,83,96], [16,11,0,0,17,6,14,9],
+      [67,82,62,91,80,74,51,72,95,78,59],
+      'Beat Albun 17–6 in qualifying despite a lean points return. A reliable choice to lead development and judge an undercut.'),
+    driver('alb','Alex Albun',23,'Thailand','1996-03-23','redbulb',2019,87,
+      [82,80,86,84,89,82,84,90,68,81,91,87], [19,5,0,0,6,17,9,14],
+      [60,55,56,62,83,47,57,67,95,61,57],
+      'A difficult year alongside Sines. Narrowed the gap on race day, where his measured style keeps a set of tyres alive.'),
+    driver('alo','Fernando Alfonso',14,'Spain','1981-07-29','independent',2001,87,
+      [88,92,96,90,95,97,99,99,89,92,68,98], [18,7,0,0,21,2,12,4],
+      [54,76,51,54,42,85,42,65,52,92,60],
+      'A 21–2 qualifying margin tells more than seven points. Still exceptional at the start and at denying a faster car a clean pass.'),
+    driver('str','Lance Strolls',18,'Canada','1998-10-29','ferrarei',2017,79,
+      [73,69,76,71,77,84,86,74,79,66,97,72], [22,0,0,0,2,21,4,12],
+      [52,69,38,43,39,45,54,55,74,99,63],
+      'A scoreless year with a difficult car. Starts remain a useful strength, but a lack of qualifying pace leaves too much to recover.'),
+    driver('per','Sergio Peres',11,'Mexico','1990-01-26','ferrarei',2011,81,
+      [81,78,87,83,92,86,95,88,75,76,82,84], [24,0,0,0,12,11,16,5],
+      [47,72,68,54,45,49,53,73,50,83,96],
+      'Neither Calidac scored, but Peres finished ahead 16–5 in their race duel. A useful option for a long opening stint.'),
+    driver('bot','Valtteri Bottass',77,'Finland','1989-08-28','test',2013,78,
+      [78,82,76,81,81,76,94,93,56,73,87,86], [23,0,0,0,11,12,5,16],
+      [91,53,42,55,37,50,57,83,87,53,95],
+      'Almost level with Peres in qualifying. Detailed feedback suits a young constructor, though his race pace needs to recover.')
+  ];
+  profiles.forEach((p,i)=>{ p.team=teamIds[Math.floor(i/2)]; p.seat=i%2; });
+  // Retain the compact tuple interface used by the garage, camera and race HUD.
+  const DRIVERS = profiles.map(p=>[p.name,p.num,clamp((p.pace-60)/40,0,1)]);
+
+  // Transfer outlook if a seat opens. These are independent scouting grades,
+  // not percentages or claims about private negotiations. A move needs both.
+  const teamPlans = {
+    // reputation, target overall, emphasis on developing youth, engineering need
+    mercedeez:[98,93,58,42], ferrarei:[96,92,48,56], redbulb:[96,91,68,51],
+    mclaran:[95,91,61,46], racingbulbs:[70,80,99,32], alpain:[70,82,56,72],
+    haaz:[61,78,86,61], oddi:[74,83,54,96], willyams:[69,83,47,93],
+    faston:[79,86,35,88], calidac:[60,78,42,97]
+  };
+  function driverMarket(p, team, context={}) {
+    const [reputation,standard,youth,engineering] = teamPlans[team.id];
+    const home=p.team===team.id, agency=p.academyId===team.id;
+    const relation=clamp(Math.round(context.relationship ?? p.links[team.id]),0,100);
+    const appeal=context.reputation ?? reputation, target=context.standard ?? standard;
+    const current=context.currentReputation ?? teamPlans[p.team][0];
+    const room=Math.max(0,p.potential-p.overall);
+    const upside=Math.min(15,room)*youth/100;
+    const expertise=(p.feedback-80)*engineering/100;
+    const cost=Math.max(0,p.overall-83)*2.7+Math.max(0,p.experience-75)*.26;
+    const stretch=Math.max(0,cost-(context.budget ?? team.budget)/9);
+    const youthSeat=youth>90 && p.age>26;
+    const mismatch=Math.max(0,target-p.overall);
+    const recruit=58+(p.overall-target)*2.35+(relation-50)*.36+upside*.88+
+      expertise*.44+(home?10:0)+(agency?6:0)-stretch*(home?1.1:3.3)-(youthSeat?42:0)-
+      Math.max(0,p.age-34)*youth/50;
+    const join=54+(appeal-current)*.73+(relation-50)*.45+
+      (home?(p.loyalty-50)*.49:-(p.loyalty-50)*.25)+
+      (agency?5:0)-Math.max(0,current-appeal)*(p.ambition-55)/115+
+      (p.age<25 && youth>80?9:0)-Math.max(0,p.overall-target-3)*.82;
+    const grade=v=>clamp(Math.round(v),1,99);
+    const teamWants=grade(recruit), driverWants=grade(join);
+    const teamReason=home && mismatch<=6?'Continuity':youthSeat?'Youth policy':stretch>5?'Budget stretch':
+      mismatch>6?'Below target':upside>7?'High upside':expertise>9?'Car development':
+      p.overall>=target+3?'Lead pace':agency?'Academy ties':'Meets brief';
+    const driverReason=home?'Current seat':current-appeal>13?'Step down':
+      appeal-current>10?'Step up':agency?'Academy ties':relation>=75?'Strong ties':
+      relation<42?'Weak ties':p.loyalty>85?'Settled':'Similar level';
+    return {team:team.id,driver:p.id,relation,teamWants,driverWants,teamReason,driverReason,
+      mutual:Math.round(Math.sqrt(teamWants*driverWants)*.4+Math.min(teamWants,driverWants)*.6)};
+  }
+
+  // A future season save can store its own roster and pass it to createRace
+  // and qualify. Never age the Quick Race database by playing a short race.
+  function developDriver(p,{training=0.65,form=0.5,starts=20}={}) {
+    const next={...p,age:p.age+1,links:{...p.links}};
+    const exposure=clamp(starts/20,0,1);
+    const room=Math.max(0,p.potential-p.overall);
+    const gain=Math.min(4,room*.27)*(.35+clamp(training,0,1)*.5+clamp(form,0,1)*.4)*
+      (.45+.55*exposure)*(.8+p.adaptability/425)*clamp((35-p.age)/10,.12,1);
+    const decline=clamp((p.age-33)*.27,0,4)*(1.2-clamp(form,0,1)*.6);
+    for (const key of Object.keys(weights)) {
+      const learning=key==='experience'?Math.min(9,(100-p.experience)*.19)*exposure:gain;
+      const loss=key==='experience'?0:decline*(['pace','qualifying','starts'].includes(key)?1:.45);
+      next[key]=clamp(Math.round(p[key]+learning-loss),1,99);
+    }
+    next.feedback=clamp(p.feedback+Math.round(exposure*(100-p.feedback)*.09),1,99);
+    next.overall=overall(next);
+    // Limit development at the ceiling, without taking away already earned pace.
+    for (const key of Object.keys(weights)) {
+      while (next.overall>p.potential && next[key]>p[key]) { next[key]--; next.overall=overall(next); }
+    }
+    return next;
+  }
+  function applyDriver(ai,p,osq) {
+    // Keep session-to-session variation while imposing an individual style.
+    ai.react=clamp(.18+(85-p.starts)*.0035+(ai.react-.19)*.34,.09,.29);
+    ai.clutch=clamp(ai.clutch*.42+(.95+(p.starts-85)*.008),1.4,1.91);
+    ai.cons=clamp(.87+(p.consistency-85)*.007+(ai.cons-.85)*.35,.67,.995);
+    ai.def=clamp(.6+(p.racecraft-80)*.015+(ai.def-.65)*.4,.32,.98);
+    ai.aggr=clamp(.61+(p.aggression-75)*.012+(ai.aggr-.65)*.33,.28,.99);
+    ai.brk=1+(ai.brk-1)*.5+(p.racecraft-85)*.00029;
+    ai.cor=1+(ai.cor-1)*.45+(osq?(p.qualifying-85)*.001:(p.consistency-85)*.00028);
+    ai.wearRate=clamp(1+(85-p.tyres)*.004,.94,1.07);
+  }
+
   // grip the car can use at speed v (per unit mass), allowing for load sensitivity and transfer losses
   const GRIPK = 0.86;
   const grip = (v, P) => { const df = P.kl * v * v, fz = (P.m * G + df) / 4, mu = P.mu * (1 - P.ls * (fz / P.Fz0 - 1)); return GRIPK * mu * (G + df / P.m); };
@@ -1032,7 +1213,7 @@ function createSimulation(snapshot) {
     p.tick=0;
     const stress=clamp(Math.max(c.slipF,c.slipR)-.92,0,2);
     p.age+=laps;
-    p.wear=Math.min(1,p.wear+laps*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+    p.wear=Math.min(1,p.wear+laps*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
     p.grip=spec.grip-.058*p.wear-.205*fade*fade-.026*Math.max(0,1-p.age*9);
     if (c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
@@ -1207,11 +1388,12 @@ function createSimulation(snapshot) {
     const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
-    const pool = DRIVERS.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
+    const roster = o.roster || profiles;
+    const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
     const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
     const fuel = osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
-    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating: DRIVERS[di][2] }));
-    if (!attract) entries.push({ di: -1, team: pTeam, rating: 0.7 });
+    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating:clamp((roster[di].pace*.75+roster[di].overall*.25-60)/40,0,1) }));
+    if (!attract) entries.push({ di: -1, team: pTeam, rating: clamp((roster[out].qualifying-60)/40,0,1) });
     const grid = o.mode === 'race' && o.grid;
     const qualified = grid && grid.length === entries.length && entries.every(e => grid.includes(e.di));
     if (qualified) {
@@ -1222,8 +1404,8 @@ function createSimulation(snapshot) {
       entries.sort((a, b) => a.q - b.q);
     }
     entries.forEach((e, k) => {
-      const isP = e.di < 0, c = newCar(k, isP ? 'You' : DRIVERS[e.di][0], e.team, fuel);
-      c.num = isP ? DRIVERS[out][1] : DRIVERS[e.di][1]; c.di = e.di;
+      const isP = e.di < 0, c = newCar(k, isP ? 'You' : roster[e.di].name, e.team, fuel);
+      c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
       if (osq) {
         place(c, 0, 0);
         c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
@@ -1233,8 +1415,9 @@ function createSimulation(snapshot) {
       else {
         // Keep a driver's pace and reaction traits when qualifying changes their grid slot.
         const driver = osq || qualified ? e.di : k;
-        const skill = o.diff * (0.99 + 0.02 * e.rating) * (0.996 + 0.008 * hash(driver * 3.7 + seed));
+        const skill = o.diff * (0.975 + 0.04 * e.rating) * (0.996 + 0.008 * hash(driver * 3.7 + seed));
         c.ai = newAI(skill, osq || qualified ? seed * 23 + e.di : k);
+        applyDriver(c.ai,c.driver,osq);
         c.ai.off = c.ai.tOff = c.lat - T.off[c.idx];
       }
       c.hold = R.state !== 'run';
@@ -1355,6 +1538,7 @@ function createSimulation(snapshot) {
     Object.assign(PROF, snapshot.profiles);
   } else setTrack('ridgeway');
   return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
+    profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
     COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
 }

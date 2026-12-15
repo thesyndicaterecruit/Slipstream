@@ -592,6 +592,195 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
  #qBoard .qTarget{padding:.7em}
 }
 
+/* Driver directory */
+#drivers{--df:clamp(12px,1vw,19px);--ds:clamp(10px,.79vw,15px);padding-block:clamp(10px,2.9vh,34px);gap:clamp(10px,2.4vh,30px)}
+#driverTabs{gap:clamp(14px,2.2vw,46px)}
+#driverTabs button{font-size:clamp(10px,.96vw,17px)}
+.dColumns{display:grid;grid-template-columns:minmax(265px,29%) 1fr;gap:clamp(12px,1.5vw,32px);min-height:0;flex:1}
+#dIndex,#dArticle{display:flex;flex-direction:column;min-height:0;background:#0d1525ed;border:1px solid var(--line)}
+#dFilter{display:flex;align-items:center;gap:6px;background:#182238;padding:.68em;font-size:var(--df)}
+#drivers select,#dSearch{background:#25324a;color:white;border:1px solid #ffffff21;font:600 var(--df)/1.2 var(--body);height:2.5em;padding:0 .62em;border-radius:2px}
+#dSearch{flex:1;width:100%;background:#0e1728}
+#dSearch::placeholder{color:#a5b3ce}
+#dRows{overflow:auto;overscroll-behavior:contain}
+#dRows button{display:flex;align-items:center;gap:1.1em;width:100%;text-align:left;padding:.76em 1em;border-bottom:1px solid #afcaff18;border-left:4px solid transparent;font:700 var(--df) var(--type)}
+#dRows button:hover{background:#24314b}
+#dRows [aria-pressed=true]{border-left-color:var(--dc);background:linear-gradient(100deg,color-mix(in srgb,var(--dc),#151f31 22%),#222d42)}
+#dRows button:focus-visible,#dBody:focus-visible{outline-offset:-2px}
+#dRows .crest{width:2.1em;height:2.1em;flex:none}
+#dRows small{display:block;margin-top:.32em;font:600 var(--ds) var(--body);text-transform:uppercase;letter-spacing:.09em;color:#b8c5db}
+#dRows [aria-pressed=true] small{color:white}
+#dRows strong{margin-left:auto;font-size:1.25em}
+.dEmpty{padding:1em;color:var(--dim)}
+#dArticle{border-top:3px solid var(--dc);background:linear-gradient(115deg,#182235eb,#0c1424f7);--pad:clamp(12px,1.6vw,32px)}
+#dHero{position:relative;isolation:isolate;display:flex;align-items:center;gap:1.35em;flex:none;padding:.78em var(--pad);border-bottom:1px solid #ffffff27;font:700 var(--df) var(--type);overflow:hidden;
+ background:linear-gradient(112deg,color-mix(in srgb,var(--dc),#070e19 30%) 0%,#111c31 37%,#0b1322 82%)}
+#dHero:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(116deg,#ffffff0b 0 2px,transparent 2px 8px);mask-image:linear-gradient(90deg,#000,transparent 54%,#0004)}
+.dHelmet{width:20%;max-height:clamp(72px,15vh,230px);flex:none;filter:drop-shadow(0 5px 6px #04071277);transform:rotate(-5deg)}
+.dIdentity{flex:1}
+.dIdentity>div{display:flex;align-items:center;gap:.66em;text-transform:uppercase;font-size:.87em;letter-spacing:.06em;color:#d7e1f1}
+.dIdentity .crest{height:1.7em;width:1.7em}
+.dIdentity b{border-left:1px solid #ffffff4a;padding-left:.65em}
+.dIdentity h3{margin:.28em 0 .32em;font:700 clamp(18px,1.98vw,42px)/1.1 var(--type);letter-spacing:-.04em}
+.dIdentity p{font:500 1.06em/1.45 var(--body);color:#d7deeb}
+.dOverall{text-transform:uppercase;text-align:center;font-size:var(--ds);letter-spacing:.06em;color:#e5edf9}
+.dOverall b{display:block;font:400 clamp(22px,2.45vw,50px)/1.36 var(--wide);letter-spacing:-.06em;color:white}
+.dOverall.pot{border-left:1px solid #bcdcff38;padding-left:1.36em}
+.dOverall.pot b{color:var(--ice)}
+#dBody{flex:1;overflow:auto;min-height:0;font-size:var(--df);padding:var(--pad);overscroll-behavior:contain}
+.dControls,.dControls label,.dReport{display:flex;align-items:center;gap:1em}
+.dControls{justify-content:space-between;margin-bottom:.85em;color:#c4d1e7}
+.dControls b,.dReport b,.dMetric small{font:700 var(--ds)/1.32 var(--type);text-transform:uppercase;letter-spacing:.1em}
+.dControls b{color:#eef4ff;font-size:.93em}
+.dControls label{gap:.64em}
+.dSkills{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin-bottom:1.2em}
+.dSkill,.dDuel{display:grid;align-items:center;gap:.8em;grid-template-columns:7.3em 1fr 1.5em 2.3em;min-height:clamp(26px,4.25vh,55px);font:600 1.08em var(--body);border-bottom:1px solid #ffffff11}
+.dSkill strong,.dSkill b,.dDuel strong{font:700 .86em var(--type);text-align:right}
+.dSkill b{font-size:.77em}
+.dSkill i,.dDuel i{position:relative;display:block;height:.4em;background:#39445a;border-radius:1px}
+.dSkill s,.dDuel s{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--dc),#6588ba 40%),var(--dc))}
+.dSkill u{position:absolute;top:-3px;bottom:-3px;width:2px;background:white;box-shadow:0 0 2px #0008}
+.dReport{background:#060e1e88;border-left:3px solid var(--dc);padding:1em 1.2em;gap:1.4em;line-height:1.5}
+.dReport b{color:var(--ice);flex:none}
+.dReport span{font-size:1.1em}
+.dHint{font:500 clamp(12px,.98vw,18px)/1.35 var(--body);color:#afbdd3;margin-top:.78em}
+.dBio,.dMetrics{display:grid;gap:.6em;grid-template-columns:1fr 1fr 1.5fr;margin-top:1.2em}
+.dMetrics{grid-template-columns:repeat(4,1fr);margin:0 0 1.45em}
+.dMetric{display:flex;flex-direction:column;justify-content:center;gap:.45em;background:#ffffff09;padding:1em;border-top:2px solid #ffffff20}
+.dMetric small{color:#bcc9df}
+.dMetric b{font:700 1.02em var(--type)}
+.dMetrics b{font-size:1.72em}
+.dMetrics .dMetric:first-child{border-color:var(--dc);background:color-mix(in srgb,var(--dc) 17%,#131f31)}
+.dDuel{grid-template-columns:7.3em 1.8em 1fr 1.8em}
+.dDuel i{background:#62718a;height:.6em}
+.dDuel s{border-right:2px solid #111a2a}
+.dTable{margin-top:1em;overflow-x:auto}
+.dTable table{border-spacing:0;width:100%;text-align:left;font:600 1em var(--body);white-space:nowrap}
+.dTable :is(td,th){border-bottom:1px solid #acbfe71e;padding:.36em .5em;text-align:center}
+.dTable th{background:#28344a;color:#d2ddef;font-size:.93em}
+.dTable th button{padding:.3em 0}
+.dTable th[aria-sort]:not([aria-sort=none]),.dTable button:hover{color:var(--ice)}
+.dTable td button{display:flex;align-items:center;gap:.72em;font-weight:600;width:100%}
+.dTable .crest{height:1.45em;width:1.45em}
+.dTable td b{font:700 .86em var(--type)}
+.dTable :is(td,th):nth-child(2),.dTable .dReason{text-align:left}
+.dTable .dReason{color:#bfcee5;font-size:.92em}
+.dTable small{margin-left:.6em;color:var(--ice);text-transform:uppercase;font-size:.72em}
+.dHighlight{background:#31446177}
+#inspectDriver{grid-template-columns:auto 1fr auto;text-align:left;padding:9px 14px}
+#inspectDriver span{color:var(--ice)}
+@media(max-width:1130px){
+ #drivers{--df:12px}
+ .dColumns{grid-template-columns:26vw 1fr}
+ #dHero{gap:.9em}
+ .dSkills{gap:1em}
+ .dSkill{grid-template-columns:6em 1fr 1.5em 2.2em;gap:.55em}
+ .dTable .dReason{display:none}
+ #dRows button{font-size:11px;gap:.65em;padding-inline:.75em}
+ #dRows small{font-size:9px}
+ .dIdentity h3{font-size:18px}
+ .dHelmet{width:16%}
+}
+@media(max-width:970px){
+ #nav{gap:1.7vw}
+ #nav button{font-size:10px}
+ #dFilter{flex-wrap:wrap}
+ #dFilter :is(select,input){flex:1 1 100%}
+ #dRows button{font-size:10px}
+ .dOverall{font-size:9px}
+ .dSkills{grid-template-columns:1fr;gap:0}
+ .dColumns{grid-template-columns:minmax(190px,28%) 1fr}
+ .dBio .dMetric{padding:.7em}
+ .dMetric b{font-size:1em}
+ .dReport{display:block}
+ .dReport b{display:block;margin-bottom:.4em}
+}
+@media(max-width:700px),(max-height:490px){
+ #drivers{padding-block:8px;gap:8px}
+ #dHero{padding:.65em .85em}
+ .dIdentity h3{font-size:15px}
+ .dIdentity p,.dIdentity>div{font-size:10px}
+ .dHelmet{max-height:54px}
+ .dOverall b{font-size:19px}
+ .dOverall.pot{padding-left:.7em}
+ #dRows button{padding-block:.55em}
+ .dControls b{font-size:10px}
+ .dControls label{font-size:0}
+ #drivers select{font-size:11px}
+ #driverTabs button{font-size:9px}
+ .dTable :is(td,th){padding:.45em .3em}
+ #dArticle{--pad:10px}
+ .dBio{grid-template-columns:auto auto 1fr}
+ .dMetric{padding:.6em}
+ .dMetric small{font-size:9px}
+ #dFilter{gap:4px}
+ #drivers .gh h2{font-size:16px}
+}
+@media(max-width:699px) and (orientation:portrait){
+ #nav{gap:1.4vw}
+ #nav button{font-size:clamp(8px,2.45vw,11px)}
+ #drivers .gh>div:first-child{display:none}
+ #driverTabs{width:100%;height:32px;justify-content:space-between;gap:6px}
+ #driverTabs button{font-size:clamp(9px,2.5vw,12px)}
+ .dColumns{grid-template-columns:1fr;grid-template-rows:23% minmax(0,1fr);gap:8px}
+ #dFilter{flex-wrap:nowrap;padding:4px 6px}
+ #dFilter :is(input,select){flex:1 1 50%}
+ #dRows{display:grid;grid-template-columns:1fr 1fr}
+ #dRows button{font-size:9px;padding:.55em;gap:.45em}
+ #dRows small{font-size:8px}
+ #dRows .crest{width:1.5em;height:1.5em}
+ #dHero{gap:.68em}
+ .dIdentity h3{font-size:14px}
+ .dIdentity p{font-size:10px}
+ .dOverall{font-size:8px;letter-spacing:0}
+ .dOverall b{font-size:17px}
+ .dBio .dMetric{font-size:10px}
+ .dMetric small{font-size:8px}
+ .dTable table{font-size:10.5px}
+ .dTable .crest,.dTable small{display:none}
+ .dTable :is(td,th){padding:.67em .4em}
+ .dControls span{font-size:10px}
+}
+@media(max-width:510px) and (orientation:landscape){
+ .dColumns{grid-template-columns:31% 1fr}
+ .dHelmet,#dRows .crest,#drivers .gh>div:first-child{display:none}
+ #driverTabs{height:24px;width:100%;justify-content:space-around}
+}
+
+/* Keep the column controls in view when scanning the full shortlist. */
+.dTable th{position:sticky;top:0;z-index:1}
+.dTable th[aria-sort] button:hover{text-decoration:underline}
+.dTable th[aria-sort=none] button:after{content:" ↕";color:#9badce}
+@media(min-height:610px){
+ #dBody.dMarket{display:flex;flex-direction:column}
+ .dMarket .dControls{margin-bottom:0;flex:none}
+ .dMarket .dHint{flex:none;margin-top:.4em}
+ .dMarket .dTable{min-height:0;overflow:auto;margin-top:.7em}
+}
+@media(min-width:971px){
+ #drivers{padding-block:clamp(8px,2vh,36px);gap:clamp(8px,1.65vh,28px)}
+ #dBody{padding-block:clamp(12px,1.66vh,26px)}
+ .dHelmet{max-height:clamp(80px,13vh,195px)}
+ .dControls{margin-bottom:.46em}
+ .dSkills{margin-bottom:.84em}
+ .dSkill{min-height:clamp(24px,3.9vh,55px)}
+ .dReport{padding:.7em 1em}
+ .dMetric{padding:.8em}
+ .dTable :is(td,th){padding-block:clamp(1px,calc(1.5vh - 10px),6px)}
+ .dTable th button{padding-block:.2em}
+}
+@media(max-width:970px) and (orientation:landscape){
+ #drivers{gap:9px;padding-block:10px}
+ .dSkills{grid-template-columns:1fr 1fr;gap:1em}
+ .dSkill{font-size:11px;min-height:23px;grid-template-columns:6em minmax(18px,1fr) 1.5em 2.1em;gap:.4em}
+ .dReport span{font-size:1em}
+ .dTable{overflow:visible}
+}
+@media(max-width:699px) and (orientation:portrait){
+ .dTable th[aria-sort=none] button:after{content:""}
+ .dSkill{min-height:28px}
+}
+
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="vig"></div>
@@ -613,7 +802,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <main id="menu" class="screen hidden" data-page="home">
 <header id="mast">
 <button class="brand" data-to="home" aria-label="Slipstream home"><svg aria-hidden="true" class="icon"><use href="#mark"/></svg><span>SLIPSTREAM</span></button>
-<nav id="nav" aria-label="Main menu"><button data-to="home">Play</button><button data-to="calendar">Circuits</button><button data-to="garage">Garage</button><button data-to="settings">Settings</button></nav>
+<nav id="nav" aria-label="Main menu"><button data-to="home">Play</button><button data-to="calendar">Circuits</button><button data-to="garage">Garage</button><button data-to="drivers">Drivers</button><button data-to="settings">Settings</button></nav>
 <button id="identity" data-to="garage"><svg aria-hidden="true" class="icon"><use href="#helmet"/></svg><span><b id="previewDriver"></b><small id="carNo"></small></span></button>
 </header>
 <section id="gridwalk" class="page" data-view="home">
@@ -685,10 +874,38 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <div class="gh"><div><small>Constructor selection</small><h2>Garage</h2></div><span id="gRank"></span></div>
 <div class="columns"><div class="choices teams" id="teams" role="radiogroup" aria-label="Team"></div>
 <div class="rack"><b>Your seat</b><div class="seg" id="seats" role="radiogroup" aria-label="Your seat"></div>
+<button id="inspectDriver" class="edit"></button>
 <p id="tNote"></p><div id="bars"></div>
 <details id="partners"><summary id="partnerCount"></summary><div id="contracts"></div></details>
 <details id="technical"><summary>Technical specifications</summary><dl id="spec"></dl></details>
 <p class="note">Slipstream is a parody. All teams, drivers and manufacturers are fictional.</p></div></div></section>
+<section id="drivers" class="page stage" data-view="drivers" hidden>
+  <div class="gh">
+    <div><small>2027 grid &nbsp; / &nbsp; 22 seats</small><h2>Drivers</h2></div>
+    <div id="driverTabs" class="tabs" role="group" aria-label="Driver information">
+      <button data-book="profile">Profile</button>
+      <button data-book="season">2026 form</button>
+      <button data-book="links">Team ties</button>
+      <button data-book="list">Shortlists</button>
+    </div>
+  </div>
+  <div class="dColumns">
+    <div id="dIndex">
+      <div id="dFilter"><input type="search" id="dSearch" autocomplete="off" placeholder="Find driver or team" aria-label="Search drivers and teams">
+        <select id="dSort" aria-label="Sort drivers by">
+          <option value="overall">Overall</option><option value="potential">Potential</option>
+          <option value="age">Age</option><option value="team">Team</option>
+          <option value="rank">2026 rank</option><option value="pace">Pace</option>
+        </select>
+      </div>
+      <div id="dRows" role="group" aria-label="Driver roster"></div>
+    </div>
+    <article id="dArticle" aria-label="Scouting report">
+      <div id="dHero"></div>
+      <div id="dBody" tabindex="0"></div>
+    </article>
+  </div>
+</section>
 <section id="settings" class="page stage" data-view="settings" hidden>
 <div class="gh"><div><small>Preferences</small><h2>Settings</h2></div><div class="tabs"><button data-tab="driving">Driving</button><button data-tab="display">Display &amp; sound</button><button data-tab="controls">Controls</button></div></div>
 <section id="driving" class="rack optionPanel"><div class="f"><span>Assists</span><div class="chk">
@@ -899,14 +1116,195 @@ function createSimulation(snapshot) {
   // normalised combined-slip curve: peaks at s = 1, settles to 0.85 when sliding
   const SB = Math.tan(Math.PI / 2 / 1.35), shape = s => Math.sin(1.35 * Math.atan(SB * s));
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  // 22 drivers, two per team in team order, with race numbers and a pace rating (0-1). Parody names.
-  const DRIVERS = [
-    ['Kimi Antonello', 12, 0.9], ['George Rustle', 63, 0.85], ['Lewis Hamiltoon', 44, 0.82], ['Charles LeClerk', 16, 0.88],
-    ['Max Verstoppen', 3, 1.0], ['Isack Hadjaar', 6, 0.72], ['Lando Morris', 1, 0.86], ['Oscar Pastry', 81, 0.8],
-    ['Liam Lawnson', 30, 0.62], ['Arvid Lindblood', 41, 0.55], ['Pierre Gassly', 10, 0.64], ['Franco Colapinta', 43, 0.52],
-    ['Ollie Bareman', 87, 0.62], ['Rafael Kamera', 26, 0.45], ['Nico Hulkenburger', 27, 0.58], ['Gabriel Bortolotto', 5, 0.6],
-    ['Carlos Sines', 55, 0.68], ['Alex Albun', 23, 0.65], ['Fernando Alfonso', 14, 0.7], ['Lance Strolls', 18, 0.4],
-    ['Sergio Peres', 11, 0.58], ['Valtteri Bottass', 77, 0.55]];
+  // 2027 seats, calibrated against the completed 2026 season. See DRIVERS.md.
+  // A profile follows the person, not the seat or race number. All grades are game estimates.
+  const weights = {pace:45, qualifying:14, racecraft:13, consistency:12, tyres:7, starts:4, experience:5};
+  const overall = p => Math.round(Object.entries(weights).reduce((n,[key,w])=>n+p[key]*w,0)/100);
+  const ageAt = (born, date) => +date.slice(0,4)- +born.slice(0,4)-(date.slice(5)<born.slice(5)?1:0);
+  const teamIds = ['mercedeez','ferrarei','redbulb','mclaran','racingbulbs','alpain','haaz','oddi','willyams','faston','calidac'];
+  const academies = {mercedeez:'Mercedeez Juniors',ferrarei:'Ferrarei Academy',mclaran:'McLaran Development',
+    redbulb:'Red Bulb Juniors',alpain:'Alpain Academy',willyams:'Willyams Academy',
+    test:'Willyams test programme',independent:'Independent route'};
+  function driver(id,name,num,nation,born,academy,debut,ceiling,skills,season,links,report) {
+    const [pace,qualifying,racecraft,consistency,tyres,starts,experience,feedback,aggression,ambition,loyalty,adaptability] = skills;
+    const [rank,points,wins,podiums,qWins,qLosses,rWins,rLosses] = season;
+    const p = {id,name,num,nation,born,academy:academies[academy],academyId:academy==='test'?'willyams':academy,
+      debut,age:ageAt(born,'2026-12-15'),pace,qualifying,racecraft,consistency,tyres,starts,experience,
+      feedback,aggression,ambition,loyalty,adaptability,report,links:Object.fromEntries(teamIds.map((key,i)=>[key,links[i]])),
+      season:{rank,points,wins,podiums,qWins,qLosses,rWins,rLosses}};
+    p.overall = overall(p);
+    p.potential = Math.max(ceiling,p.overall);
+    return p;
+  }
+  const profiles = [
+    driver('ant','Kimi Antonello',12,'Italy','2006-08-25','mercedeez',2025,99,
+      [98,96,93,96,94,92,62,84,83,96,93,93], [1,442,10,18,13,10,17,6],
+      [99,76,43,63,39,48,57,56,70,59,43],
+      'Converted a close qualifying battle into a 17–6 race advantage. Already a title winner, with room to grow as a technical leader.'),
+    driver('rus','George Rustle',63,'Britain','1998-02-15','mercedeez',2019,94,
+      [92,95,90,88,89,91,88,93,84,95,87,90], [3,294,3,9,10,13,6,17],
+      [92,64,38,72,40,53,44,65,89,70,52],
+      'Can put a car on the front row and defend it hard. Three wins show his ceiling, but the other side of the garage converted more Sundays.'),
+    driver('ham','Lewis Hamiltoon',44,'Britain','1985-01-07','mclaran',2007,90,
+      [91,88,95,93,96,91,99,98,72,92,86,96], [5,283,1,7,10,13,13,10],
+      [94,93,31,86,37,50,65,61,59,73,55],
+      'Edged LeClerk on race days after losing their qualifying duel. Excellent tyre judgement and the experience to guide a new car project.'),
+    driver('lec','Charles LeClerk',16,'Monaco','1997-10-16','ferrarei',2018,96,
+      [93,97,91,87,89,90,89,92,83,96,96,90], [6,262,1,6,13,10,10,13],
+      [68,99,56,72,42,53,79,81,48,61,54],
+      'Still a threat over a single lap. The qualifying advantage over Hamiltoon faded in races, where tyre life and execution cost him points.'),
+    driver('ver','Max Verstoppen',3,'Netherlands','1997-09-30','redbulb',2015,98,
+      [99,97,98,95,96,94,95,96,96,99,80,98], [2,341,5,14,13,7,17,3],
+      [72,68,96,57,86,38,39,62,50,78,46],
+      'Five wins and a 17–3 race record against Hadjaar. Particularly dangerous under braking and exceptionally hard to pass on worn tyres.'),
+    driver('had','Isack Hadjaar',6,'France','2004-09-28','redbulb',2025,93,
+      [86,91,82,80,81,84,59,78,90,90,78,83], [8,130,0,3,7,13,3,17],
+      [48,58,90,55,93,72,52,62,52,57,49],
+      'Outqualified Verstoppen seven times in their shared weekends and reached three podiums. Long-run consistency is the next step.'),
+    driver('nor','Lando Morris',1,'Britain','1999-11-13','mclaran',2019,96,
+      [94,94,91,89,96,86,87,91,74,96,96,88], [4,284,3,7,15,8,13,9],
+      [70,63,64,99,45,49,51,61,63,70,48],
+      'Three wins and an 84-point margin over Pastry. Particularly good at stretching a stint and keeping early pace in reserve.'),
+    driver('pia','Oscar Pastry',81,'Australia','2001-04-06','alpain',2023,96,
+      [89,88,92,86,87,93,73,87,79,96,77,91], [7,200,0,5,8,15,9,13],
+      [66,72,66,92,50,26,47,67,60,70,51],
+      'Five podiums without a win. Decisive in close traffic and quick off the line, but often started behind his team-mate.'),
+    driver('law','Liam Lawnson',30,'New Zealand','2002-02-11','redbulb',2023,92,
+      [86,83,91,89,87,90,69,80,90,88,72,89], [9,91,0,0,10,10,16,4],
+      [50,55,79,55,96,54,64,68,60,57,49],
+      'Level with Lindblood in qualifying, then beat him 16–4 in races. Gets through traffic quickly and can protect a narrow lead.'),
+    driver('lin','Arvid Lindblood',41,'Britain','2007-08-08','redbulb',2026,95,
+      [81,84,76,72,74,81,43,67,89,93,81,80], [11,38,0,0,10,10,4,16],
+      [52,47,88,64,95,47,51,58,64,51,41],
+      'Matched Lawnson on Saturdays in his first season. A strong development prospect who needs cleaner stints before taking a lead seat.'),
+    driver('gas','Pierre Gassly',10,'France','1996-02-07','redbulb',2017,89,
+      [87,91,86,87,87,84,88,91,72,80,86,90], [10,54,0,0,19,4,13,9],
+      [58,64,40,60,89,97,61,68,64,65,46],
+      'Won 19 of 23 qualifying duels. A strong benchmark for a midfield team, especially when a single grid position changes the strategy.'),
+    driver('col','Franco Colapinta',43,'Argentina','2003-05-27','willyams',2024,88,
+      [79,75,83,78,80,84,58,74,85,84,77,82], [12,35,0,0,4,19,9,13],
+      [52,51,63,52,60,89,62,60,89,52,65],
+      'Got much closer to Gassly on Sundays. Capable of recovering places, but a stronger qualifying lap would save him plenty of work.'),
+    driver('bea','Ollie Bareman',87,'Britain','2005-05-08','ferrarei',2024,94,
+      [84,86,84,80,81,88,61,82,87,90,84,89], [13,24,0,0,3,1,4,0],
+      [57,94,47,66,54,60,96,59,68,62,63],
+      'Scored 24 points in a difficult car. Finished ahead of Kamera in all four shared races and now leads the garage.'),
+    driver('kam','Rafael Kamera',26,'Brazil','2005-05-05','ferrarei',2026,92,
+      [75,79,73,72,74,78,35,67,78,87,83,85], [25,0,0,0,1,3,0,4],
+      [44,93,44,53,53,48,90,55,50,53,59],
+      'Third in Formula 2 with 207 points. Four Grands Prix give a small sample, but he already beat Bareman once in qualifying.'),
+    driver('hul','Nico Hulkenburger',27,'Germany','1987-08-19','test',2010,83,
+      [84,88,86,86,83,79,97,95,65,75,83,92], [15,14,0,0,13,10,13,10],
+      [64,52,47,48,42,78,86,95,79,72,67],
+      'Won both team-mate duels by three, yet lost by one point. An experienced development driver who can still find time over a single lap.'),
+    driver('bor','Gabriel Bortolotto',5,'Brazil','2004-10-14','mclaran',2025,92,
+      [82,82,82,82,86,80,58,83,66,89,84,88], [14,15,0,0,10,13,10,13],
+      [50,56,44,86,49,51,59,94,54,76,57],
+      'Edged Hulkenburger by a point. A patient racer with a good feel for tyre wear and time to improve his qualifying speed.'),
+    driver('sai','Carlos Sines',55,'Spain','1994-09-01','redbulb',2015,90,
+      [88,90,90,91,93,88,95,97,72,85,83,96], [16,11,0,0,17,6,14,9],
+      [67,82,62,91,80,74,51,72,95,78,59],
+      'Beat Albun 17–6 in qualifying despite a lean points return. A reliable choice to lead development and judge an undercut.'),
+    driver('alb','Alex Albun',23,'Thailand','1996-03-23','redbulb',2019,87,
+      [82,80,86,84,89,82,84,90,68,81,91,87], [19,5,0,0,6,17,9,14],
+      [60,55,56,62,83,47,57,67,95,61,57],
+      'A difficult year alongside Sines. Narrowed the gap on race day, where his measured style keeps a set of tyres alive.'),
+    driver('alo','Fernando Alfonso',14,'Spain','1981-07-29','independent',2001,87,
+      [88,92,96,90,95,97,99,99,89,92,68,98], [18,7,0,0,21,2,12,4],
+      [54,76,51,54,42,85,42,65,52,92,60],
+      'A 21–2 qualifying margin tells more than seven points. Still exceptional at the start and at denying a faster car a clean pass.'),
+    driver('str','Lance Strolls',18,'Canada','1998-10-29','ferrarei',2017,79,
+      [73,69,76,71,77,84,86,74,79,66,97,72], [22,0,0,0,2,21,4,12],
+      [52,69,38,43,39,45,54,55,74,99,63],
+      'A scoreless year with a difficult car. Starts remain a useful strength, but a lack of qualifying pace leaves too much to recover.'),
+    driver('per','Sergio Peres',11,'Mexico','1990-01-26','ferrarei',2011,81,
+      [81,78,87,83,92,86,95,88,75,76,82,84], [24,0,0,0,12,11,16,5],
+      [47,72,68,54,45,49,53,73,50,83,96],
+      'Neither Calidac scored, but Peres finished ahead 16–5 in their race duel. A useful option for a long opening stint.'),
+    driver('bot','Valtteri Bottass',77,'Finland','1989-08-28','test',2013,78,
+      [78,82,76,81,81,76,94,93,56,73,87,86], [23,0,0,0,11,12,5,16],
+      [91,53,42,55,37,50,57,83,87,53,95],
+      'Almost level with Peres in qualifying. Detailed feedback suits a young constructor, though his race pace needs to recover.')
+  ];
+  profiles.forEach((p,i)=>{ p.team=teamIds[Math.floor(i/2)]; p.seat=i%2; });
+  // Retain the compact tuple interface used by the garage, camera and race HUD.
+  const DRIVERS = profiles.map(p=>[p.name,p.num,clamp((p.pace-60)/40,0,1)]);
+
+  // Transfer outlook if a seat opens. These are independent scouting grades,
+  // not percentages or claims about private negotiations. A move needs both.
+  const teamPlans = {
+    // reputation, target overall, emphasis on developing youth, engineering need
+    mercedeez:[98,93,58,42], ferrarei:[96,92,48,56], redbulb:[96,91,68,51],
+    mclaran:[95,91,61,46], racingbulbs:[70,80,99,32], alpain:[70,82,56,72],
+    haaz:[61,78,86,61], oddi:[74,83,54,96], willyams:[69,83,47,93],
+    faston:[79,86,35,88], calidac:[60,78,42,97]
+  };
+  function driverMarket(p, team, context={}) {
+    const [reputation,standard,youth,engineering] = teamPlans[team.id];
+    const home=p.team===team.id, agency=p.academyId===team.id;
+    const relation=clamp(Math.round(context.relationship ?? p.links[team.id]),0,100);
+    const appeal=context.reputation ?? reputation, target=context.standard ?? standard;
+    const current=context.currentReputation ?? teamPlans[p.team][0];
+    const room=Math.max(0,p.potential-p.overall);
+    const upside=Math.min(15,room)*youth/100;
+    const expertise=(p.feedback-80)*engineering/100;
+    const cost=Math.max(0,p.overall-83)*2.7+Math.max(0,p.experience-75)*.26;
+    const stretch=Math.max(0,cost-(context.budget ?? team.budget)/9);
+    const youthSeat=youth>90 && p.age>26;
+    const mismatch=Math.max(0,target-p.overall);
+    const recruit=58+(p.overall-target)*2.35+(relation-50)*.36+upside*.88+
+      expertise*.44+(home?10:0)+(agency?6:0)-stretch*(home?1.1:3.3)-(youthSeat?42:0)-
+      Math.max(0,p.age-34)*youth/50;
+    const join=54+(appeal-current)*.73+(relation-50)*.45+
+      (home?(p.loyalty-50)*.49:-(p.loyalty-50)*.25)+
+      (agency?5:0)-Math.max(0,current-appeal)*(p.ambition-55)/115+
+      (p.age<25 && youth>80?9:0)-Math.max(0,p.overall-target-3)*.82;
+    const grade=v=>clamp(Math.round(v),1,99);
+    const teamWants=grade(recruit), driverWants=grade(join);
+    const teamReason=home && mismatch<=6?'Continuity':youthSeat?'Youth policy':stretch>5?'Budget stretch':
+      mismatch>6?'Below target':upside>7?'High upside':expertise>9?'Car development':
+      p.overall>=target+3?'Lead pace':agency?'Academy ties':'Meets brief';
+    const driverReason=home?'Current seat':current-appeal>13?'Step down':
+      appeal-current>10?'Step up':agency?'Academy ties':relation>=75?'Strong ties':
+      relation<42?'Weak ties':p.loyalty>85?'Settled':'Similar level';
+    return {team:team.id,driver:p.id,relation,teamWants,driverWants,teamReason,driverReason,
+      mutual:Math.round(Math.sqrt(teamWants*driverWants)*.4+Math.min(teamWants,driverWants)*.6)};
+  }
+
+  // A future season save can store its own roster and pass it to createRace
+  // and qualify. Never age the Quick Race database by playing a short race.
+  function developDriver(p,{training=0.65,form=0.5,starts=20}={}) {
+    const next={...p,age:p.age+1,links:{...p.links}};
+    const exposure=clamp(starts/20,0,1);
+    const room=Math.max(0,p.potential-p.overall);
+    const gain=Math.min(4,room*.27)*(.35+clamp(training,0,1)*.5+clamp(form,0,1)*.4)*
+      (.45+.55*exposure)*(.8+p.adaptability/425)*clamp((35-p.age)/10,.12,1);
+    const decline=clamp((p.age-33)*.27,0,4)*(1.2-clamp(form,0,1)*.6);
+    for (const key of Object.keys(weights)) {
+      const learning=key==='experience'?Math.min(9,(100-p.experience)*.19)*exposure:gain;
+      const loss=key==='experience'?0:decline*(['pace','qualifying','starts'].includes(key)?1:.45);
+      next[key]=clamp(Math.round(p[key]+learning-loss),1,99);
+    }
+    next.feedback=clamp(p.feedback+Math.round(exposure*(100-p.feedback)*.09),1,99);
+    next.overall=overall(next);
+    // Limit development at the ceiling, without taking away already earned pace.
+    for (const key of Object.keys(weights)) {
+      while (next.overall>p.potential && next[key]>p[key]) { next[key]--; next.overall=overall(next); }
+    }
+    return next;
+  }
+  function applyDriver(ai,p,osq) {
+    // Keep session-to-session variation while imposing an individual style.
+    ai.react=clamp(.18+(85-p.starts)*.0035+(ai.react-.19)*.34,.09,.29);
+    ai.clutch=clamp(ai.clutch*.42+(.95+(p.starts-85)*.008),1.4,1.91);
+    ai.cons=clamp(.87+(p.consistency-85)*.007+(ai.cons-.85)*.35,.67,.995);
+    ai.def=clamp(.6+(p.racecraft-80)*.015+(ai.def-.65)*.4,.32,.98);
+    ai.aggr=clamp(.61+(p.aggression-75)*.012+(ai.aggr-.65)*.33,.28,.99);
+    ai.brk=1+(ai.brk-1)*.5+(p.racecraft-85)*.00029;
+    ai.cor=1+(ai.cor-1)*.45+(osq?(p.qualifying-85)*.001:(p.consistency-85)*.00028);
+    ai.wearRate=clamp(1+(85-p.tyres)*.004,.94,1.07);
+  }
+
   // grip the car can use at speed v (per unit mass), allowing for load sensitivity and transfer losses
   const GRIPK = 0.86;
   const grip = (v, P) => { const df = P.kl * v * v, fz = (P.m * G + df) / 4, mu = P.mu * (1 - P.ls * (fz / P.Fz0 - 1)); return GRIPK * mu * (G + df / P.m); };
@@ -1862,7 +2260,7 @@ function createSimulation(snapshot) {
     p.tick=0;
     const stress=clamp(Math.max(c.slipF,c.slipR)-.92,0,2);
     p.age+=laps;
-    p.wear=Math.min(1,p.wear+laps*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+    p.wear=Math.min(1,p.wear+laps*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
     p.grip=spec.grip-.058*p.wear-.205*fade*fade-.026*Math.max(0,1-p.age*9);
     if (c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
@@ -2037,11 +2435,12 @@ function createSimulation(snapshot) {
     const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
-    const pool = DRIVERS.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
+    const roster = o.roster || profiles;
+    const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
     const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
     const fuel = osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
-    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating: DRIVERS[di][2] }));
-    if (!attract) entries.push({ di: -1, team: pTeam, rating: 0.7 });
+    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating:clamp((roster[di].pace*.75+roster[di].overall*.25-60)/40,0,1) }));
+    if (!attract) entries.push({ di: -1, team: pTeam, rating: clamp((roster[out].qualifying-60)/40,0,1) });
     const grid = o.mode === 'race' && o.grid;
     const qualified = grid && grid.length === entries.length && entries.every(e => grid.includes(e.di));
     if (qualified) {
@@ -2052,8 +2451,8 @@ function createSimulation(snapshot) {
       entries.sort((a, b) => a.q - b.q);
     }
     entries.forEach((e, k) => {
-      const isP = e.di < 0, c = newCar(k, isP ? 'You' : DRIVERS[e.di][0], e.team, fuel);
-      c.num = isP ? DRIVERS[out][1] : DRIVERS[e.di][1]; c.di = e.di;
+      const isP = e.di < 0, c = newCar(k, isP ? 'You' : roster[e.di].name, e.team, fuel);
+      c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
       if (osq) {
         place(c, 0, 0);
         c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
@@ -2063,8 +2462,9 @@ function createSimulation(snapshot) {
       else {
         // Keep a driver's pace and reaction traits when qualifying changes their grid slot.
         const driver = osq || qualified ? e.di : k;
-        const skill = o.diff * (0.99 + 0.02 * e.rating) * (0.996 + 0.008 * hash(driver * 3.7 + seed));
+        const skill = o.diff * (0.975 + 0.04 * e.rating) * (0.996 + 0.008 * hash(driver * 3.7 + seed));
         c.ai = newAI(skill, osq || qualified ? seed * 23 + e.di : k);
+        applyDriver(c.ai,c.driver,osq);
         c.ai.off = c.ai.tOff = c.lat - T.off[c.idx];
       }
       c.hold = R.state !== 'run';
@@ -2185,6 +2585,7 @@ function createSimulation(snapshot) {
     Object.assign(PROF, snapshot.profiles);
   } else setTrack('ridgeway');
   return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
+    profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
     COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
 }
@@ -4741,7 +5142,7 @@ const LIVERIES = (() => {
   const keys = new Set(), kb = { st: 0, th: 0, br: 0 }, pad = { b: [] };
   const block = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   addEventListener('keydown', e => {
-    if(pitMenu.open || qLoad.open)return;
+    if(pitMenu.open || qLoad.open || e.target.id==='dSearch')return;
     if(!race || paused){
       if(e.code==='KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)setSound(!S.sound);
       if(!race || (e.code!=='Escape' && e.code!=='KeyP'))return;
@@ -5319,7 +5720,7 @@ const LIVERIES = (() => {
     const driver=SIM.DRIVERS[index*2+Number(S.seat)];
     const track=SIM.TRACKS.find(t=>t.id===S.track);
     $('previewName').textContent=t.name;
-    $('carNo').textContent='No. '+driver[1]+'   /   '+t.puName;
+    $('carNo').textContent='No. '+driver[1]+'   /   '+t.name;
     $('previewDriver').textContent=driver[0];
     $('teamIndex').textContent=(index+1)+' / '+SIM.TEAMS.length;
     const identity=LIVERIES.resolve(t.id,t.sponsors);
@@ -5523,19 +5924,21 @@ const LIVERIES = (() => {
     }
     const home=page==='home', setup=page==='session';
     if(page==='livery')viewpoint('side');
+    if(page==='drivers') driverBook.open();
     $('menu').dataset.page=page;
     document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==page);
     document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup||page==='livery'?'home':page)?'page':'false'));
     $('go').hidden=!setup;$('applyChoice').hidden=home||setup||watch;
     $('venue').hidden=$('prompts').hidden=!home;
     $('backGrid').hidden=home;
-    $('applyChoice').textContent=previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
+    $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
     $('sessionName').textContent=isRace()?'Quick Race':'Practice';
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
+    else if(page==='drivers')driverBook.focus();
     else if(page==='livery')focusChoice(document.querySelector('[data-viewpoint=side]'));
     else if(setup)focusChoice(document.querySelector('[data-pick="'+old+'"]')||$('go'));
     else if(page==='settings')focusChoice(document.querySelector('[data-tab][aria-pressed=true]'));
@@ -5552,7 +5955,9 @@ const LIVERIES = (() => {
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  $('backGrid').onclick=$('applyChoice').onclick=()=>visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():visit(previous);
+  $('backGrid').onclick=backPage;
+  $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
     el.addEventListener('pointerenter',()=>activeMode(el));
     el.addEventListener('focus',()=>activeMode(el));
@@ -5577,7 +5982,8 @@ const LIVERIES = (() => {
       return;
     }
     if(e.repeat&&!h&&!v)return;
-    if(k==='Escape'){if(page!=='home')visit(previous);return;}
+    if(page==='drivers' && driverBook.key(e))return;
+    if(k==='Escape'){if(page!=='home')backPage();return;}
     if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$('applyChoice').click();return;}
     if(page==='livery'){
       if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
@@ -6085,6 +6491,245 @@ const LIVERIES = (() => {
   $('bRetire').onclick = () => { if (!race) return; SIM.retire(race.player, race); setPause(false); };
   $('bAgain').onclick = () => race?.mode==='osq' ? openPlan() : startRace(); $('bMenu').onclick = toMenu;
 
+    // Built into game.js by build.py. This directory does no work during a lap.
+  const driverBook = (() => {
+    const people=SIM.profiles, teams=SIM.TEAMS, rows=$('dRows'), body=$('dBody');
+    const filter=$('dSearch'), sort=$('dSort');
+    const teamOf=p=>teams.find(t=>t.id===p.team);
+    const seated=()=>people.find(p=>p.team===S.team && p.seat===+S.seat);
+    const teammate=p=>people.find(other=>other.team===p.team && p!==other);
+    const last=p=>p.name.split(' ').slice(1).join(' ');
+    const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
+      tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
+      aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability'};
+    const teamColour=t=>['calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.id)?css(t.acc):css(t.col);
+    const getDriver=id=>people.find(p=>p.id===id);
+    const tabs=[...$('driverTabs').children];
+    let selected, compare, tab='profile', club, garageFrom=null, order='relation', descending=true;
+    const palettes={
+      ant:['#0356b3','#c0ff32'],rus:['#1779df','#ff3539'],ham:['#ffd737','#633acf'],lec:['#ff3739','#fff3de'],
+      ver:['#e9edf6','#ff6e13'],had:['#143792','#f34942'],nor:['#f2ff00','#292b46'],pia:['#ff9523','#1268d7'],
+      law:['#f22e38','#ecf3ff'],lin:['#2254d2','#feed4c'],gas:['#f8f9fc','#fa396b'],col:['#75dfff','#fff'],
+      bea:['#f73424','#ffee6d'],kam:['#fee702','#159854'],hul:['#c8ff18','#282c38'],bor:['#21d07e','#ffeb21'],
+      sai:['#f8382a','#ffdb22'],alb:['#2175ec','#ff6966'],alo:['#03beeb','#ffe613'],str:['#194045','#ff3044'],
+      per:['#ceff2f','#02b886'],bot:['#f5f7ff','#2474ff']
+    };
+    // Original vector badge with the driver's colours and racing number.
+    function helmet(p) {
+      const [paint,stripe]=palettes[p.id];
+      return `<svg class="dHelmet" viewBox="0 0 240 190" aria-hidden="true">
+        <defs>
+          <linearGradient id="dGlass" x2=".9" y2=".68"><stop stop-color="#fff"/><stop offset=".16" stop-color="#84d5fa"/>
+            <stop offset=".35" stop-color="#273e62"/><stop offset=".67" stop-color="#101625"/><stop offset=".92" stop-color="#597195"/><stop offset="1" stop-color="#131931"/></linearGradient>
+          <radialGradient id="dGlaze" cx=".37" cy=".17" r=".82"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/>
+            <stop offset=".8" stop-color="#061025" stop-opacity=".28"/><stop offset="1" stop-color="#030618" stop-opacity=".75"/></radialGradient>
+          <clipPath id="dShell"><path d="M21 113 Q9 56 59 27 C106 1 176 11 200 59 L205 76 L200 96 L220 138 Q222 153 207 156 L147 164 L117 153 L41 146Z"/></clipPath>
+        </defs>
+        <ellipse cx="124" cy="166" rx="95" ry="8" fill="#030815" opacity=".55"/>
+        <path fill="#080e1b" d="M24 121L6 87L27 88L42 141L126 143L210 152L204 161L146 170L41 151Z"/>
+        <g clip-path="url(#dShell)">
+          <path fill="${paint}" d="M0 0H240V190H0Z"/>
+          <path fill="#101728" d="M3 83L86 43L206 37L216 63L108 139L31 144Z"/>
+          <path fill="${stripe}" d="M0 105L86 53L185 26L180 12L112 24L74 36L2 75ZM12 121L110 141L222 121L229 134L125 154L26 142Z"/>
+          <path fill="${paint}" d="M4 81L106 31L206 21L148 34L71 62L6 97Z"/>
+          <path fill="#131b2d" d="M85 68L130 53L210 59L216 112L173 124L103 112Z"/>
+          <path fill="url(#dGlass)" d="M102 72L134 62L211 66L210 103L173 115L117 105Z"/>
+          <path fill="#d9f5ff" opacity=".36" d="M115 72L207 70L141 77L128 96Z"/>
+          <path fill="#070c17" d="M133 95L208 101L207 106L168 116L116 105Z"/>
+          <path fill="#071322" d="M135 120L173 128L168 134L146 130ZM178 128L211 117L210 125L179 135ZM177 145L218 137L212 144L178 150Z"/>
+          <text x="65" y="114" fill="white" font-family="GridWide,Arial" font-style="italic" font-size="29" font-weight="bold" text-anchor="middle">${p.num}</text>
+          <path fill="url(#dGlaze)" d="M0 0H240V190H0Z"/>
+          <path fill="#fff" opacity=".42" d="M44 59Q73 15 139 23Q80 29 44 59Z"/>
+        </g>
+        <circle cx="102" cy="86" r="10" fill="#091224" stroke="#8290a7" stroke-width="2"/>
+        <circle cx="102" cy="86" r="4" fill="#8593a9"/>
+      </svg>`;
+    }
+    function hero() {
+      const p=selected,t=teamOf(p);
+      $('dArticle').style.setProperty('--dc',teamColour(t));
+      $('dHero').innerHTML=`${helmet(p)}<div class="dIdentity">
+        <div>${LIVERIES.crest(t.id)} ${t.name} <b>#${p.num}</b></div>
+        <h3>${p.name}</h3><p>${p.nation} · Age ${p.age} · ${p.academy}</p></div>
+        <div class="dOverall"><b>${p.overall}</b>Overall</div><div class="dOverall pot"><b>${p.potential}</b>Potential</div>`;
+    }
+    function roster() {
+      const query=filter.value.toLowerCase().trim(), by=sort.value;
+      const list=people.filter(p=>[p.name,p.nation,teamOf(p).name,p.academy,'#'+p.num].join(' ').toLowerCase().includes(query));
+      const value=p=>by==='rank'?p.season.rank:by==='team'?teamOf(p).last:p[by];
+      list.sort((a,b)=>(value(a)-value(b))*(['team','age','rank'].includes(by)?1:-1) || b.overall-a.overall);
+      rows.innerHTML=list.map(p=>{
+        const t=teamOf(p), x=by==='team'?p.overall:by==='rank'?'P'+value(p):value(p);
+        return `<button data-person="${p.id}" aria-pressed="${selected===p}" style="--dc:${teamColour(t)}">
+          ${LIVERIES.crest(t.id)}<span>${p.name}<small>${t.name} &nbsp; / &nbsp; #${p.num}</small></span>
+          <strong>${x}</strong></button>`;
+      }).join('') || '<div class="dEmpty">No match. Try a name, team or number.</div>';
+    }
+    function metric(label,value){
+      return `<div class="dMetric"><small>${label}</small><b>${value}</b></div>`;
+    }
+    function attributes() {
+      const p=selected;
+      const attr=key=>{
+        const v=p[key], diff=v-compare[key];
+        return `<div class="dSkill"><span>${labels[key]}</span><i><s style="width:${v}%"></s><u style="left:${compare[key]}%"></u></i>
+          <strong>${v}</strong><b style="color:${diff===0?'var(--dim)':diff>0?'var(--grn)':'#ff8b94'}">${diff>0?'+':''}${diff}</b></div>`;
+      };
+      return `<div class="dControls"><b>Attributes</b>
+        <label>Compare with <select id="dCompare">${people.filter(other=>p!==other).map(other=>
+          `<option value="${other.id}" ${other===compare?'selected':''}>${other.name} · ${other.overall}</option>`).join('')}</select></label></div>
+        <div class="dSkills"><div>${Object.keys(labels).slice(0,6).map(attr).join('')}</div>
+        <div>${Object.keys(labels).slice(6).map(attr).join('')}</div></div>
+        <div class="dReport"><b>Scout report</b><span>${p.report}</span></div>
+        <p class="dHint">White marks show ${last(compare)}’s scores. Race pace makes up 45% of overall.</p>`;
+    }
+
+    function season() {
+      const p=selected, mate=teammate(p), s=p.season;
+      const dob=new Date(p.born+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+      function duel(label,a,b){
+        return `<div class="dDuel"><span>${label}</span><strong>${a}</strong><i><s style="width:${100*a/(a+b)}%"></s></i><strong>${b}</strong></div>`;
+      }
+      return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
+        <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
+        ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}
+        <p class="dHint">Shared Grands Prix only. Points include sprints. The 2026 standings include stand-ins.</p>
+        <div class="dBio">${metric('Born',dob)}${metric('GP debut',p.debut)}${metric('Development route',p.academy)}</div>
+        <p class="dHint">Based on FIA results and Formula 1 team-mate records through Abu Dhabi 2026. Ages on 15 December 2026.</p>`;
+    }
+    const columns={relation:'Bond',teamWants:'Hire or keep',driverWants:'Would join',mutual:'Fit'};
+    function market() {
+      const reverse=tab==='list', p=selected;
+      const data=reverse?people.map(person=>SIM.driverMarket(person,club)):teams.map(t=>SIM.driverMarket(p,t));
+      data.sort((a,b)=>(a[order]-b[order])*(descending?-1:1)||b.mutual-a.mutual||b.relation-a.relation);
+      function grade(n){
+        return `<b style="color:${n>=85?'var(--grn)':n>=65?'var(--ice)':n<35?'#ff9695':'inherit'}">${n}</b>`;
+      }
+      const table=data.map((row,i)=>{
+        const t=teams.find(t=>t.id===row.team), person=getDriver(row.driver), current=t.id===person.team;
+        const item=reverse?person.name:t.name;
+        const active=reverse?person===p:current;
+        return `<tr class="${active?'dHighlight':''}"><td>${i+1}</td><td>
+          <button data-link="${reverse?person.id:t.id}" title="${reverse?'Open profile':'View shortlist'}">
+          ${LIVERIES.crest(reverse?teamOf(person).id:t.id)}<span>${item}${current?'<small>Seat</small>':''}</span></button></td>
+          ${Object.keys(columns).map(k=>'<td>'+grade(row[k])+'</td>').join('')}
+          <td class="dReason">${row.teamReason} · ${row.driverReason}</td></tr>`;
+      }).join('');
+      return `<div class="dControls"><b>${reverse?'Team shortlist':'Team relationships'}</b>${reverse?
+        `<select id="dClub" aria-label="Team shortlist">${teams.map(t=>`<option value="${t.id}" ${t===club?'selected':''}>${t.name}</option>`).join('')}</select>`:
+        '<span>Pick a team to see its shortlist</span>'}</div>
+        <p class="dHint">Scouting grades / 100. Bond tracks the relationship. Fit weighs both sides’ interest in a deal.</p>
+        <div class="dTable"><table><thead><tr><th>#</th><th>${reverse?'Driver':'Team'}</th>${Object.keys(columns).map(k=>
+          `<th aria-sort="${order!==k?'none':descending?'descending':'ascending'}"><button data-order="${k}">${columns[k]}${order===k?(descending?' ↓':' ↑'):''}</button></th>`).join('')}
+          <th class="dReason">Team · Driver</th></tr></thead><tbody>${table}</tbody></table></div>`;
+    }
+    function content(){
+      body.classList.toggle('dMarket',tab==='links'||tab==='list');
+      for(const el of tabs) el.setAttribute('aria-pressed',String(el.dataset.book===tab));
+      body.innerHTML=tab==='profile'?attributes():tab==='season'?season():market();
+      body.scrollTop=0;
+    }
+    function choose(p) {
+      selected=p; compare=teammate(p);
+      if (tab!=='list') club=teamOf(p);
+      rows.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.person===p.id)));
+      hero(); content();
+    }
+    function showTab(name){
+      if(tab!==name){tab=name;order=name==='list'?'mutual':'relation';descending=true;}
+      content();
+    }
+    function focus(){
+      const entry=rows.querySelector('[aria-pressed=true]') || rows.querySelector('button');
+      if(!entry){filter.focus();return;}
+      entry.focus({preventScroll:true});
+      entry.scrollIntoView({block:'center',inline:'nearest'});
+    }
+    function open(){
+      tab='profile'; selected=seated(); club=teamOf(selected);
+      if(previous!=='garage') garageFrom=null;
+      filter.value=''; roster(); choose(selected);
+    }
+    function seatLabel(){
+      const p=seated();
+      $('inspectDriver').innerHTML=`<span>${p.overall} OVR</span>${last(p)} · View profile <svg aria-hidden="true" class="icon"><use href="#chev"/></svg>`;
+    }
+    $('inspectDriver').onclick=()=>{garageFrom=previous;visit('drivers','garage');};
+    function back(){
+      if(previous==='garage')visit('garage',garageFrom||'home');
+      else visit(previous);
+    }
+    function takeSeat(){
+      S.team=selected.team;S.seat=selected.seat;
+      document.querySelector('input[name=team][value="'+S.team+'"]').checked=true;
+      syncMenu();back();
+    }
+    new ResizeObserver(()=>{
+      if (page==='drivers') rows.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+    }).observe(rows);
+    function key(e){
+      const key=e.code,active=document.activeElement;
+      if(active===filter){
+        if(key==='ArrowDown'){e.preventDefault();focus();}
+        else if(key==='Escape'){
+          e.preventDefault(); if(filter.value){filter.value='';roster();}else back();
+        }
+        return true;
+      }
+      if(active.tagName==='SELECT')return true;
+      if(active.closest('#nav'))return false;
+      if(key==='ArrowRight'||key==='ArrowLeft'){
+        e.preventDefault(); const step=key==='ArrowRight'?1:-1;
+        const i=tabs.findIndex(el=>el.dataset.book===tab);
+        tabs[(i+step+tabs.length)%tabs.length].click();
+        return true;
+      }
+      if(key==='ArrowDown'||key==='ArrowUp'){
+        if(active.closest('#dBody'))return true;
+        e.preventDefault();
+        const buttons=[...rows.querySelectorAll('button')];
+        const i=buttons.findIndex(b=>b.dataset.person===selected.id);
+        const next=buttons[(i+(key==='ArrowDown'?1:-1)+buttons.length)%buttons.length];
+        if(next) {choose(getDriver(next.dataset.person));focus();}
+        return true;
+      }
+      return false;
+    }
+    sort.onchange=()=>{roster();rows.scrollTop=0;};
+    filter.oninput=()=>{roster();rows.scrollTop=0;};
+    for(const el of tabs) el.onclick=()=>showTab(el.dataset.book);
+    rows.onclick=e=>{
+      const b=e.target.closest('button[data-person]');
+      if(b){
+        choose(getDriver(b.dataset.person));
+        b.scrollIntoView({block:'nearest',inline:'nearest'});
+        AU.click();
+      }
+    };
+    body.onchange=e=>{
+      if(e.target.id==='dCompare')compare=getDriver(e.target.value);
+      else if(e.target.id==='dClub')club=teams.find(t=>t.id===e.target.value);
+      else return;
+      const id=e.target.id;content();$(id).focus({preventScroll:true});
+    };
+    body.onclick=e=>{
+      const el=e.target.closest('button'); if(!el)return;
+      if(el.dataset.order){
+        const next=el.dataset.order;
+        descending=order===next?!descending:true;order=next;content();
+        body.querySelector('[data-order="'+order+'"]').focus({preventScroll:true});
+      } else if(el.dataset.link){
+        if(tab==='links'){
+          club=teams.find(t=>t.id===el.dataset.link);showTab('list');$('dClub').focus({preventScroll:true});
+        } else {
+          tab='profile';filter.value='';roster();choose(getDriver(el.dataset.link));focus();
+        }
+      }
+    };
+    return {open,back,key,focus,takeSeat,seatLabel};
+  })();
+
+
   // garage: eleven teams, each car with its own specs and figures measured from its physics
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
@@ -6093,7 +6738,7 @@ const LIVERIES = (() => {
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
-    document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); AU.click(); });
+    document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); driverBook.seatLabel(); AU.click(); });
   }
   // The garage directory draws on demand from the same contracts as the car.
   let displayedLivery;
@@ -6122,6 +6767,7 @@ const LIVERIES = (() => {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
     $('gRank').textContent = `${t.name} · ${st.rank === 1 ? 'fastest' : st.rank === STATS.length ? 'slowest' : 'predicted ' + nth(st.rank)} of ${STATS.length} on pace`; seats();
+    driverBook.seatLabel();
     $('tNote').textContent = t.note;
     const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']];
     $('bars').innerHTML = B.map(([l, k], i) => `<div class="bar${i ? '' : ' ov'}"><span>${l}</span><i><s style="width:${st.r[k]}%"></s></i><b>${st.r[k]}</b></div>`).join('');

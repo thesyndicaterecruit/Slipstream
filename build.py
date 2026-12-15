@@ -11,6 +11,7 @@ args = parser.parse_args()
 shell = Path('shell.html').read_text(encoding='utf-8')
 liveries = Path('liveries.js').read_text(encoding='utf-8')
 game = Path('game.js').read_text(encoding='utf-8')
+game = game.replace('/*DRIVER_BOOK*/', Path('drivers.js').read_text(encoding='utf-8'))
 sim = Path('sim.js').read_text(encoding='utf-8')
 style = Path('ui.css').read_text(encoding='utf-8')
 faces = []
