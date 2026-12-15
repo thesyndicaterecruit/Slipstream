@@ -39,7 +39,8 @@
 <h2 class="eyebrow">Series</h2>
 <div class="seg" id="series" role="radiogroup" aria-label="Series">
   <label><input type="radio" name="series" value="f1"><span>Formula 1</span></label>
-  <label><input type="radio" name="series" value="f2"><span>Formula 2</span></label></div>
+  <label><input type="radio" name="series" value="f2"><span>Formula 2</span></label>
+  <label><input type="radio" name="series" value="f3"><span>Formula 3</span></label></div>
 <h2 class="eyebrow">Select mode</h2>
 <button id="quick" class="mode"><svg aria-hidden="true" class="icon"><use href="#flag"/></svg> <span>Quick Race</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <button id="practice" class="mode"><svg aria-hidden="true" class="icon"><use href="#time"/></svg> <span>Practice</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
@@ -83,7 +84,7 @@
           <label><input type="radio" name="laps" value="3" checked><span>3</span></label>
           <label><input type="radio" name="laps" value="5"><span>5</span></label>
           <label><input type="radio" name="laps" value="8"><span>8</span></label></div></div>
-        <div class="f raceOnly f2Only"><span>F2 race</span><div class="seg" role="radiogroup" aria-label="F2 race format">
+        <div class="f raceOnly f2Only"><span>Race format</span><div class="seg" role="radiogroup" aria-label="Race format">
           <label><input type="radio" name="f2format" value="sprint"><span>Sprint</span></label>
           <label><input type="radio" name="f2format" value="feature"><span>Feature</span></label></div></div>
         <div class="f raceOnly"><span>AI pace</span><div class="rng"><input id="sDiff" type="range" min="82" max="106" value="93"><b id="vDiff" class="num">Pro</b></div></div>
@@ -119,7 +120,7 @@
 <p class="note">Slipstream is a parody. All teams, drivers and manufacturers are fictional.</p></div></div></section>
 <section id="drivers" class="page stage" data-view="drivers" hidden>
   <div class="gh">
-    <div><small>2027 grid &nbsp; / &nbsp; 22 seats</small><h2>Drivers</h2></div>
+    <div><small id="dGridSize">2027 grid &nbsp; / &nbsp; 22 seats</small><h2>Drivers</h2></div>
     <div id="driverTabs" class="tabs" role="group" aria-label="Driver information">
       <button data-book="profile">Profile</button>
       <button data-book="season">2026 form</button>

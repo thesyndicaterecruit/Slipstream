@@ -651,6 +651,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .dTable .crest{height:1.45em;width:1.45em}
 .dTable td b{font:700 .86em var(--type)}
 .dTable :is(td,th):nth-child(2),.dTable .dReason{text-align:left}
+.dTable tr.dGroup th{background:#1b2436;text-align:left;color:var(--ice);font:700 .8em var(--type);letter-spacing:.08em;text-transform:uppercase;padding:.6em .5em}
+.dTable td button:disabled{cursor:default;color:inherit}
 .dTable .dReason{color:#bfcee5;font-size:.92em}
 .dTable small{margin-left:.6em;color:var(--ice);text-transform:uppercase;font-size:.72em}
 .dHighlight{background:#31446177}

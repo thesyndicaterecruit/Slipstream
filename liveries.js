@@ -60,6 +60,7 @@ const LIVERIES = (() => {
     ayex:[['#6a1fd0','M3 3H97V97H3Z'],['#ff3fa4','M14 82 38 18H52L76 82H62L56 66H34L28 82ZM38 54H52L45 34Z'],[white,'M74 18H88L80 40H66Z']],
     vanam:[['#0f1c2e','M50 3A47 47 0 1 1 49.9 3Z'],['#16a8a0','M18 26H34L50 62 66 26H82L58 80H42Z'],[white,'M44 18H56L50 30Z']]
   };
+  for(const id of ['kampos','trydent','mph','part','vanam','rodent','prima','hytech','ayex','damms'])badges[id+'3']=badges[id];
   // Each brand has a symbol, a typographic treatment and independent lettering.
   // Shapes use even-odd winding so holes reveal the paint underneath.
   const symbols={
@@ -159,7 +160,25 @@ const LIVERIES = (() => {
     petrobrass:['PETROBRASS','drop','fast','Brazilian oil, polished.'],
     heinekeg:['HEINEKEG','star','serif','When you drive, never drink. When you sponsor, always.'],
     hondo:['HONDO','wing','block','The power of daydreams.'],
-    aramcon:['ARAMCON','sun','block','Series energy partner. Terms and conditions apply.']
+    aramcon:['ARAMCON','sun','block','Series energy partner. Terms and conditions apply.'],
+    // Formula 3 partners
+    estrella:['Estrella Galaxia','star','serif','Spanish lager from a galaxy far, far away.'],
+    mapfry:['MAPFRY','shell','block','Insurance for everything except racing incidents.'],
+    santandy:['Santandy','ring','heavy','Banking with a beach view.'],
+    lavazzle:['LAVAZZLE','drop','serif','Italian espresso. Wakes up the whole garage.'],
+    pepperoni:['Pepperoni','star','serif','Italian beer. Best served with pizza.'],
+    ziggo:['ZiggoGo','wifi','pop','Dutch broadband. Buffering since 1999.'],
+    sparko:['SPARKO','bolt','fast','Race suits, very nearly fireproof.'],
+    alpinescars:['ALPINESCARS','star','wide','Racing boots for the scrapes you will collect.'],
+    omg:['OMG','ring','block','Steering wheels and seats. Oh my gosh.'],
+    wobble:['Wobble 1','pill','heavy','Synthetic oil. Keeps it running, mostly.'],
+    castroll:['CASTROLL','drop','fast','Liquid engineering. Liquid accounting.'],
+    bybyte:['BYBYTE','chip','wide','Crypto exchange. Bye bye, savings.'],
+    taghour:['TAG HOUR','crown','serif','Swiss watches. Always on time, rarely on pole.'],
+    kingspam:['KINGSPAM','box','block','Insulation panels and unsolicited email.'],
+    cognisnot:['cognisnot','eye','pop','IT consulting. Have you tried turning it off and on?'],
+    lenoovo:['Lenoovo','chip','pop','Laptops that crash less than the drivers.'],
+    dingdong:['DingDong','ring','heavy','Helmets. Knock knock.']
   };
   // Repeating one ID buys several panels. Null means the slot is left as bare paint.
   const locations={
@@ -218,6 +237,19 @@ const LIVERIES = (() => {
     calidac:['Black Tie',['#11151d','#fcfaf1','#e2ba78',white,'#f9f7ef','#15171d','#11151d','#efd69c'],
       'sped talon cash crash skids cash slick soft sped clock cola nuts tel ride - - brake3 - -']
   };
+  // Formula 3 teams: the same organisations as in Formula 2, so the same colours, but their own, smaller partners.
+  for(const [id,roster] of Object.entries({
+    kampos3:'estrella mapfry estrella talon aramcon santandy - - - clock estrella - - - sparko - brake3 talon parcel',
+    trydent3:'lavazzle monstar lavazzle talon aramcon - wobble - - - lavazzle - - - omg - brake talon parcel',
+    mph3:'ziggo dumbo ziggo talon aramcon - castroll - ship - - nuts ziggo - - - brake2 talon parcel',
+    part3:'cognisnot totally cognisnot talon aramcon - totally - - taghour - - - - alpinescars - brake2 talon parcel',
+    vanam3:'heinekeg kingspam heinekeg talon aramcon - - - - watch - tools - - sparko - brake3 talon parcel',
+    rodent3:'rodentcars bybyte rodentcars talon aramcon bybyte - - - - gunness - - - - - brake3 talon parcel',
+    prima3:'pepperoni ironminx pepperoni talon aramcon - - lenoovo - tock - - - - sparko - brake talon parcel',
+    hytech3:'lenoovo gazebo lenoovo talon aramcon painbridge - lenoovo - - - tools - - - - brake talon parcel',
+    ayex3:'dingdong ponzi dingdong talon aramcon ponzi - - - - - - - - omg - brake2 talon parcel',
+    damms3:'wobble looseoil wobble talon aramcon - looseoil - - taghour - - - - alpinescars - brake talon parcel'}))
+    teams[id]=[teams[id.slice(0,-1)][0],teams[id.slice(0,-1)][1],roster];
   function resolve(id, swaps={}) {
     const [name,palette,roster]=teams[id], ids=roster.split(' ');
     if(ids.length!==slots.length)throw Error('Incomplete roster for '+id);

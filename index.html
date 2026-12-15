@@ -664,6 +664,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .dTable .crest{height:1.45em;width:1.45em}
 .dTable td b{font:700 .86em var(--type)}
 .dTable :is(td,th):nth-child(2),.dTable .dReason{text-align:left}
+.dTable tr.dGroup th{background:#1b2436;text-align:left;color:var(--ice);font:700 .8em var(--type);letter-spacing:.08em;text-transform:uppercase;padding:.6em .5em}
+.dTable td button:disabled{cursor:default;color:inherit}
 .dTable .dReason{color:#bfcee5;font-size:.92em}
 .dTable small{margin-left:.6em;color:var(--ice);text-transform:uppercase;font-size:.72em}
 .dHighlight{background:#31446177}
@@ -827,7 +829,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <h2 class="eyebrow">Series</h2>
 <div class="seg" id="series" role="radiogroup" aria-label="Series">
   <label><input type="radio" name="series" value="f1"><span>Formula 1</span></label>
-  <label><input type="radio" name="series" value="f2"><span>Formula 2</span></label></div>
+  <label><input type="radio" name="series" value="f2"><span>Formula 2</span></label>
+  <label><input type="radio" name="series" value="f3"><span>Formula 3</span></label></div>
 <h2 class="eyebrow">Select mode</h2>
 <button id="quick" class="mode"><svg aria-hidden="true" class="icon"><use href="#flag"/></svg> <span>Quick Race</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <button id="practice" class="mode"><svg aria-hidden="true" class="icon"><use href="#time"/></svg> <span>Practice</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
@@ -871,7 +874,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
           <label><input type="radio" name="laps" value="3" checked><span>3</span></label>
           <label><input type="radio" name="laps" value="5"><span>5</span></label>
           <label><input type="radio" name="laps" value="8"><span>8</span></label></div></div>
-        <div class="f raceOnly f2Only"><span>F2 race</span><div class="seg" role="radiogroup" aria-label="F2 race format">
+        <div class="f raceOnly f2Only"><span>Race format</span><div class="seg" role="radiogroup" aria-label="Race format">
           <label><input type="radio" name="f2format" value="sprint"><span>Sprint</span></label>
           <label><input type="radio" name="f2format" value="feature"><span>Feature</span></label></div></div>
         <div class="f raceOnly"><span>AI pace</span><div class="rng"><input id="sDiff" type="range" min="82" max="106" value="93"><b id="vDiff" class="num">Pro</b></div></div>
@@ -907,7 +910,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <p class="note">Slipstream is a parody. All teams, drivers and manufacturers are fictional.</p></div></div></section>
 <section id="drivers" class="page stage" data-view="drivers" hidden>
   <div class="gh">
-    <div><small>2027 grid &nbsp; / &nbsp; 22 seats</small><h2>Drivers</h2></div>
+    <div><small id="dGridSize">2027 grid &nbsp; / &nbsp; 22 seats</small><h2>Drivers</h2></div>
     <div id="driverTabs" class="tabs" role="group" aria-label="Driver information">
       <button data-book="profile">Profile</button>
       <button data-book="season">2026 form</button>
@@ -1073,18 +1076,26 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <script>
 function createSimulation(snapshot, seriesId) {
   'use strict';
-  // ---------- Series: Formula 1 (2026 rules) or Formula 2 (spec car) ----------
+  // ---------- Series: Formula 1 (2026 rules), Formula 2 or Formula 3 (spec cars) ----------
   // A simulation is built for one series; the game reloads to switch, as it does for a circuit.
-  const F2 = ((snapshot && snapshot.series) || seriesId) === 'f2';
-  const SERIES = F2 ? {
-    id: 'f2', name: 'Formula 2', short: 'F2', ers: false, drs: true, drsLap: 3, drsGap: 1.0,
+  // JR marks the two junior series: spec car, no hybrid, DRS, Sprint and Feature races.
+  const SID = ['f2', 'f3'].includes((snapshot && snapshot.series) || seriesId) ? ((snapshot && snapshot.series) || seriesId) : 'f1';
+  const F2 = SID === 'f2', F3 = SID === 'f3', JR = F2 || F3;
+  const SERIES = F3 ? {
+    id: 'f3', name: 'Formula 3', short: 'F3', ers: false, drs: true, drsLap: 3, drsGap: 1.0, seats: 3, reverse: 12, mandatory: false,
+    aero: { drag: 0.15, front: 0, rear: 0.32 },
+    // no blankets, and one tyre specification for the weekend: no compulsory stop in either race
+    cold: 0.08, warm: 2.4, pitScale: 1.4, formats: ['feature', 'sprint'], grid: 8,
+    chassis: 'Dellara F3/25', engine: 'Mekachrome 3.4 V6, naturally aspirated', engineShort: '3.4 V6, no turbo', tyres: 'Talon 16-inch control slicks'
+  } : F2 ? {
+    id: 'f2', name: 'Formula 2', short: 'F2', ers: false, drs: true, drsLap: 3, drsGap: 1.0, seats: 2, reverse: 10, mandatory: true, grid: 10, engineShort: '3.4 V6 single turbo',
     // DRS opens the upper rear-wing flap only: less drag and rear downforce, the front wing never moves
     aero: { drag: 0.15, front: 0, rear: 0.32 },
     // no tyre blankets: a fresh set needs most of a lap to come in; crews of a junior series are slower
     cold: 0.072, warm: 2.6, pitScale: 1.32, formats: ['feature', 'sprint'],
     chassis: 'Dellara F2/24', engine: 'Mekachrome 3.4 V6 turbo', tyres: 'Talon 18-inch control slicks'
   } : {
-    id: 'f1', name: 'Formula 1', short: 'F1', ers: true, drs: false,
+    id: 'f1', name: 'Formula 1', short: 'F1', ers: true, drs: false, seats: 2, reverse: 0, mandatory: false, grid: 10, engineShort: '1.6 V6 turbo',
     aero: { drag: 0.3, front: 0.45, rear: 0.5 },
     cold: 0.026, warm: 9, pitScale: 1, formats: [],
     chassis: 'Team-built 2026 chassis', engine: '1.6 V6 turbo hybrid', tyres: 'Talon 18-inch control slicks'
@@ -1102,12 +1113,17 @@ function createSimulation(snapshot, seriesId) {
   // No hybrid. Ratios give about 345 km/h on the limiter in sixth.
   if (F2) Object.assign(BASE, { m: 795, gears: [11.3, 8.9, 7.0, 5.53, 4.36, 3.44], idle: 3000, launch: 6600, red: 8600, lim: 8750,
     brakeT: 13600, shift: 0.04, turbo: 2.2, ice: 462, kEff: 0, up: 8650, dn: 5900, dnGuard: 8200, floor: 5000 });
-  BASE.Fz0 = (F2 ? 768 : BASE.m) * G / 4;   // the tyre's reference load: the same control tyre on every car
+  // Formula 3: the spec 3.4 litre naturally aspirated V6 (380 hp at 8,000 rpm) in a lighter, smaller car. Six speeds,
+  // about 300 km/h on the limiter. No turbo, so throttle response is immediate.
+  if (F3) Object.assign(BASE, { m: 680, gears: [11.9, 9.4, 7.4, 5.85, 4.6, 3.62], idle: 3000, launch: 6000, red: 7900, lim: 8000,
+    brakeT: 11000, shift: 0.045, turbo: 14, ice: 283, kEff: 0, muR: 1.13, up: 7920, dn: 5500, dnGuard: 7500, floor: 4600 });
+  BASE.Fz0 = (F3 ? 655 : F2 ? 768 : BASE.m) * G / 4;   // the tyre's reference load: the same control tyre on every car
   const WY = [BASE.tf / 2, -BASE.tf / 2, BASE.tr / 2, -BASE.tr / 2];
-  const TQ = F2 ? [[0,240],[2500,300],[4500,470],[6000,570],[7500,555],[8750,504],[9200,380],[10000,250]]
+  const TQ = F3 ? [[0,200],[2500,260],[4500,355],[6000,400],[7000,392],[8000,338],[8400,250],[9500,170]]
+    : F2 ? [[0,240],[2500,300],[4500,470],[6000,570],[7500,555],[8750,504],[9200,380],[10000,250]]
     : [[0,350],[4000,420],[7000,560],[9000,630],[10500,660],[11500,640],[12000,600],[13000,400]];
   const tq = r => { for (let i = 1; i < TQ.length; i++) if (r <= TQ[i][0]) { const [r0,t0] = TQ[i-1], [r1,t1] = TQ[i]; return t0 + (t1 - t0) * (r - r0) / (r1 - r0); } return 400; };
-  let TQPK = 0; for (let r = F2 ? 4000 : 6000; r <= BASE.lim; r += 50) TQPK = Math.max(TQPK, tq(r) * r / 9549.3);   // the curve's peak power, kW
+  let TQPK = 0; for (let r = JR ? 4000 : 6000; r <= BASE.lim; r += 50) TQPK = Math.max(TQPK, tq(r) * r / 9549.3);   // the curve's peak power, kW
   // ---------- Energy rules (2026 style) ----------
   // 4 MJ usable battery, MGU-K up to 350 kW both ways, 8.5 MJ harvest per lap (+0.5 MJ on an Overtake lap),
   // deployment fades from 290 km/h to nothing at 355 km/h (Overtake holds 350 kW to 337 km/h),
@@ -1145,8 +1161,35 @@ function createSimulation(snapshot, seriesId) {
       note: 'The newest team on the grid. Still building its engineering depth.' },
     { id: 'vanam', name: 'Van Amstelfoot Racing', col: 0x16a8a0, acc: 0x0f1c2e, ...f2car(0.984, 2.96, 1.003, 41), budget: 8, staff: 45, boss: 'Rob Nieuwlander', last: 11,
       note: 'A family team with a long junior record. Changed drivers mid-season and is short of pace.' }];
+  // ---------- Formula 3 (2026 grid, parody names) ----------
+  // Three cars a team, 30 on the grid. The same organisations as in F2, run as separate F3 operations, so the ids differ.
+  // Order and race numbers follow the 2025 teams' standings; 'last' is the 2026 teams' finish (Kampos won; the rest are
+  // estimated from the final drivers' points). Budgets (EUR M) and staff are game estimates.
+  const PUS_F3 = { meka3: { name: 'Mekachrome', ice: 283, kEff: 0, turbo: 14, rel: 0.99 } };
+  const f3car = (mech, cla, cda, shift) => ({ pu: 'meka3', works: false, mass: 680, cda, cla: +(cla * 0.56).toFixed(3), bal: 35.5, wb: 3.15, wd: 0.445, cg: 0.29, mech: +(mech * 0.93).toFixed(4), brake: 11000, bias: 0.565, shift, diff: 44, rsd: 0.66 });
+  const TEAMS_F3 = [
+    { id: 'kampos3', org: 'kampos', name: 'Kampos Racing', col: 0xd91c24, acc: 0xffd33d, ...f3car(0.990, 3.00, 0.82, 45), budget: 4, staff: 34, boss: 'Adriana Kampos', last: 1,
+      note: 'Teams\' champions again, and home of the 2026 F3 champion. The benchmark on long Feature Race stints.' },
+    { id: 'trydent3', org: 'trydent', name: 'Trydent Motorsport', col: 0x234cc4, acc: 0xf2f4f8, ...f3car(0.989, 3.00, 0.82, 45), budget: 4, staff: 32, boss: 'Maurizio Salvadoro', last: 2,
+      note: 'Ran three of the last four F3 champions. Took a rookie to second in the 2026 title fight.' },
+    { id: 'mph3', org: 'mph', name: 'MPH Motorsport', col: 0xff6a14, acc: 0x15171c, ...f3car(0.988, 2.99, 0.82, 46), budget: 4, staff: 32, boss: 'Sander Dorsten', last: 3,
+      note: 'Three academy drivers, three different F1 backers. Strong all season, a race winner with its Ferrarei junior.' },
+    { id: 'part3', org: 'part', name: 'PART Grand Prix', col: 0xf4f6fa, acc: 0x14213d, ...f3car(0.987, 2.99, 0.82, 46), budget: 4, staff: 31, boss: 'Sébastien Philippo', last: 5,
+      note: 'A rookie line-up promoted from its own regional team. Fourth in the drivers\' table with a first-year driver.' },
+    { id: 'vanam3', org: 'vanam', name: 'Van Amstelfoot Racing', col: 0x16a8a0, acc: 0x0f1c2e, ...f3car(0.986, 2.98, 0.82, 46), budget: 3, staff: 29, boss: 'Rob Nieuwlander', last: 6,
+      note: 'Lost a driver before the season and rebuilt quickly. Steady points from all three cars.' },
+    { id: 'rodent3', org: 'rodent', name: 'Rodent Motorsport', col: 0x15171d, acc: 0x2ff2c6, ...f3car(0.988, 2.99, 0.82, 45), budget: 4, staff: 30, boss: 'Trevor Carlyle', last: 4,
+      note: 'Ambitious and growing. A rookie podium regular and a McLaran junior in its second year.' },
+    { id: 'prima3', org: 'prima', name: 'Prima Racing', col: 0xce1126, acc: 0xffffff, ...f3car(0.985, 2.98, 0.83, 46), budget: 4, staff: 33, boss: 'Renée Rosinni', last: 7,
+      note: 'The giant of junior racing, in a rebuilding year after staff changes. Fast on its day.' },
+    { id: 'hytech3', org: 'hytech', name: 'Hytech GP', col: 0xf2f3f5, acc: 0xd51f2e, ...f3car(0.985, 2.97, 0.83, 46), budget: 4, staff: 31, boss: 'Oliver Oakleaf', last: 8,
+      note: 'Three F3 rookies. A breakthrough win at Spa with its Gazebo-backed driver.' },
+    { id: 'ayex3', org: 'ayex', name: 'AYEX Racing', col: 0x6a1fd0, acc: 0xff3fa4, ...f3car(0.983, 2.96, 0.83, 47), budget: 3, staff: 26, boss: 'Theo Ballard', last: 10,
+      note: 'A hard year: an injury forced a seat-share, and the team\'s future is uncertain.' },
+    { id: 'damms3', org: 'damms', name: 'DAMMS', col: 0x0d2c6c, acc: 0x26b8ff, ...f3car(0.984, 2.97, 0.83, 46), budget: 3, staff: 28, boss: 'Grégoire Dreeot', last: 9,
+      note: 'A French team with an Alpain junior leading two rookies. Short of pace, building for 2027.' }];
   // Power units: ICE power (kW), hybrid efficiency, turbo response (1/s), reliability (chance of finishing a race without a PU failure)
-  const PUS = F2 ? PUS_F2 : {
+  const PUS_F1 = {
     mercedeez: { name: 'Mercedeez', ice: 408, kEff: 0.955, turbo: 2.9, rel: 0.985 },
     ferrarei: { name: 'Ferrarei', ice: 404, kEff: 0.945, turbo: 2.8, rel: 0.98 },
     bulbfjord: { name: 'Bulb-Fjord', ice: 400, kEff: 0.94, turbo: 2.8, rel: 0.975 },
@@ -1155,7 +1198,7 @@ function createSimulation(snapshot, seriesId) {
   // chassis: mass with driver (kg), drag and downforce areas CdA / ClA (m²), aero balance (% front), wheelbase (m), weight on the front,
   // CG height (m), mechanical grip (x), brake torque (Nm), brake bias, shift time (ms), diff preload (Nm per rad/s), front roll stiffness share.
   // Team facts for the management game: works or customer engine, budget ($M a season), staff, team boss, 2026 constructors' position. Approximate, for gameplay.
-  const TEAMS = F2 ? TEAMS_F2 : [
+  const TEAMS_F1 = [
     { id: 'mercedeez', name: 'Mercedeez', col: 0xb9bec4, acc: 0x00a19c, pu: 'mercedeez', works: true, mass: 769, cda: 1.12, cla: 3.88, bal: 40.6, wb: 3.40, wd: 0.455, cg: 0.283, mech: 1.012, brake: 15400, bias: 0.57, shift: 24, diff: 48, rsd: 0.62,
       budget: 420, staff: 1250, boss: 'Toto Woolf', last: 1, note: 'The champions. The best engine on the grid in a car that does everything well, especially in fast corners.' },
     { id: 'ferrarei', name: 'Ferrarei', col: 0xdc0000, acc: 0xf2f2f2, pu: 'ferrarei', works: true, mass: 771, cda: 1.14, cla: 3.84, bal: 40.9, wb: 3.40, wd: 0.457, cg: 0.284, mech: 1.010, brake: 15800, bias: 0.575, shift: 24, diff: 50, rsd: 0.62,
@@ -1178,7 +1221,13 @@ function createSimulation(snapshot, seriesId) {
       budget: 380, staff: 950, boss: 'Adrian Nooey', last: 10, note: 'Big money, a famous designer in charge and a clever chassis, held back by a Hondo engine that is not there yet.' },
     { id: 'calidac', name: 'Calidac', col: 0x1a1a1a, acc: 0xf2f2f2, pu: 'ferrarei', works: false, mass: 785, cda: 1.20, cla: 3.42, bal: 40.8, wb: 3.40, wd: 0.462, cg: 0.30, mech: 0.99, brake: 14600, bias: 0.58, shift: 33, diff: 44, rsd: 0.63,
       budget: 300, staff: 600, boss: 'Marcin Budkowsky', last: 11, note: 'The newcomer. Customer Ferrarei power in a heavy first car, with everything still to learn.' }];
-  for (const t of TEAMS) { const p = PUS[t.pu]; t.ice = p.ice; t.kEff = p.kEff; t.turbo = p.turbo; t.puName = p.name; t.rel = p.rel; }
+  const PUS = F3 ? PUS_F3 : F2 ? PUS_F2 : PUS_F1;
+  const TEAMS = F3 ? TEAMS_F3 : F2 ? TEAMS_F2 : TEAMS_F1;
+  for (const [list, pus, sid] of [[TEAMS_F1, PUS_F1, 'f1'], [TEAMS_F2, PUS_F2, 'f2'], [TEAMS_F3, PUS_F3, 'f3']])
+    for (const t of list) { const p = pus[t.pu]; t.ice = p.ice; t.kEff = p.kEff; t.turbo = p.turbo; t.puName = p.name; t.rel = p.rel; t.series = sid; }
+  // The career ladder: a driver has relationships with teams in their own series and every series above it
+  const LADDER = { f1: TEAMS_F1, f2: TEAMS_F2, f3: TEAMS_F3 }, ABOVE = { f1: ['f1'], f2: ['f2', 'f1'], f3: ['f3', 'f2', 'f1'] };
+  const SEATS = SERIES.seats;
   function carP(t, fuel = 12) {
     const m = t.mass + fuel, L = t.wb, b = L * t.wd, a = L - b;
     const p = Object.assign({}, BASE, { m, a, b, L, h: t.cg, Iz: BASE.Iz * (m / BASE.m) * (L / 3.6), kd: 0.6125 * t.cda, kl: 0.6125 * t.cla, dfF: t.bal / 100,
@@ -1199,13 +1248,41 @@ function createSimulation(snapshot, seriesId) {
   const teamIds = TEAMS.map(t => t.id);
   const academies = {mercedeez:'Mercedeez Juniors',ferrarei:'Ferrarei Academy',mclaran:'McLaran Development',
     redbulb:'Red Bulb Juniors',alpain:'Alpain Academy',willyams:'Willyams Academy',calidac:'Calidac programme',haaz:'Haaz Development',
+    oddi:'Oddi junior programme',faston:'Faston Martins Development',gazebo:'Gazebo Racing (Haaz partner)',hondo:'Hondo junior (Faston Martins engine partner)',
     test:'Willyams test programme',independent:'Independent route'};
+  // An engine-maker's junior counts as that maker's F1 team for agency
+  const academyTeam = {test:'willyams', gazebo:'haaz', hondo:'faston'};
+  // Relationships: 0-100 with each team in the driver's own series and every series above it, never below
+  // (drivers do not get relegated). F1 drivers carry an array in TEAMS_F1 order. Junior drivers carry only the
+  // ties that have a story (current team, past teams, academy, engine partner); everything else is filled here:
+  //  - the F2 team run by the same organisation as an F3 team shares part of that bond;
+  //  - an academy's F1 team, and Racing Bulbs for a Red Bulb junior;
+  //  - otherwise 'no history': 50, give or take a few points of reputation and chance.
+  const sh = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295; };
+  function fillLinks(id, series, academy, given) {
+    const out = {};
+    for (const sid of ABOVE[series]) for (const t of LADDER[sid]) {
+      if (Array.isArray(given)) { out[t.id] = given[TEAMS_F1.indexOf(t)] ?? 50; continue; }
+      let v = given[t.id];
+      if (v === undefined) {
+        const sister = LADDER.f3.find(x => x.org === t.id && given[x.id] !== undefined);
+        const acad = academyTeam[academy] || academy;
+        if (sister) v = Math.round(50 + (given[sister.id] - 50) * 0.55);
+        else if (acad === t.id) v = 84;
+        else if (acad === 'redbulb' && t.id === 'racingbulbs') v = 76;
+        else v = Math.round(47 + 6 * sh(id + t.id));
+      }
+      out[t.id] = v;
+    }
+    return out;
+  }
   function driver(id,name,num,nation,born,academy,debut,ceiling,skills,season,links,report) {
     const [pace,qualifying,racecraft,consistency,tyres,starts,experience,feedback,aggression,ambition,loyalty,adaptability] = skills;
     const [rank,points,wins,podiums,qWins,qLosses,rWins,rLosses] = season;
-    const p = {id,name,num,nation,born,academy:academies[academy],academyId:academy==='test'?'willyams':academy,
+    const series = Array.isArray(links) ? 'f1' : links.series || 'f2';
+    const p = {id,name,num,nation,born,academy:academies[academy],academyId:academyTeam[academy]||academy,series,
       debut,age:ageAt(born,'2026-12-15'),pace,qualifying,racecraft,consistency,tyres,starts,experience,
-      feedback,aggression,ambition,loyalty,adaptability,report,links:Object.fromEntries(teamIds.map((key,i)=>[key,links[i] ?? 50])),
+      feedback,aggression,ambition,loyalty,adaptability,report,links:fillLinks(id,series,academy,links),
       season:{rank,points,wins,podiums,qWins,qLosses,rWins,rLosses}};
     p.overall = overall(p);
     p.potential = Math.max(ceiling,p.overall);
@@ -1307,45 +1384,90 @@ function createSimulation(snapshot, seriesId) {
   // f2() rescales them onto the F1 scale. Anchors: Rafael Kamera, third in the 2026 F2 standings, is a 73 as
   // an F1 rookie, so the F2 champion lands in the mid-70s and the back of the F2 field in the low 60s.
   // F1 experience is scaled down (none of them has started a Grand Prix) and feedback is less developed.
-  const f2 = (id,name,num,nation,born,academy,target,ceiling,skills,report) => {
-    const k = skills.slice(); k[6] = Math.round(k[6] * .55); k[7] -= 6;
-    let p = driver(id,name,num,nation,born+'-07-01',academy,2026,ceiling,k,[0,0,0,0,0,0,0,0],[],report);
-    for (let d = 1; p.overall > target && d < 40; d++) {
-      const shifted = k.map((v, i) => i < 6 ? v - d : v);
-      p = driver(id,name,num,nation,born+'-07-01',academy,2026,ceiling,shifted,[0,0,0,0,0,0,0,0],[],report);
-    }
+  const junior = (series,id,name,num,nation,born,academy,target,ceiling,k,report,links) => {
+    const make = sk => driver(id,name,num,nation,born+'-07-01',academy,2026,ceiling,sk,[0,0,0,0,0,0,0,0],{...links,series},report);
+    let p = make(k);
+    for (let d = 1; p.overall > target && d < 50; d++) p = make(k.map((v, i) => i < 6 ? v - d : v));
     return p;
   };
+  const f2 = (id,name,num,nation,born,academy,target,ceiling,skills,report,links={}) => {
+    const k = skills.slice(); k[6] = Math.round(k[6] * .55); k[7] -= 6;
+    return junior('f2',id,name,num,nation,born,academy,target,ceiling,k,report,links);
+  };
+  // F3 arrays already use F1-scale experience and feedback; only the performance skills are shifted.
+  const f3 = (id,name,num,nation,born,academy,target,ceiling,skills,report,links={}) =>
+    junior('f3',id,name,num,nation,born,academy,target,ceiling,skills,report,links);
   const profilesF2 = [
-    f2('sla','Freddie Slayter',1,'Britain','2008','independent',70,89,[83,85,78,76,74,80,40,70,80,92,70,84],'A rapid rookie in the champions\' car. Raw one-lap speed, still learning how to manage a Feature Race stint.'),
-    f2('dur','Joshua Dürksun',2,'Paraguay','2003','independent',71,80,[82,81,83,82,80,81,68,76,77,84,78,80],'An experienced head at Invincta. Tidy, consistent and good at bringing a car home in the points.'),
-    f2('miy','Ritomo Miyatta',3,'Japan','1999','independent',71,76,[80,79,82,84,83,79,80,82,66,80,82,78],'A Super Formula champion learning the European tracks. Methodical, kind to his tyres.'),
-    f2('her','Colton Hurta',4,'USA','2000','calidac',73,79,[85,84,86,83,82,84,86,85,78,90,76,86],'A race winner in America, here to earn the licence points for a Grand Prix seat. Fearless on a street circuit.'),
-    f2('leo','Noel Leeon',5,'Mexico','2005','independent',72,86,[84,83,84,82,81,82,62,74,79,88,80,83],'A key part of Kampos\'s title-winning year. Strong in traffic and quick on worn tyres.'),
-    f2('tso','Nikola Tsolove',6,'Bulgaria','2007','independent',75,92,[86,88,82,77,76,84,52,72,85,94,74,85],'Huge raw speed and a habit of taking pole. Still learning when not to attack.'),
-    f2('beg','Dino Begonevic',7,'Sweden','2004','ferrarei',70,82,[83,84,81,80,78,79,66,78,74,88,82,82],'A steady academy driver who qualifies well and rarely makes mistakes.'),
-    f2('bil','Roman Bilinsky',8,'Poland','2004','independent',68,84,[81,80,80,79,77,82,58,72,76,84,74,80],'A smooth racer who stepped up from the regional series and keeps improving.'),
-    f2('min','Gabriele Minni',9,'Italy','2005','alpain',73,86,[84,85,82,80,79,81,64,77,76,90,80,83],'An academy driver with a strong record in the junior categories. Quick and clean.'),
-    f2('goe','Oliver Gothe',10,'Germany','2004','independent',68,83,[80,81,79,77,78,80,60,72,78,84,76,79],'Gets the most from a Sprint Race start and is hard to pass.'),
-    f2('mon','Sebastián Montoyah',11,'Colombia','2005','redbulb',68,82,[81,80,81,79,78,80,60,74,77,86,78,80],'Racing in a famous family name. Improving fast, especially on race days.'),
-    f2('boy','Mari Boyah',12,'Spain','2004','independent',67,81,[79,78,80,78,79,77,58,72,75,82,80,78],'A thoughtful driver who looks after his tyres and picks up places late in a stint.'),
-    f2('ste','Martinius Stenshorn',14,'Norway','2005','haaz',71,86,[84,84,83,81,80,81,60,76,78,88,78,82],'A former F3 race winner. Strong qualifier with a good feel for a car in fast corners.'),
-    f2('dun','Alex Dunn',15,'Ireland','2005','mclaran',76,90,[88,87,87,84,84,85,64,80,84,95,80,87],'The 2026 champion. Fast on Saturdays, decisive on Sundays and ready for Formula 1.'),
-    f2('mai','Kush Mainy',16,'India','2000','alpain',70,76,[80,79,82,80,80,80,78,80,74,82,80,80],'One of the most experienced drivers on the grid. A reliable points scorer.'),
-    f2('tas','Tasanapol Inthrapuvasak',17,'Thailand','2005','redbulb',66,80,[78,78,78,76,76,79,56,70,76,82,78,78],'An academy driver finding his feet in the series. Good starts.'),
-    f2('hoe','Laurens van Hopen',18,'Netherlands','2006','independent',68,83,[81,82,79,76,75,80,54,72,80,86,74,80],'Aggressive and quick over one lap. A strong first stint can carry him a long way.'),
-    f2('ben','John Bennet',19,'Britain','2003','independent',66,76,[76,76,78,78,77,78,62,74,72,80,78,77],'Moved teams to keep his seat. Consistent, rarely in trouble.'),
-    f2('fit','Emerson Fittypaldi Jr.',20,'Brazil','2007','independent',65,80,[77,77,77,75,75,78,48,70,74,84,76,78],'A young driver with a legendary name, learning fast in a new team.'),
-    f2('shi','Cian Shealds',21,'Britain','2005','independent',64,74,[74,74,76,76,77,76,56,70,72,78,80,76],'Steady and dependable. Gets the car to the end and picks up places on strategy.'),
-    f2('ugo','Ugo Ugochukwoo',22,'USA','2007','independent',70,90,[80,80,79,76,76,79,52,72,78,88,74,80],'A highly rated teenager with a strong karting and F3 record.'),
-    f2('yam','Hiyu Yamakoshy',23,'Japan','2006','independent',63,78,[75,75,76,75,75,77,46,70,73,82,76,77],'Joined Van Amstelfoot for the closing rounds. Learning quickly.')
+    f2('sla','Freddie Slayter',1,'Britain','2008','oddi',70,89,[83,85,78,76,74,80,40,70,80,92,70,84],'The 2025 regional European champion and 2026 F3 runner-up with Trydent. Oddi\'s first junior, stepping up with the champions\' team.',{invincta:80, trydent:70, prima:60, hytech:54, ayex:54, oddi:88}),
+    f2('dur','Joshua Dürksun',2,'Paraguay','2003','independent',71,80,[82,81,83,82,80,81,68,76,77,84,78,80],'An experienced head at Invincta. Tidy, consistent and good at bringing a car home in the points.',{invincta:78, ayex:60}),
+    f2('miy','Ritomo Miyatta',3,'Japan','1999','gazebo',71,76,[80,79,82,84,83,79,80,82,66,80,82,78],'A Super Formula champion backed by Gazebo Racing, Haaz\'s engine-side partner. Methodical, kind to his tyres.',{hytech:78, part:58, rodent:52, haaz:66}),
+    f2('her','Colton Hurta',4,'USA','2000','calidac',73,79,[85,84,86,83,82,84,86,85,78,90,76,86],'Calidac\'s test and development driver, here for the licence points a Grand Prix seat needs. A race winner in America, fearless on a street circuit.',{hytech:80, calidac:90}),
+    f2('leo','Noel Leeon',5,'Mexico','2005','independent',72,86,[84,83,84,82,81,82,62,74,79,88,80,83],'A key part of Kampos\'s title-winning year. Strong in traffic and quick on worn tyres.',{kampos:80}),
+    f2('tso','Nikola Tsolove',6,'Bulgaria','2007','redbulb',75,92,[86,88,82,77,76,84,52,72,85,94,74,85],'Lost the title with a first-lap crash in the decider. A Red Bulb junior, formerly with Alpain. Huge raw speed and a habit of taking pole.',{kampos:88, redbulb:84, racingbulbs:76, alpain:40}),
+    f2('beg','Dino Begonevic',7,'Sweden','2004','ferrarei',70,82,[83,84,81,80,78,79,66,78,74,88,82,82],'A steady academy driver who qualifies well and rarely makes mistakes.',{damms:78, hytech:60, prima:64, ferrarei:70}),
+    f2('bil','Roman Bilinsky',8,'Poland','2004','independent',68,84,[81,80,80,79,77,82,58,72,76,84,74,80],'A smooth racer who stepped up from the regional series and keeps improving.',{damms:76}),
+    f2('min','Gabriele Minni',9,'Italy','2005','alpain',73,86,[84,85,82,80,79,81,64,77,76,90,80,83],'An academy driver with a strong record in the junior categories. Quick and clean.',{mph:80, prima:62, hytech:58, alpain:84}),
+    f2('goe','Oliver Gothe',10,'Germany','2004','independent',68,83,[80,81,79,77,78,80,60,72,78,84,76,79],'Gets the most from a Sprint Race start and is hard to pass.',{mph:80, trydent:58, redbulb:54}),
+    f2('mon','Sebastián Montoyah',11,'Colombia','2005','independent',68,82,[81,80,81,79,78,80,60,74,77,86,78,80],'Racing in a famous family name, no longer in the Red Bulb programme. Improving fast, especially on race days.',{prima:78, kampos:58, redbulb:54}),
+    f2('boy','Mari Boyah',12,'Spain','2004','faston',67,81,[79,78,80,78,79,77,58,72,75,82,80,78],'Faston Martins\' only junior in F2 or F3. Thoughtful, looks after his tyres and picks up places late in a stint.',{prima:76, kampos:60, faston:82}),
+    f2('ste','Martinius Stenshorn',14,'Norway','2005','mclaran',71,86,[84,84,83,81,80,81,60,76,78,88,78,82],'A McLaran junior and former F3 race winner. A strong qualifier with a good feel for a car in fast corners.',{rodent:80, trydent:62, hytech:58, mclaran:82}),
+    f2('dun','Alex Dunn',15,'Ireland','2005','alpain',76,90,[88,87,87,84,84,85,64,80,84,95,80,87],'The 2026 champion, 17 points clear of Tsolove. Left McLaran\'s programme for Alpain\'s. Fast on Saturdays, decisive on Sundays.',{rodent:86, mph:64, alpain:84, mclaran:38}),
+    f2('mai','Kush Mainy',16,'India','2000','alpain',70,76,[80,79,82,80,80,80,78,80,74,82,80,80],'One of the most experienced drivers on the grid. A reliable points scorer.',{part:76, invincta:62, kampos:54, alpain:78}),
+    f2('tas','Tasanapol Inthrapuvasak',17,'Thailand','2005','redbulb',66,80,[78,78,78,76,76,79,56,70,76,82,78,78],'An academy driver finding his feet in the series. Good starts.',{part:74, redbulb:80, racingbulbs:74}),
+    f2('hoe','Laurens van Hopen',18,'Netherlands','2006','mclaran',68,83,[81,82,79,76,75,80,54,72,80,86,74,80],'A McLaran junior promoted to F2 mid-2025. Aggressive and quick over one lap.',{trydent:80, mclaran:78}),
+    f2('ben','John Bennet',19,'Britain','2003','independent',66,76,[76,76,78,78,77,78,62,74,72,80,78,77],'Moved teams to keep his seat. Consistent, rarely in trouble.',{trydent:74, vanam:56}),
+    f2('fit','Emerson Fittypaldi Jr.',20,'Brazil','2007','independent',65,80,[77,77,77,75,75,78,48,70,74,84,76,78],'A young driver with a legendary name, learning fast in a new team.',{ayex:74}),
+    f2('shi','Cian Shealds',21,'Britain','2005','independent',64,74,[74,74,76,76,77,76,56,70,72,78,80,76],'Steady and dependable. Gets the car to the end and picks up places on strategy.',{ayex:72}),
+    f2('ugo','Ugo Ugochukwoo',22,'USA','2007','mclaran',70,90,[80,80,79,76,76,79,52,72,78,88,74,80],'The 2026 F3 champion with Kampos and a McLaran junior. Won the F2 finale in Abu Dhabi on his first weekend.',{vanam:72, kampos:80, mclaran:86}),
+    f2('yam','Hiyu Yamakoshy',23,'Japan','2006','hondo',63,78,[75,75,76,75,75,77,46,70,73,82,76,77],'A Hondo junior. Ninth in F3 with Van Amstelfoot, then stepped up for the F2 finale.',{vanam:78, faston:70})
   ];
-  if (F2) profiles.splice(0, profiles.length, ...profilesF2);
-  profiles.forEach((p,i)=>{ p.team=teamIds[Math.floor(i/2)]; p.seat=i%2; });
+  // ---------- Formula 3 drivers (2026 grid, parody names) ----------
+  // Ratings on the universal scale, anchored on F2: Yamakoshy was ninth in F3 and is a 63 as an F2 driver, and the
+  // F3 champion and runner-up both arrive in F2 around 70. Three seats were left by drivers already promoted to the
+  // F2 grid (Ugochukwoo, Slayter, Yamakoshy); they go to drivers who raced or stood in during 2026. Birth years are approximate.
+  // Final 2026 standings: Ugochukwoo 159, Slayter 145, Tapanen 109, Katoh 105, Nayel 88, Clerault 88, Riviera 87,
+  // Badoor 71, Yamakoshy 71, Strømstad 65, del Pinto 57, Gladish 54, Colnaggi 54, Nakamoora 53, Giustie 45, Wharten 39,
+  // Davyd 35, Lacorta 33, Sharpe 21, Shie 20. Academies and team ties from team and academy announcements.
+  const profilesF3 = [
+    f3('nae','Théophile Nayel',1,'France','2006','independent',64,80,[82,82,83,82,81,80,22,66,76,86,78,80],'Fifth in the standings in his second season, after a rookie year with Prima. A consistent scorer.',{kampos3:80, prima3:56}),
+    f3('heu','Patrick Housenroder',2,'Australia','2008','independent',56,77,[78,77,78,76,77,78,10,60,74,84,80,78],'Kampos\' test driver, who stood in during pre-season. Takes the seat left by the champion.',{kampos3:72}),
+    f3('riv','Ernesto Riviera',3,'Mexico','2008','redbulb',64,87,[85,84,81,76,77,80,12,62,82,92,76,82],'A Red Bulb junior and one of the youngest on the grid at 17. Seventh as a rookie, signed again by Kampos for 2027.',{kampos3:84}),
+    f3('esc','Ricardo Escoto',4,'Mexico','2005','independent',56,74,[77,76,78,78,78,77,26,66,74,82,74,80],'Came over from the American ladder and stood in at AYEX mid-season. Takes the Trydent seat vacated by Slayter.',{trydent3:66, ayex3:60}),
+    f3('sts','Noah Strømstad',5,'Denmark','2007','independent',62,84,[83,83,80,78,78,79,18,66,78,88,74,80],'Second season with Trydent. Left Mercedeez\'s junior team this year. Tenth in the standings.',{trydent3:80, mercedeez:58}),
+    f3('dep','Matteo De Paolo',6,'Italy','2007','mclaran',60,85,[83,84,78,74,75,79,12,62,80,90,82,80],'Runner-up in regional Europe in 2025, then promoted by Trydent. McLaran\'s only F3 junior.',{trydent3:82}),
+    f3('tap','Tuukka Tapanen',7,'Finland','2006','ferrarei',67,86,[86,86,84,82,80,82,24,70,80,92,80,84],'A Ferrarei Academy driver since 2023. Third in the championship in his second season, with wins.',{mph3:82}),
+    f3('giu','Alessandro Giustie',8,'France','2006','willyams',60,81,[81,80,80,80,80,79,20,68,74,86,82,80],'Willyams\' F3 focus, in his second season with MPH. Fifteenth, steady rather than spectacular.',{mph3:80}),
+    f3('cgi','Mattia Colnaggi',9,'Italy','2008','redbulb',61,85,[84,82,80,76,76,79,10,62,80,90,74,82],'A rookie with Red Bulb support. Thirteenth, and moves to Kampos for 2027.',{mph3:76, kampos3:66}),
+    f3('kat','Taito Katoh',10,'Japan','2007','independent',66,84,[86,85,82,80,78,81,12,64,78,90,82,82],'Fourth as a rookie, promoted with PART from its regional team. The surprise of the season.',{part3:84}),
+    f3('gla','Maciej Gladish',11,'Poland','2008','independent',61,85,[83,82,80,77,76,80,10,62,78,88,78,80],'A 17-year-old rookie. Twelfth with podium pace on his best weekends.',{part3:78}),
+    f3('lee','Kanato Lee',12,'Japan','2008','independent',57,78,[79,79,77,76,76,78,10,60,74,84,80,78],'Promoted within PART from regional racing. Still finding his feet.',{part3:80}),
+    f3('car','Jesse Carraskedo',14,'Mexico','2007','independent',55,74,[77,76,76,76,76,76,12,60,74,82,70,76],'Signed by Van Amstelfoot, then stepped away before the season for personal reasons. Back for the seat Yamakoshy left.',{vanam3:56}),
+    f3('del','Enzo Delignee',15,'France','2006','independent',57,80,[80,79,77,76,77,78,16,62,76,86,72,80],'Announced by Prima, then joined Van Amstelfoot in February after Prima\'s staff changes.',{vanam3:74, prima3:38}),
+    f3('pin','Bruno del Pinto',16,'Spain','2007','independent',61,79,[81,80,81,80,79,80,14,64,76,86,80,80],'Eleventh in a rookie season. Tidy and quick at the tracks he knows.',{vanam3:78}),
+    f3('bad','Brando Badoor',17,'Italy','2006','mclaran',63,80,[82,83,80,78,78,79,20,66,76,88,80,80],'A McLaran junior and son of a former Grand Prix driver. Eighth in his second season.',{rodent3:80, prima3:58}),
+    f3('hoh','Christian Hoh',18,'Singapore','2006','independent',57,73,[78,78,78,78,78,77,18,64,74,82,80,78],'In his second F3 season. Reliable, but rarely at the front.',{rodent3:76}),
+    f3('cle','Pedro Clerault',19,'Brazil','2007','independent',64,83,[84,83,83,79,79,80,12,64,80,90,78,82],'Sixth as a rookie, level on points with Nayel. A regular podium threat.',{rodent3:78}),
+    f3('wha','James Wharten',20,'Australia','2006','independent',60,82,[82,82,79,77,77,79,22,66,78,88,80,80],'Back at Prima after a year with PART. Sixteenth, below his own expectations.',{prima3:82, part3:60}),
+    f3('sha','Louis Sharpe',21,'New Zealand','2007','independent',58,81,[81,80,77,74,75,78,14,62,78,88,78,80],'A quick rookie from New Zealand. Pace in qualifying, points hard to come by.',{prima3:76}),
+    f3('gar','José Garfiaz',22,'Mexico','2006','independent',56,77,[78,78,78,76,77,77,14,62,76,84,76,78],'Joined Prima late, replacing Delignee. Learning the car through the year.',{prima3:72}),
+    f3('shn','Michael Shinn',23,'South Korea','2007','independent',55,75,[77,77,76,75,76,77,10,60,74,84,78,76],'A rookie who started the year recovering from a broken collarbone.',{hytech3:74}),
+    f3('mcl','Fionn McLachlan',24,'Ireland','2008','redbulb',57,86,[82,81,77,72,74,78,8,60,82,92,76,80],'British F4 champion and a Red Bulb junior. A hard rookie year, but rated highly.',{hytech3:80}),
+    f3('nak','Jin Nakamoora',25,'Japan','2007','gazebo',61,80,[82,81,79,78,78,79,12,64,76,86,80,80],'Backed by Gazebo Racing. Took a first F3 win at Spa and finished fourteenth.',{hytech3:78, haaz:72}),
+    f3('ben3','Brad Benavidez',26,'USA','2006','independent',55,72,[77,76,77,76,76,77,20,62,74,82,78,76],'Second season with AYEX, cut short by an injury at Monoco.',{ayex3:70}),
+    f3('dav','Yevan Davyd',27,'Sri Lanka','2007','independent',59,79,[80,80,79,78,78,79,18,64,76,86,80,80],'AYEX\'s best result of the year: a podium and seventeenth overall.',{ayex3:76}),
+    f3('bar','Fefo Barrikello',28,'Brazil','2005','independent',54,76,[76,76,76,75,76,77,14,62,74,84,78,78],'Son of a Grand Prix veteran. A difficult rookie year with two points.',{ayex3:72}),
+    f3('lac','Nicola Lacorta',29,'Italy','2007','alpain',59,80,[81,80,78,77,77,78,18,64,76,88,82,78],'An Alpain Academy driver in his second year with DAMMS. Nineteenth.',{damms3:80}),
+    f3('bhi','Nandhavud Bhiromphakdi',30,'Thailand','2007','independent',54,74,[76,76,76,75,76,76,10,60,72,82,80,76],'A rookie from regional Europe. Slow to start, quicker by the end.',{damms3:74}),
+    f3('xie','Gerrard Shie',31,'China','2006','independent',57,74,[78,78,77,76,77,77,18,62,74,82,76,78],'His second F3 season. Raced the first eight rounds.',{damms3:70})
+  ];
+  if (F3) profiles.splice(0, profiles.length, ...profilesF3);
+  else if (F2) profiles.splice(0, profiles.length, ...profilesF2);
+  profiles.forEach((p,i)=>{ p.team=teamIds[Math.floor(i/SEATS)]; p.seat=i%SEATS; });
   // Retain the compact tuple interface used by the garage, camera and race HUD.
   // The driving model reads ratings relative to the series: on the universal scale an F2 field sits about
-  // 9-10 points below an F1 field, and in its own spec car it should race as hard as the F1 field does in its car.
-  const LIFT = F2 ? 9 : 0, rr = (p, k) => Math.min(99, p[k] + LIFT);
+  // 9-10 points below an F1 field (F3 about 20), and in its own spec car it should race as hard as the F1 field does in its car.
+  // F3 sits about 20 points below F1 on the same scale, and races as hard in its own car.
+  const LIFT = F3 ? 18 : F2 ? 9 : 0, rr = (p, k) => Math.min(99, p[k] + LIFT);
   const DRIVERS = profiles.map(p=>[p.name,p.num,clamp((rr(p,'pace')-60)/40,0,1)]);
 
   // Transfer outlook if a seat opens. These are independent scouting grades,
@@ -1358,7 +1480,9 @@ function createSimulation(snapshot, seriesId) {
     faston:[79,86,35,88], calidac:[60,78,42,97]
   };
   // F2 target overalls are on the same universal scale, so they sit well below F1 teams'
-  if (F2) Object.assign(teamPlans, { invincta:[84,71,70,40], hytech:[80,70,72,45], kampos:[86,72,68,38], damms:[78,69,70,46],
+  Object.assign(teamPlans, { kampos3:[70,62,82,40], trydent3:[66,61,80,44], mph3:[64,60,84,44], part3:[66,60,84,42],
+    vanam3:[56,57,86,46], rodent3:[62,59,82,44], prima3:[72,61,84,42], hytech3:[62,58,84,46], ayex3:[48,55,86,52], damms3:[58,57,84,46] });
+  Object.assign(teamPlans, { invincta:[84,71,70,40], hytech:[80,70,72,45], kampos:[86,72,68,38], damms:[78,69,70,46],
     mph:[76,68,74,48], prima:[82,70,78,44], rodent:[83,71,70,42], part:[80,70,76,44], trydent:[72,67,72,50],
     ayex:[62,65,80,55], vanam:[64,65,84,52] });
   function driverMarket(p, team, context={}) {
@@ -2247,7 +2371,7 @@ function createSimulation(snapshot, seriesId) {
     c.lapInv = false;
     if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
     if (R.mode === 'race' && k > R.laps && !c.finished) {
-      if (R.format === 'feature' && R.laps >= 2 && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
+      if (R.format === 'feature' && SERIES.mandatory && R.laps >= 2 && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
       c.finished = true; c.finishT = R.t; R.events.push({ type: 'finish', car: c });
       if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; }
       else c.ai.skill *= 0.85;
@@ -2296,7 +2420,7 @@ function createSimulation(snapshot, seriesId) {
     if (STATS) return STATS;
     const all = TEAMS.map(measure), rate = (f, lower) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v);
       // spec series: small differences between near-identical cars stay small on the 0-100 bars
-      const span = F2 ? Math.max(hi - lo, 0.012 * Math.abs(v.reduce((a, b) => a + b, 0) / v.length)) : Math.max(1e-9, hi - lo), base = F2 ? 80 : 52, width = F2 ? 18 : 46;
+      const span = JR ? Math.max(hi - lo, 0.012 * Math.abs(v.reduce((a, b) => a + b, 0) / v.length)) : Math.max(1e-9, hi - lo), base = JR ? 80 : 52, width = JR ? 18 : 46;
       return x => Math.round(base + width * (lower ? hi - f(x) : f(x) - lo) / span); };
     const R = { power: rate(s => s.pw + s.top * 1.2), aero: rate(s => s.g250), grip: rate(s => s.g80), brakes: rate(s => s.brk, true), traction: rate(s => s.t100, true), agility: rate(s => s.Iz / s.mass, true), energy: rate(s => s.t.kEff), overall: rate(s => s.lap, true) };
     for (const s of all) { s.r = {}; for (const k in R) s.r[k] = R[k](s); }
@@ -2305,7 +2429,12 @@ function createSimulation(snapshot, seriesId) {
   }
   // ---------- Sprint strategy ----------
   // Life is measured in racing laps, so even the short circuits reward a tyre call.
-  const COMPOUNDS = F2 ? {
+  // F3 runs lighter cars on harder-wearing tyres and no compulsory stop: any race in the game can be run on one set.
+  const COMPOUNDS = F3 ? {
+    S: {name:'Soft',   colour:'#ff4054', life:2.6,  grip:1.07},
+    M: {name:'Medium', colour:'#ffce37', life:4.6,  grip:1.005},
+    H: {name:'Hard',   colour:'#f3f5fa', life:8.5,  grip:.962}
+  } : F2 ? {
     S: {name:'Soft',   colour:'#ff4054', life:1.75, grip:1.09},
     M: {name:'Medium', colour:'#ffce37', life:3.0,  grip:1.012},
     H: {name:'Hard',   colour:'#f3f5fa', life:5.2,  grip:.955}
@@ -2315,8 +2444,8 @@ function createSimulation(snapshot, seriesId) {
     H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
   };
   const rubbers = ['S','M','H'];
-  const stintTyre = n => n <= 2 ? 'S' : n <= 3 ? 'M' : 'H';
-  function strategy(laps, count = laps < 4 ? 0 : 1, reverse = false) {
+  const stintTyre = F3 ? n => rubbers.find(k => COMPOUNDS[k].life >= n) || 'H' : n => n <= 2 ? 'S' : n <= 3 ? 'M' : 'H';
+  function strategy(laps, count = F3 ? (laps <= COMPOUNDS.H.life ? 0 : 1) : laps < 4 ? 0 : 1, reverse = false) {
     count = clamp(count, 0, Math.min(2,laps-1));
     const parts = count+1, stops = [];
     let lap = 0, start;
@@ -2362,6 +2491,7 @@ function createSimulation(snapshot, seriesId) {
   }
   const compoundsUsed = c => new Set([c.pit.history[0]?.from || c.pit.compound, ...c.pit.history.map(h => h.to)]).size;
   function aiStrategy(c, laps, seed, format) {
+    if (F3) { const plan = strategy(laps); if (!plan.stops.length && plan.start !== 'H' && hash(seed * 5.3 + c.id * 2.9) < .3) plan.start = rubbers[rubbers.indexOf(plan.start) + 1]; return plan; }
     if (format === 'sprint') return strategy(laps, laps > 6 ? 1 : 0);
     if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, hash(seed + c.id * 31) > .5);
     return aiStrategyF1(c, laps, seed);
@@ -2596,15 +2726,15 @@ function createSimulation(snapshot, seriesId) {
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
     R.pitSeed=o.seed || 1; R.pitSerial=0;
-    R.series = SERIES.id; R.format = F2 && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
-    const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
+    R.series = SERIES.id; R.format = JR && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
+    const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = clamp(o.seat | 0, 0, SEATS - 1);
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
-    const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
+    const out = attract ? -1 : pt * SEATS + seat, mates = attract ? [] : Array.from({length: SEATS}, (_, k) => pt * SEATS + k).filter(i => i !== out);
     const roster = o.roster || profiles;
-    const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
+    const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => mates.includes(b) - mates.includes(a) || hash(a + seed * 13) - hash(b + seed * 13));
     const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
     const fuel = osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
-    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
+    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / SEATS)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
     if (!attract) entries.push({ di: -1, team: pTeam, rating: clamp((rr(roster[out],'qualifying')-60)/40,0,1) });
     const grid = o.mode === 'race' && o.grid;
     const qualified = grid && grid.length === entries.length && entries.every(e => grid.includes(e.di));
@@ -2616,14 +2746,15 @@ function createSimulation(snapshot, seriesId) {
       entries.sort((a, b) => a.q - b.q);
     }
     // F2 Sprint Race: the top ten from qualifying start in reverse order
-    if (R.format === 'sprint') entries.splice(0, Math.min(10, entries.length), ...entries.slice(0, Math.min(10, entries.length)).reverse());
+    const rev = Math.min(SERIES.reverse, entries.length);
+    if (R.format === 'sprint') entries.splice(0, rev, ...entries.slice(0, rev).reverse());
     entries.forEach((e, k) => {
       const isP = e.di < 0, c = newCar(k, isP ? 'You' : roster[e.di].name, e.team, fuel);
       c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
       if (osq) {
         place(c, 0, 0);
         c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
-      } else place(c, T.len - 14 - k * GRID, (k % 2 ? -1 : 1) * 3.2);
+      } else place(c, T.len - 14 - k * SERIES.grid, (k % 2 ? -1 : 1) * 3.2);
       c.ers.start = R.state !== 'run';
       if (isP) { c.player = true; c.auto = o.auto; c.assist = o.assist; c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); R.player = c; }
       else {
@@ -2754,8 +2885,8 @@ function createSimulation(snapshot, seriesId) {
     POINTS,
     calendar: () => TRACKS.filter(t => t.real).map(t => t.id),
     create(team, seat) {
-      const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = seat ? 1 : 0;
-      return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * 2 + s].name, season: 1, round: 0, results: [], history: [] };
+      const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = clamp(seat | 0, 0, SEATS - 1);
+      return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * SEATS + s].name, season: 1, round: 0, results: [], history: [] };
     },
     // final order of a race: finishers by position, then the cars still running, retirements last (no points)
     classify(R) {
@@ -2800,19 +2931,19 @@ function createSimulation(snapshot, seriesId) {
     T.w = i => ((i % T.n) + T.n) % T.n;
     Object.assign(PROF, snapshot.profiles);
   } else setTrack('ridgeway');
-  return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
+  return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
     career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
 }
-// The series (F1 or F2) is picked at page load: the hash `series=` wins, then the saved settings.
+// The series (F1, F2 or F3) is picked at page load: the hash `series=` wins, then the saved settings.
 const SLIPSTREAM_SERIES = (() => {
   try {
     if (typeof location !== 'undefined') {
       const h = new URLSearchParams(location.hash.slice(1)).get('series');
-      if (h === 'f1' || h === 'f2') return h;
+      if (h === 'f1' || h === 'f2' || h === 'f3') return h;
     }
-    if (typeof localStorage !== 'undefined') { const v = JSON.parse(localStorage.getItem('slipstream-hyper') || '{}').series; if (v === 'f2') return 'f2'; }
+    if (typeof localStorage !== 'undefined') { const v = JSON.parse(localStorage.getItem('slipstream-hyper') || '{}').series; if (v === 'f2' || v === 'f3') return v; }
   } catch (e) {}
   return 'f1';
 })();
@@ -2882,6 +3013,7 @@ const LIVERIES = (() => {
     ayex:[['#6a1fd0','M3 3H97V97H3Z'],['#ff3fa4','M14 82 38 18H52L76 82H62L56 66H34L28 82ZM38 54H52L45 34Z'],[white,'M74 18H88L80 40H66Z']],
     vanam:[['#0f1c2e','M50 3A47 47 0 1 1 49.9 3Z'],['#16a8a0','M18 26H34L50 62 66 26H82L58 80H42Z'],[white,'M44 18H56L50 30Z']]
   };
+  for(const id of ['kampos','trydent','mph','part','vanam','rodent','prima','hytech','ayex','damms'])badges[id+'3']=badges[id];
   // Each brand has a symbol, a typographic treatment and independent lettering.
   // Shapes use even-odd winding so holes reveal the paint underneath.
   const symbols={
@@ -2981,7 +3113,25 @@ const LIVERIES = (() => {
     petrobrass:['PETROBRASS','drop','fast','Brazilian oil, polished.'],
     heinekeg:['HEINEKEG','star','serif','When you drive, never drink. When you sponsor, always.'],
     hondo:['HONDO','wing','block','The power of daydreams.'],
-    aramcon:['ARAMCON','sun','block','Series energy partner. Terms and conditions apply.']
+    aramcon:['ARAMCON','sun','block','Series energy partner. Terms and conditions apply.'],
+    // Formula 3 partners
+    estrella:['Estrella Galaxia','star','serif','Spanish lager from a galaxy far, far away.'],
+    mapfry:['MAPFRY','shell','block','Insurance for everything except racing incidents.'],
+    santandy:['Santandy','ring','heavy','Banking with a beach view.'],
+    lavazzle:['LAVAZZLE','drop','serif','Italian espresso. Wakes up the whole garage.'],
+    pepperoni:['Pepperoni','star','serif','Italian beer. Best served with pizza.'],
+    ziggo:['ZiggoGo','wifi','pop','Dutch broadband. Buffering since 1999.'],
+    sparko:['SPARKO','bolt','fast','Race suits, very nearly fireproof.'],
+    alpinescars:['ALPINESCARS','star','wide','Racing boots for the scrapes you will collect.'],
+    omg:['OMG','ring','block','Steering wheels and seats. Oh my gosh.'],
+    wobble:['Wobble 1','pill','heavy','Synthetic oil. Keeps it running, mostly.'],
+    castroll:['CASTROLL','drop','fast','Liquid engineering. Liquid accounting.'],
+    bybyte:['BYBYTE','chip','wide','Crypto exchange. Bye bye, savings.'],
+    taghour:['TAG HOUR','crown','serif','Swiss watches. Always on time, rarely on pole.'],
+    kingspam:['KINGSPAM','box','block','Insulation panels and unsolicited email.'],
+    cognisnot:['cognisnot','eye','pop','IT consulting. Have you tried turning it off and on?'],
+    lenoovo:['Lenoovo','chip','pop','Laptops that crash less than the drivers.'],
+    dingdong:['DingDong','ring','heavy','Helmets. Knock knock.']
   };
   // Repeating one ID buys several panels. Null means the slot is left as bare paint.
   const locations={
@@ -3040,6 +3190,19 @@ const LIVERIES = (() => {
     calidac:['Black Tie',['#11151d','#fcfaf1','#e2ba78',white,'#f9f7ef','#15171d','#11151d','#efd69c'],
       'sped talon cash crash skids cash slick soft sped clock cola nuts tel ride - - brake3 - -']
   };
+  // Formula 3 teams: the same organisations as in Formula 2, so the same colours, but their own, smaller partners.
+  for(const [id,roster] of Object.entries({
+    kampos3:'estrella mapfry estrella talon aramcon santandy - - - clock estrella - - - sparko - brake3 talon parcel',
+    trydent3:'lavazzle monstar lavazzle talon aramcon - wobble - - - lavazzle - - - omg - brake talon parcel',
+    mph3:'ziggo dumbo ziggo talon aramcon - castroll - ship - - nuts ziggo - - - brake2 talon parcel',
+    part3:'cognisnot totally cognisnot talon aramcon - totally - - taghour - - - - alpinescars - brake2 talon parcel',
+    vanam3:'heinekeg kingspam heinekeg talon aramcon - - - - watch - tools - - sparko - brake3 talon parcel',
+    rodent3:'rodentcars bybyte rodentcars talon aramcon bybyte - - - - gunness - - - - - brake3 talon parcel',
+    prima3:'pepperoni ironminx pepperoni talon aramcon - - lenoovo - tock - - - - sparko - brake talon parcel',
+    hytech3:'lenoovo gazebo lenoovo talon aramcon painbridge - lenoovo - - - tools - - - - brake talon parcel',
+    ayex3:'dingdong ponzi dingdong talon aramcon ponzi - - - - - - - - omg - brake2 talon parcel',
+    damms3:'wobble looseoil wobble talon aramcon - looseoil - - taghour - - - - alpinescars - brake talon parcel'}))
+    teams[id]=[teams[id.slice(0,-1)][0],teams[id.slice(0,-1)][1],roster];
   function resolve(id, swaps={}) {
     const [name,palette,roster]=teams[id], ids=roster.split(' ');
     if(ids.length!==slots.length)throw Error('Incomplete roster for '+id);
@@ -3372,12 +3535,15 @@ const LIVERIES = (() => {
   // ---------- settings ----------
   const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
-  // ---------- series: the simulation was built for F1 or F2 before this script ran (see shell.html) ----------
-  const SER = SIM.SERIES, F2 = SER.id === 'f2', RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
+  // ---------- series: the simulation was built for F1, F2 or F3 before this script ran (see shell.html) ----------
+  // JR: a junior spec series (F2 or F3): no hybrid, DRS, Sprint and Feature races
+  const SER = SIM.SERIES, JR = SER.id !== 'f1', SNAME = { f1: 'Formula 1', f2: 'Formula 2', f3: 'Formula 3' }[SER.id], SEATS = SIM.SEATS, RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
   S.series = SER.id;
   // each series remembers its own team and seat
   if (S['team_' + SER.id]) { S.team = S['team_' + SER.id]; S.seat = S['seat_' + SER.id] ?? S.seat; }
-  if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = F2 ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
+  if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = JR ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
+  if (!(+S.seat < SEATS)) S.seat = 0;
+  S.opp = +S.opp >= 21 ? SIM.DRIVERS.length - 1 : Math.max(1, +S.opp || 1);   // a full grid stays full in any series
   const save = () => { S['team_' + SER.id] = S.team; S['seat_' + SER.id] = S.seat; try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
   // which circuit to build: the saved choice, or the link after a track change (#track=monzza&go=race)
   const HASH = new URLSearchParams(location.hash.slice(1)), AUTOGO = HASH.get('go');
@@ -3876,7 +4042,7 @@ const LIVERIES = (() => {
   // ---------- start line, grid, gantry ----------
   const checkT = draw(64, 64, (g, s) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#f2f2f2'; g.fillRect(x * s / 2, y * s / 2, s / 2, s / 2); } });
   add(quads([{ p: [atS(0, W, 0.035), atS(0, -W, 0.035), atS(1.2, W, 0.035), atS(1.2, -W, 0.035)], uv: [[0, 0], [23, 0], [0, 2], [23, 2]] }], true), std({ map: checkT, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  { const gl = []; for (let k = 0; k < 22; k++) { const s = T.len - 14 - k * 10 + 3.3, lat = (k % 2 ? -1 : 1) * 3.2; gl.push({ p: [atS(s + 0.16, lat + 1.1, 0.034), atS(s + 0.16, lat - 1.1, 0.034), atS(s, lat + 1.1, 0.034), atS(s, lat - 1.1, 0.034)] }); for (const side of [-1,1]) gl.push({p:[atS(s,lat+side*1.16,.034),atS(s,lat+side*1.06,.034),atS(s-1.3,lat+side*1.16,.034),atS(s-1.3,lat+side*1.06,.034)]}); }
+  { const gl = []; for (let k = 0; k < SIM.DRIVERS.length; k++) { const s = T.len - 14 - k * SER.grid + 3.3, lat = (k % 2 ? -1 : 1) * 3.2; gl.push({ p: [atS(s + 0.16, lat + 1.1, 0.034), atS(s + 0.16, lat - 1.1, 0.034), atS(s, lat + 1.1, 0.034), atS(s, lat - 1.1, 0.034)] }); for (const side of [-1,1]) gl.push({p:[atS(s,lat+side*1.16,.034),atS(s,lat+side*1.06,.034),atS(s-1.3,lat+side*1.16,.034),atS(s-1.3,lat+side*1.06,.034)]}); }
     add(quads(gl), std({ color: L(0xe7e7dc), roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); }
   const h0 = Math.atan2(T.fx[0], T.fz[0]), gantryLights = [];
   const steel = std({ color: L(0x23262b), metalness: 0.6, roughness: 0.45 });
@@ -3897,14 +4063,14 @@ const LIVERIES = (() => {
   // ---------- Overtake detection line and the Straight Mode boards ----------
   {
     const s0 = T.ot.s, lineM = std({ map: draw(64, 16, (g, w, h) => { for (let x = 0; x < w; x += 16) { g.fillStyle = x % 32 ? '#f0f0f0' : '#22c55e'; g.fillRect(x, 0, 16, h); } }), roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    if (!F2) add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
+    if (!JR) add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
     const boardT = (a, b, col) => draw(512, 256, (g, w, h) => { g.fillStyle = '#101216'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f3f4f6'; g.font = `700 92px ${FONT}`; g.fillText(a, w / 2, h * 0.4); g.fillStyle = col; g.font = `600 54px ${FONT}`; g.fillText(b, w / 2, h * 0.72); });
     const postG = new THREE.BoxGeometry(0.12, 2.4, 0.12), panelG = new THREE.PlaneGeometry(2.6, 1.3);
     const board = (s, tex) => { const m = std({ map: tex, roughness: 0.5, side: THREE.DoubleSide }), i = Math.floor((((s % T.len) + T.len) % T.len) / T.ds) % T.n;
       for (const sg of [1, -1]) { if(onApron(i,sg))continue; const grp = new THREE.Group(), [x, , z] = atS(s, sg * (W + 4.5), 0), post = new THREE.Mesh(postG, steel), pn = new THREE.Mesh(panelG, m);
         post.position.y = 1.2; pn.position.y = 2.75; post.castShadow = pn.castShadow = true; grp.add(post, pn); grp.position.set(x, 0, z); grp.rotation.y = Math.atan2(-T.fx[i], -T.fz[i]); scene.add(grp); } };
-    if (F2) {
+    if (JR) {
       // Formula 2: a detection line and board before each DRS zone, an activation board where it opens
       const detT = boardT('DRS', 'DETECTION', '#22c55e'), drsT = boardT('DRS', 'ZONE', '#38c6ff');
       for (const z of T.sm) {
@@ -4822,8 +4988,8 @@ const LIVERIES = (() => {
       [-.87,.598,.489,.626],[-.63,.654,.537,.761],[-.44,.716,.54,.849],[-.322,.815,.441,.685],
       [-.26,.946,.36,.435],[-.205,1.017,.304,.297],[-.189,1.029,.281,.264]
     ],28,2.25);
-    // F2's spec chassis carries a tall shark fin that runs right back to the rear wing
-    const fin=F2?plate([[-2.36,.5],[-2.33,1.06],[-1.3,1.12],[-.52,1.135],[-.43,.74],[-1.52,.48]],0,.017)
+    // the junior spec chassis carry a tall shark fin that runs right back to the rear wing
+    const fin=JR?plate([[-2.36,.5],[-2.33,1.06],[-1.3,1.12],[-.52,1.135],[-.43,.74],[-1.52,.48]],0,.017)
       :plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
     wrapPanel(tub,512,512,(x,y,z,u)=>[u*512,clamp((2.98-z)*176,1,510)]);
     const carbon=[],dark=[],pods=[],paint=[],trim=[],metal=[],glass=[];
@@ -4951,7 +5117,7 @@ const LIVERIES = (() => {
   let dashLast='';
   function updateDash(c){
     const speed=Math.round(Math.abs(c.u)*3.6),shift=clamp(Math.round((c.rpm-7150*RL)/(330*RL)),0,15),
-      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=F2?(c.sm?'OPEN':c.drsZone>=0?'ARM':'–'):Math.round(c.ers.soc*100/SIM.ERS.store);
+      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=JR?(c.sm?'OPEN':c.drsZone>=0?'ARM':'–'):Math.round(c.ers.soc*100/SIM.ERS.store);
     const key=[speed,gear,soc,shift,c.sm].join('/');
     if(key===dashLast)return;
     dashLast=key;
@@ -4961,8 +5127,8 @@ const LIVERIES = (() => {
       g.fillStyle=k>=shift?'#1a2129':k<5?'#40fe98':k<10?'#ff2943':'#b05bff';g.fillRect(8+16*k,4,13,10);
     }
     g.textAlign='center';g.fillStyle='#f1f5ff';g.font='900 79px Arial';g.fillText(gear,128,97);
-    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(F2?soc:soc+'%',211,71);
-    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText(F2?'DRS':'ERS',211,94);
+    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(JR?soc:soc+'%',211,71);
+    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText(JR?'DRS':'ERS',211,94);
     g.fillStyle=c.sm?'#36e5a2':'#f0bf56';g.fillRect(9,110,238,7);dashMap.needsUpdate=true;
   }
   // Opponent shadow silhouettes share one geometry. Their normal pass writes
@@ -5004,7 +5170,7 @@ const LIVERIES = (() => {
     });
     const wing=parts.rw=new THREE.Group(), hinge=new THREE.Group();
     wing.position.set(0,0,-2.35);b.add(wing);
-    mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);if(!F2)mk(CG.rw.leds,lightM,wing,false);
+    mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);if(!JR)mk(CG.rw.leds,lightM,wing,false);
     hinge.position.set(0,.946,-.098);wing.add(hinge);
     mk(CG.rw.back,lv.acc,hinge);mk(CG.rw.flap,lv.wing,hinge,false);
     const wheels=[],pivots=[];
@@ -5085,8 +5251,8 @@ const LIVERIES = (() => {
       m.head.visible=!onboard;
       m.wheel.rotation.z=c.steer*4;
       if(onboard)updateDash(c);
-      m.hinge.rotation.x=-.46-c.smA*(F2?.72:.93);
-      if(!F2)for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
+      m.hinge.rotation.x=-.46-c.smA*(JR?.72:.93);
+      if(!JR)for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
       const rubber = c.pit?.compound || 'S';
       if (m.rubber !== rubber) {
         m.rubber=rubber;
@@ -5827,7 +5993,7 @@ const LIVERIES = (() => {
   }
 
   function ersHud(pc) {
-    if (F2) return;
+    if (JR) return;
     const E = pc.ers, f = E.soc / SIM.ERS.store, fl = E.flow;
     $('eFill').style.width = (f * 100).toFixed(1) + '%'; $('eBar').classList.toggle('low', f < 0.15);
     const ot = $('eOt');
@@ -5863,7 +6029,7 @@ const LIVERIES = (() => {
     }
     setClass(aids[0], (pc.assist.abs ? 'on' : '') + (pc.absAct ? ' act' : ''));
     setClass(aids[1], (pc.assist.tc ? 'on' : '') + (pc.tcAct ? ' act' : ''));
-    if (F2) {
+    if (JR) {
       setClass(aids[2], pc.sm ? 'on drs' : pc.drsZone >= 0 ? 'on act' : '');
       showText(aids[2], pc.sm ? 'DRS open' : pc.drsZone >= 0 ? 'DRS armed' : 'DRS');
     } else {
@@ -5940,7 +6106,7 @@ const LIVERIES = (() => {
         if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
         continue;
       }
-      if (e.type === 'go') { toast(F2 && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',F2?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
+      if (e.type === 'go') { toast(JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',JR?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
       else if (e.type === 'drs') {
         if (!e.open) { /* DRS not enabled yet */ }
         else if (e.on && !e.was) toast(`DRS enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 1600, 'var(--grn)');
@@ -6040,7 +6206,7 @@ const LIVERIES = (() => {
   const noMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function previewInfo(){
     const index=SIM.TEAMS.findIndex(t=>t.id===S.team), t=SIM.TEAMS[index];
-    const driver=SIM.DRIVERS[index*2+Number(S.seat)];
+    const driver=SIM.DRIVERS[index*SEATS+Number(S.seat)];
     const track=SIM.TRACKS.find(t=>t.id===S.track);
     $('previewName').textContent=t.name;
     $('carNo').textContent='No. '+driver[1]+'   /   '+t.name;
@@ -6248,9 +6414,9 @@ const LIVERIES = (() => {
   }
   function renderCareer() {
     const body = $('cBody');
-    if (F2) {
+    if (JR) {
       $('cEyebrow').textContent = 'Career'; $('cTitle').textContent = 'Formula 1 only'; $('cSub').textContent = '';
-      body.innerHTML = '<div class="rack"><b>Career runs in Formula 1</b><p>Formula 2 is available in Quick Race, Practice and Watch Race. Switch series to start or continue your career.</p>' +
+      body.innerHTML = '<div class="rack"><b>Career runs in Formula 1</b><p>' + SNAME + ' is available in Quick Race, Practice and Watch Race. Switch series to start or continue your career.</p>' +
         '<div class="cBtns"><button id="cToF1" class="pri">Switch to Formula 1</button></div></div>';
       $('cToF1').onclick = () => { const r = document.querySelector('input[name=series][value=f1]'); r.checked = true; r.onchange(); };
       return;
@@ -6260,7 +6426,7 @@ const LIVERIES = (() => {
       $('cTitle').textContent = 'Choose your driver';
       $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + ' a race';
       body.innerHTML = '<div class="choices teams" id="cDrivers" role="radiogroup" aria-label="Driver">' +
-        SIM.TEAMS.map((t, i) => [0, 1].map(k => { const d = SIM.DRIVERS[i * 2 + k];
+        SIM.TEAMS.map((t, i) => [...Array(SEATS).keys()].map(k => { const d = SIM.DRIVERS[i * SEATS + k];
           return '<label><input type="radio" name="cDriver" value="' + t.id + ':' + k + '"' + (t.id === S.team && +S.seat === k ? ' checked' : '') +
             '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) + '<b>' + esc(d[0]) + '</b><em>#' + d[1] + '  ·  ' + esc(t.name) + '</em></span></label>'; }).join('')).join('') +
         '</div><div class="rack"><b>How it works</b><p>Pick a driver and race every round of the calendar in order, against the full grid.</p>' +
@@ -6276,7 +6442,7 @@ const LIVERIES = (() => {
     }
     const team = teamById(career.team), done = SIM.career.done(career);
     let st = SIM.career.standings(career);
-    if (!st.length) st = SIM.DRIVERS.map((d, i) => ({ name: d[0], team: SIM.TEAMS[Math.floor(i / 2)].id, points: 0, wins: 0 }));
+    if (!st.length) st = SIM.DRIVERS.map((d, i) => ({ name: d[0], team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
     const myPos = st.findIndex(d => d.name === career.name) + 1, me = st[myPos - 1];
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + team.name;
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
@@ -6352,7 +6518,7 @@ const LIVERIES = (() => {
     $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
-    $('sessionName').textContent=(isRace()?(F2?'F2 '+(S.f2format==='sprint'?'Sprint':'Feature')+' Race':'Quick Race'):(F2?'F2 Practice':'Practice'));
+    $('sessionName').textContent=(isRace()?(JR?SER.id.toUpperCase()+' '+(S.f2format==='sprint'?'Sprint':'Feature')+' Race':'Quick Race'):(JR?SER.id.toUpperCase()+' Practice':'Practice'));
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
@@ -6505,8 +6671,8 @@ const LIVERIES = (() => {
   };
   pitMenu.onclose=()=>{binding=null;keys.clear();};
   const isRace=()=>S.mode==='race';
-  // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule)
-  const featureRule=()=>F2&&isRace()&&S.f2format==='feature'&&+S.laps>=2;
+  // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule; F3 has no such rule)
+  const featureRule=()=>SER.mandatory&&isRace()&&S.f2format==='feature'&&+S.laps>=2;
   const planTyres=p=>new Set([p.start,...p.stops.map(x=>x.compound)]).size;
   function featureFix(p){
     if(!featureRule())return p;
@@ -6567,10 +6733,10 @@ const LIVERIES = (() => {
     $('stintBar').innerHTML=timeline;
     const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
     $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
-    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':F2&&isRace()?'Sprint Race: no mandatory stop. No tyre blankets in F2, so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
     const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};
     $('planHelp').textContent=(draftPlan.assist?'Auto turn-in for scheduled or called stops. ':'Reach the pit-side edge by the yellow BOX line for guided service. ')+wing[draftPlan.wing];
-    if(stops.length)$('planHelp').textContent+=F2?' Allow 3–4s for a tyre change, plus lane travel.':' Allow 2–3s for a clean tyre change, plus lane travel.';
+    if(stops.length)$('planHelp').textContent+=JR?' Allow 3–4s for a tyre change, plus lane travel.':' Allow 2–3s for a clean tyre change, plus lane travel.';
     $('stintSummary').textContent=tyres.map(k=>SIM.COMPOUNDS[k].name).join('  →  ')+(stops.length?'  ·  Box '+stops.map(s=>'L'+s.lap).join(', '):isRace()?'  ·  No planned stop':'  ·  Call in any lap');
   }
   $('stopCount').onclick=e=>{
@@ -6656,12 +6822,12 @@ const LIVERIES = (() => {
 
   // ---------- One-shot qualifying ----------
   let qualifying = null, ghost = null;
-  if (F2) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = 'DRS'; }
+  if (JR) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
-    return {team:S.team, seat:+S.seat, opp:careerRace?21:+S.opp, laps:+S.laps, diff:S.diff/100,
+    return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:+S.laps, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
-      stewards:+S.stewards, format:F2?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000)};
+      stewards:+S.stewards, format:JR?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000)};
   }
   function runGridWorker() {
     self.onmessage = ({data}) => {
@@ -6870,7 +7036,7 @@ const LIVERIES = (() => {
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
-    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(F2?'DRS free in the zones':'Overtake always armed'), 2400);
+    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(JR?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
     finishCareerRound();
@@ -6933,13 +7099,16 @@ const LIVERIES = (() => {
     const people=SIM.profiles, teams=SIM.TEAMS, rows=$('dRows'), body=$('dBody');
     const filter=$('dSearch'), sort=$('dSort');
     const teamOf=p=>teams.find(t=>t.id===p.team);
+    const seriesName={f1:'Formula 1',f2:'Formula 2',f3:'Formula 3'};
+    $('dGridSize').textContent=(SIM.SERIES.id==='f1'?'':SIM.SERIES.id.toUpperCase()+'  /  ')+'2027 grid  /  '+people.length+' seats';
+    const anyTeam=id=>Object.values(SIM.LADDER).flat().find(t=>t.id===id);
     const seated=()=>people.find(p=>p.team===S.team && p.seat===+S.seat);
     const teammate=p=>people.find(other=>other.team===p.team && p!==other);
     const last=p=>p.name.split(' ').slice(1).join(' ');
     const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
       tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
       aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability'};
-    const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.id)?css(t.acc):css(t.col);
+    const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.org||t.id)?css(t.acc):css(t.col);
     const getDriver=id=>people.find(p=>p.id===id);
     const tabs=[...$('driverTabs').children];
     let selected, compare, tab='profile', club, garageFrom=null, order='relation', descending=true;
@@ -7027,9 +7196,10 @@ const LIVERIES = (() => {
       function duel(label,a,b){
         return `<div class="dDuel"><span>${label}</span><strong>${a}</strong><i><s style="width:${100*a/(a+b)}%"></s></i><strong>${b}</strong></div>`;
       }
-      if (SIM.SERIES.id==='f2') return `<div class="dMetrics">${metric('Series','Formula 2')}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric('Team-mate',last(mate))}</div>
-        <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric('F2 seat',p.debut)}${metric('Development route',p.academy)}</div>
-        <p class="dHint">Ratings use the same scale as Formula 1, so an F2 front-runner rates like an F1 rookie. Season records are kept for Formula 1 drivers only.</p>`;
+      if (SIM.SERIES.id!=='f1') { const jr=SIM.SERIES.id.toUpperCase(), mates=people.filter(o=>o.team===p.team&&o!==p).map(last).join(' · ');
+        return `<div class="dMetrics">${metric('Series',seriesName[SIM.SERIES.id])}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric(mates.includes('·')?'Team-mates':'Team-mate',mates)}</div>
+        <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric(jr+' seat',p.debut)}${metric('Development route',p.academy)}</div>
+        <p class="dHint">Ratings use the same scale as Formula 1, so ${jr==='F2'?'an F2 front-runner rates like an F1 rookie':'an F3 front-runner rates like an F2 midfielder'}. Season records are kept for Formula 1 drivers only.</p>`; }
       return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
         <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
         ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}
@@ -7040,21 +7210,23 @@ const LIVERIES = (() => {
     const columns={relation:'Bond',teamWants:'Hire or keep',driverWants:'Would join',mutual:'Fit'};
     function market() {
       const reverse=tab==='list', p=selected;
-      const data=reverse?people.map(person=>SIM.driverMarket(person,club)):teams.map(t=>SIM.driverMarket(p,t));
-      data.sort((a,b)=>(a[order]-b[order])*(descending?-1:1)||b.mutual-a.mutual||b.relation-a.relation);
+      // a driver's ties cover the teams of his own series and every series above it, never below
+      const groups=reverse?[[SIM.SERIES.id,people.map(person=>SIM.driverMarket(person,club))]]:
+        SIM.ABOVE[SIM.SERIES.id].map(sid=>[sid,SIM.LADDER[sid].map(t=>SIM.driverMarket(p,t))]);
+      for(const [,data] of groups)data.sort((a,b)=>(a[order]-b[order])*(descending?-1:1)||b.mutual-a.mutual||b.relation-a.relation);
       function grade(n){
         return `<b style="color:${n>=85?'var(--grn)':n>=65?'var(--ice)':n<35?'#ff9695':'inherit'}">${n}</b>`;
       }
-      const table=data.map((row,i)=>{
-        const t=teams.find(t=>t.id===row.team), person=getDriver(row.driver), current=t.id===person.team;
+      const table=groups.map(([sid,data])=>(groups.length>1?`<tr class="dGroup"><th colspan="${3+Object.keys(columns).length}">${seriesName[sid]}${sid===SIM.SERIES.id?'':' · next step'}</th></tr>`:'')+data.map((row,i)=>{
+        const t=anyTeam(row.team), person=getDriver(row.driver), current=t.id===person.team, here=teams.includes(t);
         const item=reverse?person.name:t.name;
         const active=reverse?person===p:current;
         return `<tr class="${active?'dHighlight':''}"><td>${i+1}</td><td>
-          <button data-link="${reverse?person.id:t.id}" title="${reverse?'Open profile':'View shortlist'}">
+          <button ${here||reverse?`data-link="${reverse?person.id:t.id}" title="${reverse?'Open profile':'View shortlist'}"`:'disabled title="Plays in a higher series"'}>
           ${LIVERIES.crest(reverse?teamOf(person).id:t.id)}<span>${item}${current?'<small>Seat</small>':''}</span></button></td>
           ${Object.keys(columns).map(k=>'<td>'+grade(row[k])+'</td>').join('')}
           <td class="dReason">${row.teamReason} · ${row.driverReason}</td></tr>`;
-      }).join('');
+      }).join('')).join('');
       return `<div class="dControls"><b>${reverse?'Team shortlist':'Team relationships'}</b>${reverse?
         `<select id="dClub" aria-label="Team shortlist">${teams.map(t=>`<option value="${t.id}" ${t===club?'selected':''}>${t.name}</option>`).join('')}</select>`:
         '<span>Pick a team to see its shortlist</span>'}</div>
@@ -7173,11 +7345,11 @@ const LIVERIES = (() => {
   // garage: eleven teams, each car with its own specs and figures measured from its physics
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
-  $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, a = SIM.DRIVERS[i * 2][0], b = SIM.DRIVERS[i * 2 + 1][0];
-    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${F2 ? 'Spec car' : t.puName + ' power'} · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
+  $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, names = SIM.DRIVERS.slice(i * SEATS, i * SEATS + SEATS).map(d => sur(d[0]));
+    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${names.join(' · ')}</em><small>${JR ? 'Spec car' : t.puName + ' power'} · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
-    $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
+    $('seats').innerHTML = [...Array(SEATS).keys()].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * SEATS + k][0]}</span></label>`).join('');
     document.querySelectorAll('input[name=seat]').forEach(r => r.onchange = () => { S.seat = +r.value; previewInfo(); driverBook.seatLabel(); AU.click(); });
   }
   // The garage directory draws on demand from the same contracts as the car.
@@ -7206,15 +7378,15 @@ const LIVERIES = (() => {
   function showTeam() {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
-    if (F2) document.querySelector('#garage .gh small').textContent = 'Formula 2  /  Team selection';
+    if (JR) document.querySelector('#garage .gh small').textContent = SNAME + '  /  Team selection';
     $('gRank').textContent = `${t.name} · ${st.rank === 1 ? 'fastest' : st.rank === STATS.length ? 'slowest' : 'predicted ' + nth(st.rank)} of ${STATS.length} on pace`; seats();
     driverBook.seatLabel();
     $('tNote').textContent = t.note;
-    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']].slice(0, F2 ? 7 : 8);
+    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']].slice(0, JR ? 7 : 8);
     $('bars').innerHTML = B.map(([l, k], i) => `<div class="bar${i ? '' : ' ov'}"><span>${l}</span><i><s style="width:${st.r[k]}%"></s></i><b>${st.r[k]}</b></div>`).join('');
     const df = 0.6125 * t.cla * (250 / 3.6) ** 2 / 9.81, mg = (t.mech - 1) * 100;
-    const rows = F2 ? [['Team'], ['Team boss', t.boss], ['Chassis', SER.chassis + ', spec'], ['Engine', SER.engine + ', spec'], ['Tyres', SER.tyres], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
-      ['Power unit'], ['ICE, 3.4 V6 single turbo', kw(t.ice)], ['Hybrid', 'None'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearbox', SIM.P.gears.length + '-speed, paddle shift'], ['Gearshift', t.shift + ' ms'], ['Rev limit', SIM.P.lim.toLocaleString() + ' rpm'],
+    const rows = JR ? [['Team'], ['Team boss', t.boss], ['Chassis', SER.chassis + ', spec'], ['Engine', SER.engine + ', spec'], ['Tyres', SER.tyres], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
+      ['Power unit'], ['ICE, ' + SER.engineShort, kw(t.ice)], ['Hybrid', 'None'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearbox', SIM.P.gears.length + '-speed, paddle shift'], ['Gearshift', t.shift + ' ms'], ['Rev limit', SIM.P.lim.toLocaleString() + ' rpm'],
       ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['CG height', Math.round(t.cg * 1000) + ' mm'], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'], ['Brake torque', t.brake.toLocaleString() + ' Nm'], ['Brake bias', pct(t.bias) + ' front'], ['Diff locking', t.diff + ' Nm/(rad/s)'], ['Yaw inertia', Math.round(SIM.carP(t).Iz).toLocaleString() + ' kg·m²'],
       ['Aerodynamics'], ['Drag area, CdA', t.cda.toFixed(2) + ' m²'], ['Downforce area, ClA', t.cla.toFixed(2) + ' m²'], ['Lift to drag', st.ld.toFixed(2)], ['Aero balance', t.bal.toFixed(1) + '% front'], ['Downforce at 250 km/h', Math.round(df).toLocaleString() + ' kg'], ['Overtaking aid', 'DRS, rear flap, within ' + SER.drsGap.toFixed(1) + ' s from lap ' + SER.drsLap],
       ['Performance'], ['Top speed, DRS closed', Math.round(st.top) + ' km/h'], ['Top speed, DRS open', Math.round(st.topOt) + ' km/h'], ['0–100 km/h', st.t100.toFixed(2) + ' s'], ['0–200 km/h', st.t200.toFixed(2) + ' s'], ['Braking 300–100 km/h', Math.round(st.brk) + ' m'], ['Grip at 80 km/h', st.g80.toFixed(2) + ' g'], ['Grip at 250 km/h', st.g250.toFixed(2) + ' g'], [`Ideal lap, ${T.name}`, fmt(st.lap)]]
@@ -7244,7 +7416,7 @@ const LIVERIES = (() => {
   // menu controls
   const diffName = v => v < 88 ? 'Club' : v < 94 ? 'Amateur' : v < 100 ? 'Pro' : 'Alien';
   const syncMenu = () => {
-    document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' && (F2 || !e.classList.contains('f2Only')) ? '' : 'none');
+    document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' && (JR || !e.classList.contains('f2Only')) ? '' : 'none');
     $('vOpp').textContent = S.opp; $('vDiff').textContent = diffName(+S.diff) + ' ' + S.diff + '%';
     $('go').textContent = S.mode === 'race' ? S.qualifying==='off'?'Strategy':'Qualify' : 'Tyre setup';
     showTeam(); showTrack(); previewInfo();
@@ -7268,7 +7440,7 @@ const LIVERIES = (() => {
     };
   });
   syncGfx(); applyQuality();
-  $('sOpp').value = S.opp; $('sOpp').oninput = e => { S.opp = +e.target.value; showText($('vOpp'), S.opp); };
+  $('sOpp').max = SIM.DRIVERS.length - 1; $('sOpp').value = S.opp; $('sOpp').oninput = e => { S.opp = +e.target.value; showText($('vOpp'), S.opp); };
   $('sMouse').value = S.mouseR; $('vMouse').textContent = S.mouseR + '%'; $('sMouse').oninput = e => { S.mouseR = +e.target.value; $('vMouse').textContent = S.mouseR + '%'; save(); };
   $('sDiff').value = S.diff; $('sDiff').oninput = e => { S.diff = +e.target.value; showText($('vDiff'), diffName(S.diff)+' '+S.diff+'%'); };
   for (const [id, k] of [['aAuto', 'auto'], ['aAbs', 'abs'], ['aTc', 'tc'], ['aSteer', 'steer'], ['aLine', 'line']]) { $(id).checked = !!S[k]; $(id).onchange = e => { S[k] = e.target.checked; }; }
