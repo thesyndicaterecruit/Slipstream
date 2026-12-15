@@ -80,6 +80,10 @@
           <label><input type="radio" name="laps" value="5"><span>5</span></label>
           <label><input type="radio" name="laps" value="8"><span>8</span></label></div></div>
         <div class="f raceOnly"><span>AI pace</span><div class="rng"><input id="sDiff" type="range" min="82" max="106" value="93"><b id="vDiff" class="num">Pro</b></div></div>
+        <div class="f raceOnly"><span>One-shot qualifying</span><div class="seg" role="radiogroup" aria-label="One-shot qualifying">
+          <label><input type="radio" name="qualifying" value="off" checked><span>Off</span></label>
+          <label><input type="radio" name="qualifying" value="solo"><span>Solo</span></label>
+          <label><input type="radio" name="qualifying" value="ghost"><span>Ghost</span></label></div></div>
         <div class="f"><span>Damage</span><div class="seg">
           <label><input type="radio" name="dmg" value="0"><span>Off</span></label>
           <label><input type="radio" name="dmg" value="0.6"><span>Reduced</span></label>
@@ -133,7 +137,7 @@
           <dt>F (hold)</dt><dd>Hold for Overtake when it's armed, otherwise Boost (full MGU-K power)</dd><dt>B</dt><dd>Battery mode: Harvest, Balanced or Attack</dd>
           <dt>Esc / P</dt><dd>Pause</dd><dt>M</dt><dd>Toggle sound during play or in the menus</dd>
           <dt>Gamepad</dt><dd>Left stick steers, triggers for throttle and brake, bumpers shift, A Overtake or Boost, X battery mode</dd>
-        <dt id="hudKeys">H / I</dt><dd>Toggle full timing tower / performance monitor</dd></dl>
+        <dt id="hudKeys">H / I</dt><dd>Timing tower or qualifying ghost / performance monitor</dd></dl>
 <p id="pitHelp"></p><p>Remap pit commands in the pre-race strategy screen.</p></section></section>
 <footer id="foot">
 <button id="backGrid" hidden><kbd>Esc</kbd> Back</button>
@@ -141,6 +145,14 @@
 <button id="venue" data-to="calendar"><svg id="venueMap" viewBox="0 0 120 70"></svg><span><b id="trkName"></b><small><span id="trkLen"></span> km &nbsp; / &nbsp; <span id="lapInfo"></span></small></span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <button id="applyChoice" class="pri" hidden>Confirm</button><button id="go" class="pri" hidden>Strategy</button>
 </footer></main>
+<dialog id="qLoad" class="panel" aria-labelledby="qTitle">
+  <small id="qVenue"></small>
+  <h2 id="qTitle">One-shot qualifying</h2>
+  <p id="qBrief"></p>
+  <div class="qCount"><span>Simulating AI laps</span><b id="qCount" aria-live="polite"></b></div>
+  <progress id="qProgress" aria-label="Rivals completed"></progress>
+  <button id="qCancel">Back to setup</button>
+</dialog>
 <div id="hud" class="hidden">
   <div id="pitHud" class="pan num">
     <div><svg id="car" viewBox="0 0 60 110" aria-label="Car status: tyre grip and damage"><title>Tyres: grey gripping, yellow at the limit, red sliding. Parts: white fine, yellow to red damaged, dashed outline missing</title>
@@ -168,7 +180,12 @@
   <div id="toast" class="pan" role="status"><div class="badge"><svg class="icon"><use id="eventIcon" href="#flag"/></svg></div><div><b id="eventName"></b><span id="eventText"></span></div></div>
   <div id="stew"></div>
   </div>
-  <div id="lb"><div id="posbox" class="pan num"><svg aria-hidden="true" class="icon"><use href="#mark"/></svg><span id="pPos">–</span><span id="pOf"></span><span id="pLap"></span></div><div id="gapLabel"></div><ol id="tower" class="pan num"></ol></div>
+  <div id="lb">
+    <div id="qBoard">
+      <div class="qHead"><svg aria-hidden="true" class="icon"><use href="#mark"/></svg>One-shot qualifying</div>
+      <div class="qTarget"><span id="qDriver"></span><b id="qTime"></b></div>
+      <div id="qStatus"></div>
+    </div><div id="posbox" class="pan num"><svg aria-hidden="true" class="icon"><use href="#mark"/></svg><span id="pPos">–</span><span id="pOf"></span><span id="pLap"></span></div><div id="gapLabel"></div><ol id="tower" class="pan num"></ol></div>
   <div id="timing" class="pan num">
     <div class="r"><span>Lap</span><b id="tCur">0:00.000</b></div>
     <div id="tInv"></div>

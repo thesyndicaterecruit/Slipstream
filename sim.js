@@ -1,4 +1,4 @@
-const SIM = (() => {
+function createSimulation(snapshot) {
   'use strict';
   const G = 9.81, H = 1 / 480;
   let W = 7, WALL = 18;   // the current circuit's half-width and usual barrier distance (set by setTrack)
@@ -634,7 +634,7 @@ const SIM = (() => {
     A.target = ahead; A.ga = ga; A.cornerSoon = cornerSoon; A.attacking = attacking; A.ag = ag; A.pressured = !!(behind && gb < 4 + u * 0.5);
     // energy: save it when low, spend it to attack or defend, and use Overtake on the straights when it is armed
     const E = c.ers, fr = E.soc / ERS.store, close = ahead && ga < 70;
-    E.mode = fr < 0.05 ? 0 : (attacking || (close && straight) || A.pressured) && fr > 0.25 ? 2 : 1;
+    E.mode = c.osq ? 2 : fr < 0.05 ? 0 : (attacking || (close && straight) || A.pressured) && fr > 0.25 ? 2 : 1;
     E.otOn = E.otArm && !!ahead && ga < 90 && (straight || attacking) && fr > 0.03;
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
   }
@@ -817,8 +817,30 @@ const SIM = (() => {
     for (let k = 0; k < 4; k++) c.w[k] = 6 / P.R;
     if (c.ai) c.ai.off = c.ai.tOff = 0;
     c.exc = null; c.reset = true;
+    if (c.osq) c.lapInv = true;
   }
-  function timing(c, R) {
+  // Time from lights out, including the launch. Count wraps in both directions
+  // so reversing over the line never counts as completing a lap.
+  function qualifyingTiming(c, R, ps, dt) {
+    const L = T.len;
+    if (R.rules.on && offAll(c)) c.lapInv = true;
+    if (ps > .75*L && c.s < .25*L) c.lap++;
+    else if (ps < .25*L && c.s > .75*L) c.lap--;
+    const d = total(c) - L, gate = (c.sec + 1) * L / 3;
+    if (d < gate || c.finished) return;
+    const step = wrapD(c.s - ps);
+    const t = R.t + dt * (step > 0 ? clamp(1 - (d - gate) / step, 0, 1) : 1);
+    c.secT[c.sec] = t - c.secStart;
+    if (c.player) R.events.push({type:'sector', i:c.sec, t:c.secT[c.sec]});
+    c.secStart = t;
+    if (++c.sec === 3) {
+      c.finished = true; c.finishT = c.lastLap = t; c.lastInv = c.lapInv;
+      if (!c.lapInv) c.bestLap = t;
+      R.playerDone = true;
+      R.events.push({type:'finish', car:c});
+    }
+  }
+  function timing(c, R, dt) {
     const L = T.len, ps = c.prevS, s = c.s; c.prevS = s;
     const E = c.ers;
     if (R.state !== 'run' || c.out) { c.sm = false; E.otOn = false; return; }
@@ -826,6 +848,7 @@ const SIM = (() => {
     // Straight Mode: every car, every lap, on the designated straights; braking puts the wings back to Corner Mode
     const inSM = T.drs.some(z => inZ(s, z.a, z.b));
     if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
+    if (c.osq) { qualifyingTiming(c, R, ps, dt); return; }
     // Overtake detection line: within a second of the car ahead arms Overtake for the next lap
     if (c.pit?.phase) { c.sm=false; E.otOn=false; }
     if (!c.pit?.phase && crossed(T.ot.s)) {
@@ -980,6 +1003,7 @@ const SIM = (() => {
       history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
   }
   function pitCommand(R,action) {
+    if (R.mode==='osq') return false;
     const c=R.player,p=c?.pit;
     if (!p || c.out || c.finished || R.playerDone || (c.lap>=R.laps && !p.phase)) return false;
     if (action==='box') {
@@ -1175,42 +1199,59 @@ const SIM = (() => {
     }
   }
 
-  function createRace(o) {
-    const attract = o.mode === 'attract', race = o.mode === 'race' || attract;
-    const R = { mode: o.mode, laps: o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: o.mode === 'race' ? 'lights' : 'run',
+  function createRace(o, qualifyingRivals = null) {
+    const osq = o.mode === 'osq', attract = o.mode === 'attract', race = o.mode === 'race' || attract || osq;
+    const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
     R.pitSeed=o.seed || 1; R.pitSerial=0;
     const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
     const pool = DRIVERS.map((d, i) => i).filter(i => i !== out).sort((a, b) => (b === mate) - (a === mate) || hash(a + seed * 13) - hash(b + seed * 13));
-    const nAI = race ? Math.min(attract ? o.opp : o.opp, pool.length) : 0;
-    const fuel = o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
+    const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
+    const fuel = osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
     const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / 2)], rating: DRIVERS[di][2] }));
     if (!attract) entries.push({ di: -1, team: pTeam, rating: 0.7 });
-    // the grid follows pace, roughly: car speed, driver rating and a little luck
-    for (const e of entries) e.q = profFor(e.team).est * (1 - 0.006 * e.rating) + (hash(seed * 7.1 + e.di * 3.3) - 0.5) * 0.6;
-    entries.sort((a, b) => a.q - b.q);
+    const grid = o.mode === 'race' && o.grid;
+    const qualified = grid && grid.length === entries.length && entries.every(e => grid.includes(e.di));
+    if (qualified) {
+      entries.sort((a,b) => grid.indexOf(a.di) - grid.indexOf(b.di));
+    } else {
+      // Default grid without qualifying, based on car speed, driver rating and a little luck.
+      for (const e of entries) e.q = profFor(e.team).est * (1 - 0.006 * e.rating) + (hash(seed * 7.1 + e.di * 3.3) - 0.5) * 0.6;
+      entries.sort((a, b) => a.q - b.q);
+    }
     entries.forEach((e, k) => {
       const isP = e.di < 0, c = newCar(k, isP ? 'You' : DRIVERS[e.di][0], e.team, fuel);
       c.num = isP ? DRIVERS[out][1] : DRIVERS[e.di][1]; c.di = e.di;
-      place(c, T.len - 14 - k * GRID, (k % 2 ? -1 : 1) * 3.2);
+      if (osq) {
+        place(c, 0, 0);
+        c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
+      } else place(c, T.len - 14 - k * GRID, (k % 2 ? -1 : 1) * 3.2);
       c.ers.start = R.state !== 'run';
       if (isP) { c.player = true; c.auto = o.auto; c.assist = o.assist; c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); R.player = c; }
-      else { c.ai = newAI(o.diff * (0.99 + 0.02 * e.rating) * (0.996 + 0.008 * hash(k * 3.7 + seed)), k); c.ai.off = c.ai.tOff = c.lat - T.off[c.idx]; }
+      else {
+        // Keep a driver's pace and reaction traits when qualifying changes their grid slot.
+        const driver = osq || qualified ? e.di : k;
+        const skill = o.diff * (0.99 + 0.02 * e.rating) * (0.996 + 0.008 * hash(driver * 3.7 + seed));
+        c.ai = newAI(skill, osq || qualified ? seed * 23 + e.di : k);
+        c.ai.off = c.ai.tOff = c.lat - T.off[c.idx];
+      }
       c.hold = R.state !== 'run';
       if (!c.hold) { c.u = 0; }
       if (!attract && (race || o.strategy)) {
-        const plan = isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed);
+        const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed);
         if (!race) plan.stops=[];
         setupPit(c,R,plan);
         if (plan.stops[0]?.lap===1) c.pit.call=true;
       }
-      R.cars.push(c);
+      if (osq && !isP) qualifyingRivals.push(c);
+      else R.cars.push(c);
     });
     return R;
   }
   function update(R, dt) {
+    if (R.mode === 'osq' && R.playerDone) return;
     if (R.state === 'lights') {
       R.lightT += dt; R.lights = Math.min(5, Math.floor(R.lightT));
       if (R.lightT >= R.goAt) { R.state = 'run'; R.lights = 0; R.t = 0; for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
@@ -1254,9 +1295,10 @@ const SIM = (() => {
       if (c.gone) continue;
       if (c.moved) locate(c);
       if (c.pit?.call && !c.pit.phase) tryEntry(c,R);
-      if (c.pit?.phase) { timing(c,R); continue; }
+      if (c.pit?.phase) { timing(c,R,dt); continue; }
       if (!c.test) wall(c,R);
-      timing(c,R); recover(c,R,dt); stewardTick(c,R,dt);
+      timing(c,R,dt); recover(c,R,dt);
+      if (!c.osq) stewardTick(c,R,dt);
     }
     if (R.state === 'run' && R.incs.length) stewardIncidents(R);
     if (R.state === 'run') R.t += dt;
@@ -1266,7 +1308,54 @@ const SIM = (() => {
   function standings(R) {
     return R.cars.slice().sort((a, b) => rank(a) - rank(b) || (a.finished ? (a.finishT + a.pen.time) - (b.finishT + b.pen.time) : total(b) - total(a)));
   }
-  setTrack('ridgeway');
+  // Workers receive the already sampled circuit and pace profiles. No network,
+  // renderer or Three.js dependency is needed to drive the qualifying laps.
+  function qualifyingSnapshot() {
+    TEAMS.forEach(profFor);
+    const {w, profile, ...track} = T;
+    return {track, profiles:PROF};
+  }
+  function qualifyingRow(c) {
+    return {di:c.di, name:c.name, team:c.team.id, sectors:c.secT.slice(),
+      time:c.finished && !c.lapInv ? c.finishT : null,
+      reason:c.out ? 'DNF' : c.lapInv ? 'Deleted' : !c.finished ? 'No time' : ''};
+  }
+  // Stable order for ties. An unclassified player joins the back of the grid.
+  function qualifyingOrder(rows) {
+    return rows.slice().sort((a,b) => a.time===b.time ? 0 : (a.time ?? Infinity) - (b.time ?? Infinity));
+  }
+  const ghostHz = 20, sampleTicks = Math.round(1 / (ghostHz * H));
+  function* qualify(options) {
+    const rivals = [], base = createRace({...options, mode:'osq'}, rivals);
+    const rows = [];
+    let replay = null, best = Infinity;
+    for (const c of rivals) {
+      // Each rival drives alone from the identical start. Skip only the wait
+      // at the red lights. update() still applies each driver's reaction time.
+      const R = {...base, cars:[c], player:null, lightT:base.goAt, events:[], incs:[]};
+      const path = [c.x, c.z, c.h, 0];
+      for (let i=1; !c.finished && !c.out && R.t < 300; i++) {
+        update(R, H);
+        if (i % sampleTicks === 0 || c.finished) path.push(c.x, c.z, c.h, total(c) - T.len);
+        if (i % 960 === 0) yield null;  // time-sliced fallback on the main thread
+      }
+      const row = qualifyingRow(c);
+      rows.push(row);
+      if (row.time !== null && row.time < best) {
+        best = row.time;
+        replay = new Float32Array(path);
+      }
+      yield {completed:rows.length, total:rivals.length};
+    }
+    return {rows:qualifyingOrder(rows), replay};
+  }
+  if (snapshot) {
+    T = snapshot.track; W = T.W; WALL = T.def.wall;
+    T.w = i => ((i % T.n) + T.n) % T.n;
+    Object.assign(PROF, snapshot.profiles);
+  } else setTrack('ridgeway');
   return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
+    qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
     COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
-})();
+}
+const SIM = createSimulation();

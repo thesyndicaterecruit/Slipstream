@@ -546,3 +546,35 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
  #views{bottom:2%}
  #look button{padding:.55em .8em}
 }
+
+/* One-shot qualifying */
+#qLoad:not([open]),#hud:not(.osq) #qBoard,#hud.osq :is(#posbox,#gapLabel,#tower,#timing .r:not(:first-child)){display:none}
+#qLoad{width:min(520px,94vw);border-top-color:var(--ice)}
+#qLoad::backdrop{background:#030710c9}
+#qBrief{color:#c7d3e9;font:500 17px/1.45 var(--body);margin:5px 0 12px}
+.qCount,.qTarget,.qHead{display:flex;align-items:center;justify-content:space-between}
+.qCount{font:700 13px var(--type)}
+#qProgress{height:6px;width:100%;accent-color:var(--ice);border:0;margin:2px 0 18px}
+#qProgress::-webkit-progress-bar{background:#ffffff18}
+#qProgress::-webkit-progress-value{background:var(--ice)}
+#hud.osq #lb{width:min(21em,46vw);border-top:2px solid var(--ice)}
+.qHead{justify-content:flex-start;gap:.8em;padding:.63em 1em;font-weight:700;background:#040914;text-transform:uppercase;font-size:.89em;letter-spacing:.035em}
+.qHead .icon{width:2.3em;fill:var(--ice);stroke:none}
+.qTarget{padding:.74em .9em;font-size:.94em;gap:.6em}
+#qDriver{border-left:.3em solid var(--ice);padding-left:.55em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#qTime{color:var(--ice)}
+#qStatus{background:#151f32b3;border-top:1px solid #ffffff1f;color:#d4e1f3;font-size:.78em;padding:.62em 1.1em}
+#hud.osq #tDelta:not(:empty):before{content:"VS FASTEST"}
+#resTable .qStripe{display:inline-block;width:5px;height:1em;vertical-align:middle;margin-right:8px}
+#resTable .qTeam{color:var(--dim)}
+#resTable .qLap{font-weight:700}
+#hud.osq ~ #results .panel{padding:clamp(13px,2vh,32px) clamp(12px,2.2vw,36px)}
+#hud.osq ~ #results #resTable{line-height:1.25}
+#hud.osq ~ #results #resTable td{padding-block:clamp(2px,calc(1.5vh - 9px),7px)}
+#hud.osq ~ #results #bAgain{width:auto;min-width:min(200px,43vw)}
+@media(max-width:600px){
+ #hud.osq #lb{font-size:8px}
+ #hud.osq #timing{font-size:8px;width:16em}
+ #qBoard .qHead{font-size:.82em}
+ #qBoard .qTarget{padding:.7em}
+}

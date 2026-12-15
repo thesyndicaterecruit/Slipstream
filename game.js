@@ -7,7 +7,7 @@
   const fmt = t => { if (!(t > 0)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 
   // ---------- settings ----------
-  const S = { towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
+  const S = { qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
   if (!SIM.TEAMS.some(t => t.id === S.team)) S.team = 'alpain';
   const save = () => { try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
@@ -2074,7 +2074,7 @@
   const keys = new Set(), kb = { st: 0, th: 0, br: 0 }, pad = { b: [] };
   const block = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   addEventListener('keydown', e => {
-    if(pitMenu.open)return;
+    if(pitMenu.open || qLoad.open)return;
     if(!race || paused){
       if(e.code==='KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)setSound(!S.sound);
       if(!race || (e.code!=='Escape' && e.code!=='KeyP'))return;
@@ -2339,6 +2339,11 @@
   }
   function drawMap(R) {
     mg.clearRect(0, 0, 360, 360); mg.drawImage(mapBase, 0, 0);
+    if (R.mode==='osq' && ghost?.visible) {
+      const [x,y]=mapF(ghost.position.x,ghost.position.z);
+      mg.fillStyle='#77e1ff'; mg.beginPath(); mg.arc(x,y,8,0,7); mg.fill();
+      mg.strokeStyle='#102338'; mg.lineWidth=2; mg.stroke();
+    }
     for (const c of R.cars) { if (c.player || c.gone) continue; const [x, y] = mapF(c.x, c.z); mg.globalAlpha = c.out ? 0.4 : 1; mg.fillStyle = css(c.color); mg.beginPath(); mg.arc(x, y, 7, 0, 7); mg.fill(); mg.strokeStyle = '#111'; mg.lineWidth = 2; mg.stroke(); }
     mg.globalAlpha = 1;
     const p = R.player; if (p) { const [x, y] = mapF(p.x, p.z); mg.fillStyle = '#e8112d'; mg.beginPath(); mg.arc(x, y, 10, 0, 7); mg.fill(); mg.strokeStyle = '#fff'; mg.lineWidth = 3.5; mg.stroke(); }
@@ -2489,7 +2494,19 @@
     showText($('tCur'), cur > 0 ? fmt(cur) : '0:00.000');
     const delta = $('tDelta');
     let dl = '';
-    if (pc.best && pc.lap >= 1 && !pc.finished) {
+    if (R.mode==='osq') {
+      const d=ghostDelta(pc,R.t);
+      if (d!==null) {
+        delta.style.color=d<=0?'var(--grn)':'var(--yel)';
+        dl=(d<=0?'−':'+')+Math.abs(d).toFixed(3);
+      }
+      if (pc.finished) showText($('tCur'),fmt(pc.finishT));
+      if (pc.lapInv && !qualifying.warned && !R.playerDone) {
+        qualifying.warned=true;
+        $('qStatus').textContent='Time deleted   /   Start from the back';
+        toast('Lap deleted · '+(pc.reset?'Car reset':'Track limits'),2400,'var(--yel)','warn',4);
+      }
+    } else if (pc.best && pc.lap >= 1 && !pc.finished) {
       const b = Math.floor(pc.s / 10), ref = pc.best[b];
       if (ref > 0 && b > 0) {
         const d = cur - ref;
@@ -2515,6 +2532,7 @@
     offT = !pc.pit?.phase && Math.abs(pc.u) < 1.5 && (pc.surf >= 2 || Math.abs(pc.lat) > W) && R.state === 'run' && !pc.ai && !pc.out ? offT + dt : 0;
     if (offT > 3 && toastT <= 0) toast('Press R to rejoin the track', 1500);
     hudT -= dt; if (hudT > 0) return; hudT = 0.25;
+    if (R.mode==='osq') { drawMap(R); return; }
     const st = SIM.standings(R), me = st.indexOf(pc);
     showText($('pPos'), R.mode === 'race' ? me + 1 : '–'); showText($('pOf'), R.mode === 'race' ? '/' + st.length : '');
     showText($('pLap'), pc.out ? 'Retired' : R.mode === 'race' ? (pc.finished ? 'Finished' : `Lap ${clamp(pc.lap, 1, R.laps)}/${R.laps}`) : (pc.lap >= 1 ? `Lap ${pc.lap}` : 'Out lap'));
@@ -2528,6 +2546,7 @@
       if (e.type === 'hit') { if (e.m > 2.5) emit(e.x, 0.25 + T.y[e.a.idx], e.z, e.a.vx, e.a.vz, Math.min(30, e.m * 2) | 0); if (Math.hypot(e.x - cam.position.x, e.z - cam.position.z) < 160) AU.hit(e.m, e.x, e.z); continue; }
       if (e.type === 'part') { spawnPart(e.car, e.part); if (Math.hypot(e.car.x - cam.position.x, e.car.z - cam.position.z) < 160) AU.hit(10, e.car.x, e.car.z); if (race && e.car.player) toast(e.part[0] === 'w' ? 'Wheel gone. Esc to retire' : e.part === 'rw' ? 'Rear wing lost' : 'Front wing lost', 2400, 'var(--red)'); continue; }
       if (!race) continue;
+      if (R.mode==='osq' && qualifyingEvent(R,e)) continue;
       if(e.type==='pit'){
         pitTimer=0;
         if(e.kind==='service' || e.kind==='fitted')AU.wheelGun(e.kind==='fitted');
@@ -2589,6 +2608,7 @@
   }
   let resTimer = 0, resultsFinal = false, lastTable = '';
   function renderResults() {
+    if (race.mode==='osq') { qualifyingResults(); return; }
     const R = race, st = SIM.standings(R), lead = st[0];
     const done = st.every(c => c.finished || c.out) && !R.incs.some(i => i.stage < 2);
     const pos = st.indexOf(R.player) + 1;
@@ -2881,7 +2901,7 @@
     focusChoice(all[(all.indexOf(e)+dir+all.length)%all.length]);
   }
   addEventListener('keydown',e=>{
-    if(pitMenu.open||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(pitMenu.open||qLoad.open||e.altKey||e.metaKey||e.ctrlKey)return;
     const k=e.code,h=k==='ArrowLeft'||k==='ArrowRight',v=k==='ArrowUp'||k==='ArrowDown';
     const active=document.activeElement;
     if(race){
@@ -2999,7 +3019,7 @@
     draftPlan.wing=previous.wing;draftPlan.assist=previous.assist;
     if(!isRace()){draftPlan.start=Object.hasOwn(SIM.COMPOUNDS,S.practiceTyre)?S.practiceTyre:'S';draftPlan.stops=[];}
     $('planTitle').textContent=isRace()?'Race strategy':'Practice setup';
-    $('planTrack').textContent='02   /   '+track.name+'   /   '+(isRace()?S.laps+' laps':'Open session');
+    $('planTrack').textContent=(qualifying?.position?'Grid P'+qualifying.position:'02')+'   /   '+track.name+'   /   '+(isRace()?S.laps+' laps':'Open session');
     $('confirmPlan').textContent=isRace()?'Go to grid':'Drive out';
     $('pitAssist').checked=draftPlan.assist;$('pitWing').value=draftPlan.wing;
     $('bindings').open=false;showBindings();drawPlan();
@@ -3061,6 +3081,7 @@
   $('pitAssist').onchange=e=>{draftPlan.assist=e.target.checked;drawPlan();};
   $('pitWing').onchange=e=>{draftPlan.wing=e.target.value;drawPlan();};
   function issuePit(action,device) {
+    if (race.mode==='osq') return;
     const p=race.player.pit;
     lastDevice=device;
     if(!SIM.pitCommand(race,action)){toast(p.phase?'Pit service committed':'Pit window closed',1000);return;}
@@ -3071,7 +3092,7 @@
     const p=c.pit;
     if((pitTimer-=dt)>0)return;
     pitTimer=p?.phase ? .045 : .15;
-    const hidden=!p||c.finished||c.out;
+    const hidden=race.mode==='osq'||!p||c.finished||c.out;
     $('pitHud').hidden=hidden;
     if(hidden){$('pitBanner').hidden=true;return;}
     const phase=p.phase, spec=SIM.COMPOUNDS[p.compound], stop=p.plan.find(s=>s.lap>c.lap);
@@ -3126,7 +3147,199 @@
     showText($('pitHeadline'),title);showText($('pitDetail'),desc);
   }
 
-  function startRace() {
+  // ---------- One-shot qualifying ----------
+  let qualifying = null, ghost = null;
+  const qLoad = $('qLoad'), normalHint = $('hint').textContent;
+  function sessionOptions() {
+    return {team:S.team, seat:+S.seat, opp:+S.opp, laps:+S.laps, diff:S.diff/100,
+      auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
+      stewards:+S.stewards, seed:1+Math.floor(Math.random()*1000000)};
+  }
+  function runGridWorker() {
+    self.onmessage = ({data}) => {
+      const sim = createSimulation(data.snapshot), laps = sim.qualify(data.options);
+      for (;;) {
+        const step = laps.next();
+        if (step.done) {
+          const result = step.value;
+          self.postMessage({result}, result.replay ? [result.replay.buffer] : []);
+          return;
+        }
+        if (step.value) self.postMessage(step.value);
+      }
+    };
+  }
+  function stopGridWorker(q) {
+    q.worker?.terminate();
+    if (q.url) URL.revokeObjectURL(q.url);
+    q.worker = q.url = null;
+  }
+  function cancelQualifying() {
+    if (!qLoad.open) return;
+    stopGridWorker(qualifying);
+    qualifying = null;
+    qLoad.close();
+    $('go').focus();
+  }
+  $('qCancel').onclick = cancelQualifying;
+  qLoad.oncancel = e => { e.preventDefault(); cancelQualifying(); };
+  function beginQualifying() {
+    if (qLoad.open) return;
+    save();
+    if (S.track !== T.id) {
+      location.hash = 'track='+S.track+'&go=osq'; boot2(); location.reload(); return;
+    }
+    const q = qualifying = {options:sessionOptions(), visible:S.qualifying==='ghost'};
+    const {opp} = q.options;
+    $('qVenue').textContent = T.name+'   /   '+diffName(S.diff)+' '+S.diff+'%';
+    $('qBrief').textContent = 'Five lights. One standing lap on softs. Your time starts at lights out. '+
+      (q.visible ? 'Chase the fastest AI ghost.' : 'You have the track to yourself.');
+    $('qProgress').max = opp; $('qProgress').value = 0;
+    $('qCount').textContent = '0 / '+opp;
+    qLoad.showModal();
+    function report(data) {
+      if (qualifying !== q) return;
+      if (data.result) {
+        stopGridWorker(q);
+        Object.assign(q, data.result);
+        q.target = q.rows.find(row=>row.time!==null);
+        qLoad.close();
+        startRace(true);
+      } else {
+        $('qProgress').value = data.completed;
+        $('qCount').textContent = data.completed+' / '+data.total;
+      }
+    }
+    // Some local-file policies block blob workers. Keep the same simulation
+    // responsive and cancellable there by yielding between short bursts.
+    function fallback() {
+      if (qualifying !== q || q.fallback) return;
+      q.fallback = true;
+      stopGridWorker(q);
+      const laps = SIM.qualify(q.options);
+      function slice() {
+        if (qualifying !== q) return;
+        const end = performance.now()+8;
+        do {
+          const step = laps.next();
+          if (step.done) { report({result:step.value}); return; }
+          if (step.value) report(step.value);
+        } while (performance.now()<end);
+        setTimeout(slice, 0);
+      }
+      setTimeout(slice, 0);
+    }
+    try {
+      const code = [createSimulation.toString(), '\n(', runGridWorker.toString(), ')()'];
+      q.url = URL.createObjectURL(new Blob(code, {type:'text/javascript'}));
+      const worker = q.worker = new Worker(q.url);
+      worker.onmessage = e => { if (worker === q.worker) report(e.data); };
+      worker.onerror = e => { e.preventDefault(); if (worker === q.worker) fallback(); };
+      worker.postMessage({snapshot:SIM.qualifyingSnapshot(), options:q.options});
+    } catch { fallback(); }
+  }
+  function updateGhost(R) {
+    const q = qualifying;
+    if (!q.visible || !q.replay || R.playerDone || R.t >= q.target.time || R.state !== 'run') {
+      if (ghost) ghost.visible = false;
+      return;
+    }
+    // A single translucent proxy. It has no tyres, slipstream or collisions in SIM.
+    if (!ghost) {
+      ghost = add(shadowBody, new THREE.ShaderMaterial({
+        transparent:true, depthWrite:false, uniforms:{fade:{value:0}},
+        vertexShader:'varying float rim; void main(){ vec4 v=modelViewMatrix*vec4(position,1.);'+
+          'rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz))); gl_Position=projectionMatrix*v; }',
+        fragmentShader:'varying float rim; uniform float fade; void main(){'+
+          'float f=rim*rim; gl_FragColor=vec4(mix(vec3(.05,.62,.9), vec3(.7,1.,1.), f), (.27+.48*f)*fade); }'
+      }), false, false);
+      ghost.name = 'Qualifying ghost';
+    }
+    const a = q.replay, frame = R.t*SIM.ghostHz, i = Math.min(Math.floor(frame)*4,a.length-8);
+    const mix = (R.t-i/(4*SIM.ghostHz))/(Math.min(q.target.time,(i/4+1)/SIM.ghostHz)-i/(4*SIM.ghostHz));
+    const x = a[i]+mix*(a[i+4]-a[i]), z = a[i+1]+mix*(a[i+5]-a[i+1]);
+    const dh = a[i+6]-a[i+2], h = a[i+2]+mix*Math.atan2(Math.sin(dh),Math.cos(dh));
+    const d = a[i+3]+mix*(a[i+7]-a[i+3]), j = T.w(Math.floor(d/T.ds)), k = T.w(j+1);
+    const slope = (T.y[k]-T.y[j])/T.ds;
+    ghost.position.set(x,T.y[j]+slope*(d-Math.floor(d/T.ds)*T.ds),z);
+    ghost.rotation.set(-Math.atan(slope),h,0,'YXZ');
+    // Fade out through the player, especially in cockpit view at the start.
+    const fade = clamp((Math.hypot(x-R.player.x,z-R.player.z)-4)/6,0,1);
+    ghost.material.uniforms.fade.value = fade;
+    ghost.visible = fade > 0;
+  }
+  function ghostDelta(c, t) {
+    const a = qualifying.replay, d = SIM.total(c)-T.len;
+    if (!a || d < 1 || c.lapInv || c.out) return null;
+    if (c.finished) return c.finishT-qualifying.target.time;
+    // Compare at the same distance around the circuit, even with the ghost hidden.
+    let lo=0, hi=a.length/4-1;
+    while (hi-lo>1) {
+      const mid=(hi+lo)>>1;
+      if (a[mid*4+3]<d) lo=mid; else hi=mid;
+    }
+    const start = a[lo*4+3], span = a[hi*4+3]-start;
+    const mix = span>0 ? clamp((d-start)/span,0,1) : 0;
+    const t0=lo/SIM.ghostHz, t1=Math.min(hi/SIM.ghostHz,qualifying.target.time);
+    return t-(t0+mix*(t1-t0));
+  }
+  function ghostLabel() {
+    return !qualifying.replay ? 'No valid AI time' : 'Ghost  /  '+(qualifying.visible?'On':'Off');
+  }
+  function setupQualifyingHud() {
+    const q=qualifying, lead=q.target, team=SIM.TEAMS.find(t=>t.id===lead?.team);
+    $('qDriver').textContent=lead?.name || 'No time set';
+    $('qDriver').style.borderColor=team?css(team.col):'var(--dim)';
+    $('qTime').textContent=lead?fmt(lead.time):'–';
+    $('qStatus').textContent=ghostLabel()+'   ·   Soft tyres   ·   1 lap';
+    $('hint').textContent=(lead ? keyText(towerKey)+' Ghost   ·   ' : '')+'C Camera   ·   L Line   ·   Esc Pause';
+  }
+  function qualifyingEvent(R,e) {
+    const q = qualifying, c=R.player;
+    if (e.type==='sector') {
+      const ref=q.target?.sectors[e.i];
+      const best=q.rows.every(r=>!r.time || e.t<=r.sectors[e.i]);
+      const colour=c.lapInv?'var(--red)':best?'var(--pur)':e.t<=ref?'var(--grn)':'var(--yel)';
+      secEls[e.i].style.background=colour;
+      if (e.i<2 && !c.lapInv) {
+        const diff=ref ? '   '+(e.t<=ref?'−':'+')+Math.abs(e.t-ref).toFixed(3) : '';
+        toast('Sector '+(e.i+1)+' · '+e.t.toFixed(3)+'s'+diff,1800,colour,'time',2);
+      }
+      return true;
+    }
+    if (e.type!=='finish' && e.type!=='retire') return false;
+    const row=SIM.qualifyingRow(c);
+    q.results=SIM.qualifyingOrder([...q.rows,row]);
+    q.grid=q.results.map(r=>r.di);
+    q.position=q.grid.indexOf(-1)+1;
+    const valid=row.time!==null;
+    if (valid) AU.cheer(1);
+    toast((valid?fmt(row.time):row.reason)+' · Grid position P'+q.position,1300,
+      valid?'white':'var(--yel)',valid?'flag':'warn',5);
+    setTimeout(()=>{if (race===R) showResults();},valid?1300:600);
+    return true;
+  }
+  function qualifyingResults() {
+    const {results,position}=qualifying, me=results[position-1];
+    $('resEvent').textContent=T.name+'  /  One-shot qualifying  /  '+(me.time?fmt(me.time):'No valid lap');
+    $('resTitle').textContent=position===1 && me.time ? 'Pole position' : 'Starting P'+position+' of '+results.length;
+    const best=[0,1,2].map(i=>Math.min(...results.filter(r=>r.time).map(r=>r.sectors[i])));
+    const rows=results.map((r,k)=>{
+      const team=SIM.TEAMS.find(t=>t.id===r.team);
+      const sectors=r.sectors.map((t,i)=>'<td class="n"><span class="'+
+        (r.time && t===best[i]?'pur':'')+'">'+(t?t.toFixed(3):'–')+'</span></td>').join('');
+      const gap=r.time && k ? '+'+(r.time-results[0].time).toFixed(3) : '–';
+      return '<tr class="'+(r===me?'me':'')+'"><td>'+(k+1)+'</td><td><i class="qStripe" style="background:'+
+        css(team.col)+'"></i>'+r.name+'</td><td class="qTeam">'+team.name+'</td>'+sectors+
+        '<td class="n qLap">'+(r.time?fmt(r.time):r.reason)+'</td><td class="n">'+gap+'</td></tr>';
+    });
+    $('resTable').innerHTML='<tr><th>Grid</th><th>Driver</th><th>Team</th>'+
+      ['S1','S2','S3','Time','Gap'].map(s=>'<th class="n">'+s+'</th>').join('')+'</tr>'+rows.join('');
+    lastTable=''; resultsFinal=true; AU.quiet();
+  }
+
+
+  function startRace(osq=false) {
     if (S.track !== T.id) { save(); location.hash = `track=${S.track}&go=${S.mode}`; boot2(); location.reload(); return; }
     if(cam.view)cam.clearViewOffset();
     save(); clearInterval(resTimer);
@@ -3134,7 +3347,16 @@
     pitTimer=0;
     const strategy=S.mode==='race'?(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps)):
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
-    race = SIM.createRace({ mode: S.mode, strategy, team: S.team, seat: +S.seat, opp: +S.opp, laps: +S.laps, diff: S.diff / 100, auto: S.auto, assist: { abs: S.abs, tc: S.tc, steer: S.steer }, damage: +S.damage, stewards: +S.stewards, seed: Math.floor(Math.random() * 1000) });
+    const opts=qualifying?.options || sessionOptions();
+    race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
+    if (ghost) ghost.visible=false;
+    $('hud').classList.remove('full','solo');
+    $('hud').classList.toggle('osq',osq);
+    $('bRestart').classList.toggle('hidden',osq);
+    $('bRetire').textContent=osq?'End qualifying':'Retire from the race';
+    $('bAgain').textContent=osq?'Race strategy':'Race again';
+    if (osq) setupQualifyingHud();
+    else $('hint').textContent=normalHint;
     attract = null; setCars(race); notes.splice(0).forEach(n => n.el.remove()); bestSec = [0, 0, 0]; secEls.forEach(e => e.style.background = ''); lineFrom = -1;
     kb.st = kb.th = kb.br = 0; camMode = 0; snapChase=true; camYaw = race.player.h; paused = false; acc = 0;
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
@@ -3142,11 +3364,14 @@
     AU.init(false); AU.menu(false); AU.reset();
     if (S.mode !== 'race') toast('Practice · lap timing starts at the line · Overtake always armed', 2400);
   }
-  function toMenu() { resultsFinal = false; AU.menu(true); race = null; paused = false; clearInterval(resTimer); lineMesh.visible = false; ['pause', 'results', 'hud'].forEach(id => $(id).classList.add('hidden')); $('menu').classList.remove('hidden'); watch=false;startAttract();visit('home'); }
+  function toMenu() {
+    qualifying=null;
+    if (ghost) ghost.visible=false;
+    resultsFinal = false; AU.menu(true); race = null; paused = false; clearInterval(resTimer); lineMesh.visible = false; ['pause', 'results', 'hud'].forEach(id => $(id).classList.add('hidden')); $('menu').classList.remove('hidden'); watch=false;startAttract();visit('home'); }
   function setPause(p) {
     if (!race || !$('results').classList.contains('hidden')) return;
     paused = p; $('pause').classList.toggle('hidden', !p);
-    $('bRetire').classList.toggle('hidden', race.mode !== 'race' || race.player.finished || race.player.out);
+    $('bRetire').classList.toggle('hidden', race.mode === 'practice' || race.player.finished || race.player.out);
     resetSample();
     if (AU.on) {
       if (p) AU.ctx?.suspend().catch(() => {});
@@ -3154,8 +3379,9 @@
     }
     if(p){
       $('pauseTrack').textContent=T.name;
-      $('pauseInfo').textContent=race.mode==='race'?'Lap '+clamp(race.player.lap,1,race.laps)+' / '+race.laps+'   ·   P'+(SIM.standings(race).indexOf(race.player)+1):'Practice';
-      $('bTower').textContent='Timing tower  /  '+(S.towerSize==='full'?'Full grid':'Compact');
+      $('pauseInfo').textContent=race.mode==='osq'?'One-shot qualifying   /   '+(race.player.lapInv?'Lap deleted':'One attempt'):race.mode==='race'?'Lap '+clamp(race.player.lap,1,race.laps)+' / '+race.laps+'   ·   P'+(SIM.standings(race).indexOf(race.player)+1):'Practice';
+      $('bTower').classList.toggle('hidden',race.mode==='osq' && !qualifying.replay);
+      $('bTower').textContent=race.mode==='osq'?ghostLabel():'Timing tower  /  '+(S.towerSize==='full'?'Full grid':'Compact');
       $('bResume').focus();
     }
   }
@@ -3169,6 +3395,15 @@
     $('aSound').checked = on; $('bSound').textContent = on ? 'Sound on' : 'Sound off'; $('sVol').disabled = !on;
   }
   function toggleTower(){
+    if (race?.mode==='osq') {
+      if (!qualifying.replay || race.playerDone) return;
+      qualifying.visible=!qualifying.visible;
+      if (!race.player.lapInv) setupQualifyingHud();
+      $('bTower').textContent=ghostLabel();
+      if (!paused) toast(ghostLabel(),1000);
+      hudT=0;redraw=true;
+      return;
+    }
     S.towerSize=S.towerSize==='full'?'compact':'full';save();
     $('bTower').textContent='Timing tower  /  '+(S.towerSize==='full'?'Full grid':'Compact');
     document.querySelector('input[name=towerSize][value="'+S.towerSize+'"]').checked=true;
@@ -3179,9 +3414,9 @@
   $('aSound').onchange = e => setSound(e.target.checked);
   $('sVol').value = S.vol; $('vVol').textContent = S.vol + '%';
   $('sVol').oninput = e => { S.vol = +e.target.value; AU.vol = S.vol / 100; AU.apply(); $('vVol').textContent = S.vol + '%'; save(); };
-  $('bResume').onclick = () => setPause(false); $('bRestart').onclick = startRace; $('bQuit').onclick = toMenu;
+  $('bResume').onclick = () => setPause(false); $('bRestart').onclick = () => { if (race?.mode!=='osq') startRace(); }; $('bQuit').onclick = toMenu;
   $('bRetire').onclick = () => { if (!race) return; SIM.retire(race.player, race); setPause(false); };
-  $('bAgain').onclick = startRace; $('bMenu').onclick = toMenu;
+  $('bAgain').onclick = () => race?.mode==='osq' ? openPlan() : startRace(); $('bMenu').onclick = toMenu;
 
   // garage: eleven teams, each car with its own specs and figures measured from its physics
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
@@ -3252,11 +3487,12 @@
   const syncMenu = () => {
     document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' ? '' : 'none');
     $('vOpp').textContent = S.opp; $('vDiff').textContent = diffName(+S.diff) + ' ' + S.diff + '%';
-    $('go').textContent = S.mode === 'race' ? 'Strategy' : 'Tyre setup';
+    $('go').textContent = S.mode === 'race' ? S.qualifying==='off'?'Strategy':'Qualify' : 'Tyre setup';
     showTeam(); showTrack(); previewInfo();
     $('mRow').style.display = S.steerIn === 'mouse' ? '' : 'none';
   };
   const radios = (name, key, num) => document.querySelectorAll(`input[name=${name}]`).forEach(r => { r.checked = (num ? +r.value : r.value) === S[key]; r.onchange = () => { S[key] = num ? +r.value : r.value; syncMenu(); }; });
+  radios('qualifying','qualifying');
   setSound(S.sound !== false);
   radios('towerSize','towerSize');radios('gapMode','gapMode');radios('track', 'track'); radios('steerIn', 'steerIn'); radios('team', 'team'); radios('laps', 'laps', true); radios('dmg', 'damage', true); radios('stw', 'stewards', true);
   const syncGfx = () => document.querySelectorAll('input[name=gfx]').forEach(r => r.checked = r.value === (S.gfxAuto?'auto':S.gfx));
@@ -3272,7 +3508,7 @@
   $('sMouse').value = S.mouseR; $('vMouse').textContent = S.mouseR + '%'; $('sMouse').oninput = e => { S.mouseR = +e.target.value; $('vMouse').textContent = S.mouseR + '%'; save(); };
   $('sDiff').value = S.diff; $('sDiff').oninput = e => { S.diff = +e.target.value; showText($('vDiff'), diffName(S.diff)+' '+S.diff+'%'); };
   for (const [id, k] of [['aAuto', 'auto'], ['aAbs', 'abs'], ['aTc', 'tc'], ['aSteer', 'steer'], ['aLine', 'line']]) { $(id).checked = !!S[k]; $(id).onchange = e => { S[k] = e.target.checked; }; }
-  $('go').onclick = openPlan;
+  $('go').onclick = () => isRace() && S.qualifying!=='off' ? beginQualifying() : openPlan();
   document.querySelectorAll('button, .seg span, .chk label, .teams .tt, .rounds .rd').forEach(b => b.addEventListener('click', () => AU.click()));
   $('trkLen').textContent = (T.len / 1000).toFixed(2); $('trkName').textContent = T.name;
   syncMenu();
@@ -3298,6 +3534,7 @@
     requestAnimationFrame(frame);
     const elapsed = Math.max(0, (now - last) / 1000), dt = Math.min(.05, elapsed);
     last = now;
+    if(qLoad.open) return;
     if(pitMenu.open) {
       if(binding?.device==='pad')detectBinding();
       return;
@@ -3330,6 +3567,7 @@
 
     else { const lead = SIM.standings(attract)[0]; updateCamera(lead, dt, 3); AU.update(attract, null, dt, 3); }
     updateMeshes(R, dt);
+    if (R.mode==='osq') updateGhost(R);
     updateCrews(R);
     if(flagMat.userData.shader && !noMotion.matches)flagMat.userData.shader.uniforms.breeze.value+=dt*5;
     skyMat.uniforms.wind.value += dt * 0.0012;
@@ -3341,6 +3579,10 @@
   await progress(1, 'Ready');
   boot.remove();
   if(AUTOGO==='watch'){lastMode='watch';$('menu').classList.remove('hidden');visit('spectate');}
+  else if (AUTOGO==='osq') {
+    S.mode='race'; syncMenu(); startAttract();
+    $('menu').classList.remove('hidden'); visit('session','home'); beginQualifying();
+  }
   else if (AUTOGO) { S.mode = AUTOGO === 'practice' ? 'practice' : 'race'; syncMenu(); startRace(); }
   else { $('menu').classList.remove('hidden');visit('home'); }
   requestAnimationFrame(frame);
