@@ -75,7 +75,7 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   drivers, power units, budgets and staff in `TEAMS`, `PUS` and `DRIVERS` in `sim.js`. Per-car
   physics parameters come from `carP()`. Keep names parody-safe; never use real team names or logos.
 - **AI pace**: `aiDrive()` follows the car's speed map times skill. `AIBRK` (1.045, karts 1) lets formula-car AI brake later than the
-  map's safety margin; measured solo, that was free lap time on every circuit.
+  map's safety margin (not on lap 1, when attacking or close behind a car); measured solo, that was free lap time on every circuit.
 - **ERS (2026 rules)**: 4 MJ store, 350 kW MGU-K with speed taper, superclipping, Overtake mode,
   battery modes. Lift-and-coast regen only applies when straight and fast; regen applied mid-corner
   was the cause of the old keyboard spins.

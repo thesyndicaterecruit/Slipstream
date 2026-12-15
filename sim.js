@@ -1188,7 +1188,8 @@ function createSimulation(snapshot, seriesId) {
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
   }
   // The speed map's braking pass keeps a safety margin; measured solo, every formula car could brake about 4-5% later
-  // with no extra mistakes on every circuit (about 0.5-1.2% a lap, most at Marina Bae). Karts, rear brakes only, could not.
+  // with no extra mistakes on every circuit (about 0.5-1.2% a lap, most at Marina Bae). Not on the bunched opening lap, when
+  // attacking (that has its own late-braking margin) or with a car close ahead, where it only causes pile-ups. Karts, rear brakes only, could not.
   const AIBRK = KART ? 1 : 1.045;
   function aiDrive(c, cars, t, dt, blk, bg, push) {
     const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
@@ -1201,7 +1202,7 @@ function createSimulation(snapshot, seriesId) {
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
-    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * AIBRK * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
+    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
     if (c.pit) {
       const grip=c.pit.grip;
       // Back off sooner on worn tyres, but don't exceed the car's straight-line speed.
@@ -1750,7 +1751,8 @@ function createSimulation(snapshot, seriesId) {
       p.phase='lane'; stop=p.box;
       for (const o of R.cars) {
         const other=o.pit;
-        if (o!==c && other?.phase && o.team===c.team && other.serial<p.serial && other.d<p.box+11) {
+        // wait for a team-mate who is ahead in the lane (or in the box); one stuck behind us would never get there
+        if (o!==c && other?.phase && o.team===c.team && (other.d>p.d || (other.d===p.d && other.serial<p.serial)) && other.d<p.box+11) {
           stop=p.box-20; p.phase='queue'; break;
         }
       }
