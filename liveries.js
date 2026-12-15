@@ -134,7 +134,32 @@ const LIVERIES = (() => {
     app:['OnlyFins','leaf','pop','Social networking for fish.'], song:['Splatify','globe','heavy'],
     ride:['Ünder','arc','block'], swipe:['Fumble','fizz','heavy'], click:['ClickBait','eye','pop'],
     bulb:['Red Bulb','bolt','heavy'], torque:['TORQUÉ','boltNut','serif'], crash:['Crash Test','star','block'],
-    brake:['BREMBRO','ring','fast'], brake2:['STOPIT','pill','block'], brake3:['NOPE','star','wide']
+    brake:['BREMBRO','ring','fast'], brake2:['STOPIT','pill','block'], brake3:['NOPE','star','wide'],
+    // Formula 2 partners: team backers and the drivers' home-market money
+    invwatch:['INVINCTA','ring','serif','Watches. Always running slightly fast.'],
+    pumba:['PUMBA','fast','heavy','Racewear. No worries.'],
+    gazebo:['GAZEBO RACING','arc','fast','Garden structures, built for the Nürburgring.'],
+    painbridge:['Painbridge','link','heavy','Annuities with a bit of a sting.'],
+    dammit:['Estrella Dammit','star','serif','Brewed in Barcelona. Swearing optional.'],
+    tellsell:['TELLSELL','wifi','block','Mexico’s loudest phone network.'],
+    looseoil:['Loose Oil','drop','heavy','Engine additives. Mostly ends up on the track.'],
+    dumbo:['DUMBO','leaf','pop','Dutch supermarkets. Mind the cheese aisle.'],
+    stroop:['Stroopwaffle','ring','pop','Fuel for the Dutch.'],
+    ironminx:['IRON MINX','claw','wide','GT racing, slightly feral.'],
+    juanv:['Juan Valdull','mountain','serif','Colombian coffee. Smooth, mostly.'],
+    rodentcars:['RODENT CARS','fast','wide','Hypercars from the bottom of the world.'],
+    gunness:['Gunness','fizz','serif','Good things come to those who pit.'],
+    pavlova:['PAVLOVA','bird','pop','New Zealand dessert power.'],
+    totally:['TotallyEnergies','sun','heavy','Energy, totally.'],
+    tata:['TA-TA','arc','block','Trucks, tea and goodbyes.'],
+    ppt:['PPT','drop','block','Thai petroleum, presented in slides.'],
+    monstar:['MONSTAR','claw','fast','Energy drink with claws.'],
+    grappah:['GRAPPAH','drop','serif','Italian spirit. Not a fuel.'],
+    ponzi:['Ponzi Partners','pay','serif','Returns guaranteed. By the next investor.'],
+    petrobrass:['PETROBRASS','drop','fast','Brazilian oil, polished.'],
+    heinekeg:['HEINEKEG','star','serif','When you drive, never drink. When you sponsor, always.'],
+    hondo:['HONDO','wing','block','The power of daydreams.'],
+    aramcon:['ARAMCON','sun','block','Series energy partner. Terms and conditions apply.']
   };
   // Repeating one ID buys several panels. Null means the slot is left as bare paint.
   const locations={
@@ -169,27 +194,27 @@ const LIVERIES = (() => {
       'gassy voltare halcyon grip faux meridian gassy cloud ship faux lemon nuts roam app lens halcyon brake2 - -'],
     // Formula 2 teams carry fewer partners, so more slots stay as bare paint.
     invincta:['Black Gold',['#121212','#2a2a2a','#d6ae4a',white,'#141414','#d6ae4a','#121212','#d6ae4a'],
-      'faux kestrel - grip - overdraft - gpus - watch - - - - kit - brake2 - -'],
+      'invwatch invwatch pumba talon aramcon overdraft - gpus - invwatch - - - - pumba - brake2 talon parcel'],
     hytech:['Lab Coat',['#f2f3f5','#d51f2e','#14213d',dark,'#e9eaee','#d51f2e','#d51f2e',white],
-      'tel voltare - northwind - debt - - - tock - tools - - - - brake - -'],
+      'gazebo painbridge gazebo talon aramcon painbridge - - - tock - tools - - - - brake talon parcel'],
     kampos:['Fiesta',['#d91c24','#8e0d12','#ffd33d',white,'#c8161d','#ffd33d','#ffd33d','#8e0d12'],
-      'gassy halcyon - talon - cash - - - clock juice - - - - - brake3 - -'],
+      'dammit tellsell dammit talon aramcon - gassy - - clock dammit - tellsell - - - brake3 talon parcel'],
     damms:['Riviera',['#0d2c6c','#071a42','#26b8ff',white,'#0f3277',white,'#26b8ff',dark],
-      'pay arclight - meridian - - fuel - - watch - - - - - - brake - -'],
+      'looseoil looseoil looseoil talon aramcon - looseoil - - watch - - - - - - brake talon parcel'],
     mph:['Hazard',['#ff6a14','#15171c','#ffd400',dark,'#15171c','#ff6a14','#15171c','#ff6a14'],
-      'move northwind - grip - - - - ship - - nuts - - - - brake2 - -'],
+      'dumbo stroop dumbo talon aramcon - - - ship - stroop nuts - - - - brake2 talon parcel'],
     prima:['Tricolore',['#ce1126','#f4f4f4','#0c8a45',white,'#b80e21',white,'#f4f4f4','#ce1126'],
-      'lens kestrel - voltare - debt sheld - - tock - - - - - - brake - -'],
+      'ironminx juanv ironminx talon aramcon debt - - - tock juanv - - - - - brake talon parcel'],
     rodent:['Night Glow',['#15171d','#272b35','#2ff2c6',white,'#1b1e26','#2ff2c6','#2ff2c6',dark],
-      'stream talon - halcyon - - - nvid - - drink - - - - - brake3 - -'],
+      'rodentcars gunness pavlova talon aramcon - - - - - gunness - - - - - brake3 talon parcel'],
     part:['Clean Sheet',['#f4f6fa','#14213d','#e8b21b',dark,'#14213d',white,'#14213d',white],
-      'data meridian - kestrel - cash - - - clock - - - - - - brake2 - -'],
+      'totally tata ppt talon aramcon - totally - - clock - - tata - - - brake2 talon parcel'],
     trydent:['Sea Spray',['#234cc4','#122a78','#f2f4f8',white,'#1d40a8',white,'#f2f4f8','#122a78'],
-      'cloud arclight - northwind - - drips - post - - - - - - - brake - -'],
+      'monstar grappah monstar talon aramcon - drips - post - monstar - - - - - brake talon parcel'],
     ayex:['Neon Rush',['#6a1fd0','#33106b','#ff3fa4',white,'#5a19b5','#ff3fa4','#ff3fa4',white],
-      'swipe voltare - talon - pay - - - - cola - - - - - brake2 - -'],
+      'ponzi petrobrass ponzi talon aramcon ponzi petrobrass - - - - - - - - - brake2 talon parcel'],
     vanam:['Lagoon',['#16a8a0','#0f1c2e','#f2c84b',white,'#0f1c2e','#16a8a0','#0f1c2e','#16a8a0'],
-      'shart halcyon - grip - - gloss - - watch - - - - - - brake3 - -'],
+      'heinekeg hondo heinekeg talon aramcon - gloss - - watch - - hondo - - - brake3 talon parcel'],
     calidac:['Black Tie',['#11151d','#fcfaf1','#e2ba78',white,'#f9f7ef','#15171d','#11151d','#efd69c'],
       'sped talon cash crash skids cash slick soft sped clock cola nuts tel ride - - brake3 - -']
   };
@@ -486,7 +511,7 @@ const LIVERIES = (() => {
         flag(shade,'M0 85 128 153 256 85V256H0Z');flag(edge,'M0 74 128 142 256 74V88L128 156 0 88Z');break;
     }
     lettering(g,String(num),128,50,num<10?49:99,62,ink,'number',base);
-    box(g,dark,67,120,140,46);logo(g,d.time,137,143,124,37);
+    if(d.time){box(g,dark,67,120,140,46);logo(g,d.time,137,143,124,37);}
     badge(g,l.id,128,196,46);
     // Front endplate, mirror housings and halo.
     box(g,dark,256,0,256,126);

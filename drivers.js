@@ -99,7 +99,7 @@
       }
       if (SIM.SERIES.id==='f2') return `<div class="dMetrics">${metric('Series','Formula 2')}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric('Team-mate',last(mate))}</div>
         <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric('F2 seat',p.debut)}${metric('Development route',p.academy)}</div>
-        <p class="dHint">Formula 2 profiles are scouting ratings for the 2027 grid. Season records are kept for Formula 1 drivers only.</p>`;
+        <p class="dHint">Ratings use the same scale as Formula 1, so an F2 front-runner rates like an F1 rookie. Season records are kept for Formula 1 drivers only.</p>`;
       return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
         <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
         ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}
