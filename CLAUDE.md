@@ -11,6 +11,7 @@ performance matters: test changes on the "low" and "auto" graphics settings.
 |---|---|
 | `sim.js` | Everything that isn't drawing: physics (480 Hz, `H = 1/480`), tyres, ERS/battery, AI drivers, stewards and penalties, damage, teams/engines/drivers, and the track system. Exposes a `SIM` object. No DOM, so it runs in Node too. |
 | `game.js` | Rendering, scenery, cameras, HUD, menus, audio, input (keyboard, mouse, gamepad). Reads `SIM`. |
+| `kart.js` | The kart model (chassis, bodywork, engine, seated driver, wheels, far LOD) and its per-frame pose. `build.py` inlines it into `game.js` at `/*KART_MODEL*/`. |
 | `shell.html` | Page markup and CSS. Contains the `/*SIM*/` and `/*GAME*/` placeholders. |
 | `build.py` | Inlines `sim.js` and `game.js` into `shell.html`. |
 | `index.html` | **Built output, never edit by hand.** Single self-contained file; loads three.js r128 from cdnjs. |
@@ -42,6 +43,8 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
   no mandatory stop, ratings ladder, relationships (own series and above, never below), F3 pace (about 6% slower than F2).
 - `node tests/f2_test.js`: Formula 2 rules: spec car, no ERS, DRS from lap 3 within 1 s, Sprint reverse top 10,
   Feature Race mandatory stop and two compounds, and F2 pace (about 9% slower than F1).
+- `node tests/kart_test.js`: Karting rules: 30 karts in 10 three-kart teams, direct drive, 16,000 rpm, rear brakes, no ERS/DRS/pits,
+  rolling start, 5 s front-fairing penalty, ratings below F3, links up to F1, full races on the three kart circuits.
 - `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
@@ -56,6 +59,10 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
   Screenshots go to `shots/f3_*.png`.
 - `python tests/f2_ui.py`: switches to Formula 2 from the home screen, checks the garage, drivers, career notice,
   Feature Race strategy rule and race HUD. Screenshots go to `shots/f2_*.png`.
+- `python tests/kart_ui.py` (needs `test.html`): Karting through the menus: showroom kart, three seats, ties down to F1, three circuits,
+  no strategy screen, rolling start, HUD without ERS/DRS/pit widget. Screenshots go to `shots/kart_*.png`.
+- `python tests/kart_shots.py lonnato,ghenk,brandum` (needs `test.html`, `GFX=low|medium`): chase, close-ups from four sides,
+  aerial, TV and helmet camera screenshots of the kart field.
 - `python tests/shots_tracks.py sakheer,monoco,...` (prefix `SERIES=f2` or `SERIES=f3` for the junior fields): chase, aerial and TV-camera screenshots per
   track to `shots/`. Look at them after any scenery change.
 
@@ -86,14 +93,23 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   F2 is a spec series: one chassis (Dellara F2/24), one 3.4 V6 turbo (Mekachrome, 620 hp, 8,750 rpm, 6 gears),
   795 kg, no hybrid, DRS (detection 1 s, from lap 3), no tyre blankets, slower pit stops. 11 teams and 22 drivers in
   `TEAMS_F2` and `profilesF2`. Quick Race offers Sprint (reverse top 10, no stop) or Feature (one stop, two compounds,
-  30 s penalty otherwise). F2 and F3 are not in career mode yet. `F2`/`SER`/`RL` in `game.js` switch boards, HUD, garage
+  30 s penalty otherwise). F2, F3 and karts are not in career mode yet. `F2`/`SER`/`RL` in `game.js` switch boards, HUD, garage
   and the car model (tall shark fin, upper-flap DRS).
 - **Formula 3**: `createSimulation(snapshot, 'f3')`. Dellara F3/25, Mekachrome 3.4 V6 naturally aspirated (380 hp, 8,000 rpm),
   680 kg, no hybrid, DRS from lap 3, Sprint reverse top 12, no mandatory stop. 10 teams of three cars (`SERIES.seats`, exported
   as `SIM.SEATS`; driver index is `team * SEATS + seat`), 30 drivers in `TEAMS_F3` and `profilesF3`. F3 team ids end in `3` and
   carry `org` (the F2 sister team). `muR` 1.13 and a long wheelbase keep the light car stable on the keyboard. In `game.js`, `JR`
   means any junior series (F2 or F3); rule differences read `SER.mandatory`, `SER.reverse`, `SER.engineShort`.
-- **Ratings and relationships**: one rating scale for every series. `LIFT` (F2 9, F3 18) raises the ratings the driving model reads,
+- **Karting**: `createSimulation(snapshot, 'kart')`, the parody of the FIA Karting World Championship (KIK, OK class). 125cc two-stroke,
+  direct drive, 16,000 rpm, 145 kg with driver, rear brakes only (solid rear axle via `lsd`), no ERS, no DRS or straight mode, no pit lane
+  (`SERIES.noPits`: one set of `KSLICK` control slicks), rolling start (`R.state` 'rolling', `rollingStart()`), 5 s penalty for a front
+  fairing pushed back in a nose-to-tail touch (`fairing()`). 10 teams of three (`TEAMS_KART`, engines `PUS_KART`), 30 fictitious drivers
+  (`profilesKart`). Kart circuits carry `kart: true` and `inspired:` (Lonnato, Ghenk, Brandum with a flyover); each series sees only its own
+  circuits (`OWN`). Kart scale factors in `sim.js`: `SZ` (width), `SZL` (length), `VS` (speed), `VL` (distances in traffic); all are 1 for
+  formula cars. In `game.js`, `KART` switches the model (`kart.js`), cameras (pole and helmet cams), two-stroke sound, scenery
+  (`kartPaddock()`: race control, team awnings and transporters instead of pit building and garages; low plastic barriers; start corridor),
+  HUD (fairing state) and menus (no strategy screen). `NOF1` covers anything without a hybrid (F2, F3, karts).
+- **Ratings and relationships**: one rating scale for every series. `LIFT` (F2 9, F3 18, karts 25) raises the ratings the driving model reads,
   so junior fields race at full intensity in their own cars. `p.links` holds a bond with every team in the driver's own series and every
   series above it (`SIM.ABOVE`, `SIM.LADDER`), never below. `fillLinks()` fills unresearched pairs. The driver book's Team ties tab
   groups them by series.

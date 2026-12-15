@@ -3,7 +3,7 @@
     const people=SIM.profiles, teams=SIM.TEAMS, rows=$('dRows'), body=$('dBody');
     const filter=$('dSearch'), sort=$('dSort');
     const teamOf=p=>teams.find(t=>t.id===p.team);
-    const seriesName={f1:'Formula 1',f2:'Formula 2',f3:'Formula 3'};
+    const seriesName={f1:'Formula 1',f2:'Formula 2',f3:'Formula 3',kart:'Karting'};
     $('dGridSize').textContent=(SIM.SERIES.id==='f1'?'':SIM.SERIES.id.toUpperCase()+'  /  ')+'2027 grid  /  '+people.length+' seats';
     const anyTeam=id=>Object.values(SIM.LADDER).flat().find(t=>t.id===id);
     const seated=()=>people.find(p=>p.team===S.team && p.seat===+S.seat);
@@ -100,10 +100,10 @@
       function duel(label,a,b){
         return `<div class="dDuel"><span>${label}</span><strong>${a}</strong><i><s style="width:${100*a/(a+b)}%"></s></i><strong>${b}</strong></div>`;
       }
-      if (SIM.SERIES.id!=='f1') { const jr=SIM.SERIES.id.toUpperCase(), mates=people.filter(o=>o.team===p.team&&o!==p).map(last).join(' · ');
+      if (SIM.SERIES.id!=='f1') { const jr=SIM.SERIES.id==='kart'?'OK':SIM.SERIES.id.toUpperCase(), mates=people.filter(o=>o.team===p.team&&o!==p).map(last).join(' · ');
         return `<div class="dMetrics">${metric('Series',seriesName[SIM.SERIES.id])}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric(mates.includes('·')?'Team-mates':'Team-mate',mates)}</div>
         <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric(jr+' seat',p.debut)}${metric('Development route',p.academy)}</div>
-        <p class="dHint">Ratings use the same scale as Formula 1, so ${jr==='F2'?'an F2 front-runner rates like an F1 rookie':'an F3 front-runner rates like an F2 midfielder'}. Season records are kept for Formula 1 drivers only.</p>`; }
+        <p class="dHint">Ratings use the same scale as Formula 1, so ${jr==='F2'?'an F2 front-runner rates like an F1 rookie':jr==='OK'?'a world karting champion rates like an F3 rookie: years of car racing still lie ahead':'an F3 front-runner rates like an F2 midfielder'}. Season records are kept for Formula 1 drivers only.</p>`; }
       return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
         <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
         ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}

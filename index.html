@@ -830,7 +830,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <div class="seg" id="series" role="radiogroup" aria-label="Series">
   <label><input type="radio" name="series" value="f1"><span>Formula 1</span></label>
   <label><input type="radio" name="series" value="f2"><span>Formula 2</span></label>
-  <label><input type="radio" name="series" value="f3"><span>Formula 3</span></label></div>
+  <label><input type="radio" name="series" value="f3"><span>Formula 3</span></label>
+  <label><input type="radio" name="series" value="kart"><span>Karting</span></label></div>
 <h2 class="eyebrow">Select mode</h2>
 <button id="quick" class="mode"><svg aria-hidden="true" class="icon"><use href="#flag"/></svg> <span>Quick Race</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <button id="practice" class="mode"><svg aria-hidden="true" class="icon"><use href="#time"/></svg> <span>Practice</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
@@ -1079,9 +1080,18 @@ function createSimulation(snapshot, seriesId) {
   // ---------- Series: Formula 1 (2026 rules), Formula 2 or Formula 3 (spec cars) ----------
   // A simulation is built for one series; the game reloads to switch, as it does for a circuit.
   // JR marks the two junior series: spec car, no hybrid, DRS, Sprint and Feature races.
-  const SID = ['f2', 'f3'].includes((snapshot && snapshot.series) || seriesId) ? ((snapshot && snapshot.series) || seriesId) : 'f1';
-  const F2 = SID === 'f2', F3 = SID === 'f3', JR = F2 || F3;
-  const SERIES = F3 ? {
+  const SID = ['f2', 'f3', 'kart'].includes((snapshot && snapshot.series) || seriesId) ? ((snapshot && snapshot.series) || seriesId) : 'f1';
+  const F2 = SID === 'f2', F3 = SID === 'f3', JR = F2 || F3, KART = SID === 'kart';
+  // size: a car's footprint against an F1 car's (collisions, spacing in traffic); vs: its speeds against an F1 car's
+  // (what counts as a straight or a slow corner to the AI). Both are exactly 1 for the formula cars.
+  const SERIES = KART ? {
+    id: 'kart', name: 'Karting', short: 'OK', event: 'KIK World Karting Championship', ers: false, drs: false, seats: 3, reverse: 0, mandatory: false,
+    aero: { drag: 0, front: 0, rear: 0 },
+    // one set of slicks for the race, a couple of laps to come in; no pit lane, no stops, a rolling start
+    cold: 0.06, warm: 0.45, pitScale: 1, formats: [], grid: 6.5, rolling: true, pace: 52 / 3.6, fairing: 5, edge: 0.95,
+    size: 0.7, vs: 0.42, noPits: true,
+    chassis: 'Team chassis, KIK homologated', engine: '125cc two-stroke, direct drive', engineShort: '125cc two-stroke', tyres: 'LeCount control slicks'
+  } : F3 ? {
     id: 'f3', name: 'Formula 3', short: 'F3', ers: false, drs: true, drsLap: 3, drsGap: 1.0, seats: 3, reverse: 12, mandatory: false,
     aero: { drag: 0.15, front: 0, rear: 0.32 },
     // no blankets, and one tyre specification for the weekend: no compulsory stop in either race
@@ -1100,6 +1110,7 @@ function createSimulation(snapshot, seriesId) {
     cold: 0.026, warm: 9, pitScale: 1, formats: [],
     chassis: 'Team-built 2026 chassis', engine: '1.6 V6 turbo hybrid', tyres: 'Talon 18-inch control slicks'
   };
+  const SZ = SERIES.size || 1, SZL = KART ? 0.38 : 1, VS = SERIES.vs || 1, VL = KART ? 0.45 : 1;   // VL: distances in traffic   // SZL: lengthwise, a kart is about a third of a car
   const G = 9.81, H = 1 / 480;
   let W = 7, WALL = 18;   // the current circuit's half-width and usual barrier distance (set by setTrack)
   const RIDGEWAY = [[-150,0],[100,0],[430,0],[540,15],[590,75],[570,140],[500,150],[420,118],[340,112],[275,140],[240,210],[250,290],[300,355],[390,390],[480,420],[530,490],[500,565],[400,590],[150,585],[-150,575],[-320,550],[-385,480],[-350,405],[-390,330],[-350,255],[-420,190],[-480,120],[-470,45],[-400,5]];
@@ -1108,7 +1119,7 @@ function createSimulation(snapshot, seriesId) {
   const BASE = { m: 798, a: 1.95, b: 1.65, h: 0.3, Iz: 1150, tf: 1.6, tr: 1.55, R: 0.36, IwF: 1.2, IwR: 1.5, Ie: 0.035,
     gears: [14.0, 11.6, 9.8, 8.4, 7.3, 6.3, 5.35, 4.5], eff: 0.92, idle: 4000, launch: 9000, red: 11700, lim: 12000,
     brakeT: 15000, bias: 0.57, kd: 0.72, kl: 2.2, dfF: 0.40, mu: 1.75, ls: 0.13, rsdF: 0.62, kp: 0.09, ap: 0.11, apR: 0.085, muR: 1.07, lsd: 45, lock: 0.38,
-    shift: 0.04, turbo: 2.6, ice: 400, kEff: 0.93, up: 11600, dn: 8200, dnGuard: 11000, floor: 7000 };
+    shift: 0.04, turbo: 2.6, ice: 400, kEff: 0.93, up: 11600, dn: 8200, dnGuard: 11000, floor: 7000, eb0: 30, eb1: 0.004, burn: 1 };
   // Formula 2: the spec 3.4 litre single-turbo V6 (620 hp at 8,750 rpm, 570 Nm at 6,000) through a six-speed gearbox.
   // No hybrid. Ratios give about 345 km/h on the limiter in sixth.
   if (F2) Object.assign(BASE, { m: 795, gears: [11.3, 8.9, 7.0, 5.53, 4.36, 3.44], idle: 3000, launch: 6600, red: 8600, lim: 8750,
@@ -1117,9 +1128,15 @@ function createSimulation(snapshot, seriesId) {
   // about 300 km/h on the limiter. No turbo, so throttle response is immediate.
   if (F3) Object.assign(BASE, { m: 680, gears: [11.9, 9.4, 7.4, 5.85, 4.6, 3.62], idle: 3000, launch: 6000, red: 7900, lim: 8000,
     brakeT: 11000, shift: 0.045, turbo: 14, ice: 283, kEff: 0, muR: 1.13, up: 7920, dn: 5500, dnGuard: 7500, floor: 4600 });
+  // Karting, OK class: a 125cc two-stroke at up to 16,000 rpm (about 40 hp), driving a solid rear axle through a chain,
+  // no gearbox, no clutch to speak of, no differential, no suspension and brakes on the rear axle only. 145 kg with the driver.
+  if (KART) Object.assign(BASE, { m: 145, a: 0.6, b: 0.44, h: 0.27, Iz: 100, tf: 1.12, tr: 1.3, R: 0.139, IwF: 0.015, IwR: 0.045, Ie: 0.0012,
+    gears: [7.1], eff: 0.95, idle: 3000, launch: 9000, red: 15800, lim: 16000, brakeT: 300, bias: 0, mu: 1.8, ap: 0.1, apR: 0.085, muR: 1.1, lsd: 8, lock: 0.42,
+    shift: 0, turbo: 30, ice: 28.8, kEff: 0, up: 1e9, dn: 0, dnGuard: 0, floor: 6000, eb0: 1.2, eb1: 0.00012, burn: 0.08 });
   BASE.Fz0 = (F3 ? 655 : F2 ? 768 : BASE.m) * G / 4;   // the tyre's reference load: the same control tyre on every car
   const WY = [BASE.tf / 2, -BASE.tf / 2, BASE.tr / 2, -BASE.tr / 2];
-  const TQ = F3 ? [[0,200],[2500,260],[4500,355],[6000,400],[7000,392],[8000,338],[8400,250],[9500,170]]
+  const TQ = KART ? [[0,5],[4000,8],[7000,11.5],[9500,15.5],[11500,18.5],[13000,19.8],[14000,19.6],[15000,18],[16000,15.5],[16500,9],[18000,4]]
+    : F3 ? [[0,200],[2500,260],[4500,355],[6000,400],[7000,392],[8000,338],[8400,250],[9500,170]]
     : F2 ? [[0,240],[2500,300],[4500,470],[6000,570],[7500,555],[8750,504],[9200,380],[10000,250]]
     : [[0,350],[4000,420],[7000,560],[9000,630],[10500,660],[11500,640],[12000,600],[13000,400]];
   const tq = r => { for (let i = 1; i < TQ.length; i++) if (r <= TQ[i][0]) { const [r0,t0] = TQ[i-1], [r1,t1] = TQ[i]; return t0 + (t1 - t0) * (r - r0) / (r1 - r0); } return 400; };
@@ -1221,14 +1238,44 @@ function createSimulation(snapshot, seriesId) {
       budget: 380, staff: 950, boss: 'Adrian Nooey', last: 10, note: 'Big money, a famous designer in charge and a clever chassis, held back by a Hondo engine that is not there yet.' },
     { id: 'calidac', name: 'Calidac', col: 0x1a1a1a, acc: 0xf2f2f2, pu: 'ferrarei', works: false, mass: 785, cda: 1.20, cla: 3.42, bal: 40.8, wb: 3.40, wd: 0.462, cg: 0.30, mech: 0.99, brake: 14600, bias: 0.58, shift: 33, diff: 44, rsd: 0.63,
       budget: 300, staff: 600, boss: 'Marcin Budkowsky', last: 11, note: 'The newcomer. Customer Ferrarei power in a heavy first car, with everything still to learn.' }];
-  const PUS = F3 ? PUS_F3 : F2 ? PUS_F2 : PUS_F1;
-  const TEAMS = F3 ? TEAMS_F3 : F2 ? TEAMS_F2 : TEAMS_F1;
-  for (const [list, pus, sid] of [[TEAMS_F1, PUS_F1, 'f1'], [TEAMS_F2, PUS_F2, 'f2'], [TEAMS_F3, PUS_F3, 'f3']])
+  // ---------- Karting: the KIK World Championship, OK class (fictitious drivers, parody chassis and engine makers) ----------
+  // Karting teams are the chassis factories, each running three works drivers on its own frame and a partner's engine.
+  // Engines are 125cc two-strokes from three makers; tyres are a single control slick. Budgets (EUR M) and staff are game estimates.
+  const PUS_KART = { vortecks: { name: 'Vortecks', ice: 28.9, kEff: 0, turbo: 30, rel: 0.985 }, iameh: { name: 'IAMEH', ice: 28.7, kEff: 0, turbo: 30, rel: 0.99 },
+    tn: { name: 'TN Racing', ice: 28.8, kEff: 0, turbo: 30, rel: 0.985 } };
+  const KBRAKE = 0.72;   // a karter feathers the single rear brake: full pedal would lock the axle
+  // mech: frame and tyre grip; cda: drag with the driver tucked in; diff: how hard the solid rear axle resists the corner;
+  // rsd: share of the cornering load taken across the front (chassis flex)
+  const kartcar = (pu, mech, cda, diff, rsd) => ({ pu, works: false, mass: 145, cda, cla: 0.02, bal: 45, wb: 1.04, wd: 0.42, cg: 0.27, mech, brake: 300, bias: 0, shift: 0, diff, rsd });
+  const TEAMS_KART = [
+    { id: 'tonnykart', name: 'Tonny Kart Racing Team', short: 'Tonny Kart', col: 0x18a144, acc: 0xff8a1c, ...kartcar('vortecks', 1.000, 0.56, 4.0, 0.30), budget: 4.2, staff: 38, boss: 'Roberto Tonnini', last: 1, country: 'Italy',
+      note: 'The biggest factory in the paddock and the team every karter wants to join. Won both titles in 2026.' },
+    { id: 'kartrepublik', name: 'Kart Republik', short: 'KR', col: 0x16171b, acc: 0xe5202a, ...kartcar('iameh', 0.999, 0.56, 3.8, 0.29), budget: 3.8, staff: 34, boss: 'Dino Chiesatti', last: 2, country: 'Italy',
+      note: 'Young, sharp and ruthless about detail. Its frames are the quickest over one lap on a cold track.' },
+    { id: 'crj', name: 'CRJ Racing Team', short: 'CRJ', col: 0xd3182b, acc: 0x111214, ...kartcar('tn', 0.997, 0.565, 4.2, 0.30), budget: 3.5, staff: 32, boss: 'Giancarlo Tavernari', last: 4, country: 'Italy',
+      note: 'A name from karting\'s golden age, with former world champions on the staff. Strong in the wet.' },
+    { id: 'birrel', name: 'Birrel ART Racing', short: 'Birrel ART', col: 0xf2f3f5, acc: 0xd3202d, ...kartcar('tn', 0.997, 0.56, 4.0, 0.31), budget: 3.3, staff: 30, boss: 'Ronni Sala Brivio', last: 3, country: 'Italy',
+      note: 'Engineering-led and patient with young drivers. Gentle on its tyres over a full final.' },
+    { id: 'sodikarte', name: 'Sodikarte', short: 'Sodi', col: 0x1d4fd0, acc: 0xffffff, ...kartcar('tn', 0.995, 0.565, 3.9, 0.29), budget: 2.9, staff: 28, boss: 'Gilles Ferrandier', last: 5, country: 'France',
+      note: 'France\'s factory team, with a long list of graduates now in single-seaters.' },
+    { id: 'parolini', name: 'Parolini Motorsport', short: 'Parolini', col: 0xffd21a, acc: 0x15161a, ...kartcar('tn', 0.995, 0.56, 4.1, 0.30), budget: 2.8, staff: 26, boss: 'Ivo Parolini', last: 6, country: 'Italy',
+      note: 'A family firm that punches above its size. Fast on high-grip rubbered-in tracks.' },
+    { id: 'pragga', name: 'Pragga Kart', short: 'Pragga', col: 0x0c9fb2, acc: 0x0b1f4a, ...kartcar('iameh', 0.994, 0.565, 3.9, 0.29), budget: 2.4, staff: 24, boss: 'Ondřej Malkovec', last: 8, country: 'Czechia',
+      note: 'The outsider from Central Europe, building quickly with an engine deal and a young line-up.' },
+    { id: 'expritt', name: 'Expritt Racing', short: 'Expritt', col: 0x101935, acc: 0xb6ff1c, ...kartcar('tn', 0.994, 0.57, 4.2, 0.30), budget: 2.3, staff: 22, boss: 'Marco Valsecchio', last: 7, country: 'Italy',
+      note: 'A boutique frame with a cult following. Wonderful when the set-up is right, lost when it is not.' },
+    { id: 'enerjee', name: 'Enerjee Corse', short: 'Enerjee', col: 0xff6b0f, acc: 0xffffff, ...kartcar('tn', 0.993, 0.57, 4.0, 0.29), budget: 2.1, staff: 20, boss: 'Federico Barzaghini', last: 9, country: 'Italy',
+      note: 'Small team, big opinions. Brave strategy calls on tyre pressures that sometimes win a heat.' },
+    { id: 'riccardi', name: 'Riccardi Kart', short: 'Riccardi', col: 0x5b2bd6, acc: 0xffcf24, ...kartcar('vortecks', 0.992, 0.57, 4.1, 0.30), budget: 2.0, staff: 20, boss: 'Andrea Riccardi', last: 10, country: 'Italy',
+      note: 'A historic frame relaunched under a new name. A season of rebuilding, with a promising rookie.' }];
+  const PUS = KART ? PUS_KART : F3 ? PUS_F3 : F2 ? PUS_F2 : PUS_F1;
+  const TEAMS = KART ? TEAMS_KART : F3 ? TEAMS_F3 : F2 ? TEAMS_F2 : TEAMS_F1;
+  for (const [list, pus, sid] of [[TEAMS_F1, PUS_F1, 'f1'], [TEAMS_F2, PUS_F2, 'f2'], [TEAMS_F3, PUS_F3, 'f3'], [TEAMS_KART, PUS_KART, 'kart']])
     for (const t of list) { const p = pus[t.pu]; t.ice = p.ice; t.kEff = p.kEff; t.turbo = p.turbo; t.puName = p.name; t.rel = p.rel; t.series = sid; }
   // The career ladder: a driver has relationships with teams in their own series and every series above it
-  const LADDER = { f1: TEAMS_F1, f2: TEAMS_F2, f3: TEAMS_F3 }, ABOVE = { f1: ['f1'], f2: ['f2', 'f1'], f3: ['f3', 'f2', 'f1'] };
+  const LADDER = { f1: TEAMS_F1, f2: TEAMS_F2, f3: TEAMS_F3, kart: TEAMS_KART }, ABOVE = { f1: ['f1'], f2: ['f2', 'f1'], f3: ['f3', 'f2', 'f1'], kart: ['kart', 'f3', 'f2', 'f1'] };
   const SEATS = SERIES.seats;
-  function carP(t, fuel = 12) {
+  function carP(t, fuel = KART ? 2 : 12) {
     const m = t.mass + fuel, L = t.wb, b = L * t.wd, a = L - b;
     const p = Object.assign({}, BASE, { m, a, b, L, h: t.cg, Iz: BASE.Iz * (m / BASE.m) * (L / 3.6), kd: 0.6125 * t.cda, kl: 0.6125 * t.cla, dfF: t.bal / 100,
       mu: BASE.mu * t.mech, brakeT: t.brake, bias: t.bias, lsd: t.diff, shift: t.shift / 1000, turbo: t.turbo, rsdF: t.rsd, ice: t.ice, kEff: t.kEff, team: t, fuel });
@@ -1460,14 +1507,52 @@ function createSimulation(snapshot, seriesId) {
     f3('bhi','Nandhavud Bhiromphakdi',30,'Thailand','2007','independent',54,74,[76,76,76,75,76,76,10,60,72,82,80,76],'A rookie from regional Europe. Slow to start, quicker by the end.',{damms3:74}),
     f3('xie','Gerrard Shie',31,'China','2006','independent',57,74,[78,78,77,76,77,77,18,62,74,82,76,78],'His second F3 season. Raced the first eight rounds.',{damms3:70})
   ];
-  if (F3) profiles.splice(0, profiles.length, ...profilesF3);
+  // ---------- Karting: 30 fictitious OK drivers, aged 14 to 17 ----------
+  // Same universal scale: the world champion is a mid-50s overall today (an F3 rookie would be about 60), with the
+  // highest ceilings in the game. Experience and feedback are on the F1 scale too, so they are low.
+  // Links: their chassis factory, past frames, academies and test days with single-seater teams; fillLinks does the rest.
+  const kart = (id,name,num,nation,born,academy,target,ceiling,skills,report,links={}) =>
+    junior('kart',id,name,num,nation,born,academy,target,ceiling,skills,report,links);
+  const profilesKart = [
+    kart('kcas','Lorenzo Castelvetri',1,'Italy','2010','ferrarei',58,90,[72,74,70,68,66,72,18,50,78,94,74,76],'The reigning world champion, and a Ferrarei Academy signing at 15. Brutal on the brakes, rarely makes the same mistake twice.',{tonnykart:88, kartrepublik:58, prima3:66}),
+    kart('kwyn','Oscar Wynfield',12,'Britain','2010','mclaran',56,88,[71,72,69,66,64,70,14,52,74,92,70,78],'European champion in 2026, two wins from the world title. McLaran\'s youngest signing. Clever in a slipstream train.',{tonnykart:84, birrel:52, hytech3:60}),
+    kart('karr','Mateo Arrabal',27,'Spain','2011','independent',53,85,[68,67,65,62,62,66,10,46,72,88,76,72],'A rookie in the senior class, promoted from the team\'s junior squad after an unbeaten winter.',{tonnykart:80, kampos3:58}),
+    kart('khol','Finn Holmgaard',4,'Denmark','2010','redbulb',57,89,[72,73,68,64,62,70,16,50,82,94,64,74],'A Red Bulb junior since the age of 13. Fastest in qualifying more often than anyone, still learning to finish what he starts.',{kartrepublik:86, tonnykart:46, mph3:60}),
+    kart('ktam','Kaspar Tammik',33,'Estonia','2010','independent',54,84,[68,68,67,66,64,66,16,52,70,86,80,72],'Steady and calculating. Third in the 2026 World Championship final from 21st on the grid.',{kartrepublik:78, prima3:55}),
+    kart('kdes','Noah Desrosiers',58,'Canada','2011','independent',51,86,[66,66,63,60,60,64,8,44,74,90,70,70],'Raced in North America until last year. Quick everywhere he has tested, untested in a 34-kart final.',{kartrepublik:76}),
+    kart('kbel','Chiara Bellandi',8,'Italy','2010','mercedeez',55,86,[69,70,68,67,66,68,14,54,70,90,80,76],'A Mercedeez junior and a winner in the European Championship. Smooth, precise and very hard to pass.',{crj:84, birrel:50, prima3:62}),
+    kart('kvan','Daan van Leeuwerden',19,'Netherlands','2009','independent',55,80,[69,68,70,68,66,68,22,56,76,84,74,72],'In his fourth season, the most experienced driver on the grid. A master of the rolling start.',{crj:80, sodikarte:56, mph3:64, vanam3:58}),
+    kart('kric','Rafael Ricaldoni',74,'Brazil','2011','independent',51,84,[66,65,64,60,60,64,8,44,78,90,72,70],'Moved to Italy alone at 14 to race in Europe. Aggressive, exciting, and hard on front fairings.',{crj:74}),
+    kart('ksto','Henrik Stølsvik',22,'Norway','2010','independent',55,85,[69,69,68,66,66,66,14,54,72,88,78,74],'Calm and analytical. Was in a single-seater test programme within a month of turning 15.',{birrel:82, crj:50, rodent3:60}),
+    kart('kmah','Arjun Mahadevan',41,'India','2010','alpain',53,86,[67,68,65,64,64,66,12,50,70,90,76,74],'Alpain\'s first Indian junior. Won his first senior final on a wet track, from the back.',{birrel:80, hytech3:54}),
+    kart('kech','Tomás Echeverría',66,'Argentina','2011','independent',50,82,[65,64,64,62,60,64,8,44,72,86,76,70],'A national champion at home. Learning the European tracks one by one.',{birrel:74}),
+    kart('kvas','Hugo Vasseur',9,'France','2010','alpain',56,86,[70,71,68,66,64,70,16,52,76,92,82,74],'Alpain\'s brightest karter and Sodikarte\'s team leader. Exceptional in close combat.',{sodikarte:86, part3:62}),
+    kart('kbou','Elise Bourdin',31,'France','2011','independent',51,83,[66,66,64,63,62,64,10,48,68,86,80,70],'Grew up at her family\'s track in the Loire. Rarely puts a wheel wrong.',{sodikarte:80}),
+    kart('kmei','Jonas Meinhardt',46,'Germany','2009','mercedeez',54,81,[68,67,68,66,66,66,20,56,72,84,74,72],'In his last karting season and already testing for a Formula 4 team. Wins on tyre management.',{sodikarte:76, tonnykart:52, prima3:66, trydent3:58}),
+    kart('ksab','Pietro Sabatelli',15,'Italy','2010','independent',53,84,[67,68,66,64,62,66,14,50,74,88,86,72],'Has raced Parolini frames since he was eight. The team\'s reference on set-up.',{parolini:86}),
+    kart('koka','Ren Okabayashi',23,'Japan','2010','hondo',53,85,[67,67,66,66,64,66,12,52,68,88,78,76],'A Hondo-backed junior sent to Europe to learn. Precise, polite, and devastating on the last lap.',{parolini:80, crj:48, vanam3:60}),
+    kart('know','Mikołaj Nowacki',88,'Poland','2011','independent',50,82,[65,64,64,62,60,64,8,46,74,86,74,68],'A rookie from the Polish championship. Fearless at the first corner.',{parolini:74}),
+    kart('khru','Matyáš Hruběš',17,'Czechia','2010','independent',52,82,[66,66,65,64,64,64,14,50,70,86,82,72],'The home hero at Pragga. Knows the frame better than its engineers.',{pragga:84}),
+    kart('kcol','Jack Colborne',29,'Australia','2010','willyams',54,85,[68,68,67,64,64,66,12,50,74,90,72,74],'A Willyams junior and Australian champion. Arrived in Europe with a reputation and has lived up to it.',{pragga:80, kartrepublik:50, hytech3:56}),
+    kart('kesp','Sofía Espinar',77,'Mexico','2011','independent',50,84,[65,65,64,62,62,64,8,46,70,90,74,70],'Quick from her first senior test. Backed by a Mexican sponsor with single-seater plans.',{pragga:76}),
+    kart('kahl','Viktor Ahlqvist',6,'Sweden','2009','independent',54,80,[68,67,68,68,66,66,22,56,70,82,76,72],'An old hand at 17 and a former junior world champion. Consistency itself.',{expritt:82, birrel:56, ayex3:56}),
+    kart('kzha','Leon Zhao',52,'China','2011','independent',50,85,[66,65,63,60,60,64,8,44,72,90,72,72],'A raw talent from Shanghai, in his first full European season.',{expritt:76}),
+    kart('kwal','Callum Walbrook',95,'Britain','2011','independent',49,83,[64,64,63,60,60,62,8,44,76,88,70,68],'British cadet champion, now finding his feet among the seniors.',{expritt:74}),
+    kart('kgar','Diego Garnica',14,'Spain','2010','independent',52,81,[66,66,66,64,64,66,14,50,74,86,78,70],'Wins on tracks with long straights; loses out where it is tight. A specialist in the tow.',{enerjee:80, tonnykart:48}),
+    kart('kkov','Taras Kovalyk',39,'Ukraine','2010','independent',51,83,[66,65,64,62,62,64,10,48,74,88,78,70],'Raced through hardship to reach the senior class. Determined and very fit.',{enerjee:78}),
+    kart('kmil','Ethan Millbrook',71,'USA','2011','calidac',49,84,[64,64,62,60,60,62,8,46,72,90,72,70],'Calidac\'s first karting junior. American champion, getting used to European rubber.',{enerjee:72}),
+    kart('kpel','Santino Peluffo',11,'Uruguay','2010','independent',52,82,[66,66,65,64,62,64,14,50,70,86,80,70],'Riccardi\'s team leader in its first year back. Brings the frame home in the points.',{riccardi:80, parolini:56}),
+    kart('kber','Maxime Berthaud',36,'Belgium','2010','independent',53,83,[67,67,66,64,62,66,14,50,72,88,74,72],'Grew up a short drive from the circuit at Ghenk and knows every bump of it.',{riccardi:78, sodikarte:54, damms3:56}),
+    kart('kqas','Zayed Al Qasimi',99,'UAE','2011','independent',49,84,[64,64,62,60,60,62,8,46,70,90,76,70],'A rookie with a winter programme in the Gulf series behind him.',{riccardi:72})];
+  if (KART) profiles.splice(0, profiles.length, ...profilesKart);
+  else if (F3) profiles.splice(0, profiles.length, ...profilesF3);
   else if (F2) profiles.splice(0, profiles.length, ...profilesF2);
   profiles.forEach((p,i)=>{ p.team=teamIds[Math.floor(i/SEATS)]; p.seat=i%SEATS; });
   // Retain the compact tuple interface used by the garage, camera and race HUD.
   // The driving model reads ratings relative to the series: on the universal scale an F2 field sits about
   // 9-10 points below an F1 field (F3 about 20), and in its own spec car it should race as hard as the F1 field does in its car.
   // F3 sits about 20 points below F1 on the same scale, and races as hard in its own car.
-  const LIFT = F3 ? 18 : F2 ? 9 : 0, rr = (p, k) => Math.min(99, p[k] + LIFT);
+  const LIFT = KART ? 25 : F3 ? 18 : F2 ? 9 : 0, rr = (p, k) => Math.min(99, p[k] + LIFT);
   const DRIVERS = profiles.map(p=>[p.name,p.num,clamp((rr(p,'pace')-60)/40,0,1)]);
 
   // Transfer outlook if a seat opens. These are independent scouting grades,
@@ -1482,6 +1567,8 @@ function createSimulation(snapshot, seriesId) {
   // F2 target overalls are on the same universal scale, so they sit well below F1 teams'
   Object.assign(teamPlans, { kampos3:[70,62,82,40], trydent3:[66,61,80,44], mph3:[64,60,84,44], part3:[66,60,84,42],
     vanam3:[56,57,86,46], rodent3:[62,59,82,44], prima3:[72,61,84,42], hytech3:[62,58,84,46], ayex3:[48,55,86,52], damms3:[58,57,84,46] });
+  Object.assign(teamPlans, { tonnykart:[92,56,90,40], kartrepublik:[88,55,92,42], crj:[84,54,88,44], birrel:[84,54,92,46],
+    sodikarte:[78,53,92,46], parolini:[74,52,90,48], pragga:[66,51,94,52], expritt:[70,51,90,50], enerjee:[64,50,92,52], riccardi:[62,50,94,54] });
   Object.assign(teamPlans, { invincta:[84,71,70,40], hytech:[80,70,72,45], kampos:[86,72,68,38], damms:[78,69,70,46],
     mph:[76,68,74,48], prima:[82,70,78,44], rodent:[83,71,70,42], part:[80,70,76,44], trydent:[72,67,72,50],
     ayex:[62,65,80,55], vanam:[64,65,84,52] });
@@ -1599,7 +1686,25 @@ function createSimulation(snapshot, seriesId) {
       prog: [['S', 450], ['T', -90, 30], ['S', 200], ['T', 45, 80], ['T', -45, 100], ['S', 450], ['T', -170, 18], ['S', 100], ['T', 100, 40], ['S', 1100], ['T', -90, 50], ['S', 800], ['T', -100, 40], ['S', 120], ['T', 60, 30], ['S', 120], ['T', -90, 25], ['S', 150], ['T', 60, 25], ['S', 120], ['T', -45, 40], ['S', 320]],
       theme: { sky: 'dusk', ground: 'sand', trees: { palm: 1, density: 0.3 }, hills: 'none', city: 'far', water: [{ type: 'side', from: 0.7, to: 0.95, side: 'out', near: 30, far: 500 }], yachts: true, hotel: true, lamps: true } },
     { id: 'ridgeway', name: 'Ridgeway Park', place: 'Ridgeway Park', country: 'Test track', real: '', len: 0, width: 7, wall: 18, runoff: 'gravel', kind: 'The test track', pts: RIDGEWAY,
-      theme: { sky: 'clear', ground: 'grass', trees: { pine: 0.6, oak: 0.4, density: 1 }, hills: 'mountains', city: 'none' } }];
+      theme: { sky: 'clear', ground: 'grass', trees: { pine: 0.6, oak: 0.4, density: 1 }, hills: 'mountains', city: 'none' } },
+    // ---------- Karting circuits: fictitious venues, each inspired by a famous international kart track ----------
+    // About 1.2-1.4 km, 8-9 m wide, tyre barriers and grass a few metres off the edge, no pit lane (karts are
+    // serviced in the paddock between sessions). kart: true keeps them to the karting series.
+    { id: 'lonnato', kart: true, name: 'Lonnato', place: 'South Gardo Karting', country: 'Itallia', real: 'karting', len: 1200, width: 4.6, wall: 11, runoff: 'grass',
+      kind: 'Fast first sector, tight infield', inspired: 'South Garda Karting, Lonato',
+      prog: [['S', 110], ['T', 100, 30], ['S', 40], ['T', 60, 45], ['S', 60], ['T', -70, 20], ['S', 40], ['T', 165, 10], ['S', 70], ['T', -80, 15], ['S', 50], ['T', -100, 14], ['S', 45], ['T', 110, 14], ['S', 60],
+        ['T', 70, 25], ['T', -50, 25], ['S', 40], ['T', 120, 12], ['S', 50], ['T', -60, 22], ['S', 40], ['T', 95, 16], ['S', 120]],
+      theme: { sky: 'clear', ground: 'grass', trees: { oak: 0.5, pine: 0.5, cypress: true, density: 0.5 }, hills: 'far', city: 'none', karting: { stands: 'bank', paddock: 'inside', colour: 0xd6202b } } },
+    { id: 'ghenk', kart: true, name: 'Ghenk', place: 'Karting Ghenk, Home of Chumpions', country: 'Belgique', real: 'karting', len: 1360, width: 4.5, wall: 10, runoff: 'grass', ccw: true,
+      kind: 'Technical, two hairpins', inspired: 'Karting Genk, Home of Champions',
+      prog: [['S', 120], ['T', -95, 18], ['S', 50], ['T', 40, 40], ['S', 60], ['T', -130, 16], ['S', 140], ['T', 35, 22], ['T', -35, 22], ['S', 50], ['T', 165, 13], ['S', 35], ['T', -180, 9], ['S', 70],
+        ['T', -50, 35], ['T', 40, 40], ['T', -70, 30], ['S', 60], ['T', -60, 20], ['S', 50], ['T', 50, 25], ['T', -70, 20], ['S', 120]],
+      theme: { sky: 'overcast', ground: 'grass', trees: { pine: 1, oak: 0.4, density: 1.4 }, hills: 'none', city: 'none', karting: { stands: 'terrace', paddock: 'outside', colour: 0x1f5fd6 } } },
+    { id: 'brandum', kart: true, name: 'Brandum', place: 'PFy International, Brandum', country: 'Grate Britain', real: 'karting', len: 1382, width: 4.2, wall: 10, runoff: 'grass',
+      kind: 'Fast, flowing, over the bridge', inspired: 'PF International, Brandon', cross: { h: 4.6, flat: 12, ramp: 46 },
+      prog: [['S', 130], ['T', 90, 22], ['S', 60], ['T', 40, 35], ['T', -40, 35], ['S', 50], ['T', 170, 12], ['S', 110], ['T', -80, 25], ['S', 70], ['T', -50, 30], ['T', 40, 30], ['S', 50],
+        ['T', -100, 15], ['S', 50], ['T', 60, 25], ['T', -130, 14], ['S', 130]],
+      theme: { sky: 'overcast', ground: 'grass', trees: { oak: 1, density: 0.45 }, hills: 'none', city: 'none', karting: { stands: 'bank', paddock: 'outside', colour: 0x1c9a4a } } }];
   function trace(def) {
     if (def.pts) return { pts: def.pts, report: 'fixed points' };
     const D = Math.PI / 180, prog = def.prog.map(c => c.slice()), target = def.ccw ? -360 : def.cross ? 0 : 360;
@@ -1632,9 +1737,11 @@ function createSimulation(snapshot, seriesId) {
     const thin = pts.filter((p, i) => i % 2 === 0).map(p => [p[0] * sc, p[1] * sc]);
     return { pts: thin, report: `angles ${(fix * 100).toFixed(1)}%, gap ${Math.hypot(E[0], E[1]).toFixed(0)} m, straights changed up to ${(best.worst * 100).toFixed(0)}%, scale x${sc.toFixed(3)}` };
   }
-  const TRACK_INFO = TRACKS.map(({ prog, pts, ...m }) => m);
+  // each series sees its own circuits: the karting tracks are too narrow and short for the cars, and the reverse
+  const OWN = TRACKS.filter(t => !!t.kart === KART);
+  const TRACK_INFO = OWN.map(({ prog, pts, ...m }) => m);
   function setTrack(id) {
-    const def = TRACKS.find(t => t.id === id) || TRACKS[TRACKS.length - 1];
+    const def = OWN.find(t => t.id === id) || OWN[OWN.length - 1];
     if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._report = tr.report; }
     T = buildTrack(Object.assign({}, def, { pts: def.pts || def._pts }));
     T.pit = pitLayout(T);
@@ -1661,9 +1768,16 @@ function createSimulation(snapshot, seriesId) {
     // barriers: the circuit's usual distance, closer where the definition says so (street sections, walls of champions)
     const wall = new Float32Array(n).fill(def.wall);
     for (const [a, b, d] of def.walls || []) for (let i = Math.floor(a * n); i <= Math.floor(b * n); i++) wall[w(i)] = d;
+    // a kart circuit folds back on itself: the tyre wall between two stretches stands halfway between them
+    // (at a flyover both branches get narrow parapets)
+    if (def.kart) for (let i = 0; i < n; i++) for (let j = 0; j < n; j += 2) {
+      const gap = Math.min(Math.abs(i - j), n - Math.abs(i - j)) * ds; if (gap < 60) continue;
+      const d = Math.hypot(sp[i].x - sp[j].x, sp[i].z - sp[j].z);
+      if (d / 2 - 0.5 < wall[i]) wall[i] = Math.max(W + 1.6, d / 2 - 0.5);
+    }
     for (let pass = 0; pass < 3; pass++) { const c = wall.slice(); for (let i = 0; i < n; i++) wall[i] = Math.min(c[i], (c[w(i - 1)] + c[w(i + 1)]) / 2 + 0.6); }
     // racing line: minimum-curvature relaxation inside the track edges
-    const off = A(), lim = W - 1.4;
+    const off = A(), lim = W - (SERIES.edge || 1.4);
     for (const s of [24, 12, 6, 3, 1]) for (let it = 0; it < (s > 3 ? 140 : 220); it++) for (let i = 0; i < n; i++) {
       const a2 = w(i - 2 * s), a1 = w(i - s), b1 = w(i + s), b2 = w(i + 2 * s);
       const tx = (-(px[a2] + lx[a2] * off[a2]) + 4 * (px[a1] + lx[a1] * off[a1]) + 4 * (px[b1] + lx[b1] * off[b1]) - (px[b2] + lx[b2] * off[b2])) / 6;
@@ -1726,6 +1840,13 @@ function createSimulation(snapshot, seriesId) {
       if (q >= n && st < 0) break;
     }
     if (drs.length) break; }
+    // karts never reach those speeds: take the fastest stretches of this circuit instead
+    if (!drs.length) { const top = Math.max(...vp); for (const f of [0.9, 0.82, 0.74]) { drs = []; st = -1;
+      for (let q = 0; q < n * 2; q++) { const fast = vp[q % n] > top * f;
+        if (fast && st < 0) st = q;
+        if (!fast && st >= 0) { if ((q - st) * ds > 60 && !drs.some(z => z.b === ((q - 4) % n) * ds)) { const a = ((st + 4) % n) * ds, b = ((q - 4) % n) * ds; drs.push({ a, b, det: (a - 40 + len) % len }); } st = -1; }
+        if (q >= n && st < 0) break; }
+      if (drs.length) break; } }
     // Overtake detection: one line a lap, just before the braking point for the corner onto the longest straight
     const main = drs.reduce((p, z) => (z.b - z.a + len) % len > (p.b - p.a + len) % len ? z : p, drs[0]);
     let oi = Math.floor(main.a / ds), lo = oi;
@@ -1737,8 +1858,10 @@ function createSimulation(snapshot, seriesId) {
     if (def.cross) {
       let best = 1e9, bi = 0, bj = 0;
       for (let i = 0; i < n; i += 2) for (let j = i + Math.floor(n / 8); j < n - Math.floor(n / 8) + i && j < n; j += 2) { const d = (px[i] - px[j]) ** 2 + (pz[i] - pz[j]) ** 2; if (d < best) { best = d; bi = i; bj = j; } }
-      cross = { lower: bi, upper: bj, h: 7.5 };
-      for (let q = -120; q <= 120; q++) { const d = Math.abs(q * ds), t = d < 55 ? 1 : d > 55 + 150 ? 0 : 1 - (d - 55) / 150; y[w(bj + q)] = cross.h * t * t * (3 - 2 * t); }
+      // a kart circuit's flyover is lower and its ramps much shorter than a Grand Prix bridge
+      const cd = typeof def.cross === 'object' ? def.cross : { h: 7.5, flat: 55, ramp: 150 }, reach = Math.ceil((cd.flat + cd.ramp) / ds) + 2;
+      cross = { lower: bi, upper: bj, h: cd.h };
+      for (let q = -reach; q <= reach; q++) { const d = Math.abs(q * ds), t = d < cd.flat ? 1 : d > cd.flat + cd.ramp ? 0 : 1 - (d - cd.flat) / cd.ramp; y[w(bj + q)] = cross.h * t * t * (3 - 2 * t); }
     }
     return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
   }
@@ -1750,7 +1873,7 @@ function createSimulation(snapshot, seriesId) {
   const newErs = () => ({ soc: ERS.store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
   function newCar(id, name, team, fuel) {
     team = team || MID;
-    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? 12, ers: newErs(), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
+    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? (KART ? 2 : 12), ers: newErs(), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
       clutch: 0, boost: 0, holdT: 0, hm: {}, pen: { time: 0, warn: 0, cwarn: 0, list: [] }, hist: [], histT: 0, exc: null, gb: null, paceR: 0.95, lapInv: false, reset: false, w: [0, 0, 0, 0], wa: [0, 0, 0, 0], ab: [1, 1, 1, 1], tcF: 1, Fz: [0, 0, 0, 0], sl: [0, 0, 0, 0], scrape: [false, false, false, false],
       ax: 0, ay: 0, moved: false, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
       finished: false, finishT: 0, out: false, gone: false, outT: 0, in: { steer: 0, steerRad: 0, thr: 0, brk: 0, up: false, dn: false, ot: false }, ai: null, player: false,
@@ -1795,6 +1918,7 @@ function createSimulation(snapshot, seriesId) {
     let thr = I.thr, brk = I.brk;
     if (c.hold) { thr = 0; brk = 1; }
     if (c.out) { thr = 0; brk = 1; }
+    if (c.roll && !c.ai && c.u > c.roll.v) thr = 0;   // rolling start: held at the formation pace until the green light
     if (c.auto && !c.hold) {
       if (c.gear > 0) { if (c.u < 0.8 && I.brk > 0.5 && I.thr < 0.05) { c.revT += dt; if (c.revT > 0.6) { c.gear = -1; c.revT = 0; } } else c.revT = 0; }
       else if (I.thr > 0.3 && c.u > -1) c.gear = 1;
@@ -1829,7 +1953,7 @@ function createSimulation(snapshot, seriesId) {
     let Te = 0;
     if (c.shiftT <= 0 && !c.hold && !c.out) {
       if (thr > 0.01) Te = erpm >= P.lim ? 0 : tq(erpm) * P.iceS * thr * (0.58 + 0.42 * c.boost) * (slipping ? 0.12 + 0.88 * c.clutch : 1);
-      else if (!slipping) Te = -(30 + erpm * 0.004);
+      else if (!slipping) Te = -(P.eb0 + erpm * P.eb1);
     }
     // ---------- ERS: the MGU-K deploys from the battery or harvests into it ----------
     const v = Math.max(0, c.u), we = Math.max(erpm, 3000) / 9.5493, frac = E.soc / ERS.store;
@@ -1862,7 +1986,7 @@ function createSimulation(snapshot, seriesId) {
     E.flow = pk > 0 ? pk : -hv; E.clip = pk < 0 && thr > 0.9;
     if (pk > 0) Te += pk / we * (slipping ? 0 : 1); else if (pk < 0) Te += pk / we;
     if (Te > 0 && (c.assist.tc || c.ai)) Te *= c.tcF;
-    if (!c.out && !c.hold) c.fuel = Math.max(0, c.fuel - dt * 0.0208 * Math.max(0.05, thr) * (erpm / (11500 * P.lim / 12000)));
+    if (!c.out && !c.hold) c.fuel = Math.max(0, c.fuel - dt * 0.0208 * P.burn * Math.max(0.05, thr) * (erpm / (11500 * P.lim / 12000)));
     const Ta = Te * ratio * P.eff;
     // aerodynamics: downforce, drag, slipstream and dirty air, damage losses
     const u = c.u, q = u * u;
@@ -1968,19 +2092,19 @@ function createSimulation(snapshot, seriesId) {
     if (v < 3) return;
     const D = c.dmg, left = ly > 0, al = Math.abs(ly), before = D.fwL + D.fwR + D.rw;
     // one contact = one hit: repeated physics steps of the same touch only count if they hit harder
-    const zone = fx > 1.5 ? 'f' : fx < -1.2 ? 'r' : 's', key = zone + (left ? 'L' : 'R'), hm = c.hm[key];
+    const zone = fx > 1.5 * SZL ? 'f' : fx < -1.2 * SZL ? 'r' : 's', key = zone + (left ? 'L' : 'R'), hm = c.hm[key];
     let base = 0;
     if (hm && R.clock - hm.t < 0.4) { if (v <= hm.v) { hm.t = R.clock; return; } base = hm.v; }
     c.hm[key] = { t: R.clock, v };
     const inc = (th, k) => dmgF(v, th, k) - dmgF(base, th, k);
     if (zone === 'f') {
-      if (al < 0.35) { const d = inc(3, 16) * 0.7; D.fwL = Math.min(1, D.fwL + d); D.fwR = Math.min(1, D.fwR + d); }
+      if (al < 0.35 * SZ) { const d = inc(3, 16) * 0.7; D.fwL = Math.min(1, D.fwL + d); D.fwR = Math.min(1, D.fwR + d); }
       else if (left) D.fwL = Math.min(1, D.fwL + inc(3, 14)); else D.fwR = Math.min(1, D.fwR + inc(3, 14));
-      if (al > 0.45 && fx < 2.4) wheelHit(c, left ? 0 : 1, v, base, R);
+      if (al > 0.45 * SZ && fx < 2.4 * SZL) wheelHit(c, left ? 0 : 1, v, base, R);
       else if (v > 14) { wheelHit(c, left ? 0 : 1, v * 0.85, base * 0.85, R); wheelHit(c, left ? 1 : 0, v * 0.6, base * 0.6, R); }
     } else if (zone === 'r') {
-      if (al < 0.55 || fx < -2.2) D.rw = Math.min(1, D.rw + inc(4, 16));
-      if (al > 0.45 && fx > -2.2) wheelHit(c, left ? 2 : 3, v, base, R);
+      if (al < 0.55 * SZ || fx < -2.2 * SZL) D.rw = Math.min(1, D.rw + inc(4, 16));
+      if (al > 0.45 * SZ && fx > -2.2 * SZL) wheelHit(c, left ? 2 : 3, v, base, R);
       else if (v > 14) { wheelHit(c, left ? 2 : 3, v * 0.8, base * 0.8, R); wheelHit(c, left ? 3 : 2, v * 0.55, base * 0.55, R); }
     } else {
       D.floor = Math.min(1, D.floor + inc(6, 30));
@@ -1991,18 +2115,21 @@ function createSimulation(snapshot, seriesId) {
   }
 
   // ---------- Contacts ----------
-  const CIRC = [1.95, 0, -1.75], WALLPTS = [[2.75, 0.95], [2.75, -0.95], [1.95, 1.0], [1.95, -1.0], [-1.65, 1.0], [-1.65, -1.0], [-2.55, 0.5], [-2.55, -0.5]];
+  // contact shapes: three circles along the car (two for a kart) and the wall probes around its outline
+  const CIRC = KART ? [0.42, -0.42] : [1.95, 0, -1.75], CR = KART ? 0.72 : 0.95, WALLPTS = KART
+    ? [[0.95, 0.5], [0.95, -0.5], [0.55, 0.62], [0.55, -0.62], [-0.45, 0.7], [-0.45, -0.7], [-0.85, 0.6], [-0.85, -0.6]]
+    : [[2.75, 0.95], [2.75, -0.95], [1.95, 1.0], [1.95, -1.0], [-1.65, 1.0], [-1.65, -1.0], [-2.55, 0.5], [-2.55, -0.5]];
   function collide(a, b, R) {
     const dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 49) return;
     if (Math.abs(T.y[a.idx] - T.y[b.idx]) > 2) return;
     const sa = Math.sin(a.h), ca = Math.cos(a.h), sb = Math.sin(b.h), cb = Math.cos(b.h), Ia = a.P.Iz * 3, Ib = b.P.Iz * 3, ma = a.P.m, mb = b.P.m;
     for (const oa of CIRC) for (const ob of CIRC) {
       const ax = a.x + sa * oa, az = a.z + ca * oa, bx = b.x + sb * ob, bz = b.z + cb * ob;
-      let nx = bx - ax, nz = bz - az; const d = Math.hypot(nx, nz); if (d >= 1.9 || d < 1e-4) continue;
-      nx /= d; nz /= d; const pen = (1.9 - d) * 0.35;
+      let nx = bx - ax, nz = bz - az; const d = Math.hypot(nx, nz); if (d >= 2 * CR || d < 1e-4) continue;
+      nx /= d; nz /= d; const pen = (2 * CR - d) * 0.35;
       a.moved = b.moved = true;
       a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
-      const cx = ax + nx * 0.95, cz = az + nz * 0.95, rax = cx - a.x, raz = cz - a.z, rbx = cx - b.x, rbz = cz - b.z;
+      const cx = ax + nx * CR, cz = az + nz * CR, rax = cx - a.x, raz = cz - a.z, rbx = cx - b.x, rbz = cz - b.z;
       const vn = (b.vx + b.r * rbz - a.vx - a.r * raz) * nx + (b.vz - b.r * rbx - a.vz + a.r * rax) * nz;
       if (vn >= 0) continue;
       const cra = raz * nx - rax * nz, crb = rbz * nx - rbx * nz;
@@ -2013,13 +2140,22 @@ function createSimulation(snapshot, seriesId) {
       if (-vn > 2.5) noteContact(R, a, b, -vn, [rax * sa + raz * ca, rax * ca - raz * sa], [rbx * sb + rbz * cb, rbx * cb - rbz * sb]);
       hurt(a, rax * sa + raz * ca, rax * ca - raz * sa, -vn, R);
       hurt(b, rbx * sb + rbz * cb, rbx * cb - rbz * sb, -vn, R);
+      if (KART) { const fa = rax * sa + raz * ca, fb = rbx * sb + rbz * cb; fairing(a, fa, rax * ca - raz * sa, fb, -vn, R, b); fairing(b, fb, rbx * cb - rbz * sb, fa, -vn, R, a); }
       if (-vn > 2.5) R.events.push({ type: 'hit', a, b, m: -vn, x: cx, z: cz });
     }
+  }
+  // Karting: a nose into another kart's rear pushes the front fairing back on its mounts. It cannot be refitted
+  // on the move, and a kart that takes the flag with its fairing out of place is given a time penalty.
+  function fairing(c, fx, ly, ofx, v, R, other) {
+    // only a nose driven into the back of the kart ahead (its rear bumper), not side-by-side rubbing
+    if (c.fairing || fx < 0.55 || ofx > -0.3 || Math.abs(ly) > 0.5 || v < 3.2 || R.mode !== 'race' || R.state !== 'run' || c.finished) return;
+    c.fairing = true;
+    if (R.rules.on) say(R, c, 'warn', 'Front fairing displaced', `Contact with ${other.name} · ${SERIES.fairing} s penalty at the finish`, other);
   }
   function wall(c, R) {
     // All wall probes lie within 3 m of the centre, in any orientation.
     const pit=T.pit, d=c.s>T.len/2?c.s-T.len:c.s;
-    const barrier = d>=pit.limit && d<=pit.clear && pit.side*c.lat>0 ? pit.wall : T.wall[c.idx];
+    const barrier = !SERIES.noPits && d>=pit.limit && d<=pit.clear && pit.side*c.lat>0 ? pit.wall : T.wall[c.idx];
     if (Math.abs(c.lat)+3<barrier) return;
     const P = c.P, i = c.idx, lx = T.lx[i], lz = T.lz[i], sh = Math.sin(c.h), ch = Math.cos(c.h);
     for (const [pf, pl] of WALLPTS) {
@@ -2052,46 +2188,46 @@ function createSimulation(snapshot, seriesId) {
   const wrapD = d => d > T.len / 2 ? d - T.len : d < -T.len / 2 ? d + T.len : d;
   // choose where to be across the track a second from now: racing line vs traffic vs attacking or covering the inside
   function plan(c, cars, t) {
-    const A = c.ai, { n, ds, off } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.3, u = Math.max(c.u, 5), tau = 0.9;
-    const j = (i + Math.max(4, Math.round((u * tau + 8) / ds))) % n, ap = T.nextApex[i], dA = ((ap - i + n) % n) * ds;
-    const inside = T.side[ap], cornerSoon = dA < 230 && vp[ap] < c.u - 6, straight = !cornerSoon && vp[j] > 80;
+    const A = c.ai, { n, ds, off } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.3 * SZ, u = Math.max(c.u, 5), tau = 0.9;
+    const j = (i + Math.max(4, Math.round((u * tau + 8 * VL) / ds))) % n, ap = T.nextApex[i], dA = ((ap - i + n) % n) * ds;
+    const inside = T.side[ap], cornerSoon = dA < 230 * VL && vp[ap] < c.u - 6 * VS, straight = !cornerSoon && vp[j] > 80 * VS;
     const curLat = off[j] + A.off;
-    let wl = dA < 70 ? 1.0 : dA < 160 ? 0.3 : 0.03;
+    let wl = dA < 70 * VL ? 1.0 : dA < 160 * VL ? 0.3 : 0.03;
     if (c.lap < 1 && t < 7) wl *= 0.05;
     // who is around us
     let ahead = null, ga = 1e9, behind = null, gb = 1e9, overlap = false;
     const cars2 = [];
     for (const o of cars) {
       if (o === c || o.gone || o.pit?.phase) continue;
-      const d = wrapD(o.s - c.s); if (d < -30 || d > 80) continue;
+      const d = wrapD(o.s - c.s); if (d < -30 * VL || d > 80 * VL) continue;
       const g = d + (o.u - c.u) * tau, olat = clamp(o.lat + (o.vlat || 0) * 0.4, -W, W);
       cars2.push({ o, d, g, olat });
-      if (d > 3 && d < ga && Math.abs(o.lat - c.lat) < 7) { ga = d; ahead = o; }
-      if (d < -3 && -d < gb) { gb = -d; behind = o; }
-      if (Math.abs(d) < 6 && Math.abs(o.lat - c.lat) < 3.6) overlap = true;
+      if (d > 3 * VL && d < ga && Math.abs(o.lat - c.lat) < 7 * SZ) { ga = d; ahead = o; }
+      if (d < -3 * VL && -d < gb) { gb = -d; behind = o; }
+      if (Math.abs(d) < 6 * VL && Math.abs(o.lat - c.lat) < 3.6 * SZ) overlap = true;
     }
-    A.stuckT = ahead && ga < 6 + u * 0.6 ? (A.stuckT || 0) + 0.1 : Math.max(0, (A.stuckT || 0) - 0.3);
+    A.stuckT = ahead && ga < 6 * VL + u * 0.6 ? (A.stuckT || 0) + 0.1 : Math.max(0, (A.stuckT || 0) - 0.3);
     const ag = Math.min(1, A.aggr + A.stuckT / 25);
     // attack: car ahead, corner coming -> dive down the inside and brake late, or go round the outside if the inside is shut
-    const attacking = ahead && cornerSoon && ga < 8 + u * 0.45 * ag && (c.u > ahead.u - 1.5 || ga < 8);
-    const atkSide = attacking ? (ahead.lat * inside > 1.6 ? -inside : inside) : 0;
+    const attacking = ahead && cornerSoon && ga < 8 * VL + u * 0.45 * ag && (c.u > ahead.u - 1.5 * VS || ga < 8 * VL);
+    const atkSide = attacking ? (ahead.lat * inside > 1.6 * SZ ? -inside : inside) : 0;
     // defend: someone close behind and quicker, before the braking zone, one move per corner
-    const threat = behind && gb < 4 + u * 0.4 && (behind.u > c.u - 0.5 || gb < 10);
-    const defending = threat && cornerSoon && (dA > 70 || A.cover === ap) && hash(c.id * 1.7 + ap * 0.37 + c.lap * 5.3) < A.def;
+    const threat = behind && gb < 4 * VL + u * 0.4 && (behind.u > c.u - 0.5 * VS || gb < 10 * VL);
+    const defending = threat && cornerSoon && (dA > 70 * VL || A.cover === ap) && hash(c.id * 1.7 + ap * 0.37 + c.lap * 5.3) < A.def;
     if (attacking || defending) wl *= 0.12;
-    if (straight && ahead && ga < 40) wl *= 0.3;
+    if (straight && ahead && ga < 40 * VL) wl *= 0.3;
     let best = curLat, bc = 1e18;
-    for (let lat = -lim; lat <= lim + 1e-6; lat += 0.5) {
+    for (let lat = -lim; lat <= lim + 1e-6; lat += 0.5 * SZ) {
       let cost = wl * (lat - off[j]) ** 2 + (c.lap < 1 && t < 6 ? 0.3 : 0.1) * (lat - curLat) ** 2;
       for (const q of cars2) {
         const x = Math.abs(lat - q.olat);
-        if (q.g > -6.5 && q.g < 7.5) { if (x < 2.8) cost += 45 * (1 - x / 2.8) ** 2 + 4; }          // never drive into a car we'd be alongside
-        else if (q.g >= 7.5 && q.d < 70 && x < 2.5) {                                                // stuck behind
-          const closing = clamp((c.u - q.o.u) / 4, 0, 1);
+        if (q.g > -6.5 * VL && q.g < 7.5 * VL) { if (x < 2.8 * SZ) cost += 45 * (1 - x / (2.8 * SZ)) ** 2 + 4; }          // never drive into a car we'd be alongside
+        else if (q.g >= 7.5 * VL && q.d < 70 * VL && x < 2.5 * SZ) {                                                // stuck behind
+          const closing = clamp((c.u - q.o.u) / (4 * VS), 0, 1);
           // on a straight sit in the tow until close, then pull out; elsewhere get out of the dirty air if quicker
-          const early = c.lap < 1 && t < 6, pull = early ? closing > 0.5 && q.d < 14 : c.ers.otOn || closing > 0.25 ? q.d < 40 : q.d < 14;
-          const k = straight ? (!pull ? -1.0 * Math.min(1, (c.u / 75) ** 2) : 2 + 7 * A.aggr * Math.max(closing, 0.3)) : cornerSoon && closing > 0.3 ? 1 + 3 * A.aggr * closing : 0;
-          cost += k * (1 - x / 2.5);
+          const early = c.lap < 1 && t < 6, pull = early ? closing > 0.5 && q.d < 14 * VL : c.ers.otOn || closing > 0.25 ? q.d < 40 * VL : q.d < 14 * VL;
+          const k = straight ? (!pull ? -1.0 * Math.min(1, (c.u / (75 * VS)) ** 2) : 2 + 7 * A.aggr * Math.max(closing, 0.3)) : cornerSoon && closing > 0.3 ? 1 + 3 * A.aggr * closing : 0;
+          cost += k * (1 - x / (2.5 * SZ));
         }
       }
       if (attacking) cost -= (2.5 + 2 * ag) * clamp(atkSide * lat / lim, -1, 1);
@@ -2099,15 +2235,15 @@ function createSimulation(snapshot, seriesId) {
       if (cost < bc) { bc = cost; best = lat; }
     }
     // no swerving under braking unless it avoids a car
-    if (c.in.brk > 0.35 && !overlap) best = curLat + clamp(best - curLat, -0.4, 0.4);
+    if (c.in.brk > 0.35 && !overlap) best = curLat + clamp(best - curLat, -0.4 * SZ, 0.4 * SZ);
     A.tOff = best - off[j];
-    A.mode = attacking ? 'attack' : defending ? 'defend' : ahead && ga < 25 ? 'follow' : 'line';
+    A.mode = attacking ? 'attack' : defending ? 'defend' : ahead && ga < 25 * VL ? 'follow' : 'line';
     if (defending) A.cover = ap;
     if (ap !== A.apex) { // new corner: occasionally a small mistake (late on the brakes)
       A.apex = ap; A.err = hash(c.id * 7.7 + ap * 1.3 + c.lap * 3.1) < (1 - A.cons) * (A.pressured ? 0.8 : 0.3) ? 1.035 + 0.03 * hash(c.id + ap) : 1;
       if (A.cover !== ap) A.cover = -1;
     }
-    A.target = ahead; A.ga = ga; A.cornerSoon = cornerSoon; A.attacking = attacking; A.ag = ag; A.pressured = !!(behind && gb < 4 + u * 0.5);
+    A.target = ahead; A.ga = ga; A.cornerSoon = cornerSoon; A.attacking = attacking; A.ag = ag; A.pressured = !!(behind && gb < 4 * VL + u * 0.5);
     // energy: save it when low, spend it to attack or defend, and use Overtake on the straights when it is armed
     const E = c.ers, fr = E.soc / ERS.store, close = ahead && ga < 70;
     E.mode = c.osq ? 2 : fr < 0.05 ? 0 : (attacking || (close && straight) || A.pressured) && fr > 0.25 ? 2 : 1;
@@ -2115,12 +2251,13 @@ function createSimulation(snapshot, seriesId) {
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
   }
   function aiDrive(c, cars, t, dt, blk, bg, push) {
-    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2, D = c.dmg;
+    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
     if (c.out) { I.thr = 0; I.brk = 1; I.steerRad = 0; return; }
-    A.pt -= dt; if (A.pt <= 0) { A.pt = 0.1; plan(c, cars, t); }
-    const look = Math.max(3, Math.round((c.u * 0.45 + 4) / ds));
+    A.pt -= dt; if (A.pt <= 0 && !c.roll) { A.pt = 0.1; plan(c, cars, t); }
+    if (c.roll) A.tOff = c.roll.lat - off[i];
+    const look = Math.max(3, Math.round((c.u * 0.45 + 4 * VL) / ds));
     let vt = 1e9; for (let q = 0; q <= look; q++) { const v = vp[(i + q) % n]; if (v < vt) vt = v; }
-    const braking = vt < c.u - 1, inCorner = vp[i] < 70 || braking;
+    const braking = vt < c.u - VS, inCorner = vp[i] < 70 * VS || braking;
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
@@ -2129,27 +2266,28 @@ function createSimulation(snapshot, seriesId) {
       const grip=c.pit.grip;
       // Back off sooner on worn tyres, but don't exceed the car's straight-line speed.
       // Leave a margin for dirty air and side-by-side approaches on fresh softs.
-      if (braking || vp[i]<78) vt *= 1 + (grip-1)*(grip<1 ? .78 : .33);
+      if (braking || vp[i]<78 * VS) vt *= 1 + (grip-1)*(grip<1 ? .78 : .33);
       else if (grip<.94) vt *= 1+(grip-.94)*.22;
     }
-    if (inCorner) vt *= (1 - (vp[i] < 70 ? Math.min(0.06, Math.abs(c.lat - off[i]) * 0.008) : 0)) * Math.sqrt(0.6 + 0.4 * c.dirty);
+    if (inCorner) vt *= (1 - (vp[i] < 70 * VS ? Math.min(0.06, Math.abs(c.lat - off[i]) * 0.008 / SZ) : 0)) * Math.sqrt(0.6 + 0.4 * c.dirty);
     // car directly ahead in our lane: match its speed rather than run into it
-    if (blk) vt = Math.min(vt, blk.u + Math.min(0, blk.ax) * 0.12 + Math.max(-3, bg - 7.5) * (vp[i] > 80 && !braking ? 0.9 : 0.36));
-    A.off += clamp(A.tOff + push * 0.6 - A.off, -3.5 * dt, 3.5 * dt);
-    const Ld = 7 + c.u * 0.34, j = (i + Math.max(2, Math.round(Ld / ds))) % n;
+    if (c.roll) vt = c.roll.v;
+    else if (blk) vt = Math.min(vt, blk.u + Math.min(0, blk.ax) * 0.12 + Math.max(-3 * VS, bg - 7.5 * VL) * (vp[i] > 80 * VS && !braking ? 0.9 : 0.36));
+    A.off += clamp(A.tOff + push * 0.6 - A.off, -3.5 * SZ * dt, 3.5 * SZ * dt);
+    const Ld = 7 * VL + c.u * 0.34, j = (i + Math.max(2, Math.round(Ld / ds))) % n;
     const lt = clamp(off[j] + A.off, -lim, lim);
     const dx = px[j] + lx[j] * lt - c.x, dz = pz[j] + lz[j] * lt - c.z, sh = Math.sin(c.h), ch = Math.cos(c.h);
     const fw = dx * sh + dz * ch, lf = dx * ch - dz * sh, al = Math.atan2(lf, Math.max(fw, 0.5)), dd = Math.hypot(dx, dz);
     const rd = c.u * 2 * Math.sin(al) / dd;
     I.steerRad = Math.atan(2 * c.P.L * Math.sin(al) / dd) + (rd - c.r) * 0.06 + Math.atan2(c.v, Math.max(c.u, 3)) * 0.5;
     const e = vt - c.u;
-    if (e > 0.5) { I.thr = Math.min(1, 0.35 + e * 0.3); I.brk = 0; }
-    else if (e > -0.7) { I.thr = 0.15; I.brk = 0; }
-    else { I.thr = 0; I.brk = Math.min(1, -e * (blk && bg < 25 ? 0.4 : 0.22)); }
+    if (e > 0.5 * VS) { I.thr = Math.min(1, 0.35 + e * 0.3 / VS); I.brk = 0; }
+    else if (e > -0.7 * VS) { I.thr = 0.15; I.brk = 0; }
+    else { I.thr = 0; I.brk = Math.min(KART ? KBRAKE : 1, -e / VS * (blk && bg < 25 * VL ? 0.4 : 0.22)); }
   }
 
   // ---------- Stewards: track limits, corner cuts and collisions, judged for every car ----------
-  const CARLEN = 5.4;
+  const CARLEN = 5.4 * SZL;
   const turnOf = i => { let best = 0, bd = 1e9; T.apexes.forEach((a, k) => { let d = Math.abs(a - i); d = Math.min(d, T.n - d); if (d < bd) { bd = d; best = k; } }); return bd < 70 ? 'Turn ' + (best + 1) : 'the straight'; };
   // harsher per offence in longer races, fewer warnings in short ones
   function rulesFor(o) {
@@ -2289,7 +2427,7 @@ function createSimulation(snapshot, seriesId) {
     if (c.pit?.phase) return;
     const i = c.idx;
     place(c, i * T.ds, T.off[i]);
-    c.u = 6; c.v = 0; c.r = 0; c.steer = 0; c.gear = Math.max(1, Math.min(c.gear, 2)); c.stuck = 0; c.wrong = 0; c.vx = c.vz = 0;
+    c.u = 6; c.v = 0; c.r = 0; c.steer = 0; c.gear = Math.max(1, Math.min(c.gear, 2, c.P.gears.length)); c.stuck = 0; c.wrong = 0; c.vx = c.vz = 0;
     for (let k = 0; k < 4; k++) c.w[k] = 6 / P.R;
     if (c.ai) c.ai.off = c.ai.tOff = 0;
     c.exc = null; c.reset = true;
@@ -2324,7 +2462,7 @@ function createSimulation(snapshot, seriesId) {
     // F1 Straight Mode: every car, every lap, on the designated straights; braking puts the wings back to Corner Mode.
     // F2 DRS: the same zones, but only for a car that was within a second of the one ahead at the zone's detection point.
     if (SERIES.drs && !c.pit?.phase) for (let k = 0; k < T.drs.length; k++) if (crossed(T.drs[k].det)) drsDetect(c, R, k);
-    const inSM = T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));
+    const inSM = !KART && T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));   // karts have no moving aero
     if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
     if (c.osq) { qualifyingTiming(c, R, ps, dt); return; }
     // Overtake detection line: within a second of the car ahead arms Overtake for the next lap
@@ -2372,6 +2510,7 @@ function createSimulation(snapshot, seriesId) {
     if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
     if (R.mode === 'race' && k > R.laps && !c.finished) {
       if (R.format === 'feature' && SERIES.mandatory && R.laps >= 2 && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
+      if (c.fairing && R.rules.on) penalise(R, c, SERIES.fairing, 'Front fairing not in its correct position at the finish');
       c.finished = true; c.finishT = R.t; R.events.push({ type: 'finish', car: c });
       if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; }
       else c.ai.skill *= 0.85;
@@ -2430,7 +2569,9 @@ function createSimulation(snapshot, seriesId) {
   // ---------- Sprint strategy ----------
   // Life is measured in racing laps, so even the short circuits reward a tyre call.
   // F3 runs lighter cars on harder-wearing tyres and no compulsory stop: any race in the game can be run on one set.
-  const COMPOUNDS = F3 ? {
+  // Karting: one set of control slicks lasts the whole race (all three keys share it, so nothing else changes)
+  const KSLICK = {name:'Slick', colour:'#ffce37', life:80, grip:1.0};
+  const COMPOUNDS = KART ? { S: KSLICK, M: KSLICK, H: KSLICK } : F3 ? {
     S: {name:'Soft',   colour:'#ff4054', life:2.6,  grip:1.07},
     M: {name:'Medium', colour:'#ffce37', life:4.6,  grip:1.005},
     H: {name:'Hard',   colour:'#f3f5fa', life:8.5,  grip:.962}
@@ -2491,6 +2632,7 @@ function createSimulation(snapshot, seriesId) {
   }
   const compoundsUsed = c => new Set([c.pit.history[0]?.from || c.pit.compound, ...c.pit.history.map(h => h.to)]).size;
   function aiStrategy(c, laps, seed, format) {
+    if (SERIES.noPits) return { start: 'S', stops: [], wing: 'auto', assist: true };
     if (F3) { const plan = strategy(laps); if (!plan.stops.length && plan.start !== 'H' && hash(seed * 5.3 + c.id * 2.9) < .3) plan.start = rubbers[rubbers.indexOf(plan.start) + 1]; return plan; }
     if (format === 'sprint') return strategy(laps, laps > 6 ? 1 : 0);
     if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, hash(seed + c.id * 31) > .5);
@@ -2524,7 +2666,7 @@ function createSimulation(snapshot, seriesId) {
       history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
   }
   function pitCommand(R,action) {
-    if (R.mode==='osq') return false;
+    if (R.mode==='osq' || SERIES.noPits) return false;
     const c=R.player,p=c?.pit;
     if (!p || c.out || c.finished || R.playerDone || (c.lap>=R.laps && !p.phase)) return false;
     if (action==='box') {
@@ -2556,7 +2698,7 @@ function createSimulation(snapshot, seriesId) {
     p.wear=Math.min(1,p.wear+laps*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
     p.grip=spec.grip-.058*p.wear-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
-    if (c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
+    if (SERIES.noPits || c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
     // A broken nose or a set going off can bring the next scheduled stop forward.
     if (p.wear>.92 || c.dmg.fwL+c.dmg.fwR>.64) {
       p.call=true;
@@ -2569,6 +2711,7 @@ function createSimulation(snapshot, seriesId) {
     if (c.player) R.events.push({type:'pit',kind,car:c});
   }
   function tryEntry(c,R) {
+    if (SERIES.noPits) return;
     const p=c.pit, a=T.pit;
     if (!p.call || c.lap<1 || c.lap>=R.laps || c.out || c.finished) return;
     const gate = p.assist ? a.entry : a.manual;
@@ -2645,7 +2788,7 @@ function createSimulation(snapshot, seriesId) {
     const accel=(v-c.u)/dt;
     c.ax=clamp(accel,-18,12); c.ay=0; c.u=v;
     c.in.brk=accel<-.2 ? .55 : 0; c.in.thr=accel>.2 ? .65 : v>1 ? .18 : 0;
-    c.gear=v<26?1:v<38?2:3; c.rpm=(4000+Math.min(7250,v*200))*c.P.lim/12000;
+    c.gear=Math.min(c.P.gears.length,v<26?1:v<38?2:3); c.rpm=(4000+Math.min(7250,v*200))*c.P.lim/12000;
     c.vx=v*Math.sin(c.h); c.vz=v*Math.cos(c.h);
     c.smA=Math.max(0,c.smA-dt*5);
     for(let k=0;k<4;k++){ c.w[k]=v/c.P.R; c.wa[k]+=c.w[k]*dt; }
@@ -2727,13 +2870,17 @@ function createSimulation(snapshot, seriesId) {
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
     R.pitSeed=o.seed || 1; R.pitSerial=0;
     R.series = SERIES.id; R.format = JR && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
+    // Karting starts rolling: the field forms up two by two behind the pole-sitter at a set pace, red light on,
+    // and the light turns green as the front row reaches the start. Nobody may accelerate before it does.
+    R.rolling = !!SERIES.rolling && o.mode === 'race';
+    if (R.rolling) R.state = 'rolling';
     const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = clamp(o.seat | 0, 0, SEATS - 1);
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * SEATS + seat, mates = attract ? [] : Array.from({length: SEATS}, (_, k) => pt * SEATS + k).filter(i => i !== out);
     const roster = o.roster || profiles;
     const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => mates.includes(b) - mates.includes(a) || hash(a + seed * 13) - hash(b + seed * 13));
     const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
-    const fuel = osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
+    const fuel = KART ? 2 : osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
     const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / SEATS)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
     if (!attract) entries.push({ di: -1, team: pTeam, rating: clamp((rr(roster[out],'qualifying')-60)/40,0,1) });
     const grid = o.mode === 'race' && o.grid;
@@ -2754,6 +2901,11 @@ function createSimulation(snapshot, seriesId) {
       if (osq) {
         place(c, 0, 0);
         c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
+      } else if (R.rolling) {
+        // two columns at formation speed, the pole-sitter on the inside of the first corner
+        const col = (k % 2 ? -1 : 1) * (T.inside || 1);
+        place(c, T.len - 130 - Math.floor(k / 2) * SERIES.grid, col * 1.35);
+        c.roll = { k, lat: col * 1.35, v: SERIES.pace };
       } else place(c, T.len - 14 - k * SERIES.grid, (k % 2 ? -1 : 1) * 3.2);
       c.ers.start = R.state !== 'run';
       if (isP) { c.player = true; c.auto = o.auto; c.assist = o.assist; c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); R.player = c; }
@@ -2765,11 +2917,12 @@ function createSimulation(snapshot, seriesId) {
         applyDriver(c.ai,c.driver,osq);
         c.ai.off = c.ai.tOff = c.lat - T.off[c.idx];
       }
-      c.hold = R.state !== 'run';
-      if (!c.hold) { c.u = 0; }
+      c.hold = R.state !== 'run' && !R.rolling;
+      if (R.rolling) { c.u = SERIES.pace; c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
+      else if (!c.hold) { c.u = 0; }
       if (!attract && (race || o.strategy)) {
         const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed,R.format);
-        if (!race) plan.stops=[];
+        if (!race || SERIES.noPits) plan.stops=[];
         setupPit(c,R,plan);
         if (plan.stops[0]?.lap===1) c.pit.call=true;
       }
@@ -2778,8 +2931,30 @@ function createSimulation(snapshot, seriesId) {
     });
     return R;
   }
+  function rollingStart(R, dt) {
+    R.lightT += dt; R.lights = 5;
+    const order = [];
+    for (const c of R.cars) if (c.roll) order[c.roll.k] = c;
+    const lead = order[0];
+    for (const c of R.cars) {
+      if (!c.roll) continue;
+      const k = c.roll.k;
+      // keep station: the car two places ahead is in the same column; the front row runs at the pace
+      const ref = k >= 2 ? order[k - 2] : k === 1 ? lead : null;
+      let v = SERIES.pace;
+      if (ref) { const want = k === 1 ? 0 : SERIES.grid, gap = wrapD(ref.s - c.s); v = clamp(ref.u + (gap - want) * 0.7, SERIES.pace - 5, SERIES.pace + 4); }
+      c.roll.v = v;
+    }
+    const toLine = T.len - lead.s;
+    if ((toLine > 0 && toLine < 22) || lead.s < T.len / 2 || R.lightT > 40) {
+      R.state = 'run'; R.lights = 0; R.t = 0;
+      for (const c of R.cars) delete c.roll;
+      R.events.push({ type: 'go', rolling: true });
+    }
+  }
   function update(R, dt) {
     if (R.mode === 'osq' && R.playerDone) return;
+    if (R.state === 'rolling') rollingStart(R, dt);
     if (R.state === 'lights') {
       R.lightT += dt; R.lights = Math.min(5, Math.floor(R.lightT));
       if (R.lightT >= R.goAt) { R.state = 'run'; R.lights = 0; R.t = 0; for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
@@ -2798,13 +2973,14 @@ function createSimulation(snapshot, seriesId) {
       for (const o of cars) {
         if (o === c || o.gone || o.pit?.phase) continue;
         let d = o.s - c.s; if (d > L / 2) d -= L; else if (d < -L / 2) d += L;
-        if (d <= -6 || d >= 80) continue;
+        if (d <= -6 * VL || d >= 80 * VL) continue;
         const dl = o.lat - c.lat, gap = Math.abs(dl);
         if (driving) {
-          if (d > 0 && d < 45 && gap < 2.3 && d < bg) { bg = d; blk = o; }
-          if (d < 6 && gap < 3.2) push += (dl > 0 ? -1 : 1) * (3.2 - gap);
+          if (d > 0 && d < 45 * VL && gap < 2.3 * SZ && d < bg) { bg = d; blk = o; }
+          if (d < 6 * VL && gap < 3.2 * SZ) push += (dl > 0 ? -1 : 1) * (3.2 * SZ - gap);
         }
-        if (d > 0 && gap < 1.8) { c.draft = Math.min(c.draft, 1 - 0.3 * (1 - d / 80)); if (d < 25) c.dirty = Math.min(c.dirty, 1 - 0.1 * (1 - d / 25)); }
+        // the tow; karts have no wings, so no dirty air either
+        if (d > 0 && gap < 1.8 * SZ) { c.draft = Math.min(c.draft, 1 - 0.3 * (1 - d / (80 * VL))); if (d < 25 && !KART) c.dirty = Math.min(c.dirty, 1 - 0.1 * (1 - d / 25)); }
       }
       if (driving) aiDrive(c, cars, R.t, dt, blk, bg, push);
       const prevIndex = c.idx;
@@ -2883,7 +3059,7 @@ function createSimulation(snapshot, seriesId) {
   const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   const career = {
     POINTS,
-    calendar: () => TRACKS.filter(t => t.real).map(t => t.id),
+    calendar: () => OWN.filter(t => t.real).map(t => t.id),
     create(team, seat) {
       const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = clamp(seat | 0, 0, SEATS - 1);
       return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * SEATS + s].name, season: 1, round: 0, results: [], history: [] };
@@ -2930,7 +3106,7 @@ function createSimulation(snapshot, seriesId) {
     T = snapshot.track; W = T.W; WALL = T.def.wall;
     T.w = i => ((i % T.n) + T.n) % T.n;
     Object.assign(PROF, snapshot.profiles);
-  } else setTrack('ridgeway');
+  } else setTrack(KART ? 'lonnato' : 'ridgeway');
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
@@ -2941,9 +3117,9 @@ const SLIPSTREAM_SERIES = (() => {
   try {
     if (typeof location !== 'undefined') {
       const h = new URLSearchParams(location.hash.slice(1)).get('series');
-      if (h === 'f1' || h === 'f2' || h === 'f3') return h;
+      if (h === 'f1' || h === 'f2' || h === 'f3' || h === 'kart') return h;
     }
-    if (typeof localStorage !== 'undefined') { const v = JSON.parse(localStorage.getItem('slipstream-hyper') || '{}').series; if (v === 'f2' || v === 'f3') return v; }
+    if (typeof localStorage !== 'undefined') { const v = JSON.parse(localStorage.getItem('slipstream-hyper') || '{}').series; if (v === 'f2' || v === 'f3' || v === 'kart') return v; }
   } catch (e) {}
   return 'f1';
 })();
@@ -3014,6 +3190,19 @@ const LIVERIES = (() => {
     vanam:[['#0f1c2e','M50 3A47 47 0 1 1 49.9 3Z'],['#16a8a0','M18 26H34L50 62 66 26H82L58 80H42Z'],[white,'M44 18H56L50 30Z']]
   };
   for(const id of ['kampos','trydent','mph','part','vanam','rodent','prima','hytech','ayex','damms'])badges[id+'3']=badges[id];
+  // Karting constructors.
+  Object.assign(badges,{
+    tonnykart:[['#18a144','M50 2 94 18V54Q94 82 50 98Q6 82 6 54V18Z'],['#ff8a1c','M22 24H78V38H57V82H43V38H22Z'],[white,'M30 86H70L50 93Z']],
+    kartrepublik:[[dark,'M50 2A48 48 0 1 1 49.9 2Z'],['#e5202a','M50 12 61 38 89 38 66 55 75 83 50 66 25 83 34 55 11 38 39 38Z'],[white,'M44 44H56V56H44Z']],
+    crj:[['#d3182b','M50 2 98 50 50 98 2 50Z'],[white,'M18 44H82V56H18Z'],['#111214','M50 16 58 44H42ZM42 56H58L50 84Z']],
+    birrel:[[white,'M6 6H94V94H6Z'],['#d3202d','M22 18H60Q80 18 80 34Q80 46 68 50Q82 54 82 68Q82 82 62 82H22ZM36 30V44H58Q64 44 64 37Q64 30 58 30ZM36 56V70H60Q67 70 67 63Q67 56 60 56Z']],
+    sodikarte:[['#1d4fd0','M4 4H96V96H4Z'],[white,'M10 58Q30 30 50 52Q70 74 90 46V62Q70 90 50 68Q30 46 10 74Z'],[white,'M40 16H60V36H40Z']],
+    parolini:[['#ffd21a','M50 2 94 26V74L50 98 6 74V26Z'],['#15161a','M20 32 50 50 80 32V48L50 66 20 48ZM20 56 50 74 80 56V68L50 86 20 68Z']],
+    pragga:[['#0b1f4a','M50 2A48 48 0 1 1 49.9 2Z'],['#0c9fb2','M56 8 22 56H46L38 92 78 40H54L64 8Z']],
+    expritt:[['#101935','M8 6H92L86 70 50 96 14 70Z'],['#b6ff1c','M24 50H60V32L84 56 60 80V62H24Z']],
+    enerjee:[['#ff6b0f','M50 4 98 92H2Z'],[white,'M56 26 34 66H50L44 84 68 48H52L60 26Z']],
+    riccardi:[['#5b2bd6','M50 2A48 48 0 1 1 49.9 2Z'],['#ffcf24','M18 70 24 30 38 50 50 22 62 50 76 30 82 70Z'],[white,'M18 74H82V82H18Z']]
+  });
   // Each brand has a symbol, a typographic treatment and independent lettering.
   // Shapes use even-odd winding so holes reveal the paint underneath.
   const symbols={
@@ -3131,7 +3320,26 @@ const LIVERIES = (() => {
     kingspam:['KINGSPAM','box','block','Insulation panels and unsolicited email.'],
     cognisnot:['cognisnot','eye','pop','IT consulting. Have you tried turning it off and on?'],
     lenoovo:['Lenoovo','chip','pop','Laptops that crash less than the drivers.'],
-    dingdong:['DingDong','ring','heavy','Helmets. Knock knock.']
+    dingdong:['DingDong','ring','heavy','Helmets. Knock knock.'],
+    // Karting partners
+    lecount:['LeCOUNT','claw','fast','Control slicks. Count the laps, not the sets.'],
+    vegan:['VEGAN','leaf','wide','Kart tyres. 100% plant-based grip, allegedly.'],
+    mychrony:['MyCRONY','chip','block','Data loggers that tell your dad where you lost time.'],
+    motool:['MOTOOL','drop','fast','Two-stroke oil. Smells like Sunday morning.'],
+    rotaxi:['ROTAXI','orbit','wide','Engines. And a lift home.'],
+    freelance:['FREELANCE','wing','block','Kart parts, invoiced eventually.'],
+    kgb:['KGB','star','block','Bumpers, nassau panels and secrets.'],
+    aray:['ARAY','crown','serif','Hand-made helmets for small, valuable heads.'],
+    stealo:['STEALO','eye','wide','Helmets with radios. Hear your engineer, finally.'],
+    birelli:['BIRELLI','peak','fast','Chains and sprockets. Never the weak link.'],
+    otk:['OTKAY','gem','heavy','Frames, axles and an attitude.'],
+    sniffer:['SNIFFER','fizz','pop','Energy drink for paddock all-nighters.'],
+    tilly:['TILLYTSON','boltNut','block','Carburettors. Mixing it since 1914.'],
+    pinkie:['PINKIE','ring','pop','Junior racing gloves. Pinky promise.'],
+    vortecks:['VORTECKS','wind','fast','Two-stroke engines. Spins right round.'],
+    iamehk:['IAMEH','gem','wide','Engines from Bergamo. I am, eh?'],
+    tn:['TN RACING','boltNut','block','Engines. Not TM. Definitely not TM.'],
+    birrelli:['BIRREL','bird','serif','Chassis. Beer not included.']
   };
   // Repeating one ID buys several panels. Null means the slot is left as bare paint.
   const locations={
@@ -3203,6 +3411,30 @@ const LIVERIES = (() => {
     ayex3:'dingdong ponzi dingdong talon aramcon ponzi - - - - - - - - omg - brake2 talon parcel',
     damms3:'wobble looseoil wobble talon aramcon - looseoil - - taghour - - - - alpinescars - brake talon parcel'}))
     teams[id]=[teams[id.slice(0,-1)][0],teams[id.slice(0,-1)][1],roster];
+  // Karting teams: [name, palette, roster]. Slots map onto the kart as title (sidepods & suit), rear (rear bumper),
+  // engine (front panel), front (nose cone), kit (suit arms), oil (seat back), tech/finance (side panels), brake (nassau panel lip).
+  Object.assign(teams,{
+    tonnykart:['Verde Factory',['#18a144','#0b5f26','#ff8a1c',white,'#0f2c18',white,'#18a144',white],
+      'otk lecount motool vegan sparko otk birelli mychrony - - sniffer - - - aray - kgb - -'],
+    kartrepublik:['Nero Republik',['#16171b','#2b2c33','#e5202a',white,'#16171b','#e5202a','#e5202a',white],
+      'iamehk lecount motool freelance omg mychrony iamehk tilly - - - - - - stealo - kgb - -'],
+    crj:['Rosso Classico',['#d3182b','#7d0d17','#111214',white,'#111214',white,'#111214',white],
+      'tn lecount motool vegan sparko - birelli mychrony - - sniffer - - - aray - kgb - -'],
+    birrel:['Bianco Corsa',['#f2f3f5','#d3202d','#141820',dark,'#d3202d',white,'#d3202d',white],
+      'birrelli lecount motool freelance alpinescars - birelli mychrony - - - - - - dingdong - kgb - -'],
+    sodikarte:['Bleu de France',['#1d4fd0','#0f2b78','#ffffff',white,'#0f2b78',white,'#ffffff','#1d4fd0'],
+      'sniffer lecount motool vegan omg - tn mychrony - - sniffer - - - stealo - kgb - -'],
+    parolini:['Giallo Veloce',['#ffd21a','#15161a','#e01b2b',dark,'#15161a','#ffd21a','#15161a','#ffd21a'],
+      'rotaxi lecount motool freelance sparko - birelli tilly - - - - - - aray - kgb - -'],
+    pragga:['Praha Teal',['#0c9fb2','#0b1f4a','#ffffff',white,'#0b1f4a','#0c9fb2','#0b1f4a',white],
+      'pinkie lecount motool vegan alpinescars - iamehk mychrony - - - - - - dingdong - kgb - -'],
+    expritt:['Lime Shock',['#101935','#1f2c5a','#b6ff1c',white,'#b6ff1c',dark,'#b6ff1c',dark],
+      'sniffer lecount motool freelance omg - tn mychrony - - sniffer - - - stealo - kgb - -'],
+    enerjee:['Arancia',['#ff6b0f','#a63c00','#ffffff',white,'#15161a','#ff6b0f','#15161a',white],
+      'castroll lecount motool vegan sparko - tn tilly - - - - - - aray - kgb - -'],
+    riccardi:['Viola Reale',['#5b2bd6','#2e1478','#ffcf24',white,'#2e1478','#ffcf24','#ffcf24','#2e1478'],
+      'vortecks lecount motool freelance alpinescars - birelli mychrony - - - - - - dingdong - kgb - -']
+  });
   function resolve(id, swaps={}) {
     const [name,palette,roster]=teams[id], ids=roster.split(' ');
     if(ids.length!==slots.length)throw Error('Incomplete roster for '+id);
@@ -3521,7 +3753,65 @@ const LIVERIES = (() => {
     lettering(g,String(num),192,52,28,15,white,'number');
     logo(g,l.deals.title,60,52,93,17);
   }
-  return {resolve,replacePartner,brands,slots,locations,crest,badge,logo,sidepods,cowling,nose,wings,smallParts,helmet};
+  // ---------- Karts: a 1024 x 512 bodywork atlas and a 512 x 256 race suit per team, a small number plate per driver ----------
+  // Bodywork atlas: sidepods along the top (left, right; x = nose to tail, y = top to bottom),
+  // then the nose cone (seen from above), the front panel, the rear bumper and the seat back.
+  function kartBody(g,l){
+    const [base,shade,edge,ink,,,rear,rearInk]=l.palette,d=l.deals;
+    for(const s of [0,1]){
+      g.save();g.beginPath();g.rect(s*512,0,512,256);g.clip();g.translate(s*512,0);
+      // the right pod is mirrored so that lettering reads nose to tail on both sides
+      if(s){g.translate(512,0);g.scale(-1,1);}
+      box(g,base,0,0,512,256);
+      path(g,shade,'M0 176L512 124V256H0Z');
+      path(g,edge,'M0 164L512 110V124L0 178Z');
+      path(g,shade,'M392 0H512V70Z');path(g,edge,'M380 0H392L512 76V70Z');
+      const up=(x,y,fn)=>place(g,x,y,s?-1:1,1,fn);
+      up(210,92,()=>logo(g,d.title,0,0,300,66,ink));
+      up(210,146,()=>logo(g,d.tech||d.engine,0,0,170,24,ink));
+      up(230,214,()=>logo(g,d.finance||d.oil||d.front,0,0,210,30,white));
+      g.restore();
+    }
+    // nose cone from above: x across the kart, y from the leading edge back
+    box(g,base,0,256,512,256);
+    path(g,shade,'M0 256H118L58 512H0ZM512 256H394L454 512H512Z');
+    path(g,edge,'M118 256H138L78 512H58ZM394 256H374L434 512H454Z');
+    logo(g,d.front,256,334,250,54,ink);
+    badge(g,l.id,256,432,62);
+    box(g,dark,0,494,512,18);
+    // front panel: the number plate is a decal on its upper half
+    box(g,base,512,256,256,256);
+    path(g,shade,'M512 404 768 376V512H512Z');path(g,edge,'M512 396 768 368V376L512 404Z');
+    logo(g,d.engine,640,444,196,44,ink);
+    // rear bumper, then the seat back
+    box(g,rear,768,256,256,128);box(g,edge,768,256,256,10);
+    logo(g,d.rear,896,322,220,52,rearInk);
+    box(g,'#16181d',768,384,256,128);logo(g,d.oil||d.title,896,470,170,30,'#d8dbe0');
+  }
+  // Yellow plate with black numerals: front panel, sidepod roundels and the rear plate.
+  function kartNumber(g,num){
+    box(g,'#121418',0,0,256,128);box(g,'#ffd51c',5,5,246,118);
+    box(g,dark,14,13,228,3);box(g,dark,14,112,228,3);
+    lettering(g,String(num),128,64,num<10?56:116,76,dark,'heavy');
+  }
+  // Race suit: chest and back (x 0-256), arms (256-384), legs (384-512).
+  function kartSuit(g,l){
+    const [base,shade,edge,ink]=l.palette,d=l.deals;
+    box(g,base,0,0,512,256);
+    path(g,shade,'M0 150 128 122V256H0ZM128 122 256 150V256H128Z');
+    box(g,edge,0,112,256,8);
+    logo(g,d.title,64,70,104,30,ink);logo(g,d.title,192,64,110,34,ink);
+    badge(g,l.id,36,34,28);logo(g,d.kit||d.engine,92,34,60,14,ink);
+    logo(g,d.oil||d.front,192,104,90,16,ink);
+    box(g,dark,0,236,256,20);
+    box(g,shade,256,0,128,256);box(g,base,272,0,96,256);box(g,edge,316,0,8,256);
+    g.save();g.translate(296,120);g.rotate(-Math.PI/2);logo(g,d.kit||d.title,0,0,150,22,ink);g.restore();
+    box(g,dark,256,232,128,24);
+    box(g,base,384,0,128,256);box(g,shade,384,0,30,256);box(g,shade,482,0,30,256);box(g,edge,414,0,6,256);
+    g.save();g.translate(448,110);g.rotate(-Math.PI/2);logo(g,d.engine||d.title,0,0,130,24,ink);g.restore();
+    box(g,dark,384,226,128,30);
+  }
+  return {resolve,replacePartner,brands,slots,locations,crest,badge,logo,sidepods,cowling,nose,wings,smallParts,helmet,kartBody,kartNumber,kartSuit};
 })();
 
 (async () => {
@@ -3536,19 +3826,19 @@ const LIVERIES = (() => {
   const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
   // ---------- series: the simulation was built for F1, F2 or F3 before this script ran (see shell.html) ----------
-  // JR: a junior spec series (F2 or F3): no hybrid, DRS, Sprint and Feature races
-  const SER = SIM.SERIES, JR = SER.id !== 'f1', SNAME = { f1: 'Formula 1', f2: 'Formula 2', f3: 'Formula 3' }[SER.id], SEATS = SIM.SEATS, RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
+  // JR: a junior spec series (F2 or F3): no hybrid, DRS, Sprint and Feature races. KART: karting (no pits, rolling start). NOF1: no hybrid.
+  const SER = SIM.SERIES, KART = SER.id === 'kart', JR = SER.id === 'f2' || SER.id === 'f3', NOF1 = SER.id !== 'f1', SNAME = { f1: 'Formula 1', f2: 'Formula 2', f3: 'Formula 3', kart: 'Karting' }[SER.id], SEATS = SIM.SEATS, RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
   S.series = SER.id;
   // each series remembers its own team and seat
   if (S['team_' + SER.id]) { S.team = S['team_' + SER.id]; S.seat = S['seat_' + SER.id] ?? S.seat; }
-  if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = JR ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
+  if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = NOF1 ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
   if (!(+S.seat < SEATS)) S.seat = 0;
   S.opp = +S.opp >= 21 ? SIM.DRIVERS.length - 1 : Math.max(1, +S.opp || 1);   // a full grid stays full in any series
   const save = () => { S['team_' + SER.id] = S.team; S['seat_' + SER.id] = S.seat; try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
   // which circuit to build: the saved choice, or the link after a track change (#track=monzza&go=race)
   const HASH = new URLSearchParams(location.hash.slice(1)), AUTOGO = HASH.get('go');
   if (HASH.get('track')) S.track = HASH.get('track');
-  if (!SIM.TRACKS.some(t => t.id === S.track)) S.track = 'monzza';
+  if (!SIM.TRACKS.some(t => t.id === S.track)) S.track = KART ? SIM.TRACKS[0].id : 'monzza';   // karts race on their own circuits
   if (HASH.toString()) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   SIM.setTrack(S.track);
   const { T, W } = SIM, TH = T.def.theme || {}, TRK = SIM.TRACKS.find(t => t.id === T.id);
@@ -3905,10 +4195,10 @@ const LIVERIES = (() => {
   for (let i = 0; i < T.n; i++) {
     const j = (i + 1) % T.n, v0 = (i * T.ds) / 4 % 1, v1 = v0 + T.ds / 4;
     if (T.kerb[i]) for (const sg of [1, -1]) {
-      const inn = sg * W, mid = sg * (W + 0.9), out = sg * (W + 1.5);
+      const inn = sg * W, mid = sg * (W + (KART ? 0.55 : 0.9)), out = sg * (W + (KART ? 1.0 : 1.5));
       const seg = (a, b, ya, yb, ua, ub) => { const Lh = sg > 0 ? b : a, Rh = sg > 0 ? a : b, yL = sg > 0 ? yb : ya, yR = sg > 0 ? ya : yb, uL = sg > 0 ? ub : ua, uR = sg > 0 ? ua : ub;
         kq.push({ p: [at(i, Lh, yL), at(i, Rh, yR), at(j, Lh, yL), at(j, Rh, yR)], uv: [[uL, v0], [uR, v0], [uL, v1], [uR, v1]] }); };
-      seg(inn, mid, 0.035, 0.085, 0, 0.6); seg(mid, out, 0.085, 0.03, 0.6, 1);
+      const kh = KART ? 0.06 : 0.085; seg(inn, mid, 0.035, kh, 0, 0.6); seg(mid, out, kh, 0.03, 0.6, 1);
     }
     if (T.grav[i]) { const sg = T.grav[i], a = sg * (W + 1.5), b = sg * Math.max(W + 2, Math.min(W + 11, WL(i) - 1)), Lh = sg > 0 ? b : a, Rh = sg > 0 ? a : b, u = l => Math.abs(l) / 5, s0 = i * T.ds / 5, s1 = s0 + T.ds / 5;
       gq.push({ p: [at(i, Lh, 0.016), at(i, Rh, 0.016), at(j, Lh, 0.016), at(j, Rh, 0.016)], uv: [[u(Lh), s0], [u(Rh), s0], [u(Lh), s1], [u(Rh), s1]] }); }
@@ -3949,6 +4239,8 @@ const LIVERIES = (() => {
   });
   const ADS = [['KESTREL', '#14306b', '#ffffff', '#ff8a1f'], ['NORTHWIND ENERGY', '#0f6b6b', '#ffffff', '#9ff0e6'], ['VOLTARE', '#f5c518', '#121212', '#121212'], ['ARCLIGHT', '#121212', '#ffffff', '#e8112d'],
     ['MERIDIAN BANK', '#5c1424', '#f3e6d0', '#d6b36a'], ['TALON TYRES', '#c81d25', '#ffffff', '#ffffff'], [T.name.toUpperCase(), '#1d5e3a', '#ffffff', '#f5c518'], ['HALCYON AIR', '#2b7fd6', '#ffffff', '#ffffff']];
+  if (KART) ADS.splice(0, 8, ['LeCOUNT TYRES', '#ffd51c', '#121212', '#121212'], ['MOTOOL', '#d3182b', '#ffffff', '#ffffff'], ['VORTECKS', '#121212', '#ffffff', '#18a144'], ['IAMEH ENGINES', '#14306b', '#ffffff', '#e8112d'],
+    ['KIK KARTING', '#f2f3f5', '#14306b', '#ffd51c'], ['MyCRONY DATA', '#0f6b6b', '#ffffff', '#9ff0e6'], [T.name.toUpperCase(), '#1d5e3a', '#ffffff', '#f5c518'], ['OTKAY FRAMES', '#ff6b0f', '#ffffff', '#121212']);
   const adT = draw(2048, 512, (g, w, h) => {
     ADS.forEach(([name, bg, fg, ac], k) => {
       const x = (k % 2) * 1024, y = Math.floor(k / 2) * 128;
@@ -3960,7 +4252,7 @@ const LIVERIES = (() => {
     });
   });
   const fenceT = draw(128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = '#28313b'; g.lineWidth = 1.42; for (let k = -w; k < w * 2; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + w, w); g.stroke(); g.beginPath(); g.moveTo(k, w); g.lineTo(k + w, 0); g.stroke(); } }, false);
-  const onApron = (i,side) => side===T.pit.side && (i*T.ds >= T.len+T.pit.entry-3 || i*T.ds <= T.pit.merge+3);
+  const onApron = (i,side) => !KART && side===T.pit.side && (i*T.ds >= T.len+T.pit.entry-3 || i*T.ds <= T.pit.merge+3);
   const wallType = new Int8Array(T.n);
   const STREET = T.runoff === 'street';
   for (let i = 0; i < T.n; i++) { let near = 0; for (let d = -10; d <= 10; d++) { const k = (i + d + T.n) % T.n; if (T.kerb[k] || T.grav[k] || (STREET && T.vb[k] < 40)) near = 1; } wallType[i] = near ? 1 : T.vb[i] > 75 || STREET ? 2 : 0; }
@@ -3969,10 +4261,10 @@ const LIVERIES = (() => {
     const j = (i + 1) % T.n, u0 = i * T.ds, t = wallType[i];
     for (const sg of [1, -1]) {
       if (onApron(i,sg)) continue;
-      const lat = sg * WL(i), lj = sg * WL(j), top = t === 0 ? 1.0 : t === 1 ? 1.1 : 1.2;
+      const lat = sg * WL(i), lj = sg * WL(j), top = KART ? (t === 2 ? 0.95 : 0.8) : t === 0 ? 1.0 : t === 1 ? 1.1 : 1.2;
       const P = [at(i, lat, top), at(i, lat, 0), at(j, lj, top), at(j, lj, 0)];
-      if (t === 0) aq.push({ p: P, uv: [[u0 / 4, 1], [u0 / 4, 0], [(u0 + T.ds) / 4, 1], [(u0 + T.ds) / 4, 0]] });
-      else if (t === 1) tq2.push({ p: P, uv: [[u0 / 2.4, 1], [u0 / 2.4, 0], [(u0 + T.ds) / 2.4, 1], [(u0 + T.ds) / 2.4, 0]] });
+      if (t === 0 && !KART) aq.push({ p: P, uv: [[u0 / 4, 1], [u0 / 4, 0], [(u0 + T.ds) / 4, 1], [(u0 + T.ds) / 4, 0]] });
+      else if (t <= 1) tq2.push({ p: P, uv: [[u0 / 2.4, 1], [u0 / 2.4, 0], [(u0 + T.ds) / 2.4, 1], [(u0 + T.ds) / 2.4, 0]] });
       else { const b = Math.floor(i / 20), k = (b * 5 + (sg > 0 ? 3 : 0)) % 8, cu = (k % 2) * 0.5, cv = 1 - Math.floor(k / 2) * 0.25, f0 = (i % 4) / 4, f1 = f0 + 0.25;
         const a0 = sg < 0 ? 1 - f0 : f0, a1 = sg < 0 ? 1 - f1 : f1; adq.push({ p: P, uv: [[cu + a0 * 0.5, cv], [cu + a0 * 0.5, cv - 0.25], [cu + a1 * 0.5, cv], [cu + a1 * 0.5, cv - 0.25]] }); }
       if (t) capq.push({ p: [at(i, lat + sg * 0.5, top), at(i, lat, top), at(j, lj + sg * 0.5, top), at(j, lj, top)] });
@@ -4021,7 +4313,7 @@ const LIVERIES = (() => {
   }
   const fence = new THREE.Group(); scene.add(fence);
   {
-    const fq = []; for (let i = 0; i < T.n; i++) { const j = (i + 1) % T.n, u0 = i * T.ds / 2.4; for (const sg of [1, -1]) { if(onApron(i,sg))continue; const lat = sg * (WL(i) + 0.7), lj = sg * (WL(j) + 0.7); fq.push({ p: [at(i, lat, 3.9), at(i, lat, 1.0), at(j, lj, 3.9), at(j, lj, 1.0)], uv: [[u0, 1.2], [u0, 0], [u0 + T.ds / 2.4, 1.2], [u0 + T.ds / 2.4, 0]] }); } }
+    const fq = []; for (let i = 0; i < T.n; i++) { const j = (i + 1) % T.n, u0 = i * T.ds / 2.4; for (const sg of [1, -1]) { if(onApron(i,sg))continue; const lat = sg * (WL(i) + 0.7), lj = sg * (WL(j) + 0.7), fh = KART ? 2.7 : 3.9; fq.push({ p: [at(i, lat, fh), at(i, lat, 1.0), at(j, lj, fh), at(j, lj, 1.0)], uv: [[u0, 1.2], [u0, 0], [u0 + T.ds / 2.4, 1.2], [u0 + T.ds / 2.4, 0]] }); } }
     const fm = new THREE.Mesh(quads(fq),new THREE.MeshBasicMaterial({map:fenceT,transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:.67}));
     fence.add(fm);
     const rails=[];
@@ -4030,25 +4322,30 @@ const LIVERIES = (() => {
       for(const s of [-1,1]){
         if(onApron(i,s))continue;
         const a=s*(WL(i)+.7),b=s*(WL(j)+.7);
-        for(const y of [3.91,2.83,1.18])rails.push({p:[at(i,a,y),at(i,a,y-.046),at(j,b,y),at(j,b,y-.046)]});
+        for(const y of KART?[2.71,1.9,1.05]:[3.91,2.83,1.18])rails.push({p:[at(i,a,y),at(i,a,y-.046),at(j,b,y),at(j,b,y-.046)]});
       }
     }
     fence.add(new THREE.Mesh(quads(rails),std({side:THREE.DoubleSide,color:L(0x4c535a),roughness:.55})));
-    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 4, 5), std({ color: L(0x4a4f56), metalness: 0.5, roughness: 0.5 }), Math.ceil(T.n / 4) * 2 + 2);
-    let c = 0; for (let i = 0; i < T.n; i += 4) for (const sg of [1, -1]) { if(onApron(i,sg))continue; const p = at(i, sg * (WL(i) + 0.7), 2); _m4.makeTranslation(p[0], p[1], p[2]); posts.setMatrixAt(c++, _m4); }
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, KART ? 2.8 : 4, 5), std({ color: L(0x4a4f56), metalness: 0.5, roughness: 0.5 }), Math.ceil(T.n / 4) * 2 + 2);
+    let c = 0; for (let i = 0; i < T.n; i += 4) for (const sg of [1, -1]) { if(onApron(i,sg))continue; const p = at(i, sg * (WL(i) + 0.7), KART ? 1.4 : 2); _m4.makeTranslation(p[0], p[1], p[2]); posts.setMatrixAt(c++, _m4); }
     posts.count = c; fence.add(posts); cullInstances(posts, 3);
   }
 
   // ---------- start line, grid, gantry ----------
   const checkT = draw(64, 64, (g, s) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#f2f2f2'; g.fillRect(x * s / 2, y * s / 2, s / 2, s / 2); } });
   add(quads([{ p: [atS(0, W, 0.035), atS(0, -W, 0.035), atS(1.2, W, 0.035), atS(1.2, -W, 0.035)], uv: [[0, 0], [23, 0], [0, 2], [23, 2]] }], true), std({ map: checkT, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  { const gl = []; for (let k = 0; k < SIM.DRIVERS.length; k++) { const s = T.len - 14 - k * SER.grid + 3.3, lat = (k % 2 ? -1 : 1) * 3.2; gl.push({ p: [atS(s + 0.16, lat + 1.1, 0.034), atS(s + 0.16, lat - 1.1, 0.034), atS(s, lat + 1.1, 0.034), atS(s, lat - 1.1, 0.034)] }); for (const side of [-1,1]) gl.push({p:[atS(s,lat+side*1.16,.034),atS(s,lat+side*1.06,.034),atS(s-1.3,lat+side*1.16,.034),atS(s-1.3,lat+side*1.06,.034)]}); }
+  if (KART) { // rolling start: two painted lanes lead to the line, the karts must stay inside them until the green light
+    const gl = []; for (const lat of [-2.75, -0.08, 2.75]) for (let s = T.len - 115; s < T.len - 0.5; s += 1.5) gl.push({ p: [atS(s, lat + 0.08, 0.034), atS(s, lat - 0.08, 0.034), atS(s + 1.5, lat + 0.08, 0.034), atS(s + 1.5, lat - 0.08, 0.034)] });
+    for (const s of [T.len - 115, T.len - 25]) gl.push({ p: [atS(s, 2.83, 0.034), atS(s, -2.83, 0.034), atS(s + 0.3, 2.83, 0.034), atS(s + 0.3, -2.83, 0.034)] });
+    add(quads(gl), std({ color: L(0xf2d43a), roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }));
+  } else { const gl = []; for (let k = 0; k < SIM.DRIVERS.length; k++) { const s = T.len - 14 - k * SER.grid + 3.3, lat = (k % 2 ? -1 : 1) * 3.2; gl.push({ p: [atS(s + 0.16, lat + 1.1, 0.034), atS(s + 0.16, lat - 1.1, 0.034), atS(s, lat + 1.1, 0.034), atS(s, lat - 1.1, 0.034)] }); for (const side of [-1,1]) gl.push({p:[atS(s,lat+side*1.16,.034),atS(s,lat+side*1.06,.034),atS(s-1.3,lat+side*1.16,.034),atS(s-1.3,lat+side*1.06,.034)]}); }
     add(quads(gl), std({ color: L(0xe7e7dc), roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); }
   const h0 = Math.atan2(T.fx[0], T.fz[0]), gantryLights = [];
   const steel = std({ color: L(0x23262b), metalness: 0.6, roughness: 0.45 });
   {
     const g = new THREE.Group();
     for (const sg of [1, -1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7.6, 0.6), steel); p.position.set(sg * (W + 2.8), 3.8, 0); p.castShadow = true; g.add(p); }
+    if (KART) g.scale.set(1, 0.62, 1);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 6.2, 1.3, 0.8), steel); beam.position.y = 7; beam.castShadow = true; g.add(beam);
     for (const sd of [1, -1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(2 * W + 5.6, 1.0), std({ map: adT, roughness: 0.5 })); const uvs = b.geometry.attributes.uv, k = sd > 0 ? 6 : 3, cu = (k % 2) * 0.5, cv = 1 - Math.floor(k / 2) * 0.25;
       for (let i = 0; i < 4; i++) uvs.setXY(i, cu + uvs.getX(i) * 0.5, cv - 0.25 + uvs.getY(i) * 0.25); b.position.set(0, 7, sd * 0.41); if (sd < 0) b.rotation.y = Math.PI; g.add(b); }
@@ -4063,14 +4360,15 @@ const LIVERIES = (() => {
   // ---------- Overtake detection line and the Straight Mode boards ----------
   {
     const s0 = T.ot.s, lineM = std({ map: draw(64, 16, (g, w, h) => { for (let x = 0; x < w; x += 16) { g.fillStyle = x % 32 ? '#f0f0f0' : '#22c55e'; g.fillRect(x, 0, 16, h); } }), roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    if (!JR) add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
+    if (!NOF1) add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
     const boardT = (a, b, col) => draw(512, 256, (g, w, h) => { g.fillStyle = '#101216'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f3f4f6'; g.font = `700 92px ${FONT}`; g.fillText(a, w / 2, h * 0.4); g.fillStyle = col; g.font = `600 54px ${FONT}`; g.fillText(b, w / 2, h * 0.72); });
     const postG = new THREE.BoxGeometry(0.12, 2.4, 0.12), panelG = new THREE.PlaneGeometry(2.6, 1.3);
     const board = (s, tex) => { const m = std({ map: tex, roughness: 0.5, side: THREE.DoubleSide }), i = Math.floor((((s % T.len) + T.len) % T.len) / T.ds) % T.n;
       for (const sg of [1, -1]) { if(onApron(i,sg))continue; const grp = new THREE.Group(), [x, , z] = atS(s, sg * (W + 4.5), 0), post = new THREE.Mesh(postG, steel), pn = new THREE.Mesh(panelG, m);
         post.position.y = 1.2; pn.position.y = 2.75; post.castShadow = pn.castShadow = true; grp.add(post, pn); grp.position.set(x, 0, z); grp.rotation.y = Math.atan2(-T.fx[i], -T.fz[i]); scene.add(grp); } };
-    if (JR) {
+    if (KART) { /* no overtaking aids in karting */ }
+    else if (JR) {
       // Formula 2: a detection line and board before each DRS zone, an activation board where it opens
       const detT = boardT('DRS', 'DETECTION', '#22c55e'), drsT = boardT('DRS', 'ZONE', '#38c6ff');
       for (const z of T.sm) {
@@ -4202,7 +4500,7 @@ const LIVERIES = (() => {
   const roomFor = (s, side, len, depth) => { for (const f of [-0.5, 0, 0.5]) for (const d of [8, depth]) { const i = Math.round((s + f * len) / T.ds), p = atS(s + f * len, side * (WL(i) + d), 0); if (clearance(p[0], p[2]) < d - 4) return false; } return true; };
   // the main grandstand faces the pits on the start straight; more at the heaviest braking zones
   const STANDS = [T.len - 110];
-  grandstand(T.len - 110, 160, OUT, 10, 6);
+  grandstand(T.len - 110, KART ? 90 : 160, OUT, KART ? 6 : 10, 6);
   {
     const brakes = T.apexes.map(a => { let b = a; for (let q = 0; q < 200 && T.vp[(b - 1 + T.n) % T.n] > T.vp[b] + 0.02; q++) b = (b - 1 + T.n) % T.n; return { a, b, drop: T.vp[b] - T.vp[a] }; }).sort((x, y) => y.drop - x.drop);
     let placed = 0;
@@ -4212,12 +4510,73 @@ const LIVERIES = (() => {
         const sMid = ((z.b * T.ds - back) % T.len + T.len) % T.len, side = -Math.sign(T.k[z.a]) || OUT;
         if (STANDS.some(s => { const d = Math.abs(s - sMid); return Math.min(d, T.len - d) < 260; })) continue;
         if (onApron(T.w(Math.round(sMid/T.ds)),side) || !straightAt(sMid, 110) || !roomFor(sMid, side, 110, 24)) continue;
-        grandstand(sMid, 110, side, 8, (placed * 3) % 8); STANDS.push(sMid); placed++; break;
+        grandstand(sMid, KART ? 70 : 110, side, KART ? 5 : 8, (placed * 3) % 8); STANDS.push(sMid); placed++; break;
       }
     }
   }
+  // ---------- Kart paddock: race control tower, team awnings and transporters beside the start straight ----------
+  function kartPaddock() {
+    const glass = std({ color: L(0x2f4a63), metalness: .62, roughness: .16, emissive: L(NIGHT ? 0x243759 : 0) });
+    const side0 = TH.karting && TH.karting.paddock === 'inside' ? -OUT : OUT;
+    const fits = (s, side, len, depth) => roomFor(s, side, len, depth);
+    const PS = fits(T.len - 90, -OUT, 150, 30) ? -OUT : fits(T.len - 90, side0, 150, 30) ? side0 : OUT;   // away from the main grandstand if there is room
+    // race control: two floors, glazed on top, a balcony for the clerk of the course and a flag pole
+    {
+      const s = 14, i = Math.round(s / T.ds) % T.n, x = PS * (WL(i) + 7.5), g = new THREE.Group();
+      g.position.set(...atS(s, 0, 0)); g.rotation.y = Math.atan2(T.fx[i], T.fz[i]);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(7, 3.4, 9), concrete); base.position.set(x, 1.7, 0);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3, 9.6), glass); top.position.set(x, 4.9, 0);
+      const parts = [put(new THREE.BoxGeometry(8.6, .3, 10.6), x, 6.55, 0), put(new THREE.BoxGeometry(8.2, .2, 10.2), x, 3.45, 0)];
+      for (let z = -4.7; z <= 4.8; z += 1.55) parts.push(put(new THREE.BoxGeometry(.12, 3, .12), x - PS * 3.82, 4.9, z));
+      parts.push(put(new THREE.BoxGeometry(.06, 1.1, 10.2), x - PS * 4.15, 4.05, 0), put(new THREE.BoxGeometry(1.2, .1, 10.2), x - PS * 3.6, 3.52, 0));
+      parts.push(put(new THREE.CylinderGeometry(.06, .08, 9, 8), x + PS * 2.5, 6.5 + 4.5, 3.5));
+      g.add(Object.assign(base, { castShadow: true, receiveShadow: true }), Object.assign(top, { castShadow: true }), Object.assign(new THREE.Mesh(merge(parts), standsMetal), { castShadow: true }));
+      const sign = fascia(9.4, 1.1, 4); sign.position.set(x - PS * 4.32, 7.35, 0); sign.rotation.y = -PS * Math.PI / 2; g.add(sign);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), std({ color: L(TH.karting ? TH.karting.colour : 0xd6202b), side: THREE.DoubleSide, roughness: .9 }));
+      flag.position.set(x + PS * 2.5, 14.4, 2.7); flag.rotation.y = Math.PI / 2; g.add(flag);
+      scene.add(g);
+    }
+    // team awnings: a canopy in the team colours with the name on the valance, a kart on its trolley, the transporter behind
+    const names = draw(1024, 512, (g) => {
+      SIM.TEAMS.forEach((t, k) => { const y = k * 51.2; g.fillStyle = css(t.col); g.fillRect(0, y, 1024, 51.2);
+        const light = ((t.col >> 16 & 255) * .3 + (t.col >> 8 & 255) * .59 + (t.col & 255) * .11) > 160;
+        g.fillStyle = css(t.acc); g.fillRect(0, y + 44, 1024, 7);
+        g.fillStyle = light ? '#15171a' : '#ffffff'; g.font = `700 34px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(t.name.toUpperCase(), 512, y + 24, 840); LIVERIES.badge(g, t.id, 60, y + 24, 36); LIVERIES.badge(g, t.id, 964, y + 24, 36); });
+    });
+    const canopy = [], valance = [], legs = [], trucks = [], karts = [];
+    SIM.TEAMS.forEach((t, k) => {
+      const s = T.len - 178 + k * 16, i = ((Math.round(s / T.ds) % T.n) + T.n) % T.n;
+      if (!fits(s, PS, 14, PS === OUT ? 48 : 30)) return;
+      const base = WL(i) + (PS === OUT ? 30 : 12), col = L(t.col).toArray(), acc = L(t.acc).toArray(), white = L(0xf3f4f6).toArray();
+      const P = (lat, y, ds) => atS(s + ds, PS * lat, y), fx = T.fx[i], fz = T.fz[i], h = Math.atan2(fx, fz);
+      const at3 = (lat, y, ds, geo) => { const p = P(lat, y, ds); return put(geo, p[0], p[1], p[2], 0, h, 0); };
+      // canopy roof: a shallow ridge, 12 m along the straight and 7 m deep
+      const roof = new THREE.BoxGeometry(7.4, .12, 12.4); roof.rotateZ(PS * .08);
+      canopy.push(tint(at3(base + 3.5, 3.25, 0, roof), col));
+      const v = new THREE.PlaneGeometry(12.4, .62), uv = v.attributes.uv;
+      for (let q = 0; q < 4; q++) uv.setY(q, 1 - (k + 1 - uv.getY(q)) / 10);
+      v.rotateY(-PS * Math.PI / 2); valance.push(at3(base - .2, 3.02, 0, v));
+      for (const a of [0, 7]) for (const b of [-6, 6]) legs.push(at3(base + a, 1.6, b, new THREE.CylinderGeometry(.05, .05, 3.2, 6)));
+      // the transporter: a box trailer in white with a team stripe, cab towards the track exit
+      trucks.push(tint(at3(base + 11.5, 1.95, -1, new THREE.BoxGeometry(2.55, 3.1, 11)), white), tint(at3(base + 11.5, 2.4, -1, new THREE.BoxGeometry(2.6, .5, 11.05)), col),
+        tint(at3(base + 11.5, 1.7, 5.9, new THREE.BoxGeometry(2.5, 2.6, 2.2)), acc), tint(at3(base + 11.5, .35, -1, new THREE.BoxGeometry(2.3, .5, 13.2)), L(0x1c1e22).toArray()));
+      // a spare kart on its stand and a tool chest under the awning
+      karts.push(tint(at3(base + 4, .45, -2.5, new THREE.BoxGeometry(1.4, .08, .5)), L(0x2a2d33).toArray()),
+        tint(at3(base + 4, .78, -2.5, merge([farKart.body])), col), tint(at3(base + 4, .78, -2.5, merge([farKart.dark])), L(0x16181c).toArray()),
+        tint(at3(base + 5.8, .6, 3.4, new THREE.BoxGeometry(.7, 1.2, 1.3)), acc));
+    });
+    if (canopy.length) {
+      const m = std({ vertexColors: true, roughness: .78, side: THREE.DoubleSide });
+      scene.add(Object.assign(new THREE.Mesh(merge(canopy), m), { castShadow: true, receiveShadow: true }),
+        new THREE.Mesh(merge(valance), std({ map: names, roughness: .8, side: THREE.DoubleSide })),
+        new THREE.Mesh(merge(legs), standsMetal),
+        Object.assign(new THREE.Mesh(merge(trucks), std({ vertexColors: true, roughness: .5, metalness: .2 })), { castShadow: true, receiveShadow: true }),
+        Object.assign(new THREE.Mesh(merge(karts), std({ vertexColors: true, roughness: .5 })), { castShadow: true }));
+    }
+  }
   // ---------- Pit apron, timing lines and eleven team bays ----------
-  {
+  if (!KART) {
     const A=T.pit, side=A.side, white=L(0xeef3f7).toArray(), amber=L(0xffc834).toArray();
     const deck=[],painted=[],blocks=[], equipment=[];
     const pos=(d,r,h)=>atS(d,side*r,h);
@@ -4321,7 +4680,7 @@ const LIVERIES = (() => {
     add(merge(blocks),std({vertexColors:true,roughness:.58}),true);
     add(merge(equipment),std({color:L(0x282932),roughness:.88}),true);
   }
-  { // pit building
+  if (!KART) { // pit building (karts: kartPaddock, once the kart models exist)
     const facade = draw(256 * 11, 256, (g, w, h) => {
       g.fillStyle = '#d9dcdf'; g.fillRect(0, 0, w, h);
       const sky = g.createLinearGradient(0, 0, 0, 110); sky.addColorStop(0, '#5d7896'); sky.addColorStop(1, '#a9bfd4'); g.fillStyle = sky; g.fillRect(0, 14, w, 96);
@@ -4363,7 +4722,7 @@ const LIVERIES = (() => {
     pennants(g,len*.58,x+OUT*5.84,13.21);
     scene.add(g);
   }
-  if (straightAt(T.len - 350, 30)) { // footbridge over the main straight
+  if (!KART && straightAt(T.len - 350, 30)) { // footbridge over the main straight
     const s = T.len - 350, i = Math.round(s / T.ds) % T.n, WALL = WL(i), g = new THREE.Group(); g.position.set(...atS(s, 0, 0)); g.rotation.y = Math.atan2(T.fx[i], T.fz[i]);
     for (const sg of [1, -1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(3, 8.5, 3), concrete); t.position.set(sg * (WALL + 3.5), 4.25, 0); t.castShadow = true; g.add(t); }
     const deck = new THREE.Mesh(new THREE.BoxGeometry(2 * WALL + 10, 1.6, 3.2), steel); deck.position.y = 8.2; deck.castShadow = true; g.add(deck);
@@ -4372,11 +4731,11 @@ const LIVERIES = (() => {
     scene.add(g);
   }
   // TV camera platforms and marshal posts
-  const tvCams = []; for (let k = 0; k < 18; k++) { const i = Math.floor((k + 0.5) * T.n / 18), sg = onApron(i,T.pit.side) ? OUT : k % 2 ? 1 : -1; tvCams.push({ s: i * T.ds, p: new V3(...at(i, sg * (WL(i) + 6), 9.5)), i, sg }); }
+  const tvCams = []; for (let k = 0; k < 18; k++) { const i = Math.floor((k + 0.5) * T.n / 18), sg = onApron(i,T.pit.side) ? OUT : k % 2 ? 1 : -1; tvCams.push({ s: i * T.ds, p: new V3(...at(i, sg * (WL(i) + (KART ? 4 : 6)), KART ? 5.6 : 9.5)), i, sg }); }
   {
     const tv = merge([put(new THREE.BoxGeometry(2.4, 0.2, 2.4), 0, 8.4, 0), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => put(new THREE.BoxGeometry(0.12, 8.4, 0.12), a * 1.1, 4.2, b * 1.1)), put(new THREE.BoxGeometry(0.5, 0.5, 0.9), 0, 9.0, 0)]);
     const tvm = new THREE.InstancedMesh(tv, steel, tvCams.length);
-    tvCams.forEach((t, k) => { const p = at(t.i, t.sg * (WL(t.i) + 6.2), 0); _m4.compose(_p.set(p[0], p[1], p[2]), _q.setFromEuler(_e.set(0, Math.atan2(T.fx[t.i], T.fz[t.i]), 0)), _s.set(1, 1, 1)); tvm.setMatrixAt(k, _m4); });
+    tvCams.forEach((t, k) => { const p = at(t.i, t.sg * (WL(t.i) + (KART ? 4.2 : 6.2)), 0); _m4.compose(_p.set(p[0], p[1], p[2]), _q.setFromEuler(_e.set(0, Math.atan2(T.fx[t.i], T.fz[t.i]), 0)), _s.set(1, KART ? 0.55 : 1, 1)); tvm.setMatrixAt(k, _m4); });
     tvm.castShadow = true; scene.add(tvm);
     const mp = merge([tint(put(new THREE.BoxGeometry(2, 2.4, 2), 0, 1.2, 0), [0.75, 0.75, 0.75]), tint(put(new THREE.BoxGeometry(2.4, 0.2, 2.4), 0, 2.5, 0), L(0xff7a1a).toArray())]);
     const posts = []; for (let i = 60; i < T.n; i += 120) if (!STREET && !onApron(i,T.pit.side)) posts.push(i);
@@ -5141,7 +5500,265 @@ const LIVERIES = (() => {
       if (this.visible) super.updateMatrixWorld(force);
     }
   }
+  // ---------- Karts: tubular chassis, CIK bodywork, 125cc two-stroke and a seated driver ----------
+  // Kart space: x across (driver's left is -x), y up from the ground, z forward. The origin sits under the
+  // centre of mass: front axle at z +0.60, rear axle at z -0.44 (the simulation's a and b).
+  const KWHEELS = [[.56,.60,1],[-.56,.60,1],[.65,-.44,0],[-.65,-.44,0]];
+  const KR = [.13,.14], KW = [.135,.205];   // tyre radius and width, front and rear (10x4.50-5, 11x7.10-5)
+  const kartSideT = draw(256,256,(g,w)=>{
+    // sidewall: black rubber with a moulded ring of lettering
+    g.translate(w/2,w/2);
+    g.fillStyle='#1b1c1f';g.beginPath();g.arc(0,0,128,0,7);g.fill();
+    for(let i=0;i<70;i++){g.strokeStyle='rgba(255,255,255,.025)';g.lineWidth=1;g.beginPath();g.arc(0,0,70+i*.8,0,7);g.stroke();}
+    g.font='italic 900 22px Arial,sans-serif';g.fillStyle='#e8e8e4';g.textAlign='center';g.textBaseline='middle';
+    const ring=(txt,mid,rad,inc)=>[...txt].forEach((ch,i)=>{g.save();g.rotate(mid+(i-(txt.length-1)/2)*inc);g.fillText(ch,0,-rad);g.restore();});
+    ring('LeCOUNT',0,104,.17);ring('LeCOUNT',Math.PI,104,.17);
+    g.font='bold 10px Arial';g.fillStyle='#9a9a96';ring('OK SLICK · KIK',Math.PI/2,104,.07);ring('OK SLICK · KIK',-Math.PI/2,104,.07);
+  });
+  const KM = {
+    side:std({map:kartSideT,roughness:.8,envMapIntensity:.3}),
+    rim:std({color:L(0xc9ccd2),roughness:.28,metalness:.9,envMapIntensity:.9}),
+    alu:std({color:L(0xb9bec6),roughness:.36,metalness:.85}),
+    chrome:std({color:L(0xdfe3ea),roughness:.16,metalness:1,envMapIntensity:1.1}),
+    black:std({color:L(0x121418),roughness:.62,metalness:.05,envMapIntensity:.4}),
+    tank:std({color:L(0xe9e6dc),roughness:.35,transparent:true,opacity:.86}),
+    rad:std({color:L(0x2a2e33),roughness:.7,metalness:.4}),
+    chain:std({color:L(0x3b3d42),roughness:.45,metalness:.8}),
+    glove:std({color:L(0x16181c),roughness:.8})
+  };
+  // a tapered tube between two points
+  function seg(a,b,r0,r1=r0,n=8){
+    const d=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]), len=d.length(), g=new THREE.CylinderGeometry(r1,r0,len,n,1);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize())));
+    g.translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);return g;
+  }
+  const tubes=(pts,r)=>{const out=[];for(let i=0;i<pts.length-1;i++)out.push(seg(pts[i],pts[i+1],r),put(new THREE.SphereGeometry(r,8,6),...pts[i+1]));return out;};
+  const mirror=p=>[-p[0],p[1],p[2]];
+  // UVs of a body part, mapped into a rectangle of the suit texture (512 x 256)
+  const suitUV=(geo,x0,x1,y0,y1,flip)=>wrapPanel(geo,512,256,(x,y,z,u,v)=>[x0+u*(x1-x0),y0+(flip?v:1-v)*(y1-y0)]);
+  function kartWheel(r,w){
+    const h=w/2, lathe=(p,n=36)=>{const g=new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(...q)),n);g.rotateZ(Math.PI/2);return g;};
+    // a tall, soft sidewall on a 5-inch magnesium rim
+    const rubber=lathe([[.068,-h+.004],[.092,-h-.006],[r-.018,-h-.002],[r-.004,-h+.016],[r,-h+.03],[r,h-.03],[r-.004,h-.016],[r-.018,h+.002],[.092,h+.006],[.068,h-.004]]);
+    const sides=[];
+    for(const s of [-1,1]){const ring=new THREE.RingGeometry(.07,r-.016,32,1);
+      const p=ring.attributes.position,uv=ring.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,.5+p.getX(i)/(2*r),.5+p.getY(i)/(2*r));
+      ring.rotateY(s*Math.PI/2);ring.translate(s*(h+.0065),0,0);sides.push(ring);}
+    const rim=[lathe([[.064,-h+.006],[.069,-h+.002],[.066,-h+.012],[.058,-h+.02],[.058,h-.02],[.066,h-.012],[.069,h-.002],[.064,h-.006]],24)];
+    for(const s of [-1,1]){
+      rim.push(put(new THREE.CylinderGeometry(.056,.056,.008,20),s*(h-.022),0,0,0,0,Math.PI/2),
+        put(new THREE.CylinderGeometry(.024,.028,.03,12),s*(h-.012),0,0,0,0,Math.PI/2));
+      for(let k=0;k<3;k++){const a=k*Math.PI*2/3;rim.push(put(new THREE.CylinderGeometry(.007,.007,.016,6),s*(h-.012),Math.cos(a)*.038,Math.sin(a)*.038,0,0,Math.PI/2));}
+    }
+    return {rubber,side:merge(sides),rim:merge(rim)};
+  }
+  const KG=(()=>{
+    const frame=[],chrome=[],alu=[],black=[],chain=[],tank=[],rad=[];
+    // chassis: two 30 mm main rails each side, cross members, the front spindle brackets and the seat struts
+    for(const s of [-1,1]){
+      const m=p=>[p[0]*s,p[1],p[2]];
+      frame.push(...tubes([[.28,.07,.78],[.33,.055,.5],[.39,.05,.12],[.43,.05,-.24],[.40,.065,-.56]].map(m),.0155));
+      frame.push(...tubes([[.17,.07,.78],[.15,.05,.36],[.12,.05,-.08],[.17,.055,-.56]].map(m),.0145));
+      frame.push(seg(m([.33,.07,.6]),m([.45,.1,.6]),.016),seg(m([.31,.055,.48]),m([.45,.1,.6]),.013));
+      // kingpin, steering arm and stub axle
+      chrome.push(seg(m([.47,.05,.6]),m([.47,.2,.62]),.012),seg(m([.47,.13,.6]),m([.53,.13,.6]),.011),
+        seg(m([.47,.12,.58]),m([.43,.13,.5]),.008));
+      // tie rod from the steering column
+      chrome.push(seg([.01*s,.11,.6],m([.43,.13,.5]),.0065));
+      // seat struts down to the frame
+      frame.push(seg(m([.15,.44,-.37]),m([.40,.07,-.5]),.009),seg(m([.17,.3,-.33]),m([.41,.06,-.3]),.009));
+      // side nerf bars under the sidepods
+      chrome.push(...tubes([[.33,.06,.38],[.6,.08,.28],[.62,.085,-.2],[.43,.065,-.28]].map(m),.011));
+      // rear axle bearing carriers
+      alu.push(B(.03,.08,.07,.4*s,.13,-.44),B(.03,.08,.07,.12*s,.13,-.44));
+      // front bumper bars
+      chrome.push(...tubes([[.17,.07,.78],[.24,.09,.9],[.42,.09,.92],[.5,.085,.83]].map(m),.0105));
+    }
+    frame.push(seg([-.33,.07,.62],[.33,.07,.62],.015),seg([-.39,.05,.12],[.39,.05,.12],.013),seg([-.40,.065,-.56],[.40,.065,-.56],.0155),
+      seg([-.28,.07,.78],[.28,.07,.78],.014));
+    // floor tray under the driver's feet
+    alu.push(put(shell([[.82,.04,.36,.012],[.5,.038,.42,.012],[.12,.036,.36,.012]],8,6),0,0,0));
+    // rear axle (50 mm), hubs, brake disc and caliper on the left, sprocket and chain on the right
+    alu.push(seg([-.72,.14,-.44],[.72,.14,-.44],.025,.025,14));
+    for(const s of [-1,1])alu.push(put(new THREE.CylinderGeometry(.04,.04,.08,14),.56*s,.14,-.44,0,0,Math.PI/2));
+    chrome.push(put(new THREE.CylinderGeometry(.1,.1,.012,28),-.22,.14,-.44,0,0,Math.PI/2));
+    black.push(B(.05,.07,.06,-.22,.2,-.37),B(.045,.05,.04,-.22,.07,-.36));
+    chain.push(put(new THREE.CylinderGeometry(.085,.085,.008,30),.24,.14,-.44,0,0,Math.PI/2));
+    chain.push(seg([.25,.225,-.44],[.28,.2,-.27],.006,.006,4),seg([.25,.055,-.44],[.28,.12,-.26],.006,.006,4));
+    // steering column, pedals, fuel tank between the legs
+    chrome.push(seg([0,.1,.64],[0,.39,.29],.011));
+    alu.push(B(.06,.12,.016,-.12,.11,.76,-.3),B(.06,.12,.016,.12,.11,.76,-.3));
+    tank.push(shell([[.62,.12,.15,.12],[.52,.14,.2,.16],[.38,.13,.17,.13]],14,3));
+    black.push(put(new THREE.CylinderGeometry(.022,.022,.02,10),0,.225,.52));
+    // engine on the driver's right: crankcase, water-cooled barrel and head, clutch drum, carburettor and intake silencer
+    alu.push(B(.15,.17,.19,.38,.17,-.3),put(new THREE.CylinderGeometry(.07,.075,.14,18),.38,.32,-.3,-.18),
+      put(new THREE.CylinderGeometry(.078,.07,.05,18),.38,.41,-.32,-.18),put(new THREE.CylinderGeometry(.075,.075,.05,20),.29,.18,-.27,0,0,Math.PI/2));
+    black.push(put(new THREE.CylinderGeometry(.03,.03,.07,10),.38,.24,-.17,Math.PI/2),
+      shell([[.08,.17,.17,.14,.39],[-.02,.19,.2,.18,.39],[-.14,.19,.17,.15,.39]],14,3));
+    chain.push(seg([.38,.44,-.33],[.16,.47,-.2],.012),seg([.16,.47,-.2],[-.28,.40,-.16],.012));
+    // exhaust: expansion chamber round behind the seat, silencer can on the left pointing back
+    chrome.push(pipe([[.38,.33,-.38],[.36,.3,-.5],[.22,.28,-.6],[0,.27,-.63],[-.2,.26,-.6],[-.34,.24,-.52]],.048,28));
+    chrome.push(put(new THREE.CylinderGeometry(.04,.048,.06,16),.38,.33,-.37,Math.PI/2));
+    black.push(put(new THREE.CylinderGeometry(.052,.052,.24,18),-.36,.24,-.6,Math.PI/2+.3,0,0));
+    // radiator on the left of the seat, with its hoses
+    rad.push(B(.04,.3,.24,-.36,.38,-.14));
+    alu.push(B(.05,.02,.26,-.36,.54,-.14),B(.05,.02,.26,-.36,.225,-.14),B(.05,.32,.02,-.36,.38,-.015),B(.05,.32,.02,-.36,.38,-.265));
+    // seat: a moulded fibreglass bucket
+    const seat=shell([[.06,.12,.3,.14,-.02],[-.06,.16,.36,.24,-.02],[-.2,.24,.38,.38,-.02],[-.32,.31,.38,.5,-.02],[-.38,.34,.34,.52,-.02],[-.4,.35,.26,.42,-.02]],18,3.2);
+    // seat back (rear view) and rear number plate posts
+    // bodywork: nose cone, front panel, sidepods, rear bumper
+    const body=[];
+    const nose=shell([[1.02,.075,.62,.05],[.99,.1,.96,.13],[.93,.12,1.04,.17],[.85,.13,1.06,.19],[.78,.125,1.0,.17],[.74,.1,.88,.1]],28,4);
+    const noseCone=(wrapPanel(nose,1024,512,(x,y,z)=>[clamp((.53-x)/1.06*512,2,510),256+clamp((1.03-z)/.3*256,2,254)]));
+    const panel=new THREE.BoxGeometry(.36,.3,.02,4,4,1);
+    wrapPanel(panel,1024,512,(x,y)=>[512+(x+.18)/.36*256,256+(.15-y)/.3*256]);
+    body.push(put(panel,0,.3,.52,-.38));
+    for(const s of [-1,1]){
+      const pod=shell([[.36,.12,.07,.09,.5*s],[.3,.15,.2,.16,.52*s],[.12,.16,.23,.18,.53*s],[-.12,.16,.23,.18,.53*s],[-.28,.15,.2,.16,.52*s],[-.32,.12,.08,.1,.51*s]],18,3);
+      body.push(wrapPanel(pod,1024,512,(x,y,z)=>[(s>0?0:512)+clamp((.37-z)/.7*512,2,510),clamp((.25-y)/.18*256,2,254)]));
+    }
+    const bumper=shell([[-.58,.16,1.3,.14],[-.62,.17,1.42,.2],[-.72,.17,1.46,.22],[-.8,.15,1.4,.18],[-.82,.13,1.2,.1]],26,5);
+    body.push(wrapPanel(bumper,1024,512,(x,y,z)=>[768+clamp((.73-x)/1.46*256,2,254),256+clamp((.28-y)/.22*128,2,126)]));
+    // seat-back plate (sponsor), its texture is the lower right of the atlas
+    const back=new THREE.PlaneGeometry(.26,.16);back.rotateY(Math.PI);
+    wrapPanel(back,1024,512,(x,y)=>[768+(.13-x)/.26*256,384+(.08-y)/.16*128]);
+    body.push(put(back,-.02,.4,-.665,-.25));
+    // number plate decals: front panel top, both sidepod tails, rear plate on the bumper
+    const plates=[];
+    const pl=(w,h,x,y,z,rx,ry)=>{const g=new THREE.PlaneGeometry(w,h);g.rotateX(rx||0);g.rotateY(ry||0);g.translate(x,y,z);plates.push(g);};
+    pl(.28,.14,0,.375,.532,-.38);
+    for(const s of [-1,1])pl(.13,.08,.635*s+.004*s,.17,-.16,0,s*Math.PI/2);
+    pl(.2,.11,0,.2,-.835,0,Math.PI);
+    black.push(B(.22,.012,.12,0,.135,-.74));
+    // steering wheel: alloy spokes, padded rim, a lap timer on the hub
+    const sw=[put(new THREE.TorusGeometry(.15,.016,8,36),0,0,0)];
+    for(const a of [0,2.2,-2.2])sw.push(seg([0,0,0],[Math.sin(a)*.145,Math.cos(a)*-.145,0],.008,.008,5));
+    const swHub=[B(.11,.06,.035,0,.02,-.012),put(new THREE.CylinderGeometry(.03,.03,.03,14),0,0,-.01,Math.PI/2)];
+    // the seated driver: legs forward to the pedals, back against the seat, helmet up near the top of the seat
+    const suit=[],gl=[];
+    for(const s of [-1,1]){
+      const hip=[.1*s,.15,-.2],knee=[.15*s,.31,.2],ankle=[.13*s,.14,.62];
+      suit.push(suitUV(seg(hip,knee,.072,.06,10),384,512,0,120,true),suitUV(seg(knee,ankle,.055,.045,10),384,512,120,226,true),
+        suitUV(put(new THREE.SphereGeometry(.062,10,8),...knee),384,512,110,130));
+      gl.push(put(new THREE.SphereGeometry(1,10,8),.13*s,.12,.7,0,0,0,.05,.055,.11));
+    }
+    suit.push(suitUV(put(new THREE.SphereGeometry(1,14,10),0,.15,-.2,0,0,0,.16,.08,.14),384,512,0,60));
+    const torso=[suitUV(put(new THREE.SphereGeometry(1,20,14),0,.38,-.25,-.22,0,0,.19,.24,.13),0,256,0,256)];
+    torso.push(suitUV(put(new THREE.SphereGeometry(1,16,10),0,.55,-.28,0,0,0,.21,.08,.12),0,256,0,60));
+    const rib=[put(new THREE.TorusGeometry(.07,.024,8,20),0,.62,-.29,Math.PI/2)];   // neck brace
+    const upperArms=[], elbows=[], hands=[];
+    for(const s of [-1,1]){
+      const sh=[.19*s,.54,-.27], el=[.24*s,.4,-.04];
+      torso.push(suitUV(seg(sh,el,.05,.045,10),256,384,0,130,true),suitUV(put(new THREE.SphereGeometry(.052,10,8),...sh),256,384,0,20));
+      elbows.push(new V3(...el));
+      hands.push(new V3(.145*s,.01,.0));   // on the wheel rim, in steering-wheel space
+    }
+    const hp=new V3(0,.865,-.02);
+    const helmet=CG.helmet.clone().translate(-hp.x,-hp.y,-hp.z).scale(.86,.86,.86).translate(0,.75,-.3);
+    const visor=CG.visor.clone().translate(-hp.x,-hp.y,-hp.z).scale(.86,.86,.86).translate(0,.75,-.3);
+    const forearm=suitUV(new THREE.CylinderGeometry(.04,.045,1,10,1).translate(0,.5,0),256,384,120,256,true);
+    return {frame:merge(frame),chrome:merge(chrome),alu:merge(alu),black:merge([...black,seat]),chain:merge(chain),tank:merge(tank),rad:merge(rad),
+      body:merge(body),nose:noseCone,plates:merge(plates),wheel:merge(sw),hub:merge(swHub),legs:merge(suit),gloves:merge(gl),torso:merge(torso),brace:merge(rib),
+      helmet,visor,forearm,glove:new THREE.SphereGeometry(.036,10,8),elbows,hands,
+      front:kartWheel(KR[0],KW[0]),rear:kartWheel(KR[1],KW[1]),shadow:new THREE.PlaneGeometry(1.75,2.3)};
+  })();
+  // A low-detail silhouette beyond the close camera range: bodywork, wheels, driver.
+  const farKart=(()=>{
+    const paint=[put(shell([[1.0,.11,1.0,.14],[.76,.12,.96,.16]],8),0,0,0),B(.32,.28,.04,0,.3,.52,-.38),
+      B(.22,.17,.66,.53,.15,0),B(.22,.17,.66,-.53,.15,0),put(shell([[-.6,.17,1.4,.2],[-.8,.15,1.36,.18]],8),0,0,0),
+      put(new THREE.SphereGeometry(1,8,6),0,.38,-.25,-.22,0,0,.19,.24,.13),put(new THREE.SphereGeometry(.12,10,8),0,.75,-.3)];
+    const dark=[B(.8,.04,1.3,0,.05,.1),B(.36,.4,.3,0,.28,-.3),B(.16,.32,.2,.38,.26,-.3)];
+    for(const [x,z,f] of KWHEELS)dark.push(put(new THREE.CylinderGeometry(KR[f?0:1],KR[f?0:1],KW[f?0:1],10),x,KR[f?0:1],z,0,0,Math.PI/2));
+    for(const s of [-1,1])dark.push(seg([.15*s,.2,-.15],[.13*s,.25,.55],.06));
+    return {body:merge(paint),dark:merge(dark)};
+  })();
+  const kartShadow=merge([farKart.body,farKart.dark]);
+  const kartTeamMaps=new Map();
+  function kartLivery(c,num){
+    const team=c.team, l=LIVERIES.resolve(team.id,{...team.sponsors,...c.sponsors});
+    let shared=kartTeamMaps.get(l.key);
+    if(!shared){
+      shared={body:draw(1024,512,g=>LIVERIES.kartBody(g,l)),suit:draw(512,256,g=>LIVERIES.kartSuit(g,l))};
+      kartTeamMaps.set(l.key,shared);
+    }
+    const plate=draw(256,128,g=>LIVERIES.kartNumber(g,num));
+    const helm=draw(256,128,g=>LIVERIES.helmet(g,l,num,c.player));
+    const maps=[shared.body,shared.suit,plate,helm];
+    for(const t of maps){t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;liveryMaps.add(t);}
+    const glossy=(map,o={})=>std({map,roughness:.3,metalness:.08,envMapIntensity:.75,...o});
+    return {body:glossy(shared.body),suit:std({map:shared.suit,roughness:.78,envMapIntensity:.35}),
+      plate:std({map:plate,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
+      helm:glossy(helm,{roughness:.22,metalness:.25}),
+      frame:std({color:L(c.color),roughness:.3,metalness:.55,envMapIntensity:.8}),base:std({color:L(c.color),roughness:.4}),maps};
+  }
+  function kartMesh(c,num){
+    const g=new CarGroup(), detail=new CarGroup(), b=new THREE.Group(), distant=new CarGroup(), lv=kartLivery(c,num);
+    const mk=(geo,mat,par=b,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=cast;m.receiveShadow=true;par.add(m);return m;};
+    detail.add(b);g.add(detail,distant);
+    mk(farKart.body,lv.base,distant);mk(farKart.dark,KM.black,distant);
+    mk(KG.frame,lv.frame);mk(KG.chrome,KM.chrome,b,false);mk(KG.alu,KM.alu);mk(KG.black,KM.black);mk(KG.chain,KM.chain,b,false);
+    mk(KG.tank,KM.tank,b,false);mk(KG.rad,KM.rad);mk(KG.plates,lv.plate,b,false);mk(KG.legs,lv.suit);mk(KG.gloves,KM.glove,b,false);
+    // the nose cone is its own part: contact pushes it back on its mounts (the fairing rule)
+    mk(KG.body,lv.body);const body=mk(KG.nose,lv.body);
+    // upper body pivots at the hips so the driver can lean out of the corners
+    const upper=new THREE.Group();upper.position.set(0,.15,-.2);b.add(upper);
+    const up=new THREE.Group();up.position.set(0,-.15,.2);upper.add(up);
+    mk(KG.torso,lv.suit,up);mk(KG.brace,KM.black,up,false);
+    const head=new THREE.Group();up.add(head);
+    head.position.set(0,.62,-.29);const hd=new THREE.Group();hd.position.set(0,-.62,.29);head.add(hd);
+    mk(KG.helmet,lv.helm,hd);mk(KG.visor,MC.visor,hd,false);
+    const wheel=new THREE.Group();wheel.position.set(0,.4,.285);wheel.rotation.x=.7;b.add(wheel);
+    mk(KG.wheel,KM.black,wheel,false);mk(KG.hub,KM.black,wheel,false);
+    const arms=[0,1].map(()=>mk(KG.forearm,lv.suit,b,false)), gloves=[0,1].map(()=>mk(KG.glove,KM.glove,b,false));
+    const wheels=[],pivots=[];
+    KWHEELS.forEach(([x,z,f])=>{
+      const pv=new THREE.Group(),w=new THREE.Group(),geo=f?KG.front:KG.rear;
+      pv.position.set(x,KR[f?0:1],z);detail.add(pv);pv.add(w);
+      mk(geo.rubber,MC.tyre,w);mk(geo.side,KM.side,w,false);mk(geo.rim,KM.rim,w,false);
+      wheels.push(w);pivots.push(pv);
+    });
+    const sh=mk(KG.shadow,MC.shadow,g,false);sh.rotation.x=-Math.PI/2;sh.position.y=.03;sh.receiveShadow=false;
+    const casters=[];detail.traverse(o=>{if(o.castShadow)casters.push(o);});
+    const proxy=mk(kartShadow,shadowOnly,g);proxy.visible=proxy.receiveShadow=false;
+    scene.add(g);
+    const lightM=new THREE.MeshBasicMaterial();
+    const m={kart:true,g,b,proxy,casters,prepared:0,wheels,pivots,parts:{},lightM,lv,flare:new THREE.Object3D(),hinge:new THREE.Object3D(),flaps:[],
+      head,wheel,distant,detail,sh,upper,arms,gloves,body,lean:0};
+    poseArms(m);return m;
+  }
+  const _e1=new V3(), _h1=new V3(), _d1=new V3(), _yUp=new V3(0,1,0);
+  // forearms run from the elbows (which lean with the body) to the hands (which turn with the wheel)
+  function poseArms(m){
+    m.upper.updateMatrix();m.up=m.up||m.upper.children[0];m.up.updateMatrix();m.wheel.updateMatrix();
+    for(let k=0;k<2;k++){
+      _e1.copy(KG.elbows[k]).applyMatrix4(m.up.matrix).applyMatrix4(m.upper.matrix);
+      _h1.copy(KG.hands[k]).applyMatrix4(m.wheel.matrix);
+      _d1.subVectors(_h1,_e1);const len=_d1.length();
+      const a=m.arms[k];a.position.copy(_e1);a.quaternion.setFromUnitVectors(_yUp,_d1.multiplyScalar(1/len));a.scale.set(1,len,1);
+      m.gloves[k].position.copy(_h1);
+    }
+  }
+  function updateKart(m,c,D,onboard){
+    m.head.visible=!onboard;
+    // the steering wheel turns about twice the front wheel angle; drivers lean out against the corner load
+    m.wheel.rotation.z=-c.steer*2.6;
+    m.lean+=(clamp(-c.ay*.018,-.2,.2)-m.lean)*.2;
+    m.upper.rotation.z=m.lean;m.head.rotation.z=-m.lean*.5;m.head.rotation.y=clamp(c.steer*1.4,-.3,.3);
+    m.b.rotation.z=clamp(c.ay*.0016,-.02,.02);m.b.rotation.x=clamp(-c.ax*.001,-.012,.012);
+    poseArms(m);
+    // the front fairing slides back on its mounts after a nose-to-tail touch
+    m.body.position.z+=((c.fairing?-.045:0)-m.body.position.z)*.3;
+    for(let k=0;k<4;k++){
+      const pv=m.pivots[k], s=D.susp[k];
+      pv.visible=!D.off[k];
+      pv.rotation.y=k<2?c.steer:0;pv.rotation.z=(k%2?-1:1)*s*.2;
+      m.wheels[k].rotation.x=c.wa[k];
+    }
+  }
+
+  if (KART) kartPaddock();
   function carMesh(c,num) {
+    if (KART) return kartMesh(c,num);
     const g=new CarGroup(), detail=new CarGroup(), b=new THREE.Group(), distant=new CarGroup(),lv=livery(c,num);
     const mk=(geo,mat,par=b,cast=true)=>{
       const m=new THREE.Mesh(geo,mat);m.castShadow=cast;m.receiveShadow=true;par.add(m);return m;
@@ -5198,7 +5815,7 @@ const LIVERIES = (() => {
       m.lightM.dispose();
     }
     for (const t of liveryMaps) t.dispose();
-    teamMaps.clear(); liveryMaps.clear();
+    teamMaps.clear(); liveryMaps.clear(); if (KART) kartTeamMaps.clear();
     meshes = new Map(); clearDebris();
     if (R) R.cars.forEach((c, k) => meshes.set(c, carMesh(c, c.num || [7, 11, 22, 4, 31, 16, 63, 9, 88, 27, 14, 55][k % 12])));
   }
@@ -5207,7 +5824,7 @@ const LIVERIES = (() => {
     if (!R) return;
     updateView();
     const now = performance.now(), blink = (now % 250) < 125;
-    const range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov);
+    const range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov)*(KART?.6:1);
     let warm = null, closest = (range * 1.75) ** 2;
     for (const c of R.cars) {
       const m = meshes.get(c); if (!m) continue;
@@ -5248,6 +5865,7 @@ const LIVERIES = (() => {
         continue;
       }
       const onboard=race && c.player && (camMode===1||camMode===2) && !(c.pit?.phase && Math.abs(c.pit.d-c.pit.box)<11);
+      if (m.kart) { updateKart(m, c, D, race && c.player && camMode===2); continue; }
       m.head.visible=!onboard;
       m.wheel.rotation.z=c.steer*4;
       if(onboard)updateDash(c);
@@ -5574,7 +6192,7 @@ const LIVERIES = (() => {
   await progress(0.9, 'Warming the tyres');
   // ---------- cameras ----------
   let camMode = 0, camYaw = 0, snapChase = true; const look = new V3(), tmpV = new V3();
-  const CAMS = ['Chase camera', 'T-cam', 'Cockpit camera', 'TV camera'];
+  const CAMS = KART ? ['Chase camera', 'Pole camera', 'Helmet camera', 'TV camera'] : ['Chase camera', 'T-cam', 'Cockpit camera', 'TV camera'];
   function updateCamera(c, dt, mode) {
     if (!c) return;
     const sh = Math.sin(c.h), ch = Math.cos(c.h), cy = T.y[c.idx];
@@ -5592,19 +6210,20 @@ const LIVERIES = (() => {
     if(mode!==0)snapChase=true;
     if (mode === 0) {
       let d = c.h - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * (1 - Math.exp(-dt * 5));
-      const tgt = new V3(c.x - Math.sin(camYaw) * 6.08, 2.02 + cy, c.z - Math.cos(camYaw) * 6.08);
+      const back = KART ? 3.05 : 6.08, tgt = new V3(c.x - Math.sin(camYaw) * back, (KART ? 1.28 : 2.02) + cy, c.z - Math.cos(camYaw) * back);
       if (snapChase || cam.position.distanceToSquared(tgt)>15*15) cam.position.copy(tgt);
       snapChase=false;
-      cam.position.lerp(tgt, 1 - Math.exp(-dt * 16)); look.set(c.x + sh * 4, 0.62 + cy, c.z + ch * 4); cam.lookAt(look);
-      fov = 55 + Math.min(13, Math.abs(c.u) * 0.14);
+      cam.position.lerp(tgt, 1 - Math.exp(-dt * 16)); look.set(c.x + sh * (KART ? 3 : 4), (KART ? 0.42 : 0.62) + cy, c.z + ch * (KART ? 3 : 4)); cam.lookAt(look);
+      fov = 55 + Math.min(13, Math.abs(c.u) * (KART ? 0.3 : 0.14));
     } else if (mode === 1 || mode === 2) {
-      cam.position.copy(mode === 1 ? local(-0.293, 0, 1.33) : local(.008, 0, .948));
-      look.copy(local(20, 0, mode === 1 ? -.31 : -.62)); cam.lookAt(look); fov = mode === 1 ? 66 : 74; camYaw = c.h;
+      // karts: a camera on a pole behind the seat, or the driver's helmet
+      if (KART) cam.position.copy(mode === 1 ? local(-1.05, 0, 1.12) : local(-.2, 0, .79)); else cam.position.copy(mode === 1 ? local(-0.293, 0, 1.33) : local(.008, 0, .948));
+      look.copy(local(20, 0, KART ? (mode === 1 ? -.2 : -.45) : mode === 1 ? -.31 : -.62)); cam.lookAt(look); fov = KART ? (mode === 1 ? 70 : 78) : mode === 1 ? 66 : 74; camYaw = c.h;
     } else {
       let best = tvCams[0], bd = 1e9;
       for (const t of tvCams) { let d = t.s - c.s; if (d < -T.len / 2) d += T.len; if (d > T.len / 2) d -= T.len; if (d > -55 && d < bd) { bd = d; best = t; } }
-      cam.position.copy(best.p); cam.position.y += 0.6; look.set(c.x, 0.6 + cy, c.z); cam.lookAt(look);
-      fov = clamp(2 * Math.atan(5 / cam.position.distanceTo(look)) * 57.3, 5, 55); camYaw = c.h;
+      cam.position.copy(best.p); cam.position.y += 0.6; look.set(c.x, (KART ? 0.35 : 0.6) + cy, c.z); cam.lookAt(look);
+      fov = clamp(2 * Math.atan((KART ? 2.6 : 5) / cam.position.distanceTo(look)) * 57.3, 4, 55); camYaw = c.h;
     }
     if (mode < 3) { // a little road feel: kerbs and speed shake the camera
       const tt = performance.now() * 0.001, a = (c.surf === 1 ? 0.012 : 0) + (c.surf >= 2 ? 0.02 : 0) + Math.min(0.004, Math.abs(c.u) * 0.00005);
@@ -5714,14 +6333,15 @@ const LIVERIES = (() => {
       const eq = filt('peaking', 2400, 1, out); eq.gain.value = 0;
       const lp = filt('lowpass', 1500, 0.8, eq), sh = x.createWaveShaper(); sh.curve = curve; sh.oversample = '2x'; sh.connect(lp);
       const pre = gain(0.6, sh);
-      const h = [['sawtooth', 1, 0.5], ['sawtooth', 2, 0.28], ['square', 0.5, 0.2], ['triangle', 1.5, 0.12]].map(([t, m, v]) => ({ o: osc(t, 100, gain(v, pre)), m }));
+      // a single-cylinder two-stroke fires once a revolution: a buzzy square fundamental and a ringing expansion-chamber note
+      const h = (KART ? [['square', 1, 0.42], ['sawtooth', 2, 0.3], ['sawtooth', 3, 0.16], ['triangle', 0.5, 0.14]] : [['sawtooth', 1, 0.5], ['sawtooth', 2, 0.28], ['square', 0.5, 0.2], ['triangle', 1.5, 0.12]]).map(([t, m, v]) => ({ o: osc(t, 100, gain(v, pre)), m }));
       h[1].o.detune.value = 8;
       const rbp = filt('bandpass', 800, 1.6, null), rg = gain(0, pre); noise(rbp); rbp.connect(rg);
       return { out, pan, lp, eq, pre, h, rbp, rg, level, rich, d: 0, dop: 1,
         drive(rpm, thr, dop, vol) {
-          const f = Math.max(30, rpm / 60 * 3) * dop;
+          const f = Math.max(30, rpm / 60 * (KART ? 2 : 3)) * dop;
           for (const k of this.h) set(k.o.frequency, f * k.m, 0.015);
-          set(this.rbp.frequency, f * 3.2, 0.02); set(this.rg.gain, 0.04 + thr * 0.28, 0.03);
+          set(this.rbp.frequency, f * (KART ? 4.5 : 3.2), 0.02); set(this.rg.gain, (KART ? 0.1 : 0.04) + thr * (KART ? 0.4 : 0.28), 0.03);
           set(this.lp.frequency, 380 + thr * 4200 + rpm * 0.28, 0.03); set(this.eq.gain, thr * 7, 0.05); set(this.pre.gain, 0.35 + thr * 0.9, 0.03);
           set(this.out.gain, vol * this.level * (0.42 + 0.58 * thr), 0.025);
         } };
@@ -5817,7 +6437,7 @@ const LIVERIES = (() => {
       pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol);
       if (pc.gear !== lastGear) { if (lastGear && sp > 3) { burst(0.05, 'bandpass', 1300, 1.2, 0.35, pv.out); burst(0.07, 'lowpass', 180, 0.8, 0.5); set(pv.pre.gain, 0.1, 0.008); } lastGear = pc.gear; }
       if (th < 0.08 && pc.rpm > 7500 * RL && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
-      set(P.tOsc.frequency, 1800 + pc.boost * 4200 * (0.5 + pc.rpm / 24000), 0.05); set(P.turbo.gain, pc.boost * th * 0.022, 0.08);
+      set(P.tOsc.frequency, 1800 + pc.boost * 4200 * (0.5 + pc.rpm / 24000), 0.05); set(P.turbo.gain, KART ? 0 : pc.boost * th * 0.022, 0.08);
       if (pc.boost > 0.7 && th < 0.05 && P.lastTh > 0.6) burst(0.25, 'highpass', 2500, 0.7, 0.12, pv.out);   // wastegate chirp on lift
       P.lastTh = th;
       const fl = pc.ers ? pc.ers.flow : 0; set(P.ersO.frequency, 220 + sp * 24 + (fl < 0 ? 140 : 0), 0.05); set(P.ersBp.frequency, 220 + sp * 24, 0.05); set(P.ers.gain, sp > 8 ? Math.min(0.06, Math.abs(fl) / 350e3 * (fl < 0 ? 0.055 : 0.035)) : 0, 0.08);
@@ -5993,7 +6613,7 @@ const LIVERIES = (() => {
   }
 
   function ersHud(pc) {
-    if (JR) return;
+    if (NOF1) return;
     const E = pc.ers, f = E.soc / SIM.ERS.store, fl = E.flow;
     $('eFill').style.width = (f * 100).toFixed(1) + '%'; $('eBar').classList.toggle('low', f < 0.15);
     const ot = $('eOt');
@@ -6029,14 +6649,17 @@ const LIVERIES = (() => {
     }
     setClass(aids[0], (pc.assist.abs ? 'on' : '') + (pc.absAct ? ' act' : ''));
     setClass(aids[1], (pc.assist.tc ? 'on' : '') + (pc.tcAct ? ' act' : ''));
-    if (JR) {
+    if (KART) {
+      setClass(aids[2], pc.fairing ? 'on act' : 'on');
+      showText(aids[2], pc.fairing ? 'Fairing +5 s' : 'Fairing OK');
+    } else if (JR) {
       setClass(aids[2], pc.sm ? 'on drs' : pc.drsZone >= 0 ? 'on act' : '');
       showText(aids[2], pc.sm ? 'DRS open' : pc.drsZone >= 0 ? 'DRS armed' : 'DRS');
     } else {
       setClass(aids[2], pc.sm ? 'on drs' : 'on');
       showText(aids[2], pc.sm ? 'Straight' : 'Corner');
     }
-    showText(aids[3], pc.auto ? 'Auto' : 'Manual');
+    showText(aids[3], KART ? 'Direct drive' : pc.auto ? 'Auto' : 'Manual');
     ersHud(pc); $('hint').classList.toggle('fade', R.state === 'run' && R.t > 12);
     const mb = $('mbar'), hideBar = S.steerIn !== 'mouse' || !!pc.ai;
     if (mb.hidden !== hideBar) mb.hidden = hideBar;
@@ -6106,7 +6729,7 @@ const LIVERIES = (() => {
         if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
         continue;
       }
-      if (e.type === 'go') { toast(JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',JR?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
+      if (e.type === 'go') { toast(KART && e.rolling ? 'Green flag!  ·  Go go go' : JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',NOF1?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
       else if (e.type === 'drs') {
         if (!e.open) { /* DRS not enabled yet */ }
         else if (e.on && !e.was) toast(`DRS enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 1600, 'var(--grn)');
@@ -6414,7 +7037,7 @@ const LIVERIES = (() => {
   }
   function renderCareer() {
     const body = $('cBody');
-    if (JR) {
+    if (NOF1) {
       $('cEyebrow').textContent = 'Career'; $('cTitle').textContent = 'Formula 1 only'; $('cSub').textContent = '';
       body.innerHTML = '<div class="rack"><b>Career runs in Formula 1</b><p>' + SNAME + ' is available in Quick Race, Practice and Watch Race. Switch series to start or continue your career.</p>' +
         '<div class="cBtns"><button id="cToF1" class="pri">Switch to Formula 1</button></div></div>';
@@ -6518,7 +7141,7 @@ const LIVERIES = (() => {
     $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
-    $('sessionName').textContent=(isRace()?(JR?SER.id.toUpperCase()+' '+(S.f2format==='sprint'?'Sprint':'Feature')+' Race':'Quick Race'):(JR?SER.id.toUpperCase()+' Practice':'Practice'));
+    $('sessionName').textContent=(isRace()?(KART?'OK Final':JR?SER.id.toUpperCase()+' '+(S.f2format==='sprint'?'Sprint':'Feature')+' Race':'Quick Race'):(KART?'Kart practice':JR?SER.id.toUpperCase()+' Practice':'Practice'));
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
@@ -6685,6 +7308,7 @@ const LIVERIES = (() => {
     return p;
   }
   function openPlan(){
+    if (KART) { pitMenu.close?.(); startRace(); return; }   // no strategy in karting: one set of slicks, no pit lane
     const track=SIM.TRACKS.find(t=>t.id===S.track);
     draftPlan=featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps));
     const previous=SIM.cleanPlan(S.strategy,+S.laps);
@@ -6765,7 +7389,7 @@ const LIVERIES = (() => {
     const p=c.pit;
     if((pitTimer-=dt)>0)return;
     pitTimer=p?.phase ? .045 : .15;
-    const hidden=race.mode==='osq'||!p||c.finished||c.out;
+    const hidden=KART||race.mode==='osq'||!p||c.finished||c.out;
     $('pitHud').hidden=hidden;
     if(hidden){$('pitBanner').hidden=true;return;}
     const phase=p.phase, spec=SIM.COMPOUNDS[p.compound], stop=p.plan.find(s=>s.lap>c.lap);
@@ -6822,7 +7446,7 @@ const LIVERIES = (() => {
 
   // ---------- One-shot qualifying ----------
   let qualifying = null, ghost = null;
-  if (JR) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = 'DRS'; }
+  if (NOF1) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = KART ? 'Front fairing' : 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
     return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:+S.laps, diff:S.diff/100,
@@ -7036,7 +7660,7 @@ const LIVERIES = (() => {
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
-    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(JR?'DRS free in the zones':'Overtake always armed'), 2400);
+    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of slicks, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
     finishCareerRound();
@@ -7099,7 +7723,7 @@ const LIVERIES = (() => {
     const people=SIM.profiles, teams=SIM.TEAMS, rows=$('dRows'), body=$('dBody');
     const filter=$('dSearch'), sort=$('dSort');
     const teamOf=p=>teams.find(t=>t.id===p.team);
-    const seriesName={f1:'Formula 1',f2:'Formula 2',f3:'Formula 3'};
+    const seriesName={f1:'Formula 1',f2:'Formula 2',f3:'Formula 3',kart:'Karting'};
     $('dGridSize').textContent=(SIM.SERIES.id==='f1'?'':SIM.SERIES.id.toUpperCase()+'  /  ')+'2027 grid  /  '+people.length+' seats';
     const anyTeam=id=>Object.values(SIM.LADDER).flat().find(t=>t.id===id);
     const seated=()=>people.find(p=>p.team===S.team && p.seat===+S.seat);
@@ -7196,10 +7820,10 @@ const LIVERIES = (() => {
       function duel(label,a,b){
         return `<div class="dDuel"><span>${label}</span><strong>${a}</strong><i><s style="width:${100*a/(a+b)}%"></s></i><strong>${b}</strong></div>`;
       }
-      if (SIM.SERIES.id!=='f1') { const jr=SIM.SERIES.id.toUpperCase(), mates=people.filter(o=>o.team===p.team&&o!==p).map(last).join(' · ');
+      if (SIM.SERIES.id!=='f1') { const jr=SIM.SERIES.id==='kart'?'OK':SIM.SERIES.id.toUpperCase(), mates=people.filter(o=>o.team===p.team&&o!==p).map(last).join(' · ');
         return `<div class="dMetrics">${metric('Series',seriesName[SIM.SERIES.id])}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric(mates.includes('·')?'Team-mates':'Team-mate',mates)}</div>
         <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric(jr+' seat',p.debut)}${metric('Development route',p.academy)}</div>
-        <p class="dHint">Ratings use the same scale as Formula 1, so ${jr==='F2'?'an F2 front-runner rates like an F1 rookie':'an F3 front-runner rates like an F2 midfielder'}. Season records are kept for Formula 1 drivers only.</p>`; }
+        <p class="dHint">Ratings use the same scale as Formula 1, so ${jr==='F2'?'an F2 front-runner rates like an F1 rookie':jr==='OK'?'a world karting champion rates like an F3 rookie: years of car racing still lie ahead':'an F3 front-runner rates like an F2 midfielder'}. Season records are kept for Formula 1 drivers only.</p>`; }
       return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
         <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
         ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}
@@ -7346,7 +7970,7 @@ const LIVERIES = (() => {
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
   $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, names = SIM.DRIVERS.slice(i * SEATS, i * SEATS + SEATS).map(d => sur(d[0]));
-    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${names.join(' · ')}</em><small>${JR ? 'Spec car' : t.puName + ' power'} · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
+    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${names.join(' · ')}</em><small>${KART ? t.short + ' chassis · ' + t.puName : JR ? 'Spec car' : t.puName + ' power'} · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [...Array(SEATS).keys()].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * SEATS + k][0]}</span></label>`).join('');
@@ -7378,14 +8002,19 @@ const LIVERIES = (() => {
   function showTeam() {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
-    if (JR) document.querySelector('#garage .gh small').textContent = SNAME + '  /  Team selection';
+    if (NOF1) document.querySelector('#garage .gh small').textContent = SNAME + '  /  Team selection';
     $('gRank').textContent = `${t.name} · ${st.rank === 1 ? 'fastest' : st.rank === STATS.length ? 'slowest' : 'predicted ' + nth(st.rank)} of ${STATS.length} on pace`; seats();
     driverBook.seatLabel();
     $('tNote').textContent = t.note;
-    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']].slice(0, JR ? 7 : 8);
+    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']].filter(b => !KART || b[1] !== 'aero').slice(0, NOF1 ? (KART ? 6 : 7) : 8);
     $('bars').innerHTML = B.map(([l, k], i) => `<div class="bar${i ? '' : ' ov'}"><span>${l}</span><i><s style="width:${st.r[k]}%"></s></i><b>${st.r[k]}</b></div>`).join('');
     const df = 0.6125 * t.cla * (250 / 3.6) ** 2 / 9.81, mg = (t.mech - 1) * 100;
-    const rows = JR ? [['Team'], ['Team boss', t.boss], ['Chassis', SER.chassis + ', spec'], ['Engine', SER.engine + ', spec'], ['Tyres', SER.tyres], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
+    const rows = KART ? [['Team'], ['Team boss', t.boss], ['Base', t.country], ['Chassis', t.short + ', KIK homologated'], ['Engine', t.puName + ' ' + SER.engineShort], ['Tyres', SER.tyres + ', one set per race'], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
+      ['Engine'], ['Output', kw(t.ice)], ['Drive', 'Direct, no clutch, no gearbox'], ['Starter', 'On board, push-button'], ['Rev limit', SIM.P.lim.toLocaleString() + ' rpm'], ['Cooling', 'Water, side radiator'],
+      ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Suspension', 'None, the frame flexes'], ['Rear axle', 'Solid, 50 mm'], ['Brakes', 'Rear disc only'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'],
+      ['Rules'], ['Start', 'Rolling, two by two'], ['Pit stops', 'None'], ['Front fairing', 'Pushed back at the flag: +' + SER.fairing + ' s'],
+      ['Performance'], ['Top speed', Math.round(st.top) + ' km/h'], ['0–100 km/h', st.t100 > 0 ? st.t100.toFixed(2) + ' s' : '–'], ['Grip at 80 km/h', st.g80.toFixed(2) + ' g'], [`Ideal lap, ${T.name}`, fmt(st.lap)]]
+    : JR ? [['Team'], ['Team boss', t.boss], ['Chassis', SER.chassis + ', spec'], ['Engine', SER.engine + ', spec'], ['Tyres', SER.tyres], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
       ['Power unit'], ['ICE, ' + SER.engineShort, kw(t.ice)], ['Hybrid', 'None'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearbox', SIM.P.gears.length + '-speed, paddle shift'], ['Gearshift', t.shift + ' ms'], ['Rev limit', SIM.P.lim.toLocaleString() + ' rpm'],
       ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['CG height', Math.round(t.cg * 1000) + ' mm'], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'], ['Brake torque', t.brake.toLocaleString() + ' Nm'], ['Brake bias', pct(t.bias) + ' front'], ['Diff locking', t.diff + ' Nm/(rad/s)'], ['Yaw inertia', Math.round(SIM.carP(t).Iz).toLocaleString() + ' kg·m²'],
       ['Aerodynamics'], ['Drag area, CdA', t.cda.toFixed(2) + ' m²'], ['Downforce area, ClA', t.cla.toFixed(2) + ' m²'], ['Lift to drag', st.ld.toFixed(2)], ['Aero balance', t.bal.toFixed(1) + '% front'], ['Downforce at 250 km/h', Math.round(df).toLocaleString() + ' kg'], ['Overtaking aid', 'DRS, rear flap, within ' + SER.drsGap.toFixed(1) + ' s from lap ' + SER.drsLap],
@@ -7408,8 +8037,8 @@ const LIVERIES = (() => {
     const t = SIM.TRACKS.find(x => x.id === S.track) || TRK, k = SIM.TRACKS.indexOf(t), o = outline(t.id, 300, 190, 14);
     $('cMap').innerHTML = `<path d="${o.d}" class="trk"/><circle cx="${o.s[0]}" cy="${o.s[1]}" r="6" class="st"/>`;
     $('venueID').textContent=t.real?String(k+1).padStart(2,'0'):'T';
-    $('cName').textContent = t.place; $('cKind').textContent = t.kind + (t.real ? ` · inspired by the ${t.real} Grand Prix` : '');
-    const f = [['Round', t.real ? `${k + 1} of 12` : 'Test track'], ['Length', ((t.len || T.len) / 1000).toFixed(3) + ' km'], ['Corners', corners(t.id)], ['Direction', t.ccw ? 'Anticlockwise' : t.cross ? 'Figure of eight' : 'Clockwise'], ['Run-off', { asphalt: 'Wide asphalt', street: 'Walls, no run-off', gravel: 'Gravel traps', grass: 'Grass, walls close' }[t.runoff]], ['Track width', Math.round(t.width * 2) + ' m']];
+    $('cName').textContent = t.place; $('cKind').textContent = t.kind + (t.inspired ? ` · inspired by ${t.inspired}` : t.real ? ` · inspired by the ${t.real} Grand Prix` : '');
+    const f = [['Round', t.real ? `${k + 1} of ${SIM.TRACKS.filter(x => x.real).length}` : 'Test track'], ['Length', ((t.len || T.len) / 1000).toFixed(3) + ' km'], ['Corners', corners(t.id)], ['Direction', t.ccw ? 'Anticlockwise' : t.cross ? 'Figure of eight' : 'Clockwise'], ['Run-off', { asphalt: 'Wide asphalt', street: 'Walls, no run-off', gravel: 'Gravel traps', grass: 'Grass, walls close' }[t.runoff]], ['Track width', Math.round(t.width * 2) + ' m']];
     $('cFacts').innerHTML = f.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('cRound').textContent = t.id === T.id ? 'Loaded' : 'Loads when you start';
   }
@@ -7418,7 +8047,7 @@ const LIVERIES = (() => {
   const syncMenu = () => {
     document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' && (JR || !e.classList.contains('f2Only')) ? '' : 'none');
     $('vOpp').textContent = S.opp; $('vDiff').textContent = diffName(+S.diff) + ' ' + S.diff + '%';
-    $('go').textContent = S.mode === 'race' ? S.qualifying==='off'?'Strategy':'Qualify' : 'Tyre setup';
+    $('go').textContent = S.mode === 'race' ? S.qualifying==='off'?(KART?'Start the final':'Strategy'):'Qualify' : KART ? 'Drive out' : 'Tyre setup';
     showTeam(); showTrack(); previewInfo();
     $('mRow').style.display = S.steerIn === 'mouse' ? '' : 'none';
   };

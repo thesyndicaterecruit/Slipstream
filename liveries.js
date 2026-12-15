@@ -61,6 +61,19 @@ const LIVERIES = (() => {
     vanam:[['#0f1c2e','M50 3A47 47 0 1 1 49.9 3Z'],['#16a8a0','M18 26H34L50 62 66 26H82L58 80H42Z'],[white,'M44 18H56L50 30Z']]
   };
   for(const id of ['kampos','trydent','mph','part','vanam','rodent','prima','hytech','ayex','damms'])badges[id+'3']=badges[id];
+  // Karting constructors.
+  Object.assign(badges,{
+    tonnykart:[['#18a144','M50 2 94 18V54Q94 82 50 98Q6 82 6 54V18Z'],['#ff8a1c','M22 24H78V38H57V82H43V38H22Z'],[white,'M30 86H70L50 93Z']],
+    kartrepublik:[[dark,'M50 2A48 48 0 1 1 49.9 2Z'],['#e5202a','M50 12 61 38 89 38 66 55 75 83 50 66 25 83 34 55 11 38 39 38Z'],[white,'M44 44H56V56H44Z']],
+    crj:[['#d3182b','M50 2 98 50 50 98 2 50Z'],[white,'M18 44H82V56H18Z'],['#111214','M50 16 58 44H42ZM42 56H58L50 84Z']],
+    birrel:[[white,'M6 6H94V94H6Z'],['#d3202d','M22 18H60Q80 18 80 34Q80 46 68 50Q82 54 82 68Q82 82 62 82H22ZM36 30V44H58Q64 44 64 37Q64 30 58 30ZM36 56V70H60Q67 70 67 63Q67 56 60 56Z']],
+    sodikarte:[['#1d4fd0','M4 4H96V96H4Z'],[white,'M10 58Q30 30 50 52Q70 74 90 46V62Q70 90 50 68Q30 46 10 74Z'],[white,'M40 16H60V36H40Z']],
+    parolini:[['#ffd21a','M50 2 94 26V74L50 98 6 74V26Z'],['#15161a','M20 32 50 50 80 32V48L50 66 20 48ZM20 56 50 74 80 56V68L50 86 20 68Z']],
+    pragga:[['#0b1f4a','M50 2A48 48 0 1 1 49.9 2Z'],['#0c9fb2','M56 8 22 56H46L38 92 78 40H54L64 8Z']],
+    expritt:[['#101935','M8 6H92L86 70 50 96 14 70Z'],['#b6ff1c','M24 50H60V32L84 56 60 80V62H24Z']],
+    enerjee:[['#ff6b0f','M50 4 98 92H2Z'],[white,'M56 26 34 66H50L44 84 68 48H52L60 26Z']],
+    riccardi:[['#5b2bd6','M50 2A48 48 0 1 1 49.9 2Z'],['#ffcf24','M18 70 24 30 38 50 50 22 62 50 76 30 82 70Z'],[white,'M18 74H82V82H18Z']]
+  });
   // Each brand has a symbol, a typographic treatment and independent lettering.
   // Shapes use even-odd winding so holes reveal the paint underneath.
   const symbols={
@@ -178,7 +191,26 @@ const LIVERIES = (() => {
     kingspam:['KINGSPAM','box','block','Insulation panels and unsolicited email.'],
     cognisnot:['cognisnot','eye','pop','IT consulting. Have you tried turning it off and on?'],
     lenoovo:['Lenoovo','chip','pop','Laptops that crash less than the drivers.'],
-    dingdong:['DingDong','ring','heavy','Helmets. Knock knock.']
+    dingdong:['DingDong','ring','heavy','Helmets. Knock knock.'],
+    // Karting partners
+    lecount:['LeCOUNT','claw','fast','Control slicks. Count the laps, not the sets.'],
+    vegan:['VEGAN','leaf','wide','Kart tyres. 100% plant-based grip, allegedly.'],
+    mychrony:['MyCRONY','chip','block','Data loggers that tell your dad where you lost time.'],
+    motool:['MOTOOL','drop','fast','Two-stroke oil. Smells like Sunday morning.'],
+    rotaxi:['ROTAXI','orbit','wide','Engines. And a lift home.'],
+    freelance:['FREELANCE','wing','block','Kart parts, invoiced eventually.'],
+    kgb:['KGB','star','block','Bumpers, nassau panels and secrets.'],
+    aray:['ARAY','crown','serif','Hand-made helmets for small, valuable heads.'],
+    stealo:['STEALO','eye','wide','Helmets with radios. Hear your engineer, finally.'],
+    birelli:['BIRELLI','peak','fast','Chains and sprockets. Never the weak link.'],
+    otk:['OTKAY','gem','heavy','Frames, axles and an attitude.'],
+    sniffer:['SNIFFER','fizz','pop','Energy drink for paddock all-nighters.'],
+    tilly:['TILLYTSON','boltNut','block','Carburettors. Mixing it since 1914.'],
+    pinkie:['PINKIE','ring','pop','Junior racing gloves. Pinky promise.'],
+    vortecks:['VORTECKS','wind','fast','Two-stroke engines. Spins right round.'],
+    iamehk:['IAMEH','gem','wide','Engines from Bergamo. I am, eh?'],
+    tn:['TN RACING','boltNut','block','Engines. Not TM. Definitely not TM.'],
+    birrelli:['BIRREL','bird','serif','Chassis. Beer not included.']
   };
   // Repeating one ID buys several panels. Null means the slot is left as bare paint.
   const locations={
@@ -250,6 +282,30 @@ const LIVERIES = (() => {
     ayex3:'dingdong ponzi dingdong talon aramcon ponzi - - - - - - - - omg - brake2 talon parcel',
     damms3:'wobble looseoil wobble talon aramcon - looseoil - - taghour - - - - alpinescars - brake talon parcel'}))
     teams[id]=[teams[id.slice(0,-1)][0],teams[id.slice(0,-1)][1],roster];
+  // Karting teams: [name, palette, roster]. Slots map onto the kart as title (sidepods & suit), rear (rear bumper),
+  // engine (front panel), front (nose cone), kit (suit arms), oil (seat back), tech/finance (side panels), brake (nassau panel lip).
+  Object.assign(teams,{
+    tonnykart:['Verde Factory',['#18a144','#0b5f26','#ff8a1c',white,'#0f2c18',white,'#18a144',white],
+      'otk lecount motool vegan sparko otk birelli mychrony - - sniffer - - - aray - kgb - -'],
+    kartrepublik:['Nero Republik',['#16171b','#2b2c33','#e5202a',white,'#16171b','#e5202a','#e5202a',white],
+      'iamehk lecount motool freelance omg mychrony iamehk tilly - - - - - - stealo - kgb - -'],
+    crj:['Rosso Classico',['#d3182b','#7d0d17','#111214',white,'#111214',white,'#111214',white],
+      'tn lecount motool vegan sparko - birelli mychrony - - sniffer - - - aray - kgb - -'],
+    birrel:['Bianco Corsa',['#f2f3f5','#d3202d','#141820',dark,'#d3202d',white,'#d3202d',white],
+      'birrelli lecount motool freelance alpinescars - birelli mychrony - - - - - - dingdong - kgb - -'],
+    sodikarte:['Bleu de France',['#1d4fd0','#0f2b78','#ffffff',white,'#0f2b78',white,'#ffffff','#1d4fd0'],
+      'sniffer lecount motool vegan omg - tn mychrony - - sniffer - - - stealo - kgb - -'],
+    parolini:['Giallo Veloce',['#ffd21a','#15161a','#e01b2b',dark,'#15161a','#ffd21a','#15161a','#ffd21a'],
+      'rotaxi lecount motool freelance sparko - birelli tilly - - - - - - aray - kgb - -'],
+    pragga:['Praha Teal',['#0c9fb2','#0b1f4a','#ffffff',white,'#0b1f4a','#0c9fb2','#0b1f4a',white],
+      'pinkie lecount motool vegan alpinescars - iamehk mychrony - - - - - - dingdong - kgb - -'],
+    expritt:['Lime Shock',['#101935','#1f2c5a','#b6ff1c',white,'#b6ff1c',dark,'#b6ff1c',dark],
+      'sniffer lecount motool freelance omg - tn mychrony - - sniffer - - - stealo - kgb - -'],
+    enerjee:['Arancia',['#ff6b0f','#a63c00','#ffffff',white,'#15161a','#ff6b0f','#15161a',white],
+      'castroll lecount motool vegan sparko - tn tilly - - - - - - aray - kgb - -'],
+    riccardi:['Viola Reale',['#5b2bd6','#2e1478','#ffcf24',white,'#2e1478','#ffcf24','#ffcf24','#2e1478'],
+      'vortecks lecount motool freelance alpinescars - birelli mychrony - - - - - - dingdong - kgb - -']
+  });
   function resolve(id, swaps={}) {
     const [name,palette,roster]=teams[id], ids=roster.split(' ');
     if(ids.length!==slots.length)throw Error('Incomplete roster for '+id);
@@ -568,5 +624,63 @@ const LIVERIES = (() => {
     lettering(g,String(num),192,52,28,15,white,'number');
     logo(g,l.deals.title,60,52,93,17);
   }
-  return {resolve,replacePartner,brands,slots,locations,crest,badge,logo,sidepods,cowling,nose,wings,smallParts,helmet};
+  // ---------- Karts: a 1024 x 512 bodywork atlas and a 512 x 256 race suit per team, a small number plate per driver ----------
+  // Bodywork atlas: sidepods along the top (left, right; x = nose to tail, y = top to bottom),
+  // then the nose cone (seen from above), the front panel, the rear bumper and the seat back.
+  function kartBody(g,l){
+    const [base,shade,edge,ink,,,rear,rearInk]=l.palette,d=l.deals;
+    for(const s of [0,1]){
+      g.save();g.beginPath();g.rect(s*512,0,512,256);g.clip();g.translate(s*512,0);
+      // the right pod is mirrored so that lettering reads nose to tail on both sides
+      if(s){g.translate(512,0);g.scale(-1,1);}
+      box(g,base,0,0,512,256);
+      path(g,shade,'M0 176L512 124V256H0Z');
+      path(g,edge,'M0 164L512 110V124L0 178Z');
+      path(g,shade,'M392 0H512V70Z');path(g,edge,'M380 0H392L512 76V70Z');
+      const up=(x,y,fn)=>place(g,x,y,s?-1:1,1,fn);
+      up(210,92,()=>logo(g,d.title,0,0,300,66,ink));
+      up(210,146,()=>logo(g,d.tech||d.engine,0,0,170,24,ink));
+      up(230,214,()=>logo(g,d.finance||d.oil||d.front,0,0,210,30,white));
+      g.restore();
+    }
+    // nose cone from above: x across the kart, y from the leading edge back
+    box(g,base,0,256,512,256);
+    path(g,shade,'M0 256H118L58 512H0ZM512 256H394L454 512H512Z');
+    path(g,edge,'M118 256H138L78 512H58ZM394 256H374L434 512H454Z');
+    logo(g,d.front,256,334,250,54,ink);
+    badge(g,l.id,256,432,62);
+    box(g,dark,0,494,512,18);
+    // front panel: the number plate is a decal on its upper half
+    box(g,base,512,256,256,256);
+    path(g,shade,'M512 404 768 376V512H512Z');path(g,edge,'M512 396 768 368V376L512 404Z');
+    logo(g,d.engine,640,444,196,44,ink);
+    // rear bumper, then the seat back
+    box(g,rear,768,256,256,128);box(g,edge,768,256,256,10);
+    logo(g,d.rear,896,322,220,52,rearInk);
+    box(g,'#16181d',768,384,256,128);logo(g,d.oil||d.title,896,470,170,30,'#d8dbe0');
+  }
+  // Yellow plate with black numerals: front panel, sidepod roundels and the rear plate.
+  function kartNumber(g,num){
+    box(g,'#121418',0,0,256,128);box(g,'#ffd51c',5,5,246,118);
+    box(g,dark,14,13,228,3);box(g,dark,14,112,228,3);
+    lettering(g,String(num),128,64,num<10?56:116,76,dark,'heavy');
+  }
+  // Race suit: chest and back (x 0-256), arms (256-384), legs (384-512).
+  function kartSuit(g,l){
+    const [base,shade,edge,ink]=l.palette,d=l.deals;
+    box(g,base,0,0,512,256);
+    path(g,shade,'M0 150 128 122V256H0ZM128 122 256 150V256H128Z');
+    box(g,edge,0,112,256,8);
+    logo(g,d.title,64,70,104,30,ink);logo(g,d.title,192,64,110,34,ink);
+    badge(g,l.id,36,34,28);logo(g,d.kit||d.engine,92,34,60,14,ink);
+    logo(g,d.oil||d.front,192,104,90,16,ink);
+    box(g,dark,0,236,256,20);
+    box(g,shade,256,0,128,256);box(g,base,272,0,96,256);box(g,edge,316,0,8,256);
+    g.save();g.translate(296,120);g.rotate(-Math.PI/2);logo(g,d.kit||d.title,0,0,150,22,ink);g.restore();
+    box(g,dark,256,232,128,24);
+    box(g,base,384,0,128,256);box(g,shade,384,0,30,256);box(g,shade,482,0,30,256);box(g,edge,414,0,6,256);
+    g.save();g.translate(448,110);g.rotate(-Math.PI/2);logo(g,d.engine||d.title,0,0,130,24,ink);g.restore();
+    box(g,dark,384,226,128,30);
+  }
+  return {resolve,replacePartner,brands,slots,locations,crest,badge,logo,sidepods,cowling,nose,wings,smallParts,helmet,kartBody,kartNumber,kartSuit};
 })();
