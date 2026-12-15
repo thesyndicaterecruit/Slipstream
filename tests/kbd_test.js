@@ -8,8 +8,9 @@ function run(team, opt={}) {
   const R=SIM.createRace({mode:'practice',team,auto:true,assist,damage:0}); const c=R.player;
   const kb={st:0,th:0,br:0}; let keyS=0, keyT=0, keyB=0, braking=false, slides=0, spins=0, walls=0, inSlide=false, inSpin=false, maxB=0, t=0;
   const push=opt.push||0.97, late=opt.late||1.0;
+  const refV=opt.vb?opt.vb(c,T):c.prof.vb;   // braking reference (a test may pass its own)
   for (; t<opt.secs; t+=1/60) {
-    const i=c.idx, n=T.n, vb=c.prof.vb;
+    const i=c.idx, n=T.n, vb=refV;
     // look ahead for the braking reference: the lowest allowed speed in the next ~0.15 s, scaled by how hard the driver pushes
     let vref=99; for (let q=0;q<Math.max(2,Math.round(c.u*0.15/T.ds));q++) vref=Math.min(vref, vb[(i+q)%n]*push);
     vref*=late;

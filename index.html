@@ -1544,6 +1544,9 @@ function createSimulation(snapshot, seriesId) {
     kart('kpel','Santino Peluffo',11,'Uruguay','2010','independent',52,82,[66,66,65,64,62,64,14,50,70,86,80,70],'Riccardi\'s team leader in its first year back. Brings the frame home in the points.',{riccardi:80, parolini:56}),
     kart('kber','Maxime Berthaud',36,'Belgium','2010','independent',53,83,[67,67,66,64,62,66,14,50,72,88,74,72],'Grew up a short drive from the circuit at Ghenk and knows every bump of it.',{riccardi:78, sodikarte:54, damms3:56}),
     kart('kqas','Zayed Al Qasimi',99,'UAE','2011','independent',49,84,[64,64,62,60,60,62,8,46,70,90,76,70],'A rookie with a winter programme in the Gulf series behind him.',{riccardi:72})];
+  // the F1 front-runners' driving level: race pace with a quarter of overall, averaged over the top three
+  const top3 = list => list.map(p => p.pace * .75 + p.overall * .25).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b) / 3;
+  const F1TOP = top3(profiles);
   if (KART) profiles.splice(0, profiles.length, ...profilesKart);
   else if (F3) profiles.splice(0, profiles.length, ...profilesF3);
   else if (F2) profiles.splice(0, profiles.length, ...profilesF2);
@@ -1552,7 +1555,9 @@ function createSimulation(snapshot, seriesId) {
   // The driving model reads ratings relative to the series: on the universal scale an F2 field sits about
   // 9-10 points below an F1 field (F3 about 20), and in its own spec car it should race as hard as the F1 field does in its car.
   // F3 sits about 20 points below F1 on the same scale, and races as hard in its own car.
-  const LIFT = KART ? 25 : F3 ? 18 : F2 ? 9 : 0, rr = (p, k) => Math.min(99, p[k] + LIFT);
+  // The lift is measured, not fixed: each junior series' top three drive their cars as close to the limit as the F1
+  // top three drive theirs (about +19 for F2, +27 for F3, +37 for karts), so a series' front-runners are as hard to beat.
+  const LIFT = JR || KART ? Math.max(0, Math.round(F1TOP - top3(profiles))) : 0, rr = (p, k) => Math.min(99, p[k] + LIFT);
   const DRIVERS = profiles.map(p=>[p.name,p.num,clamp((rr(p,'pace')-60)/40,0,1)]);
 
   // Transfer outlook if a seat opens. These are independent scouting grades,
@@ -2069,6 +2074,15 @@ function createSimulation(snapshot, seriesId) {
     if (c.assist.tc || c.ai) { if (rearKap > P.kp * 1.1 || (sr > 1.08 && rearKap > P.kp * 0.25 && thr > 0.05)) { c.tcF = Math.max(0.04, c.tcF * (1 - dt * 40) - dt * 8); c.tcAct = thr > 0.05; } else c.tcF = Math.min(1, c.tcF + dt * (rearKap < P.kp * 0.8 && sr < 0.95 ? 4 : 0.5)); }
     c.slipF = sf; c.slipR = sr;
     Fx -= drag * u * Math.abs(u); Fy -= 1.6 * c.v * Math.abs(c.v);
+    // Kart stability help (player only, with traction control and/or steering help on). A 145 kg kart on a 1 m wheelbase
+    // with a rear-braked solid axle snaps into a fishtail far faster than anyone can catch on keys. Once the rear tyres are
+    // past their peak, yaw beyond what the front wheels ask for is damped, as a karter's hands and hips would. Assists off: raw.
+    if (KART && !c.ai && (c.assist.tc || c.assist.steer) && Math.abs(u) > 3) {
+      const rMax = P.mu * G * 1.1 / Math.abs(u), ex = c.r - clamp(u * Math.tan(c.steer) / P.L, -rMax, rMax);
+      const gate = clamp((sr - 0.4) / 0.5, 0, 1), k = (c.assist.tc ? 0.6 : 0) + (c.assist.steer ? 0.4 : 0);
+      Mz -= k * gate * P.Iz * 25 * ex;
+      if (gate > 0.5 && Math.abs(ex) > 0.3) c.tcAct = true;
+    }
     const axn = Fx / P.m, ayn = Fy / P.m;
     c.u += (axn + c.v * c.r) * dt; c.v += (ayn - c.u * c.r) * dt; c.r += Mz / P.Iz * dt;
     c.ax += (axn - c.ax) * Math.min(1, dt * 14); c.ay += (ayn - c.ay) * Math.min(1, dt * 14);
@@ -2250,6 +2264,9 @@ function createSimulation(snapshot, seriesId) {
     E.otOn = E.otArm && !!ahead && ga < 90 && (straight || attacking) && fr > 0.03;
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
   }
+  // The speed map's braking pass keeps a safety margin; measured solo, every formula car could brake about 4-5% later
+  // with no extra mistakes on every circuit (about 0.5-1.2% a lap, most at Marina Bae). Karts, rear brakes only, could not.
+  const AIBRK = KART ? 1 : 1.045;
   function aiDrive(c, cars, t, dt, blk, bg, push) {
     const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
     if (c.out) { I.thr = 0; I.brk = 1; I.steerRad = 0; return; }
@@ -2261,7 +2278,7 @@ function createSimulation(snapshot, seriesId) {
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
-    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
+    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * AIBRK * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
     if (c.pit) {
       const grip=c.pit.grip;
       // Back off sooner on worn tyres, but don't exceed the car's straight-line speed.

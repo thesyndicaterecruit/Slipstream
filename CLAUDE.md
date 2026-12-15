@@ -45,6 +45,7 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
   Feature Race mandatory stop and two compounds, and F2 pace (about 9% slower than F1).
 - `node tests/kart_test.js`: Karting rules: 30 karts in 10 three-kart teams, direct drive, 16,000 rpm, rear brakes, no ERS/DRS/pits,
   rolling start, 5 s front-fairing penalty, ratings below F3, links up to F1, full races on the three kart circuits.
+- `node tests/kart_kbd.js`: the keyboard driver on the three kart circuits; with assists on a kart must not spin (stability help).
 - `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
@@ -73,6 +74,8 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
 - **Teams**: 11 parody teams (Mercedeez, Ferrarei, Red Bulb, McLaran, Faston Martins, Calidac...) with 22
   drivers, power units, budgets and staff in `TEAMS`, `PUS` and `DRIVERS` in `sim.js`. Per-car
   physics parameters come from `carP()`. Keep names parody-safe; never use real team names or logos.
+- **AI pace**: `aiDrive()` follows the car's speed map times skill. `AIBRK` (1.045, karts 1) lets formula-car AI brake later than the
+  map's safety margin; measured solo, that was free lap time on every circuit.
 - **ERS (2026 rules)**: 4 MJ store, 350 kW MGU-K with speed taper, superclipping, Overtake mode,
   battery modes. Lift-and-coast regen only applies when straight and fast; regen applied mid-corner
   was the cause of the old keyboard spins.
@@ -105,11 +108,12 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   (`SERIES.noPits`: one set of `KSLICK` control slicks), rolling start (`R.state` 'rolling', `rollingStart()`), 5 s penalty for a front
   fairing pushed back in a nose-to-tail touch (`fairing()`). 10 teams of three (`TEAMS_KART`, engines `PUS_KART`), 30 fictitious drivers
   (`profilesKart`). Kart circuits carry `kart: true` and `inspired:` (Lonnato, Ghenk, Brandum with a flyover); each series sees only its own
-  circuits (`OWN`). Kart scale factors in `sim.js`: `SZ` (width), `SZL` (length), `VS` (speed), `VL` (distances in traffic); all are 1 for
+  circuits (`OWN`). Player karts get a stability help with TC or steering help on (yaw damping once the rear tyres pass their peak);
+  assists off is raw. Kart scale factors in `sim.js`: `SZ` (width), `SZL` (length), `VS` (speed), `VL` (distances in traffic); all are 1 for
   formula cars. In `game.js`, `KART` switches the model (`kart.js`), cameras (pole and helmet cams), two-stroke sound, scenery
   (`kartPaddock()`: race control, team awnings and transporters instead of pit building and garages; low plastic barriers; start corridor),
   HUD (fairing state) and menus (no strategy screen). `NOF1` covers anything without a hybrid (F2, F3, karts).
-- **Ratings and relationships**: one rating scale for every series. `LIFT` (F2 9, F3 18, karts 25) raises the ratings the driving model reads,
+- **Ratings and relationships**: one rating scale for every series. `LIFT` raises the ratings the driving model reads by the measured gap between the series' top three and F1's (about F2 19, F3 27, karts 37),
   so junior fields race at full intensity in their own cars. `p.links` holds a bond with every team in the driver's own series and every
   series above it (`SIM.ABOVE`, `SIM.LADDER`), never below. `fillLinks()` fills unresearched pairs. The driver book's Team ties tab
   groups them by series.
