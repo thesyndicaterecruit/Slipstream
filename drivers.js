@@ -9,7 +9,7 @@
     const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
       tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
       aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability'};
-    const teamColour=t=>['calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.id)?css(t.acc):css(t.col);
+    const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.id)?css(t.acc):css(t.col);
     const getDriver=id=>people.find(p=>p.id===id);
     const tabs=[...$('driverTabs').children];
     let selected, compare, tab='profile', club, garageFrom=null, order='relation', descending=true;
@@ -23,7 +23,7 @@
     };
     // Original vector badge with the driver's colours and racing number.
     function helmet(p) {
-      const [paint,stripe]=palettes[p.id];
+      const t=teamOf(p), [paint,stripe]=palettes[p.id]||[css(t.col),css(t.acc)];
       return `<svg class="dHelmet" viewBox="0 0 240 190" aria-hidden="true">
         <defs>
           <linearGradient id="dGlass" x2=".9" y2=".68"><stop stop-color="#fff"/><stop offset=".16" stop-color="#84d5fa"/>
@@ -97,6 +97,9 @@
       function duel(label,a,b){
         return `<div class="dDuel"><span>${label}</span><strong>${a}</strong><i><s style="width:${100*a/(a+b)}%"></s></i><strong>${b}</strong></div>`;
       }
+      if (SIM.SERIES.id==='f2') return `<div class="dMetrics">${metric('Series','Formula 2')}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric('Team-mate',last(mate))}</div>
+        <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric('F2 seat',p.debut)}${metric('Development route',p.academy)}</div>
+        <p class="dHint">Formula 2 profiles are scouting ratings for the 2027 grid. Season records are kept for Formula 1 drivers only.</p>`;
       return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
         <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
         ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}

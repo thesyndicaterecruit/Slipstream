@@ -7,10 +7,15 @@
   const fmt = t => { if (!(t > 0)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 
   // ---------- settings ----------
-  const S = { qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
+  const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
-  if (!SIM.TEAMS.some(t => t.id === S.team)) S.team = 'alpain';
-  const save = () => { try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
+  // ---------- series: the simulation was built for F1 or F2 before this script ran (see shell.html) ----------
+  const SER = SIM.SERIES, F2 = SER.id === 'f2', RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
+  S.series = SER.id;
+  // each series remembers its own team and seat
+  if (S['team_' + SER.id]) { S.team = S['team_' + SER.id]; S.seat = S['seat_' + SER.id] ?? S.seat; }
+  if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = F2 ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
+  const save = () => { S['team_' + SER.id] = S.team; S['seat_' + SER.id] = S.seat; try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
   // which circuit to build: the saved choice, or the link after a track change (#track=monzza&go=race)
   const HASH = new URLSearchParams(location.hash.slice(1)), AUTOGO = HASH.get('go');
   if (HASH.get('track')) S.track = HASH.get('track');
@@ -529,16 +534,25 @@
   // ---------- Overtake detection line and the Straight Mode boards ----------
   {
     const s0 = T.ot.s, lineM = std({ map: draw(64, 16, (g, w, h) => { for (let x = 0; x < w; x += 16) { g.fillStyle = x % 32 ? '#f0f0f0' : '#22c55e'; g.fillRect(x, 0, 16, h); } }), roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
+    if (!F2) add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
     const boardT = (a, b, col) => draw(512, 256, (g, w, h) => { g.fillStyle = '#101216'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f3f4f6'; g.font = `700 92px ${FONT}`; g.fillText(a, w / 2, h * 0.4); g.fillStyle = col; g.font = `600 54px ${FONT}`; g.fillText(b, w / 2, h * 0.72); });
     const postG = new THREE.BoxGeometry(0.12, 2.4, 0.12), panelG = new THREE.PlaneGeometry(2.6, 1.3);
     const board = (s, tex) => { const m = std({ map: tex, roughness: 0.5, side: THREE.DoubleSide }), i = Math.floor((((s % T.len) + T.len) % T.len) / T.ds) % T.n;
       for (const sg of [1, -1]) { if(onApron(i,sg))continue; const grp = new THREE.Group(), [x, , z] = atS(s, sg * (W + 4.5), 0), post = new THREE.Mesh(postG, steel), pn = new THREE.Mesh(panelG, m);
         post.position.y = 1.2; pn.position.y = 2.75; post.castShadow = pn.castShadow = true; grp.add(post, pn); grp.position.set(x, 0, z); grp.rotation.y = Math.atan2(-T.fx[i], -T.fz[i]); scene.add(grp); } };
-    board(s0 - 2, boardT('OVERTAKE', 'DETECTION', '#22c55e'));
-    const smT = boardT('STRAIGHT', 'MODE', '#38c6ff'), cmT = boardT('CORNER', 'MODE', '#f5c518');
-    for (const z of T.sm) { board(z.a, smT); board(z.b, cmT); }
+    if (F2) {
+      // Formula 2: a detection line and board before each DRS zone, an activation board where it opens
+      const detT = boardT('DRS', 'DETECTION', '#22c55e'), drsT = boardT('DRS', 'ZONE', '#38c6ff');
+      for (const z of T.sm) {
+        add(quads([{ p: [atS(z.det, W, 0.036), atS(z.det, -W, 0.036), atS(z.det + 0.5, W, 0.036), atS(z.det + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
+        board(z.det - 2, detT); board(z.a, drsT);
+      }
+    } else {
+      board(s0 - 2, boardT('OVERTAKE', 'DETECTION', '#22c55e'));
+      const smT = boardT('STRAIGHT', 'MODE', '#38c6ff'), cmT = boardT('CORNER', 'MODE', '#f5c518');
+      for (const z of T.sm) { board(z.a, smT); board(z.b, cmT); }
+    }
   }
 
   // ---------- grandstands, pit building, bridge ----------
@@ -1445,7 +1459,9 @@
       [-.87,.598,.489,.626],[-.63,.654,.537,.761],[-.44,.716,.54,.849],[-.322,.815,.441,.685],
       [-.26,.946,.36,.435],[-.205,1.017,.304,.297],[-.189,1.029,.281,.264]
     ],28,2.25);
-    const fin=plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
+    // F2's spec chassis carries a tall shark fin that runs right back to the rear wing
+    const fin=F2?plate([[-2.36,.5],[-2.33,1.06],[-1.3,1.12],[-.52,1.135],[-.43,.74],[-1.52,.48]],0,.017)
+      :plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
     wrapPanel(tub,512,512,(x,y,z,u)=>[u*512,clamp((2.98-z)*176,1,510)]);
     const carbon=[],dark=[],pods=[],paint=[],trim=[],metal=[],glass=[];
     dark.push(put(new THREE.SphereGeometry(1,24,12),0,.545,.085,0,0,0,.328,.04,.41),
@@ -1571,8 +1587,8 @@
   const switchMat=std({vertexColors:true,roughness:.44});
   let dashLast='';
   function updateDash(c){
-    const speed=Math.round(Math.abs(c.u)*3.6),shift=clamp(Math.round((c.rpm-7150)/330),0,15),
-      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=Math.round(c.ers.soc*100/SIM.ERS.store);
+    const speed=Math.round(Math.abs(c.u)*3.6),shift=clamp(Math.round((c.rpm-7150*RL)/(330*RL)),0,15),
+      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=F2?(c.sm?'OPEN':c.drsZone>=0?'ARM':'–'):Math.round(c.ers.soc*100/SIM.ERS.store);
     const key=[speed,gear,soc,shift,c.sm].join('/');
     if(key===dashLast)return;
     dashLast=key;
@@ -1582,8 +1598,8 @@
       g.fillStyle=k>=shift?'#1a2129':k<5?'#40fe98':k<10?'#ff2943':'#b05bff';g.fillRect(8+16*k,4,13,10);
     }
     g.textAlign='center';g.fillStyle='#f1f5ff';g.font='900 79px Arial';g.fillText(gear,128,97);
-    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(soc+'%',211,71);
-    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText('ERS',211,94);
+    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(F2?soc:soc+'%',211,71);
+    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText(F2?'DRS':'ERS',211,94);
     g.fillStyle=c.sm?'#36e5a2':'#f0bf56';g.fillRect(9,110,238,7);dashMap.needsUpdate=true;
   }
   // Opponent shadow silhouettes share one geometry. Their normal pass writes
@@ -1625,7 +1641,7 @@
     });
     const wing=parts.rw=new THREE.Group(), hinge=new THREE.Group();
     wing.position.set(0,0,-2.35);b.add(wing);
-    mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);mk(CG.rw.leds,lightM,wing,false);
+    mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);if(!F2)mk(CG.rw.leds,lightM,wing,false);
     hinge.position.set(0,.946,-.098);wing.add(hinge);
     mk(CG.rw.back,lv.acc,hinge);mk(CG.rw.flap,lv.wing,hinge,false);
     const wheels=[],pivots=[];
@@ -1706,8 +1722,8 @@
       m.head.visible=!onboard;
       m.wheel.rotation.z=c.steer*4;
       if(onboard)updateDash(c);
-      m.hinge.rotation.x=-.46-c.smA*.93;
-      for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
+      m.hinge.rotation.x=-.46-c.smA*(F2?.72:.93);
+      if(!F2)for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
       const rubber = c.pit?.compound || 'S';
       if (m.rubber !== rubber) {
         m.rubber=rubber;
@@ -2144,7 +2160,7 @@
   }
   const bv0 = (gp, i) => gp.buttons[i] ? gp.buttons[i].value : 0;
   const MODE_TIP = ['saves energy: deploys only out of slow corners and superclips on the straights', 'spends what it harvests, keeping a reserve', 'spends the battery everywhere'];
-  function ersMode(pc) { if (!pc || pc.ai) return; pc.ers.mode = (pc.ers.mode + 1) % 3; toast(`ERS ${SIM.ERS_MODES[pc.ers.mode]} · ${MODE_TIP[pc.ers.mode]}`, 1800, pc.ers.mode === 2 ? 'var(--yel)' : pc.ers.mode === 0 ? '#38c6ff' : ''); }
+  function ersMode(pc) { if (!pc || pc.ai || !SER.ers) return; pc.ers.mode = (pc.ers.mode + 1) % 3; toast(`ERS ${SIM.ERS_MODES[pc.ers.mode]} · ${MODE_TIP[pc.ers.mode]}`, 1800, pc.ers.mode === 2 ? 'var(--yel)' : pc.ers.mode === 0 ? '#38c6ff' : ''); }
 
   // ---------- sound: synthesised in the browser, positioned around the camera ----------
   const AU = (() => {
@@ -2268,10 +2284,10 @@
       const d = place(pv.pan, pc.x, 0.6, pc.z);
       if (pv.d > 0 && dt > 0) { const vr = (d - pv.d) / dt; pv.dop += (clamp(343 / (343 + vr), 0.7, 1.4) - pv.dop) * Math.min(1, dt * 10); } pv.d = d;
       let vol = pc.out ? 0 : 1;
-      if (pc.rpm > 11900 && th > 0.5) vol *= frame % 2 ? 0.45 : 1;                     // rev limiter
+      if (pc.rpm > 11900 * RL && th > 0.5) vol *= frame % 2 ? 0.45 : 1;                     // rev limiter
       pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol);
       if (pc.gear !== lastGear) { if (lastGear && sp > 3) { burst(0.05, 'bandpass', 1300, 1.2, 0.35, pv.out); burst(0.07, 'lowpass', 180, 0.8, 0.5); set(pv.pre.gain, 0.1, 0.008); } lastGear = pc.gear; }
-      if (th < 0.08 && pc.rpm > 7500 && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
+      if (th < 0.08 && pc.rpm > 7500 * RL && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
       set(P.tOsc.frequency, 1800 + pc.boost * 4200 * (0.5 + pc.rpm / 24000), 0.05); set(P.turbo.gain, pc.boost * th * 0.022, 0.08);
       if (pc.boost > 0.7 && th < 0.05 && P.lastTh > 0.6) burst(0.25, 'highpass', 2500, 0.7, 0.12, pv.out);   // wastegate chirp on lift
       P.lastTh = th;
@@ -2448,6 +2464,7 @@
   }
 
   function ersHud(pc) {
+    if (F2) return;
     const E = pc.ers, f = E.soc / SIM.ERS.store, fl = E.flow;
     $('eFill').style.width = (f * 100).toFixed(1) + '%'; $('eBar').classList.toggle('low', f < 0.15);
     const ot = $('eOt');
@@ -2467,8 +2484,8 @@
     showText($('rpm'),Math.round(pc.rpm)+' RPM');
     const kmh = Math.abs(pc.u) * 3.6;
     showText($('spd'), Math.round(kmh)); showText($('gear'), pc.gear === -1 ? 'R' : pc.hold && !pc.in.thr ? 'N' : pc.gear);
-    const rf = clamp((pc.rpm - 3000) / 9000, 0, 1), tf = $('tFill'); tf.setAttribute('stroke-dasharray', `${(rf * 301.6).toFixed(1)} 400`); tf.style.stroke = pc.rpm > 11500 ? '#e8112d' : pc.rpm > 10500 ? '#f5c518' : '#f3f4f6';
-    const lit = clamp(Math.round((pc.rpm - 9000) / 2600 * 15), 0, 15), flash = pc.rpm > 11650 && (performance.now() % 160 < 80);
+    const rf = clamp((pc.rpm - 3000 * RL) / (9000 * RL), 0, 1), tf = $('tFill'); tf.setAttribute('stroke-dasharray', `${(rf * 301.6).toFixed(1)} 400`); tf.style.stroke = pc.rpm > 11500 * RL ? '#e8112d' : pc.rpm > 10500 * RL ? '#f5c518' : '#f3f4f6';
+    const lit = clamp(Math.round((pc.rpm - 9000 * RL) / (2600 * RL) * 15), 0, 15), flash = pc.rpm > 11650 * RL && (performance.now() % 160 < 80);
     const ledState = flash ? 16 : lit;
     if (ledState !== prevLed) {
       prevLed = ledState;
@@ -2483,8 +2500,13 @@
     }
     setClass(aids[0], (pc.assist.abs ? 'on' : '') + (pc.absAct ? ' act' : ''));
     setClass(aids[1], (pc.assist.tc ? 'on' : '') + (pc.tcAct ? ' act' : ''));
-    setClass(aids[2], pc.sm ? 'on drs' : 'on');
-    showText(aids[2], pc.sm ? 'Straight' : 'Corner');
+    if (F2) {
+      setClass(aids[2], pc.sm ? 'on drs' : pc.drsZone >= 0 ? 'on act' : '');
+      showText(aids[2], pc.sm ? 'DRS open' : pc.drsZone >= 0 ? 'DRS armed' : 'DRS');
+    } else {
+      setClass(aids[2], pc.sm ? 'on drs' : 'on');
+      showText(aids[2], pc.sm ? 'Straight' : 'Corner');
+    }
     showText(aids[3], pc.auto ? 'Auto' : 'Manual');
     ersHud(pc); $('hint').classList.toggle('fade', R.state === 'run' && R.t > 12);
     const mb = $('mbar'), hideBar = S.steerIn !== 'mouse' || !!pc.ai;
@@ -2555,7 +2577,12 @@
         if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
         continue;
       }
-      if (e.type === 'go') { toast('Go!',900,'var(--grn)','flag',2); AU.cheer(1); }
+      if (e.type === 'go') { toast(F2 && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',F2?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
+      else if (e.type === 'drs') {
+        if (!e.open) { /* DRS not enabled yet */ }
+        else if (e.on && !e.was) toast(`DRS enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 1600, 'var(--grn)');
+        else if (!e.on && e.gap < 2.5) toast(`DRS detection · ${e.gap.toFixed(2)} s · need under ${SER.drsGap.toFixed(1)} s`, 1300);
+      }
       else if (e.type === 'ot') { if (e.on && !e.was) toast(`Overtake enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 2000, 'var(--grn)'); else if (e.on) toast('Overtake enabled for another lap', 1500, 'var(--grn)'); else if (e.was) toast(`Overtake lost · ${e.gap < 9 ? e.gap.toFixed(1) + ' s' : 'over a second'} behind`, 1600, 'var(--yel)'); else if (e.gap < 2.5) toast(`Detection · ${e.gap.toFixed(2)} s · need under 1.0 s for Overtake`, 1500); }
       else if (e.type === 'damage') { const D = e.car.dmg; if (toastT <= 0.2) toast(D.rw > D.fwL + D.fwR ? 'Rear wing damage' : 'Front wing damage', 1400, 'var(--yel)'); }
       else if (e.type === 'retire' && !e.car.player) toast(`${e.car.name} is out of the race`, 2000);
@@ -2613,7 +2640,7 @@
     const done = st.every(c => c.finished || c.out) && !R.incs.some(i => i.stage < 2);
     const pos = st.indexOf(R.player) + 1;
     if (done && careerRace) finishCareerRound();
-    showText($('resEvent'), (careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(careerRace.round+1)+'  /  ':'')+T.name+'  /  '+(done?'Final classification':'Provisional classification'));
+    showText($('resEvent'), (careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(careerRace.round+1)+'  /  ':'')+(R.format?SER.short+' '+(R.format==='sprint'?'Sprint':'Feature')+' Race  /  ':'')+T.name+'  /  '+(done?'Final classification':'Provisional classification'));
     showText($('resTitle'), R.player.out ? 'Retired from the race' : pos === 1 && done ? 'You won at '+T.name : 'You finished P'+pos+' of '+st.length);
     const ft = c => c.finishT + c.pen.time;
     const table = '<tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Time</th><th class="n">Penalty</th><th>Tyres / stops</th><th class="n">Best lap</th></tr>' + st.map((c, k) => {
@@ -2858,6 +2885,13 @@
   }
   function renderCareer() {
     const body = $('cBody');
+    if (F2) {
+      $('cEyebrow').textContent = 'Career'; $('cTitle').textContent = 'Formula 1 only'; $('cSub').textContent = '';
+      body.innerHTML = '<div class="rack"><b>Career runs in Formula 1</b><p>Formula 2 is available in Quick Race, Practice and Watch Race. Switch series to start or continue your career.</p>' +
+        '<div class="cBtns"><button id="cToF1" class="pri">Switch to Formula 1</button></div></div>';
+      $('cToF1').onclick = () => { const r = document.querySelector('input[name=series][value=f1]'); r.checked = true; r.onchange(); };
+      return;
+    }
     if (!career) {
       $('cEyebrow').textContent = 'Career  /  New career';
       $('cTitle').textContent = 'Choose your driver';
@@ -2912,7 +2946,7 @@
   function raceCareerRound() {
     if (!career || SIM.career.done(career)) return;
     S.track = SIM.career.trackOf(career); S.team = career.team; S.seat = career.seat; S.mode = 'race';
-    if (S.track !== T.id) { save(); location.hash = 'track=' + S.track + '&go=career'; boot2(); location.reload(); return; }
+    if (S.track !== T.id) { save(); location.hash = 'series=' + SER.id + '&track=' + S.track + '&go=career'; boot2(); location.reload(); return; }
     careerRace = { season: career.season, round: career.round, recorded: false };
     qualifying = null; syncMenu(); startRace();
   }
@@ -2934,7 +2968,7 @@
   function visit(next,from='home') {
     if(race)return;
     if(next==='spectate'&&S.track!==T.id){
-      save();location.hash='track='+S.track+'&go=watch';boot2();location.reload();return;
+      save();location.hash='series='+SER.id+'&track='+S.track+'&go=watch';boot2();location.reload();return;
     }
     const old=page;
     previous=from;page=next;
@@ -2955,7 +2989,7 @@
     $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
-    $('sessionName').textContent=isRace()?'Quick Race':'Practice';
+    $('sessionName').textContent=(isRace()?(F2?'F2 '+(S.f2format==='sprint'?'Sprint':'Feature')+' Race':'Quick Race'):(F2?'F2 Practice':'Practice'));
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
@@ -3108,9 +3142,22 @@
   };
   pitMenu.onclose=()=>{binding=null;keys.clear();};
   const isRace=()=>S.mode==='race';
+  // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule)
+  const featureRule=()=>F2&&isRace()&&S.f2format==='feature'&&+S.laps>=2;
+  const planTyres=p=>new Set([p.start,...p.stops.map(x=>x.compound)]).size;
+  function featureFix(p){
+    if(!featureRule())return p;
+    if(p.stops.length&&planTyres(p)>=2)return p;
+    if(p.stops.length>=2){p.stops[p.stops.length-1].compound=p.start==='S'?'M':'S';return p;}
+    // rebuild as one stop at half distance, each stint on the softest tyre that lasts it
+    const laps=+S.laps, lap=clamp(Math.round(laps/2),1,laps-1);
+    const pick=(n,ex)=>['S','M','H'].find(k=>k!==ex&&SIM.COMPOUNDS[k].life>=n)||(ex==='H'?'M':'H');
+    p.start=pick(lap);p.stops=[{lap,compound:pick(laps-lap,p.start)}];
+    return p;
+  }
   function openPlan(){
     const track=SIM.TRACKS.find(t=>t.id===S.track);
-    draftPlan=SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps);
+    draftPlan=featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps));
     const previous=SIM.cleanPlan(S.strategy,+S.laps);
     draftPlan.wing=previous.wing;draftPlan.assist=previous.assist;
     if(!isRace()){draftPlan.start=Object.hasOwn(SIM.COMPOUNDS,S.practiceTyre)?S.practiceTyre:'S';draftPlan.stops=[];}
@@ -3136,7 +3183,7 @@
     $('stopCount').hidden=$('stintBar').hidden=!isRace();
     for(const b of $('stopCount').children) {
       b.setAttribute('aria-pressed',String(+b.dataset.stops===stops.length));
-      b.disabled=+b.dataset.stops>=laps;
+      b.disabled=+b.dataset.stops>=laps||(featureRule()&&+b.dataset.stops===0);
     }
     let timeline='', long=false, start=0;
     $('stintList').innerHTML=tyres.map((type,i)=>{
@@ -3155,16 +3202,17 @@
       return '<div class="stint">'+label+buttons+'</div>';
     }).join('');
     $('stintBar').innerHTML=timeline;
-    $('planNote').classList.toggle('warn',long&&isRace());
-    $('planNote').textContent=long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
-    const wing={auto:'Auto replaces a badly damaged front wing (+3.25s).',change:'A new wing adds 3.25s at every stop.',keep:'The crew will leave the front wing as it is.'};
+    const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
+    $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
+    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':F2&&isRace()?'Sprint Race: no mandatory stop. No tyre blankets in F2, so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};
     $('planHelp').textContent=(draftPlan.assist?'Auto turn-in for scheduled or called stops. ':'Reach the pit-side edge by the yellow BOX line for guided service. ')+wing[draftPlan.wing];
-    if(stops.length)$('planHelp').textContent+=' Allow 2–3s for a clean tyre change, plus lane travel.';
+    if(stops.length)$('planHelp').textContent+=F2?' Allow 3–4s for a tyre change, plus lane travel.':' Allow 2–3s for a clean tyre change, plus lane travel.';
     $('stintSummary').textContent=tyres.map(k=>SIM.COMPOUNDS[k].name).join('  →  ')+(stops.length?'  ·  Box '+stops.map(s=>'L'+s.lap).join(', '):isRace()?'  ·  No planned stop':'  ·  Call in any lap');
   }
   $('stopCount').onclick=e=>{
     const b=e.target.closest('button');
-    if(b){const preset=SIM.strategy(+S.laps,+b.dataset.stops);draftPlan.start=preset.start;draftPlan.stops=preset.stops;drawPlan();}
+    if(b){const preset=SIM.strategy(+S.laps,+b.dataset.stops);draftPlan.start=preset.start;draftPlan.stops=preset.stops;featureFix(draftPlan);drawPlan();}
   };
   $('stintList').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -3245,11 +3293,12 @@
 
   // ---------- One-shot qualifying ----------
   let qualifying = null, ghost = null;
+  if (F2) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
     return {team:S.team, seat:+S.seat, opp:careerRace?21:+S.opp, laps:+S.laps, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
-      stewards:+S.stewards, seed:1+Math.floor(Math.random()*1000000)};
+      stewards:+S.stewards, format:F2?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000)};
   }
   function runGridWorker() {
     self.onmessage = ({data}) => {
@@ -3283,7 +3332,7 @@
     if (qLoad.open) return;
     save();
     if (S.track !== T.id) {
-      location.hash = 'track='+S.track+'&go=osq'; boot2(); location.reload(); return;
+      location.hash = 'series='+SER.id+'&track='+S.track+'&go=osq'; boot2(); location.reload(); return;
     }
     const q = qualifying = {options:sessionOptions(), visible:S.qualifying==='ghost'};
     const {opp} = q.options;
@@ -3436,12 +3485,12 @@
 
 
   function startRace(osq=false) {
-    if (S.track !== T.id) { save(); location.hash = `track=${S.track}&go=${S.mode}`; boot2(); location.reload(); return; }
+    if (S.track !== T.id) { save(); location.hash = `series=${SER.id}&track=${S.track}&go=${S.mode}`; boot2(); location.reload(); return; }
     if(cam.view)cam.clearViewOffset();
     save(); clearInterval(resTimer);
     resultsFinal = false; resetSample(2); hudT = ersT = 0; meterTime = longest = meterFrames = 0; redraw = true;
     pitTimer=0;
-    const strategy=S.mode==='race'?(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps)):
+    const strategy=S.mode==='race'?featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps)):
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
@@ -3458,7 +3507,7 @@
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
-    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · Overtake always armed', 2400);
+    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(F2?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
     finishCareerRound();
@@ -3522,7 +3571,7 @@
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
   $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, a = SIM.DRIVERS[i * 2][0], b = SIM.DRIVERS[i * 2 + 1][0];
-    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${t.puName} power · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
+    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${F2 ? 'Spec car' : t.puName + ' power'} · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
@@ -3554,13 +3603,19 @@
   function showTeam() {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
+    if (F2) document.querySelector('#garage .gh small').textContent = 'Formula 2  /  Team selection';
     $('gRank').textContent = `${t.name} · ${st.rank === 1 ? 'fastest' : st.rank === STATS.length ? 'slowest' : 'predicted ' + nth(st.rank)} of ${STATS.length} on pace`; seats();
     driverBook.seatLabel();
     $('tNote').textContent = t.note;
-    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']];
+    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']].slice(0, F2 ? 7 : 8);
     $('bars').innerHTML = B.map(([l, k], i) => `<div class="bar${i ? '' : ' ov'}"><span>${l}</span><i><s style="width:${st.r[k]}%"></s></i><b>${st.r[k]}</b></div>`).join('');
     const df = 0.6125 * t.cla * (250 / 3.6) ** 2 / 9.81, mg = (t.mech - 1) * 100;
-    const rows = [['Team'], ['Team boss', t.boss], ['Engine', `${t.puName}, ${t.works ? 'works team' : 'customer'}`], ['Staff', t.staff.toLocaleString()], ['Season budget', `$${t.budget}M`], ['Cost cap', '$215M'], ['2026 constructors\'', nth(t.last)],
+    const rows = F2 ? [['Team'], ['Team boss', t.boss], ['Chassis', SER.chassis + ', spec'], ['Engine', SER.engine + ', spec'], ['Tyres', SER.tyres], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
+      ['Power unit'], ['ICE, 3.4 V6 single turbo', kw(t.ice)], ['Hybrid', 'None'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearbox', SIM.P.gears.length + '-speed, paddle shift'], ['Gearshift', t.shift + ' ms'], ['Rev limit', SIM.P.lim.toLocaleString() + ' rpm'],
+      ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['CG height', Math.round(t.cg * 1000) + ' mm'], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'], ['Brake torque', t.brake.toLocaleString() + ' Nm'], ['Brake bias', pct(t.bias) + ' front'], ['Diff locking', t.diff + ' Nm/(rad/s)'], ['Yaw inertia', Math.round(SIM.carP(t).Iz).toLocaleString() + ' kg·m²'],
+      ['Aerodynamics'], ['Drag area, CdA', t.cda.toFixed(2) + ' m²'], ['Downforce area, ClA', t.cla.toFixed(2) + ' m²'], ['Lift to drag', st.ld.toFixed(2)], ['Aero balance', t.bal.toFixed(1) + '% front'], ['Downforce at 250 km/h', Math.round(df).toLocaleString() + ' kg'], ['Overtaking aid', 'DRS, rear flap, within ' + SER.drsGap.toFixed(1) + ' s from lap ' + SER.drsLap],
+      ['Performance'], ['Top speed, DRS closed', Math.round(st.top) + ' km/h'], ['Top speed, DRS open', Math.round(st.topOt) + ' km/h'], ['0–100 km/h', st.t100.toFixed(2) + ' s'], ['0–200 km/h', st.t200.toFixed(2) + ' s'], ['Braking 300–100 km/h', Math.round(st.brk) + ' m'], ['Grip at 80 km/h', st.g80.toFixed(2) + ' g'], ['Grip at 250 km/h', st.g250.toFixed(2) + ' g'], [`Ideal lap, ${T.name}`, fmt(st.lap)]]
+    : [['Team'], ['Team boss', t.boss], ['Engine', `${t.puName}, ${t.works ? 'works team' : 'customer'}`], ['Staff', t.staff.toLocaleString()], ['Season budget', `$${t.budget}M`], ['Cost cap', '$215M'], ['2026 constructors\'', nth(t.last)],
       ['Power unit'], ['ICE, 1.6 V6 turbo', kw(t.ice)], ['MGU-K', kw(350)], ['Peak combined', kw(t.ice + 350)], ['Hybrid efficiency', pct(t.kEff)], ['Battery, usable', '4.0 MJ'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearshift', t.shift + ' ms'], ['Rev limit', '12,000 rpm'],
       ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['CG height', Math.round(t.cg * 1000) + ' mm'], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'], ['Brake torque', t.brake.toLocaleString() + ' Nm'], ['Brake bias', pct(t.bias) + ' front'], ['Diff locking', t.diff + ' Nm/(rad/s)'], ['Yaw inertia', Math.round(SIM.carP(t).Iz).toLocaleString() + ' kg·m²'],
       ['Aerodynamics'], ['Drag area, CdA', t.cda.toFixed(2) + ' m²'], ['Downforce area, ClA', t.cla.toFixed(2) + ' m²'], ['Lift to drag', st.ld.toFixed(2)], ['Aero balance', t.bal.toFixed(1) + '% front'], ['Downforce at 250 km/h', Math.round(df).toLocaleString() + ' kg'], ['Front roll stiffness', pct(t.rsd)],
@@ -3586,14 +3641,19 @@
   // menu controls
   const diffName = v => v < 88 ? 'Club' : v < 94 ? 'Amateur' : v < 100 ? 'Pro' : 'Alien';
   const syncMenu = () => {
-    document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' ? '' : 'none');
+    document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' && (F2 || !e.classList.contains('f2Only')) ? '' : 'none');
     $('vOpp').textContent = S.opp; $('vDiff').textContent = diffName(+S.diff) + ' ' + S.diff + '%';
     $('go').textContent = S.mode === 'race' ? S.qualifying==='off'?'Strategy':'Qualify' : 'Tyre setup';
     showTeam(); showTrack(); previewInfo();
     $('mRow').style.display = S.steerIn === 'mouse' ? '' : 'none';
   };
   const radios = (name, key, num) => document.querySelectorAll(`input[name=${name}]`).forEach(r => { r.checked = (num ? +r.value : r.value) === S[key]; r.onchange = () => { S[key] = num ? +r.value : r.value; syncMenu(); }; });
-  radios('qualifying','qualifying');
+  radios('qualifying','qualifying'); radios('f2format','f2format');
+  // switching series rebuilds the simulation, so it reloads the page on the home screen
+  document.querySelectorAll('input[name=series]').forEach(r => { r.checked = r.value === SER.id; r.onchange = () => {
+    if (r.value === SER.id) return; save(); S.series = r.value;
+    try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {}
+    location.hash = 'series=' + r.value; location.reload(); }; });
   setSound(S.sound !== false);
   radios('towerSize','towerSize');radios('gapMode','gapMode');radios('track', 'track'); radios('steerIn', 'steerIn'); radios('team', 'team'); radios('laps', 'laps', true); radios('dmg', 'damage', true); radios('stw', 'stewards', true);
   const syncGfx = () => document.querySelectorAll('input[name=gfx]').forEach(r => r.checked = r.value === (S.gfxAuto?'auto':S.gfx));

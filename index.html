@@ -824,6 +824,10 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 <section id="gridwalk" class="page" data-view="home">
 <div id="orbit" aria-label="Drag to rotate car"></div>
 <div id="modes">
+<h2 class="eyebrow">Series</h2>
+<div class="seg" id="series" role="radiogroup" aria-label="Series">
+  <label><input type="radio" name="series" value="f1"><span>Formula 1</span></label>
+  <label><input type="radio" name="series" value="f2"><span>Formula 2</span></label></div>
 <h2 class="eyebrow">Select mode</h2>
 <button id="quick" class="mode"><svg aria-hidden="true" class="icon"><use href="#flag"/></svg> <span>Quick Race</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <button id="practice" class="mode"><svg aria-hidden="true" class="icon"><use href="#time"/></svg> <span>Practice</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
@@ -867,6 +871,9 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
           <label><input type="radio" name="laps" value="3" checked><span>3</span></label>
           <label><input type="radio" name="laps" value="5"><span>5</span></label>
           <label><input type="radio" name="laps" value="8"><span>8</span></label></div></div>
+        <div class="f raceOnly f2Only"><span>F2 race</span><div class="seg" role="radiogroup" aria-label="F2 race format">
+          <label><input type="radio" name="f2format" value="sprint"><span>Sprint</span></label>
+          <label><input type="radio" name="f2format" value="feature"><span>Feature</span></label></div></div>
         <div class="f raceOnly"><span>AI pace</span><div class="rng"><input id="sDiff" type="range" min="82" max="106" value="93"><b id="vDiff" class="num">Pro</b></div></div>
         <div class="f raceOnly"><span>One-shot qualifying</span><div class="seg" role="radiogroup" aria-label="One-shot qualifying">
           <label><input type="radio" name="qualifying" value="off" checked><span>Off</span></label>
@@ -1064,8 +1071,24 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-function createSimulation(snapshot) {
+function createSimulation(snapshot, seriesId) {
   'use strict';
+  // ---------- Series: Formula 1 (2026 rules) or Formula 2 (spec car) ----------
+  // A simulation is built for one series; the game reloads to switch, as it does for a circuit.
+  const F2 = ((snapshot && snapshot.series) || seriesId) === 'f2';
+  const SERIES = F2 ? {
+    id: 'f2', name: 'Formula 2', short: 'F2', ers: false, drs: true, drsLap: 3, drsGap: 1.0,
+    // DRS opens the upper rear-wing flap only: less drag and rear downforce, the front wing never moves
+    aero: { drag: 0.15, front: 0, rear: 0.32 },
+    // no tyre blankets: a fresh set needs most of a lap to come in; crews of a junior series are slower
+    cold: 0.072, warm: 2.6, pitScale: 1.32, formats: ['feature', 'sprint'],
+    chassis: 'Dellara F2/24', engine: 'Mekachrome 3.4 V6 turbo', tyres: 'Talon 18-inch control slicks'
+  } : {
+    id: 'f1', name: 'Formula 1', short: 'F1', ers: true, drs: false,
+    aero: { drag: 0.3, front: 0.45, rear: 0.5 },
+    cold: 0.026, warm: 9, pitScale: 1, formats: [],
+    chassis: 'Team-built 2026 chassis', engine: '1.6 V6 turbo hybrid', tyres: 'Talon 18-inch control slicks'
+  };
   const G = 9.81, H = 1 / 480;
   let W = 7, WALL = 18;   // the current circuit's half-width and usual barrier distance (set by setTrack)
   const RIDGEWAY = [[-150,0],[100,0],[430,0],[540,15],[590,75],[570,140],[500,150],[420,118],[340,112],[275,140],[240,210],[250,290],[300,355],[390,390],[480,420],[530,490],[500,565],[400,590],[150,585],[-150,575],[-320,550],[-385,480],[-350,405],[-390,330],[-350,255],[-420,190],[-480,120],[-470,45],[-400,5]];
@@ -1074,12 +1097,17 @@ function createSimulation(snapshot) {
   const BASE = { m: 798, a: 1.95, b: 1.65, h: 0.3, Iz: 1150, tf: 1.6, tr: 1.55, R: 0.36, IwF: 1.2, IwR: 1.5, Ie: 0.035,
     gears: [14.0, 11.6, 9.8, 8.4, 7.3, 6.3, 5.35, 4.5], eff: 0.92, idle: 4000, launch: 9000, red: 11700, lim: 12000,
     brakeT: 15000, bias: 0.57, kd: 0.72, kl: 2.2, dfF: 0.40, mu: 1.75, ls: 0.13, rsdF: 0.62, kp: 0.09, ap: 0.11, apR: 0.085, muR: 1.07, lsd: 45, lock: 0.38,
-    shift: 0.04, turbo: 2.6, ice: 400, kEff: 0.93 };
-  BASE.Fz0 = BASE.m * G / 4;   // the tyre's reference load: the same control tyre on every car
+    shift: 0.04, turbo: 2.6, ice: 400, kEff: 0.93, up: 11600, dn: 8200, dnGuard: 11000, floor: 7000 };
+  // Formula 2: the spec 3.4 litre single-turbo V6 (620 hp at 8,750 rpm, 570 Nm at 6,000) through a six-speed gearbox.
+  // No hybrid. Ratios give about 345 km/h on the limiter in sixth.
+  if (F2) Object.assign(BASE, { m: 795, gears: [11.3, 8.9, 7.0, 5.53, 4.36, 3.44], idle: 3000, launch: 6600, red: 8600, lim: 8750,
+    brakeT: 13600, shift: 0.04, turbo: 2.2, ice: 462, kEff: 0, up: 8650, dn: 5900, dnGuard: 8200, floor: 5000 });
+  BASE.Fz0 = (F2 ? 768 : BASE.m) * G / 4;   // the tyre's reference load: the same control tyre on every car
   const WY = [BASE.tf / 2, -BASE.tf / 2, BASE.tr / 2, -BASE.tr / 2];
-  const TQ = [[0,350],[4000,420],[7000,560],[9000,630],[10500,660],[11500,640],[12000,600],[13000,400]];
+  const TQ = F2 ? [[0,240],[2500,300],[4500,470],[6000,570],[7500,555],[8750,504],[9200,380],[10000,250]]
+    : [[0,350],[4000,420],[7000,560],[9000,630],[10500,660],[11500,640],[12000,600],[13000,400]];
   const tq = r => { for (let i = 1; i < TQ.length; i++) if (r <= TQ[i][0]) { const [r0,t0] = TQ[i-1], [r1,t1] = TQ[i]; return t0 + (t1 - t0) * (r - r0) / (r1 - r0); } return 400; };
-  let TQPK = 0; for (let r = 6000; r <= 12000; r += 50) TQPK = Math.max(TQPK, tq(r) * r / 9549.3);   // the curve's peak power, kW
+  let TQPK = 0; for (let r = F2 ? 4000 : 6000; r <= BASE.lim; r += 50) TQPK = Math.max(TQPK, tq(r) * r / 9549.3);   // the curve's peak power, kW
   // ---------- Energy rules (2026 style) ----------
   // 4 MJ usable battery, MGU-K up to 350 kW both ways, 8.5 MJ harvest per lap (+0.5 MJ on an Overtake lap),
   // deployment fades from 290 km/h to nothing at 355 km/h (Overtake holds 350 kW to 337 km/h),
@@ -1089,8 +1117,36 @@ function createSimulation(snapshot) {
   const ERS_MODES = ['Harvest', 'Balanced', 'Attack'];
   // ---------- Teams: a parody of the real grid ----------
   // Slipstream is a parody: every team, engine maker, driver and team boss is a made-up name. None is affiliated with Formula 1, the FIA or any real team.
+  // ---------- Formula 2 (2026 grid, parody names) ----------
+  // A spec series: every team runs the same chassis, engine and tyres. What separates them is set-up and
+  // engineering, so the per-team figures below differ by fractions of a percent. Budgets ($M) and staff are game estimates.
+  const PUS_F2 = { meka: { name: 'Mekachrome', ice: 462, kEff: 0, turbo: 2.2, rel: 0.985 } };
+  const f2car = (mech, cla, cda, shift) => ({ pu: 'meka', works: false, mass: 795, cda, cla: +(cla * 0.86).toFixed(3), bal: 38.0, wb: 3.20, wd: 0.455, cg: 0.30, mech: +(mech * 0.975).toFixed(4), brake: 13600, bias: 0.57, shift, diff: 48, rsd: 0.68 });
+  const TEAMS_F2 = [
+    { id: 'invincta', name: 'Invincta Racing', col: 0x121212, acc: 0xd6ae4a, ...f2car(0.989, 3.00, 1.000, 38), budget: 12, staff: 62, boss: 'Morgan Crestwood', last: 3,
+      note: 'The 2025 champions, in black and gold. Quick everywhere and calm in a strategy race.' },
+    { id: 'hytech', name: 'Hytech GP', col: 0xf2f3f5, acc: 0xd51f2e, ...f2car(0.988, 2.99, 1.000, 39), budget: 11, staff: 58, boss: 'Oliver Oakleaf', last: 4,
+      note: 'A British outfit with a manufacturer partner. Strong engineers who get the tyres working early.' },
+    { id: 'kampos', name: 'Kampos Racing', col: 0xd91c24, acc: 0xffd33d, ...f2car(0.990, 3.00, 0.998, 38), budget: 11, staff: 60, boss: 'Adriana Kampos', last: 1,
+      note: 'The 2026 teams\' champions. A Spanish team that turns long Feature Race stints into points.' },
+    { id: 'damms', name: 'DAMMS', col: 0x0d2c6c, acc: 0x26b8ff, ...f2car(0.986, 2.98, 1.002, 39), budget: 10, staff: 55, boss: 'Grégoire Dreeot', last: 5,
+      note: 'A French team with titles in its history. Solid in qualifying, a touch harder on its tyres.' },
+    { id: 'mph', name: 'MPH Motorsport', col: 0xff6a14, acc: 0x15171c, ...f2car(0.987, 2.98, 1.000, 39), budget: 10, staff: 56, boss: 'Sander Dorsten', last: 6,
+      note: 'The orange Dutch team. Good on the brakes and at managing a Sprint Race from the reverse grid.' },
+    { id: 'prima', name: 'Prima Racing', col: 0xce1126, acc: 0xffffff, ...f2car(0.987, 2.99, 1.001, 38), budget: 11, staff: 60, boss: 'Renée Rosinni', last: 7,
+      note: 'Italian junior-formula royalty. A rebuilding year with two hungry drivers.' },
+    { id: 'rodent', name: 'Rodent Motorsport', col: 0x15171d, acc: 0x2ff2c6, ...f2car(0.989, 3.00, 0.999, 38), budget: 10, staff: 52, boss: 'Trevor Carlyle', last: 2,
+      note: 'Took the 2026 drivers\' title with Alex Dunn. Sharp set-ups and strong race pace.' },
+    { id: 'part', name: 'PART Grand Prix', col: 0xf4f6fa, acc: 0x14213d, ...f2car(0.986, 2.98, 1.000, 39), budget: 10, staff: 54, boss: 'Sébastien Philippo', last: 8,
+      note: 'The team that schooled several champions. Methodical, quick in fast corners.' },
+    { id: 'trydent', name: 'Trydent Motorsport', col: 0x234cc4, acc: 0xf2f4f8, ...f2car(0.985, 2.97, 1.001, 40), budget: 9, staff: 50, boss: 'Maurizio Salvadoro', last: 9,
+      note: 'An Italian stalwart chasing a return to form after strong pre-season testing.' },
+    { id: 'ayex', name: 'AYEX Racing', col: 0x6a1fd0, acc: 0xff3fa4, ...f2car(0.984, 2.97, 1.002, 40), budget: 8, staff: 46, boss: 'Theo Ballard', last: 10,
+      note: 'The newest team on the grid. Still building its engineering depth.' },
+    { id: 'vanam', name: 'Van Amstelfoot Racing', col: 0x16a8a0, acc: 0x0f1c2e, ...f2car(0.984, 2.96, 1.003, 41), budget: 8, staff: 45, boss: 'Rob Nieuwlander', last: 11,
+      note: 'A family team with a long junior record. Changed drivers mid-season and is short of pace.' }];
   // Power units: ICE power (kW), hybrid efficiency, turbo response (1/s), reliability (chance of finishing a race without a PU failure)
-  const PUS = {
+  const PUS = F2 ? PUS_F2 : {
     mercedeez: { name: 'Mercedeez', ice: 408, kEff: 0.955, turbo: 2.9, rel: 0.985 },
     ferrarei: { name: 'Ferrarei', ice: 404, kEff: 0.945, turbo: 2.8, rel: 0.98 },
     bulbfjord: { name: 'Bulb-Fjord', ice: 400, kEff: 0.94, turbo: 2.8, rel: 0.975 },
@@ -1099,7 +1155,7 @@ function createSimulation(snapshot) {
   // chassis: mass with driver (kg), drag and downforce areas CdA / ClA (m²), aero balance (% front), wheelbase (m), weight on the front,
   // CG height (m), mechanical grip (x), brake torque (Nm), brake bias, shift time (ms), diff preload (Nm per rad/s), front roll stiffness share.
   // Team facts for the management game: works or customer engine, budget ($M a season), staff, team boss, 2026 constructors' position. Approximate, for gameplay.
-  const TEAMS = [
+  const TEAMS = F2 ? TEAMS_F2 : [
     { id: 'mercedeez', name: 'Mercedeez', col: 0xb9bec4, acc: 0x00a19c, pu: 'mercedeez', works: true, mass: 769, cda: 1.12, cla: 3.88, bal: 40.6, wb: 3.40, wd: 0.455, cg: 0.283, mech: 1.012, brake: 15400, bias: 0.57, shift: 24, diff: 48, rsd: 0.62,
       budget: 420, staff: 1250, boss: 'Toto Woolf', last: 1, note: 'The champions. The best engine on the grid in a car that does everything well, especially in fast corners.' },
     { id: 'ferrarei', name: 'Ferrarei', col: 0xdc0000, acc: 0xf2f2f2, pu: 'ferrarei', works: true, mass: 771, cda: 1.14, cla: 3.84, bal: 40.9, wb: 3.40, wd: 0.457, cg: 0.284, mech: 1.010, brake: 15800, bias: 0.575, shift: 24, diff: 50, rsd: 0.62,
@@ -1130,7 +1186,7 @@ function createSimulation(snapshot) {
     p.iceS = t.ice / TQPK; p.WX = [a, a, -b, -b]; p.WY = WY;
     return p;
   }
-  const MID = TEAMS.find(t => t.id === 'alpain'), P = carP(MID);   // the reference car: racing line colours and the stewards' pace reference
+  const MID = TEAMS.find(t => t.id === 'alpain') || TEAMS[5], P = carP(MID);   // the reference car: racing line colours and the stewards' pace reference
   const WX = P.WX;
   // normalised combined-slip curve: peaks at s = 1, settles to 0.85 when sliding
   const SB = Math.tan(Math.PI / 2 / 1.35), shape = s => Math.sin(1.35 * Math.atan(SB * s));
@@ -1140,16 +1196,16 @@ function createSimulation(snapshot) {
   const weights = {pace:45, qualifying:14, racecraft:13, consistency:12, tyres:7, starts:4, experience:5};
   const overall = p => Math.round(Object.entries(weights).reduce((n,[key,w])=>n+p[key]*w,0)/100);
   const ageAt = (born, date) => +date.slice(0,4)- +born.slice(0,4)-(date.slice(5)<born.slice(5)?1:0);
-  const teamIds = ['mercedeez','ferrarei','redbulb','mclaran','racingbulbs','alpain','haaz','oddi','willyams','faston','calidac'];
+  const teamIds = TEAMS.map(t => t.id);
   const academies = {mercedeez:'Mercedeez Juniors',ferrarei:'Ferrarei Academy',mclaran:'McLaran Development',
-    redbulb:'Red Bulb Juniors',alpain:'Alpain Academy',willyams:'Willyams Academy',
+    redbulb:'Red Bulb Juniors',alpain:'Alpain Academy',willyams:'Willyams Academy',calidac:'Calidac programme',haaz:'Haaz Development',
     test:'Willyams test programme',independent:'Independent route'};
   function driver(id,name,num,nation,born,academy,debut,ceiling,skills,season,links,report) {
     const [pace,qualifying,racecraft,consistency,tyres,starts,experience,feedback,aggression,ambition,loyalty,adaptability] = skills;
     const [rank,points,wins,podiums,qWins,qLosses,rWins,rLosses] = season;
     const p = {id,name,num,nation,born,academy:academies[academy],academyId:academy==='test'?'willyams':academy,
       debut,age:ageAt(born,'2026-12-15'),pace,qualifying,racecraft,consistency,tyres,starts,experience,
-      feedback,aggression,ambition,loyalty,adaptability,report,links:Object.fromEntries(teamIds.map((key,i)=>[key,links[i]])),
+      feedback,aggression,ambition,loyalty,adaptability,report,links:Object.fromEntries(teamIds.map((key,i)=>[key,links[i] ?? 50])),
       season:{rank,points,wins,podiums,qWins,qLosses,rWins,rLosses}};
     p.overall = overall(p);
     p.potential = Math.max(ceiling,p.overall);
@@ -1245,6 +1301,35 @@ function createSimulation(snapshot) {
       [91,53,42,55,37,50,57,83,87,53,95],
       'Almost level with Peres in qualifying. Detailed feedback suits a young constructor, though his race pace needs to recover.')
   ];
+  // Formula 2, 2026 season, parody names. Grades are game estimates for a junior grid; birth dates are approximate (mid-year).
+  // links: how well each driver gets on with each F2 team, in TEAMS_F2 order. Season records are not modelled yet.
+  const f2 = (id,name,num,nation,born,academy,skills,report) =>
+    driver(id,name,num,nation,born+'-07-01',academy,2026,Math.min(97,skills[0]+9),skills,[0,0,0,0,0,0,0,0],[],report);
+  const profilesF2 = [
+    f2('sla','Freddie Slayter',1,'Britain','2008','independent',[83,85,78,76,74,80,40,70,80,92,70,84],'A rapid rookie in the champions\' car. Raw one-lap speed, still learning how to manage a Feature Race stint.'),
+    f2('dur','Joshua Dürksun',2,'Paraguay','2003','independent',[82,81,83,82,80,81,68,76,77,84,78,80],'An experienced head at Invincta. Tidy, consistent and good at bringing a car home in the points.'),
+    f2('miy','Ritomo Miyatta',3,'Japan','1999','independent',[80,79,82,84,83,79,80,82,66,80,82,78],'A Super Formula champion learning the European tracks. Methodical, kind to his tyres.'),
+    f2('her','Colton Hurta',4,'USA','2000','calidac',[85,84,86,83,82,84,86,85,78,90,76,86],'A race winner in America, here to earn the licence points for a Grand Prix seat. Fearless on a street circuit.'),
+    f2('leo','Noel Leeon',5,'Mexico','2005','independent',[84,83,84,82,81,82,62,74,79,88,80,83],'A key part of Kampos\'s title-winning year. Strong in traffic and quick on worn tyres.'),
+    f2('tso','Nikola Tsolove',6,'Bulgaria','2007','independent',[86,88,82,77,76,84,52,72,85,94,74,85],'Huge raw speed and a habit of taking pole. Still learning when not to attack.'),
+    f2('beg','Dino Begonevic',7,'Sweden','2004','ferrarei',[83,84,81,80,78,79,66,78,74,88,82,82],'A steady academy driver who qualifies well and rarely makes mistakes.'),
+    f2('bil','Roman Bilinsky',8,'Poland','2004','independent',[81,80,80,79,77,82,58,72,76,84,74,80],'A smooth racer who stepped up from the regional series and keeps improving.'),
+    f2('min','Gabriele Minni',9,'Italy','2005','alpain',[84,85,82,80,79,81,64,77,76,90,80,83],'An academy driver with a strong record in the junior categories. Quick and clean.'),
+    f2('goe','Oliver Gothe',10,'Germany','2004','independent',[80,81,79,77,78,80,60,72,78,84,76,79],'Gets the most from a Sprint Race start and is hard to pass.'),
+    f2('mon','Sebastián Montoyah',11,'Colombia','2005','redbulb',[81,80,81,79,78,80,60,74,77,86,78,80],'Racing in a famous family name. Improving fast, especially on race days.'),
+    f2('boy','Mari Boyah',12,'Spain','2004','independent',[79,78,80,78,79,77,58,72,75,82,80,78],'A thoughtful driver who looks after his tyres and picks up places late in a stint.'),
+    f2('ste','Martinius Stenshorn',14,'Norway','2005','haaz',[84,84,83,81,80,81,60,76,78,88,78,82],'A former F3 race winner. Strong qualifier with a good feel for a car in fast corners.'),
+    f2('dun','Alex Dunn',15,'Ireland','2005','mclaran',[88,87,87,84,84,85,64,80,84,95,80,87],'The 2026 champion. Fast on Saturdays, decisive on Sundays and ready for Formula 1.'),
+    f2('mai','Kush Mainy',16,'India','2000','alpain',[80,79,82,80,80,80,78,80,74,82,80,80],'One of the most experienced drivers on the grid. A reliable points scorer.'),
+    f2('tas','Tasanapol Inthrapuvasak',17,'Thailand','2005','redbulb',[78,78,78,76,76,79,56,70,76,82,78,78],'An academy driver finding his feet in the series. Good starts.'),
+    f2('hoe','Laurens van Hopen',18,'Netherlands','2006','independent',[81,82,79,76,75,80,54,72,80,86,74,80],'Aggressive and quick over one lap. A strong first stint can carry him a long way.'),
+    f2('ben','John Bennet',19,'Britain','2003','independent',[76,76,78,78,77,78,62,74,72,80,78,77],'Moved teams to keep his seat. Consistent, rarely in trouble.'),
+    f2('fit','Emerson Fittypaldi Jr.',20,'Brazil','2007','independent',[77,77,77,75,75,78,48,70,74,84,76,78],'A young driver with a legendary name, learning fast in a new team.'),
+    f2('shi','Cian Shealds',21,'Britain','2005','independent',[74,74,76,76,77,76,56,70,72,78,80,76],'Steady and dependable. Gets the car to the end and picks up places on strategy.'),
+    f2('ugo','Ugo Ugochukwoo',22,'USA','2007','independent',[80,80,79,76,76,79,52,72,78,88,74,80],'A highly rated teenager with a strong karting and F3 record.'),
+    f2('yam','Hiyu Yamakoshy',23,'Japan','2006','independent',[75,75,76,75,75,77,46,70,73,82,76,77],'Joined Van Amstelfoot for the closing rounds. Learning quickly.')
+  ];
+  if (F2) profiles.splice(0, profiles.length, ...profilesF2);
   profiles.forEach((p,i)=>{ p.team=teamIds[Math.floor(i/2)]; p.seat=i%2; });
   // Retain the compact tuple interface used by the garage, camera and race HUD.
   const DRIVERS = profiles.map(p=>[p.name,p.num,clamp((p.pace-60)/40,0,1)]);
@@ -1258,6 +1343,9 @@ function createSimulation(snapshot) {
     haaz:[61,78,86,61], oddi:[74,83,54,96], willyams:[69,83,47,93],
     faston:[79,86,35,88], calidac:[60,78,42,97]
   };
+  if (F2) Object.assign(teamPlans, { invincta:[84,82,70,40], hytech:[80,81,72,45], kampos:[86,83,68,38], damms:[78,80,70,46],
+    mph:[76,79,74,48], prima:[82,81,78,44], rodent:[83,82,70,42], part:[80,81,76,44], trydent:[72,78,72,50],
+    ayex:[62,76,80,55], vanam:[64,76,84,52] });
   function driverMarket(p, team, context={}) {
     const [reputation,standard,youth,engineering] = teamPlans[team.id];
     const home=p.team===team.id, agency=p.academyId===team.id;
@@ -1457,8 +1545,8 @@ function createSimulation(snapshot) {
     function profile(P) {
       const vp = A(), vc = A();
       const maxDrive = v => { let best = 0; for (const r of P.gears) { const rpm = v / P.R * r * 9.5493; if (rpm > P.red) continue;
-        const we = Math.max(rpm, 7000) / 9.5493, tk = v > ERS.start ? Math.min(ERS.tMax, 280e3 * taper(v) / we) : 0;
-        best = Math.max(best, (tq(Math.max(rpm, 7000)) * P.iceS + tk) * r * P.eff / P.R); } return best; };
+        const we = Math.max(rpm, P.floor) / 9.5493, tk = SERIES.ers && v > ERS.start ? Math.min(ERS.tMax, 280e3 * taper(v) / we) : 0;
+        best = Math.max(best, (tq(Math.max(rpm, P.floor)) * P.iceS + tk) * r * P.eff / P.R); } return best; };
       for (let i = 0; i < n; i++) { let lo = 5, hi = 110; for (let it = 0; it < 40; it++) { const v = (lo + hi) / 2; if (v * v * kl[i] < grip(v, P)) lo = v; else hi = v; } vp[i] = vc[i] = lo; }
       const comb = (v, i) => { const aT = grip(v, P), aL = v * v * kl[i]; return Math.sqrt(Math.max(0, aT * aT - aL * aL)); };
       const vb = vp.slice();
@@ -1522,7 +1610,7 @@ function createSimulation(snapshot) {
   const newErs = () => ({ soc: ERS.store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
   function newCar(id, name, team, fuel) {
     team = team || MID;
-    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? 12, ers: newErs(), sm: false, smA: 0, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
+    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? 12, ers: newErs(), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
       clutch: 0, boost: 0, holdT: 0, hm: {}, pen: { time: 0, warn: 0, cwarn: 0, list: [] }, hist: [], histT: 0, exc: null, gb: null, paceR: 0.95, lapInv: false, reset: false, w: [0, 0, 0, 0], wa: [0, 0, 0, 0], ab: [1, 1, 1, 1], tcF: 1, Fz: [0, 0, 0, 0], sl: [0, 0, 0, 0], scrape: [false, false, false, false],
       ax: 0, ay: 0, moved: false, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
       finished: false, finishT: 0, out: false, gone: false, outT: 0, in: { steer: 0, steerRad: 0, thr: 0, brk: 0, up: false, dn: false, ot: false }, ai: null, player: false,
@@ -1573,7 +1661,7 @@ function createSimulation(snapshot) {
       if (c.gear === -1) { thr = I.brk; brk = I.thr; }
     }
     if (!c.auto) {
-      if (I.up) { if (c.gear === -1) c.gear = 1; else if (c.gear < 8) { c.gear++; c.shiftT = P.shift; } }
+      if (I.up) { if (c.gear === -1) c.gear = 1; else if (c.gear < P.gears.length) { c.gear++; c.shiftT = P.shift; } }
       if (I.dn) { if (c.gear > 1) { c.gear--; c.shiftT = P.shift; } else if (c.gear === 1 && Math.abs(c.u) < 2) c.gear = -1; }
     }
     I.up = I.dn = false;
@@ -1592,8 +1680,8 @@ function createSimulation(snapshot) {
     const bth = c.hold ? I.thr : thr, bmax = clamp((erpm - 4500) / 4500, 0.2, 1);
     c.boost += clamp((bth > 0.05 ? bmax * Math.min(1, bth * 1.2) : 0) - c.boost, -dt * 5, dt * P.turbo);
     if (c.auto && c.gear > 0 && c.shiftT <= 0 && !c.hold) {
-      if (c.gear < 8 && erpm > 11600) { c.gear++; c.shiftT = P.shift; }
-      else if (c.gear > 1 && erpm < 8200 && erpm * P.gears[c.gear - 2] / P.gears[c.gear - 1] < 11000) { c.gear--; c.shiftT = P.shift; }
+      if (c.gear < P.gears.length && erpm > P.up) { c.gear++; c.shiftT = P.shift; }
+      else if (c.gear > 1 && erpm < P.dn && erpm * P.gears[c.gear - 2] / P.gears[c.gear - 1] < P.dnGuard) { c.gear--; c.shiftT = P.shift; }
       ratio = P.gears[c.gear - 1];
     }
     c.shiftT -= dt;
@@ -1611,14 +1699,14 @@ function createSimulation(snapshot) {
     if (E.otOn) E.otLap = true;
     const cap = (E.otOn || T.acc[c.idx] ? ERS.kMax : ERS.kElse) * taper(v, E.otOn);
     let pk = 0, hv = 0;
-    if (live && !E.start && thr > 0.6 && erpm < P.lim && E.soc > 0) {
+    if (SERIES.ers && live && !E.start && thr > 0.6 && erpm < P.lim && E.soc > 0) {
       // the energy manager spends the battery where it buys the most time: at low speed out of corners first,
       // reaching further up the straight the fuller the battery is (Attack, Boost and Overtake spend it everywhere)
       const vth = clamp(E.mode === 1 ? 180 + 400 * (frac - 0.25) : 100 + 300 * (frac - 0.25), 80, 360) / 3.6;
       const want = E.mode === 2 || E.boost || E.otOn ? cap : frac < 0.02 ? 0 : cap * (v < vth ? 1 : clamp(1 - (v - vth) / 8, 0.08, 1));
       pk = Math.min(want * clamp((thr - 0.6) / 0.3, 0, 1), ERS.tMax * we);
     }
-    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = E.harv < hCap && E.soc < ERS.store;
+    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = SERIES.ers && E.harv < hCap && E.soc < ERS.store;
     if (canH && live && v > 15) {
       // superclipping: still flat out, but the MGU-K turns generator at the end of the straight
       if (thr > 0.9 && E.mode < 2 && !E.boost && !E.otOn && E.clipT < ERS.clipT && pk < 60e3 && v > (E.mode === 0 ? 64 : 77) && frac < (E.mode === 0 ? 0.98 : 0.5)) {
@@ -1634,15 +1722,16 @@ function createSimulation(snapshot) {
     E.flow = pk > 0 ? pk : -hv; E.clip = pk < 0 && thr > 0.9;
     if (pk > 0) Te += pk / we * (slipping ? 0 : 1); else if (pk < 0) Te += pk / we;
     if (Te > 0 && (c.assist.tc || c.ai)) Te *= c.tcF;
-    if (!c.out && !c.hold) c.fuel = Math.max(0, c.fuel - dt * 0.0208 * Math.max(0.05, thr) * (erpm / 11500));
+    if (!c.out && !c.hold) c.fuel = Math.max(0, c.fuel - dt * 0.0208 * Math.max(0.05, thr) * (erpm / (11500 * P.lim / 12000)));
     const Ta = Te * ratio * P.eff;
     // aerodynamics: downforce, drag, slipstream and dirty air, damage losses
     const u = c.u, q = u * u;
     const df = P.kl * q * (1 - 0.3 * D.floor) * c.dirty;
     // active aero: in Straight Mode both wings flatten, shedding drag and downforce; Corner Mode snaps back under braking
     c.smA += clamp((c.sm ? 1 : 0) - c.smA, -dt * 5, dt * 3);
-    const dfF = df * P.dfF * (1 - 0.3 * (D.fwL + D.fwR)) * (1 - 0.45 * c.smA), dfR = df * (1 - P.dfF) * (1 - 0.65 * D.rw) * (1 - 0.5 * c.smA);
-    const drag = P.kd * (1 - 0.2 * D.rw) * c.draft * (1 - 0.3 * c.smA);
+    const AE = SERIES.aero;
+    const dfF = df * P.dfF * (1 - 0.3 * (D.fwL + D.fwR)) * (1 - AE.front * c.smA), dfR = df * (1 - P.dfF) * (1 - 0.65 * D.rw) * (1 - AE.rear * c.smA);
+    const drag = P.kd * (1 - 0.2 * D.rw) * c.draft * (1 - AE.drag * c.smA);
     // wheel loads: static, longitudinal and lateral transfer, downforce
     const dL = P.m * c.ax * P.h / P.L, dLf = P.m * c.ay * P.h * P.rsdF / P.tf, dLr = P.m * c.ay * P.h * (1 - P.rsdF) / P.tr;
     const sF = P.m * G * P.b / P.L / 2, sR = P.m * G * P.a / P.L / 2, Fz = c.Fz;
@@ -2092,13 +2181,15 @@ function createSimulation(snapshot) {
     const E = c.ers;
     if (R.state !== 'run' || c.out) { c.sm = false; E.otOn = false; return; }
     const inZ = (x, a, b) => a <= b ? x >= a && x <= b : x >= a || x <= b, crossed = x => (ps < x && s >= x) || (ps > L * 0.9 && s < L * 0.1 && (x >= ps || x <= s));
-    // Straight Mode: every car, every lap, on the designated straights; braking puts the wings back to Corner Mode
-    const inSM = T.drs.some(z => inZ(s, z.a, z.b));
+    // F1 Straight Mode: every car, every lap, on the designated straights; braking puts the wings back to Corner Mode.
+    // F2 DRS: the same zones, but only for a car that was within a second of the one ahead at the zone's detection point.
+    if (SERIES.drs && !c.pit?.phase) for (let k = 0; k < T.drs.length; k++) if (crossed(T.drs[k].det)) drsDetect(c, R, k);
+    const inSM = T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));
     if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
     if (c.osq) { qualifyingTiming(c, R, ps, dt); return; }
     // Overtake detection line: within a second of the car ahead arms Overtake for the next lap
-    if (c.pit?.phase) { c.sm=false; E.otOn=false; }
-    if (!c.pit?.phase && crossed(T.ot.s)) {
+    if (c.pit?.phase) { c.sm=false; E.otOn=false; c.drsZone=-1; }
+    if (SERIES.ers && !c.pit?.phase && crossed(T.ot.s)) {
       let gap = 1e9, who = null; for (const o of R.cars) if (o !== c && !o.gone && !o.out && !o.pit?.phase) { let d = o.s - c.s; if (d < 0) d += L; if (d < gap) { gap = d; who = o; } }
       const tg = gap / Math.max(c.u, 10), was = E.otArm;
       E.otArm = R.mode !== 'race' || (c.lap >= 1 && R.t > 15 && tg < ERS.gap);
@@ -2114,6 +2205,19 @@ function createSimulation(snapshot) {
     else if (ps < L * 0.25 && s > L * 0.75) c.lap--;
     if (c.player && c.lap >= 1 && c.trace) { const b = Math.floor(s / 10); if (b !== c.bin) { c.bin = b; c.trace[b] = R.t - c.lapStart; } }
   }
+  // DRS from lap SERIES.drsLap in a race (free in practice and qualifying), when within drsGap seconds of the car ahead.
+  function gapAhead(c, R) {
+    let gap = 1e9, who = null;
+    for (const o of R.cars) if (o !== c && !o.gone && !o.out && !o.pit?.phase) { let d = o.s - c.s; if (d < 0) d += T.len; if (d < gap) { gap = d; who = o; } }
+    return { t: gap / Math.max(c.u, 10), who };
+  }
+  function drsDetect(c, R, k) {
+    const race = R.mode === 'race', open = !race || c.lap >= SERIES.drsLap;
+    const { t, who } = race ? gapAhead(c, R) : { t: 0, who: null };
+    const was = c.drsZone === k;
+    c.drsZone = open && (!race || t < SERIES.drsGap) ? k : -1;
+    if (c.player && race) R.events.push({ type: 'drs', on: c.drsZone === k, open, gap: t, who, lap: c.lap, was });
+  }
   function lapDone(c, R) {
     const k = c.lap;
     if (k > 1) prepareLap(c,R);
@@ -2127,6 +2231,7 @@ function createSimulation(snapshot) {
     c.lapInv = false;
     if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
     if (R.mode === 'race' && k > R.laps && !c.finished) {
+      if (R.format === 'feature' && R.laps >= 2 && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
       c.finished = true; c.finishT = R.t; R.events.push({ type: 'finish', car: c });
       if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; }
       else c.ai.skill *= 0.85;
@@ -2160,18 +2265,23 @@ function createSimulation(snapshot) {
     const c = newCar(0, 'test', t, 10); c.test = true; c.hold = false; c.ers.mode = 2; c.ers.start = true;
     c.idx = T.acc.indexOf(1); let t100 = 0, t200 = 0, th = 0;
     for (let tt = 0; tt < 10 && !t200; tt += H) { c.in.thr = th = Math.min(1, th + 4 * H); step(c, H); const k = c.u * 3.6; if (!t100 && k >= 100) t100 = tt; if (!t200 && k >= 200) t200 = tt; }
-    const vmax = p.lim / 9.5493 / p.gears[7] * p.R;
-    const top = ot => { let lo = 40, hi = 110; for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2, f = (p.ice * 1000 + ERS.kMax * taper(v, ot)) * p.eff / v - p.kd * 0.7 * v * v - 0.012 * p.m * G; if (f > 0) lo = v; else hi = v; } return Math.min(lo, vmax); };
+    const vmax = p.lim / 9.5493 / p.gears[p.gears.length - 1] * p.R;
+    // F1: both figures in Straight Mode, with and without Overtake. F2: DRS closed, then open.
+    const dragK = ot => SERIES.ers ? 0.7 : ot ? 1 - SERIES.aero.drag : 1;
+    const top = ot => { let lo = 40, hi = 110; for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2, f = (p.ice * 1000 + (SERIES.ers ? ERS.kMax * taper(v, ot) : 0)) * p.eff / v - p.kd * dragK(ot) * v * v - 0.012 * p.m * G; if (f > 0) lo = v; else hi = v; } return Math.min(lo, vmax); };
     const lat = v => { const df = p.kl * v * v, fz = (p.m * G + df) / 4, mu = p.mu * (1 - p.ls * (fz / p.Fz0 - 1)); return mu * (G + df / p.m) / G; };
     let d = 0; for (let v = 300 / 3.6; v > 100 / 3.6;) { const df = p.kl * v * v, fz = (p.m * G + df) / 4, mu = p.mu * (1 - p.ls * (fz / p.Fz0 - 1)), a = Math.min(p.brakeT / p.R / p.m * 0.92, mu * 0.95 * (G + df / p.m)) + p.kd * v * v / p.m; d += v * 0.002; v -= a * 0.002; }
-    const hp = (t.ice + ERS.kMax / 1000) * 1.341;
-    return { t, hp, iceHp: t.ice * 1.341, kHp: ERS.kMax / 1000 * 1.341, pw: hp / (t.mass / 1000), top: top(false) * 3.6, topOt: top(true) * 3.6, t100, t200, g80: lat(80 / 3.6), g250: lat(250 / 3.6), brk: d,
+    const kW = SERIES.ers ? ERS.kMax / 1000 : 0, hp = (t.ice + kW) * 1.341;
+    return { t, hp, iceHp: t.ice * 1.341, kHp: kW * 1.341, pw: hp / (t.mass / 1000), top: top(false) * 3.6, topOt: top(true) * 3.6, t100, t200, g80: lat(80 / 3.6), g250: lat(250 / 3.6), brk: d,
       ld: t.cla / t.cda, Iz: p.Iz, lap: pr.est, mass: t.mass, fuel: 0 };
   }
   let STATS = null;
   function carStats() {
     if (STATS) return STATS;
-    const all = TEAMS.map(measure), rate = (f, lower) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v); return x => Math.round(52 + 46 * (lower ? hi - f(x) : f(x) - lo) / Math.max(1e-9, hi - lo)); };
+    const all = TEAMS.map(measure), rate = (f, lower) => { const v = all.map(f), lo = Math.min(...v), hi = Math.max(...v);
+      // spec series: small differences between near-identical cars stay small on the 0-100 bars
+      const span = F2 ? Math.max(hi - lo, 0.012 * Math.abs(v.reduce((a, b) => a + b, 0) / v.length)) : Math.max(1e-9, hi - lo), base = F2 ? 80 : 52, width = F2 ? 18 : 46;
+      return x => Math.round(base + width * (lower ? hi - f(x) : f(x) - lo) / span); };
     const R = { power: rate(s => s.pw + s.top * 1.2), aero: rate(s => s.g250), grip: rate(s => s.g80), brakes: rate(s => s.brk, true), traction: rate(s => s.t100, true), agility: rate(s => s.Iz / s.mass, true), energy: rate(s => s.t.kEff), overall: rate(s => s.lap, true) };
     for (const s of all) { s.r = {}; for (const k in R) s.r[k] = R[k](s); }
     const order = all.slice().sort((a, b) => a.lap - b.lap); order.forEach((s, i) => s.rank = i + 1);
@@ -2179,7 +2289,11 @@ function createSimulation(snapshot) {
   }
   // ---------- Sprint strategy ----------
   // Life is measured in racing laps, so even the short circuits reward a tyre call.
-  const COMPOUNDS = {
+  const COMPOUNDS = F2 ? {
+    S: {name:'Soft',   colour:'#ff4054', life:1.75, grip:1.09},
+    M: {name:'Medium', colour:'#ffce37', life:3.0,  grip:1.012},
+    H: {name:'Hard',   colour:'#f3f5fa', life:5.2,  grip:.955}
+  } : {
     S: {name:'Soft',   colour:'#ff4054', life:2.15, grip:1.095},
     M: {name:'Medium', colour:'#ffce37', life:3.65, grip:1.015},
     H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
@@ -2222,7 +2336,21 @@ function createSimulation(snapshot) {
     const d=T.len+gate-c.s;
     return d < 0 ? d+T.len : d;
   }
-  function aiStrategy(c, laps, seed) {
+  // F2 Feature Race: at least one stop, using both dry compounds. F2 Sprint Race: no stop needed.
+  function mandatoryPlan(plan, laps, flip) {
+    if (laps < 2) return plan;
+    if (!plan.stops.length) plan = strategy(laps, 1, flip);
+    const used = new Set([plan.start, ...plan.stops.map(s => s.compound)]);
+    if (used.size < 2) { const last = plan.stops[plan.stops.length - 1]; last.compound = plan.start === 'H' ? 'M' : plan.start === 'M' ? (laps - last.lap <= 2 ? 'S' : 'H') : 'M'; }
+    return plan;
+  }
+  const compoundsUsed = c => new Set([c.pit.history[0]?.from || c.pit.compound, ...c.pit.history.map(h => h.to)]).size;
+  function aiStrategy(c, laps, seed, format) {
+    if (format === 'sprint') return strategy(laps, laps > 6 ? 1 : 0);
+    if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, hash(seed + c.id * 31) > .5);
+    return aiStrategyF1(c, laps, seed);
+  }
+  function aiStrategyF1(c, laps, seed) {
     const a = hash(seed*3.13+c.id*1.7), flip = hash(seed+c.id*31) > .5;
     const n = laps<=2 ? 0 : laps===3 ? +(a<.37) : laps<=5 ? +(a<.72) : a < .29 ? 2 : 1;
     const plan = strategy(laps,n,flip);
@@ -2281,7 +2409,7 @@ function createSimulation(snapshot) {
     p.age+=laps;
     p.wear=Math.min(1,p.wear+laps*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
-    p.grip=spec.grip-.058*p.wear-.205*fade*fade-.026*Math.max(0,1-p.age*9);
+    p.grip=spec.grip-.058*p.wear-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
     if (c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
     // A broken nose or a set going off can bring the next scheduled stop forward.
     if (p.wear>.92 || c.dmg.fwL+c.dmg.fwR>.64) {
@@ -2320,13 +2448,14 @@ function createSimulation(snapshot) {
     const roll=hash(key+.71), f=hash(key+12);
     p.quality=roll<.16?'Quick':roll>.90?'Slow':'Clean';
     p.tyreTime=roll<.16?1.82+.24*f:roll>.90?3.35+2.45*f:2.14+.65*f;
-    p.service=p.tyreTime+(p.change?3.25:0);
+    p.tyreTime*=SERIES.pitScale;
+    p.service=p.tyreTime+(p.change?3.25*SERIES.pitScale:0);
     p.old=p.compound; p.elapsed=0;
     pitEvent(R,c,'service');
   }
   function fitTyres(c) {
     const p=c.pit;
-    p.compound=p.next; p.age=p.wear=p.tick=0; p.grip=COMPOUNDS[p.compound].grip-.026;
+    p.compound=p.next; p.age=p.wear=p.tick=0; p.grip=COMPOUNDS[p.compound].grip-SERIES.cold;
     p.fitted=true; p.selected=false; c.tcF=1; c.ab.fill(1);
   }
   function finishService(c,R) {
@@ -2370,7 +2499,7 @@ function createSimulation(snapshot) {
     const accel=(v-c.u)/dt;
     c.ax=clamp(accel,-18,12); c.ay=0; c.u=v;
     c.in.brk=accel<-.2 ? .55 : 0; c.in.thr=accel>.2 ? .65 : v>1 ? .18 : 0;
-    c.gear=v<26?1:v<38?2:3; c.rpm=4000+Math.min(7250,v*200);
+    c.gear=v<26?1:v<38?2:3; c.rpm=(4000+Math.min(7250,v*200))*c.P.lim/12000;
     c.vx=v*Math.sin(c.h); c.vz=v*Math.cos(c.h);
     c.smA=Math.max(0,c.smA-dt*5);
     for(let k=0;k<4;k++){ c.w[k]=v/c.P.R; c.wa[k]+=c.w[k]*dt; }
@@ -2451,6 +2580,7 @@ function createSimulation(snapshot) {
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
     R.pitSeed=o.seed || 1; R.pitSerial=0;
+    R.series = SERIES.id; R.format = F2 && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
     const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = o.seat ? 1 : 0;
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * 2 + seat, mate = attract ? -1 : pt * 2 + 1 - seat;
@@ -2469,6 +2599,8 @@ function createSimulation(snapshot) {
       for (const e of entries) e.q = profFor(e.team).est * (1 - 0.006 * e.rating) + (hash(seed * 7.1 + e.di * 3.3) - 0.5) * 0.6;
       entries.sort((a, b) => a.q - b.q);
     }
+    // F2 Sprint Race: the top ten from qualifying start in reverse order
+    if (R.format === 'sprint') entries.splice(0, Math.min(10, entries.length), ...entries.slice(0, Math.min(10, entries.length)).reverse());
     entries.forEach((e, k) => {
       const isP = e.di < 0, c = newCar(k, isP ? 'You' : roster[e.di].name, e.team, fuel);
       c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
@@ -2489,7 +2621,7 @@ function createSimulation(snapshot) {
       c.hold = R.state !== 'run';
       if (!c.hold) { c.u = 0; }
       if (!attract && (race || o.strategy)) {
-        const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed);
+        const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed,R.format);
         if (!race) plan.stops=[];
         setupPit(c,R,plan);
         if (plan.stops[0]?.lap===1) c.pit.call=true;
@@ -2562,7 +2694,7 @@ function createSimulation(snapshot) {
   function qualifyingSnapshot() {
     TEAMS.forEach(profFor);
     const {w, profile, ...track} = T;
-    return {track, profiles:PROF};
+    return {track, profiles:PROF, series:SERIES.id};
   }
   function qualifyingRow(c) {
     return {di:c.di, name:c.name, team:c.team.id, sectors:c.secT.slice(),
@@ -2652,12 +2784,23 @@ function createSimulation(snapshot) {
     T.w = i => ((i % T.n) + T.n) % T.n;
     Object.assign(PROF, snapshot.profiles);
   } else setTrack('ridgeway');
-  return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
+  return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
     career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
 }
-const SIM = createSimulation();
+// The series (F1 or F2) is picked at page load: the hash `series=` wins, then the saved settings.
+const SLIPSTREAM_SERIES = (() => {
+  try {
+    if (typeof location !== 'undefined') {
+      const h = new URLSearchParams(location.hash.slice(1)).get('series');
+      if (h === 'f1' || h === 'f2') return h;
+    }
+    if (typeof localStorage !== 'undefined') { const v = JSON.parse(localStorage.getItem('slipstream-hyper') || '{}').series; if (v === 'f2') return 'f2'; }
+  } catch (e) {}
+  return 'f1';
+})();
+const SIM = createSimulation(null, SLIPSTREAM_SERIES);
 
 </script>
 <script>
@@ -2709,7 +2852,19 @@ const LIVERIES = (() => {
       ['#e8c896','M4 22H96V57L50 93 4 57Z'],
       [dark,'M10 28H90V54L50 84 10 54Z'],
       [white,'M16 35H80L68 45H32L51 59 74 50 50 75 16 51Z'],
-      [red,'M11 9 35 17 49 5 65 17 89 9 88 19H12Z']]
+      [red,'M11 9 35 17 49 5 65 17 89 9 88 19H12Z']],
+    // Formula 2 teams
+    invincta:[[dark,'M50 2 95 20 87 70 50 98 13 70 5 20Z'],[gold,'M50 9 88 24 81 67 50 90 19 67 12 24Z'],[dark,'M28 30H72L50 78Z'],[gold,'M40 36H60L50 58Z']],
+    hytech:[[white,'M4 20H96V80H4Z'],[red,'M10 26H90V74H10Z'],[white,'M20 34H33V46H67V34H80V66H67V54H33V66H20Z']],
+    kampos:[[gold,'M50 3A47 47 0 1 1 49.9 3Z'],['#d91c24','M50 10A40 40 0 1 1 49.9 10Z'],[gold,'M68 30Q50 18 34 30Q22 44 34 66Q50 82 70 68L62 58Q50 66 42 58Q34 48 42 38Q50 30 60 38Z']],
+    damms:[['#0d2c6c','M3 15H97L84 85H16Z'],['#26b8ff','M14 26H42Q66 26 66 50Q66 74 42 74H14ZM27 37V63H40Q52 63 52 50Q52 37 40 37Z'],[white,'M70 26H86L80 74H64Z']],
+    mph:[['#ff6a14','M2 50 30 8H98L70 92H2Z'],[dark,'M18 70 34 28H45L50 50 63 28H75L60 70H50L55 52 45 70H38L36 52 29 70Z']],
+    prima:[[white,'M50 2 98 50 50 98 2 50Z'],['#ce1126','M50 10 90 50 50 90 10 50Z'],[white,'M36 28H58Q72 28 72 42Q72 56 58 56H48V72H36ZM48 38V46H56Q60 46 60 42Q60 38 56 38Z']],
+    rodent:[[dark,'M8 8H92V92H8Z'],['#2ff2c6','M20 78 50 18 80 78H66L50 44 34 78Z'],[white,'M44 66H56V78H44Z']],
+    part:[['#14213d','M2 30 50 2 98 30V70L50 98 2 70Z'],[white,'M30 74 50 22 70 74H58L54 62H46L42 74ZM48 52H52L50 44Z']],
+    trydent:[['#234cc4','M50 2 96 50 50 98 4 50Z'],[white,'M30 24 36 24 38 48H46V18H54V48H62L64 24H70L68 56H54V82H46V56H32Z']],
+    ayex:[['#6a1fd0','M3 3H97V97H3Z'],['#ff3fa4','M14 82 38 18H52L76 82H62L56 66H34L28 82ZM38 54H52L45 34Z'],[white,'M74 18H88L80 40H66Z']],
+    vanam:[['#0f1c2e','M50 3A47 47 0 1 1 49.9 3Z'],['#16a8a0','M18 26H34L50 62 66 26H82L58 80H42Z'],[white,'M44 18H56L50 30Z']]
   };
   // Each brand has a symbol, a typographic treatment and independent lettering.
   // Shapes use even-odd winding so holes reveal the paint underneath.
@@ -2818,6 +2973,29 @@ const LIVERIES = (() => {
       'cash buck kestrel parcel click cash sheld data parcel watch juice spanner ping song laces delays brake - -'],
     faston:['British Racing Slime',['#02674e','#053632','#c6ff23',white,'#005443',white,'#054637','#d9ff57'],
       'gassy voltare halcyon grip faux meridian gassy cloud ship faux lemon nuts roam app lens halcyon brake2 - -'],
+    // Formula 2 teams carry fewer partners, so more slots stay as bare paint.
+    invincta:['Black Gold',['#121212','#2a2a2a','#d6ae4a',white,'#141414','#d6ae4a','#121212','#d6ae4a'],
+      'faux kestrel - grip - overdraft - gpus - watch - - - - kit - brake2 - -'],
+    hytech:['Lab Coat',['#f2f3f5','#d51f2e','#14213d',dark,'#e9eaee','#d51f2e','#d51f2e',white],
+      'tel voltare - northwind - debt - - - tock - tools - - - - brake - -'],
+    kampos:['Fiesta',['#d91c24','#8e0d12','#ffd33d',white,'#c8161d','#ffd33d','#ffd33d','#8e0d12'],
+      'gassy halcyon - talon - cash - - - clock juice - - - - - brake3 - -'],
+    damms:['Riviera',['#0d2c6c','#071a42','#26b8ff',white,'#0f3277',white,'#26b8ff',dark],
+      'pay arclight - meridian - - fuel - - watch - - - - - - brake - -'],
+    mph:['Hazard',['#ff6a14','#15171c','#ffd400',dark,'#15171c','#ff6a14','#15171c','#ff6a14'],
+      'move northwind - grip - - - - ship - - nuts - - - - brake2 - -'],
+    prima:['Tricolore',['#ce1126','#f4f4f4','#0c8a45',white,'#b80e21',white,'#f4f4f4','#ce1126'],
+      'lens kestrel - voltare - debt sheld - - tock - - - - - - brake - -'],
+    rodent:['Night Glow',['#15171d','#272b35','#2ff2c6',white,'#1b1e26','#2ff2c6','#2ff2c6',dark],
+      'stream talon - halcyon - - - nvid - - drink - - - - - brake3 - -'],
+    part:['Clean Sheet',['#f4f6fa','#14213d','#e8b21b',dark,'#14213d',white,'#14213d',white],
+      'data meridian - kestrel - cash - - - clock - - - - - - brake2 - -'],
+    trydent:['Sea Spray',['#234cc4','#122a78','#f2f4f8',white,'#1d40a8',white,'#f2f4f8','#122a78'],
+      'cloud arclight - northwind - - drips - post - - - - - - - brake - -'],
+    ayex:['Neon Rush',['#6a1fd0','#33106b','#ff3fa4',white,'#5a19b5','#ff3fa4','#ff3fa4',white],
+      'swipe voltare - talon - pay - - - - cola - - - - - brake2 - -'],
+    vanam:['Lagoon',['#16a8a0','#0f1c2e','#f2c84b',white,'#0f1c2e','#16a8a0','#0f1c2e','#16a8a0'],
+      'shart halcyon - grip - - gloss - - watch - - - - - - brake3 - -'],
     calidac:['Black Tie',['#11151d','#fcfaf1','#e2ba78',white,'#f9f7ef','#15171d','#11151d','#efd69c'],
       'sped talon cash crash skids cash slick soft sped clock cola nuts tel ride - - brake3 - -']
   };
@@ -2978,6 +3156,14 @@ const LIVERIES = (() => {
         fill(edge,'M0 95L697 74 545 198 1034 19 1034 31 515 221 639 84Z');
         for(let i=0;i<5;i++)fill(edge,'M'+(581+15*i)+' 239l371 -143 -347 143Z');
         break;
+      default: {
+        // Formula 2 house style: a rising sweep with a keyline, then team-specific trim
+        const seed=[...l.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0, k=seed%4;
+        fill(shade,k===1?'M0 230L420 190 1040 40V260H0Z':k===2?'M0 0H560L420 96H0ZM0 210H1024V260H0Z':k===3?'M0 260 520 120 1040 140V260Z':'M0 200Q420 230 700 120T1040 30V260H0Z');
+        fill(edge,k===1?'M0 220L420 180 1040 28V40L420 192 0 232Z':k===2?'M0 200H1024V212H0ZM560 0H592L452 96H420Z':k===3?'M0 252 520 112 1040 132V142L520 124 0 262Z':'M0 192Q420 222 700 112T1040 22V34Q900 50 700 126T0 204Z');
+        if(seed%3===0)for(let i=0;i<6;i++)fill(upper?shade:edge,'M'+(660+i*48)+' 150l40 -30 -10 30Z');
+        break;
+      }
     }
   }
   function sidepods(g,l,team){
@@ -3143,10 +3329,15 @@ const LIVERIES = (() => {
   const fmt = t => { if (!(t > 0)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 
   // ---------- settings ----------
-  const S = { qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
+  const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
-  if (!SIM.TEAMS.some(t => t.id === S.team)) S.team = 'alpain';
-  const save = () => { try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
+  // ---------- series: the simulation was built for F1 or F2 before this script ran (see shell.html) ----------
+  const SER = SIM.SERIES, F2 = SER.id === 'f2', RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
+  S.series = SER.id;
+  // each series remembers its own team and seat
+  if (S['team_' + SER.id]) { S.team = S['team_' + SER.id]; S.seat = S['seat_' + SER.id] ?? S.seat; }
+  if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = F2 ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
+  const save = () => { S['team_' + SER.id] = S.team; S['seat_' + SER.id] = S.seat; try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {} };
   // which circuit to build: the saved choice, or the link after a track change (#track=monzza&go=race)
   const HASH = new URLSearchParams(location.hash.slice(1)), AUTOGO = HASH.get('go');
   if (HASH.get('track')) S.track = HASH.get('track');
@@ -3665,16 +3856,25 @@ const LIVERIES = (() => {
   // ---------- Overtake detection line and the Straight Mode boards ----------
   {
     const s0 = T.ot.s, lineM = std({ map: draw(64, 16, (g, w, h) => { for (let x = 0; x < w; x += 16) { g.fillStyle = x % 32 ? '#f0f0f0' : '#22c55e'; g.fillRect(x, 0, 16, h); } }), roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
+    if (!F2) add(quads([{ p: [atS(s0, W, 0.036), atS(s0, -W, 0.036), atS(s0 + 0.5, W, 0.036), atS(s0 + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
     const boardT = (a, b, col) => draw(512, 256, (g, w, h) => { g.fillStyle = '#101216'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f3f4f6'; g.font = `700 92px ${FONT}`; g.fillText(a, w / 2, h * 0.4); g.fillStyle = col; g.font = `600 54px ${FONT}`; g.fillText(b, w / 2, h * 0.72); });
     const postG = new THREE.BoxGeometry(0.12, 2.4, 0.12), panelG = new THREE.PlaneGeometry(2.6, 1.3);
     const board = (s, tex) => { const m = std({ map: tex, roughness: 0.5, side: THREE.DoubleSide }), i = Math.floor((((s % T.len) + T.len) % T.len) / T.ds) % T.n;
       for (const sg of [1, -1]) { if(onApron(i,sg))continue; const grp = new THREE.Group(), [x, , z] = atS(s, sg * (W + 4.5), 0), post = new THREE.Mesh(postG, steel), pn = new THREE.Mesh(panelG, m);
         post.position.y = 1.2; pn.position.y = 2.75; post.castShadow = pn.castShadow = true; grp.add(post, pn); grp.position.set(x, 0, z); grp.rotation.y = Math.atan2(-T.fx[i], -T.fz[i]); scene.add(grp); } };
-    board(s0 - 2, boardT('OVERTAKE', 'DETECTION', '#22c55e'));
-    const smT = boardT('STRAIGHT', 'MODE', '#38c6ff'), cmT = boardT('CORNER', 'MODE', '#f5c518');
-    for (const z of T.sm) { board(z.a, smT); board(z.b, cmT); }
+    if (F2) {
+      // Formula 2: a detection line and board before each DRS zone, an activation board where it opens
+      const detT = boardT('DRS', 'DETECTION', '#22c55e'), drsT = boardT('DRS', 'ZONE', '#38c6ff');
+      for (const z of T.sm) {
+        add(quads([{ p: [atS(z.det, W, 0.036), atS(z.det, -W, 0.036), atS(z.det + 0.5, W, 0.036), atS(z.det + 0.5, -W, 0.036)], uv: [[0, 0], [14, 0], [0, 1], [14, 1]] }], true), lineM);
+        board(z.det - 2, detT); board(z.a, drsT);
+      }
+    } else {
+      board(s0 - 2, boardT('OVERTAKE', 'DETECTION', '#22c55e'));
+      const smT = boardT('STRAIGHT', 'MODE', '#38c6ff'), cmT = boardT('CORNER', 'MODE', '#f5c518');
+      for (const z of T.sm) { board(z.a, smT); board(z.b, cmT); }
+    }
   }
 
   // ---------- grandstands, pit building, bridge ----------
@@ -4581,7 +4781,9 @@ const LIVERIES = (() => {
       [-.87,.598,.489,.626],[-.63,.654,.537,.761],[-.44,.716,.54,.849],[-.322,.815,.441,.685],
       [-.26,.946,.36,.435],[-.205,1.017,.304,.297],[-.189,1.029,.281,.264]
     ],28,2.25);
-    const fin=plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
+    // F2's spec chassis carries a tall shark fin that runs right back to the rear wing
+    const fin=F2?plate([[-2.36,.5],[-2.33,1.06],[-1.3,1.12],[-.52,1.135],[-.43,.74],[-1.52,.48]],0,.017)
+      :plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
     wrapPanel(tub,512,512,(x,y,z,u)=>[u*512,clamp((2.98-z)*176,1,510)]);
     const carbon=[],dark=[],pods=[],paint=[],trim=[],metal=[],glass=[];
     dark.push(put(new THREE.SphereGeometry(1,24,12),0,.545,.085,0,0,0,.328,.04,.41),
@@ -4707,8 +4909,8 @@ const LIVERIES = (() => {
   const switchMat=std({vertexColors:true,roughness:.44});
   let dashLast='';
   function updateDash(c){
-    const speed=Math.round(Math.abs(c.u)*3.6),shift=clamp(Math.round((c.rpm-7150)/330),0,15),
-      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=Math.round(c.ers.soc*100/SIM.ERS.store);
+    const speed=Math.round(Math.abs(c.u)*3.6),shift=clamp(Math.round((c.rpm-7150*RL)/(330*RL)),0,15),
+      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=F2?(c.sm?'OPEN':c.drsZone>=0?'ARM':'–'):Math.round(c.ers.soc*100/SIM.ERS.store);
     const key=[speed,gear,soc,shift,c.sm].join('/');
     if(key===dashLast)return;
     dashLast=key;
@@ -4718,8 +4920,8 @@ const LIVERIES = (() => {
       g.fillStyle=k>=shift?'#1a2129':k<5?'#40fe98':k<10?'#ff2943':'#b05bff';g.fillRect(8+16*k,4,13,10);
     }
     g.textAlign='center';g.fillStyle='#f1f5ff';g.font='900 79px Arial';g.fillText(gear,128,97);
-    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(soc+'%',211,71);
-    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText('ERS',211,94);
+    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(F2?soc:soc+'%',211,71);
+    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText(F2?'DRS':'ERS',211,94);
     g.fillStyle=c.sm?'#36e5a2':'#f0bf56';g.fillRect(9,110,238,7);dashMap.needsUpdate=true;
   }
   // Opponent shadow silhouettes share one geometry. Their normal pass writes
@@ -4761,7 +4963,7 @@ const LIVERIES = (() => {
     });
     const wing=parts.rw=new THREE.Group(), hinge=new THREE.Group();
     wing.position.set(0,0,-2.35);b.add(wing);
-    mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);mk(CG.rw.leds,lightM,wing,false);
+    mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);if(!F2)mk(CG.rw.leds,lightM,wing,false);
     hinge.position.set(0,.946,-.098);wing.add(hinge);
     mk(CG.rw.back,lv.acc,hinge);mk(CG.rw.flap,lv.wing,hinge,false);
     const wheels=[],pivots=[];
@@ -4842,8 +5044,8 @@ const LIVERIES = (() => {
       m.head.visible=!onboard;
       m.wheel.rotation.z=c.steer*4;
       if(onboard)updateDash(c);
-      m.hinge.rotation.x=-.46-c.smA*.93;
-      for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
+      m.hinge.rotation.x=-.46-c.smA*(F2?.72:.93);
+      if(!F2)for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
       const rubber = c.pit?.compound || 'S';
       if (m.rubber !== rubber) {
         m.rubber=rubber;
@@ -5280,7 +5482,7 @@ const LIVERIES = (() => {
   }
   const bv0 = (gp, i) => gp.buttons[i] ? gp.buttons[i].value : 0;
   const MODE_TIP = ['saves energy: deploys only out of slow corners and superclips on the straights', 'spends what it harvests, keeping a reserve', 'spends the battery everywhere'];
-  function ersMode(pc) { if (!pc || pc.ai) return; pc.ers.mode = (pc.ers.mode + 1) % 3; toast(`ERS ${SIM.ERS_MODES[pc.ers.mode]} · ${MODE_TIP[pc.ers.mode]}`, 1800, pc.ers.mode === 2 ? 'var(--yel)' : pc.ers.mode === 0 ? '#38c6ff' : ''); }
+  function ersMode(pc) { if (!pc || pc.ai || !SER.ers) return; pc.ers.mode = (pc.ers.mode + 1) % 3; toast(`ERS ${SIM.ERS_MODES[pc.ers.mode]} · ${MODE_TIP[pc.ers.mode]}`, 1800, pc.ers.mode === 2 ? 'var(--yel)' : pc.ers.mode === 0 ? '#38c6ff' : ''); }
 
   // ---------- sound: synthesised in the browser, positioned around the camera ----------
   const AU = (() => {
@@ -5404,10 +5606,10 @@ const LIVERIES = (() => {
       const d = place(pv.pan, pc.x, 0.6, pc.z);
       if (pv.d > 0 && dt > 0) { const vr = (d - pv.d) / dt; pv.dop += (clamp(343 / (343 + vr), 0.7, 1.4) - pv.dop) * Math.min(1, dt * 10); } pv.d = d;
       let vol = pc.out ? 0 : 1;
-      if (pc.rpm > 11900 && th > 0.5) vol *= frame % 2 ? 0.45 : 1;                     // rev limiter
+      if (pc.rpm > 11900 * RL && th > 0.5) vol *= frame % 2 ? 0.45 : 1;                     // rev limiter
       pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol);
       if (pc.gear !== lastGear) { if (lastGear && sp > 3) { burst(0.05, 'bandpass', 1300, 1.2, 0.35, pv.out); burst(0.07, 'lowpass', 180, 0.8, 0.5); set(pv.pre.gain, 0.1, 0.008); } lastGear = pc.gear; }
-      if (th < 0.08 && pc.rpm > 7500 && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
+      if (th < 0.08 && pc.rpm > 7500 * RL && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
       set(P.tOsc.frequency, 1800 + pc.boost * 4200 * (0.5 + pc.rpm / 24000), 0.05); set(P.turbo.gain, pc.boost * th * 0.022, 0.08);
       if (pc.boost > 0.7 && th < 0.05 && P.lastTh > 0.6) burst(0.25, 'highpass', 2500, 0.7, 0.12, pv.out);   // wastegate chirp on lift
       P.lastTh = th;
@@ -5584,6 +5786,7 @@ const LIVERIES = (() => {
   }
 
   function ersHud(pc) {
+    if (F2) return;
     const E = pc.ers, f = E.soc / SIM.ERS.store, fl = E.flow;
     $('eFill').style.width = (f * 100).toFixed(1) + '%'; $('eBar').classList.toggle('low', f < 0.15);
     const ot = $('eOt');
@@ -5603,8 +5806,8 @@ const LIVERIES = (() => {
     showText($('rpm'),Math.round(pc.rpm)+' RPM');
     const kmh = Math.abs(pc.u) * 3.6;
     showText($('spd'), Math.round(kmh)); showText($('gear'), pc.gear === -1 ? 'R' : pc.hold && !pc.in.thr ? 'N' : pc.gear);
-    const rf = clamp((pc.rpm - 3000) / 9000, 0, 1), tf = $('tFill'); tf.setAttribute('stroke-dasharray', `${(rf * 301.6).toFixed(1)} 400`); tf.style.stroke = pc.rpm > 11500 ? '#e8112d' : pc.rpm > 10500 ? '#f5c518' : '#f3f4f6';
-    const lit = clamp(Math.round((pc.rpm - 9000) / 2600 * 15), 0, 15), flash = pc.rpm > 11650 && (performance.now() % 160 < 80);
+    const rf = clamp((pc.rpm - 3000 * RL) / (9000 * RL), 0, 1), tf = $('tFill'); tf.setAttribute('stroke-dasharray', `${(rf * 301.6).toFixed(1)} 400`); tf.style.stroke = pc.rpm > 11500 * RL ? '#e8112d' : pc.rpm > 10500 * RL ? '#f5c518' : '#f3f4f6';
+    const lit = clamp(Math.round((pc.rpm - 9000 * RL) / (2600 * RL) * 15), 0, 15), flash = pc.rpm > 11650 * RL && (performance.now() % 160 < 80);
     const ledState = flash ? 16 : lit;
     if (ledState !== prevLed) {
       prevLed = ledState;
@@ -5619,8 +5822,13 @@ const LIVERIES = (() => {
     }
     setClass(aids[0], (pc.assist.abs ? 'on' : '') + (pc.absAct ? ' act' : ''));
     setClass(aids[1], (pc.assist.tc ? 'on' : '') + (pc.tcAct ? ' act' : ''));
-    setClass(aids[2], pc.sm ? 'on drs' : 'on');
-    showText(aids[2], pc.sm ? 'Straight' : 'Corner');
+    if (F2) {
+      setClass(aids[2], pc.sm ? 'on drs' : pc.drsZone >= 0 ? 'on act' : '');
+      showText(aids[2], pc.sm ? 'DRS open' : pc.drsZone >= 0 ? 'DRS armed' : 'DRS');
+    } else {
+      setClass(aids[2], pc.sm ? 'on drs' : 'on');
+      showText(aids[2], pc.sm ? 'Straight' : 'Corner');
+    }
     showText(aids[3], pc.auto ? 'Auto' : 'Manual');
     ersHud(pc); $('hint').classList.toggle('fade', R.state === 'run' && R.t > 12);
     const mb = $('mbar'), hideBar = S.steerIn !== 'mouse' || !!pc.ai;
@@ -5691,7 +5899,12 @@ const LIVERIES = (() => {
         if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
         continue;
       }
-      if (e.type === 'go') { toast('Go!',900,'var(--grn)','flag',2); AU.cheer(1); }
+      if (e.type === 'go') { toast(F2 && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',F2?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
+      else if (e.type === 'drs') {
+        if (!e.open) { /* DRS not enabled yet */ }
+        else if (e.on && !e.was) toast(`DRS enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 1600, 'var(--grn)');
+        else if (!e.on && e.gap < 2.5) toast(`DRS detection · ${e.gap.toFixed(2)} s · need under ${SER.drsGap.toFixed(1)} s`, 1300);
+      }
       else if (e.type === 'ot') { if (e.on && !e.was) toast(`Overtake enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 2000, 'var(--grn)'); else if (e.on) toast('Overtake enabled for another lap', 1500, 'var(--grn)'); else if (e.was) toast(`Overtake lost · ${e.gap < 9 ? e.gap.toFixed(1) + ' s' : 'over a second'} behind`, 1600, 'var(--yel)'); else if (e.gap < 2.5) toast(`Detection · ${e.gap.toFixed(2)} s · need under 1.0 s for Overtake`, 1500); }
       else if (e.type === 'damage') { const D = e.car.dmg; if (toastT <= 0.2) toast(D.rw > D.fwL + D.fwR ? 'Rear wing damage' : 'Front wing damage', 1400, 'var(--yel)'); }
       else if (e.type === 'retire' && !e.car.player) toast(`${e.car.name} is out of the race`, 2000);
@@ -5749,7 +5962,7 @@ const LIVERIES = (() => {
     const done = st.every(c => c.finished || c.out) && !R.incs.some(i => i.stage < 2);
     const pos = st.indexOf(R.player) + 1;
     if (done && careerRace) finishCareerRound();
-    showText($('resEvent'), (careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(careerRace.round+1)+'  /  ':'')+T.name+'  /  '+(done?'Final classification':'Provisional classification'));
+    showText($('resEvent'), (careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(careerRace.round+1)+'  /  ':'')+(R.format?SER.short+' '+(R.format==='sprint'?'Sprint':'Feature')+' Race  /  ':'')+T.name+'  /  '+(done?'Final classification':'Provisional classification'));
     showText($('resTitle'), R.player.out ? 'Retired from the race' : pos === 1 && done ? 'You won at '+T.name : 'You finished P'+pos+' of '+st.length);
     const ft = c => c.finishT + c.pen.time;
     const table = '<tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Time</th><th class="n">Penalty</th><th>Tyres / stops</th><th class="n">Best lap</th></tr>' + st.map((c, k) => {
@@ -5994,6 +6207,13 @@ const LIVERIES = (() => {
   }
   function renderCareer() {
     const body = $('cBody');
+    if (F2) {
+      $('cEyebrow').textContent = 'Career'; $('cTitle').textContent = 'Formula 1 only'; $('cSub').textContent = '';
+      body.innerHTML = '<div class="rack"><b>Career runs in Formula 1</b><p>Formula 2 is available in Quick Race, Practice and Watch Race. Switch series to start or continue your career.</p>' +
+        '<div class="cBtns"><button id="cToF1" class="pri">Switch to Formula 1</button></div></div>';
+      $('cToF1').onclick = () => { const r = document.querySelector('input[name=series][value=f1]'); r.checked = true; r.onchange(); };
+      return;
+    }
     if (!career) {
       $('cEyebrow').textContent = 'Career  /  New career';
       $('cTitle').textContent = 'Choose your driver';
@@ -6048,7 +6268,7 @@ const LIVERIES = (() => {
   function raceCareerRound() {
     if (!career || SIM.career.done(career)) return;
     S.track = SIM.career.trackOf(career); S.team = career.team; S.seat = career.seat; S.mode = 'race';
-    if (S.track !== T.id) { save(); location.hash = 'track=' + S.track + '&go=career'; boot2(); location.reload(); return; }
+    if (S.track !== T.id) { save(); location.hash = 'series=' + SER.id + '&track=' + S.track + '&go=career'; boot2(); location.reload(); return; }
     careerRace = { season: career.season, round: career.round, recorded: false };
     qualifying = null; syncMenu(); startRace();
   }
@@ -6070,7 +6290,7 @@ const LIVERIES = (() => {
   function visit(next,from='home') {
     if(race)return;
     if(next==='spectate'&&S.track!==T.id){
-      save();location.hash='track='+S.track+'&go=watch';boot2();location.reload();return;
+      save();location.hash='series='+SER.id+'&track='+S.track+'&go=watch';boot2();location.reload();return;
     }
     const old=page;
     previous=from;page=next;
@@ -6091,7 +6311,7 @@ const LIVERIES = (() => {
     $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
     $('liveTrack').textContent=T.name;
     $('pitHelp').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+'  '+pitLabels[a]).join('    /    ');
-    $('sessionName').textContent=isRace()?'Quick Race':'Practice';
+    $('sessionName').textContent=(isRace()?(F2?'F2 '+(S.f2format==='sprint'?'Sprint':'Feature')+' Race':'Quick Race'):(F2?'F2 Practice':'Practice'));
     $('menu').querySelector('[data-view="'+page+'"]').scrollTop=0;
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
@@ -6244,9 +6464,22 @@ const LIVERIES = (() => {
   };
   pitMenu.onclose=()=>{binding=null;keys.clear();};
   const isRace=()=>S.mode==='race';
+  // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule)
+  const featureRule=()=>F2&&isRace()&&S.f2format==='feature'&&+S.laps>=2;
+  const planTyres=p=>new Set([p.start,...p.stops.map(x=>x.compound)]).size;
+  function featureFix(p){
+    if(!featureRule())return p;
+    if(p.stops.length&&planTyres(p)>=2)return p;
+    if(p.stops.length>=2){p.stops[p.stops.length-1].compound=p.start==='S'?'M':'S';return p;}
+    // rebuild as one stop at half distance, each stint on the softest tyre that lasts it
+    const laps=+S.laps, lap=clamp(Math.round(laps/2),1,laps-1);
+    const pick=(n,ex)=>['S','M','H'].find(k=>k!==ex&&SIM.COMPOUNDS[k].life>=n)||(ex==='H'?'M':'H');
+    p.start=pick(lap);p.stops=[{lap,compound:pick(laps-lap,p.start)}];
+    return p;
+  }
   function openPlan(){
     const track=SIM.TRACKS.find(t=>t.id===S.track);
-    draftPlan=SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps);
+    draftPlan=featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps));
     const previous=SIM.cleanPlan(S.strategy,+S.laps);
     draftPlan.wing=previous.wing;draftPlan.assist=previous.assist;
     if(!isRace()){draftPlan.start=Object.hasOwn(SIM.COMPOUNDS,S.practiceTyre)?S.practiceTyre:'S';draftPlan.stops=[];}
@@ -6272,7 +6505,7 @@ const LIVERIES = (() => {
     $('stopCount').hidden=$('stintBar').hidden=!isRace();
     for(const b of $('stopCount').children) {
       b.setAttribute('aria-pressed',String(+b.dataset.stops===stops.length));
-      b.disabled=+b.dataset.stops>=laps;
+      b.disabled=+b.dataset.stops>=laps||(featureRule()&&+b.dataset.stops===0);
     }
     let timeline='', long=false, start=0;
     $('stintList').innerHTML=tyres.map((type,i)=>{
@@ -6291,16 +6524,17 @@ const LIVERIES = (() => {
       return '<div class="stint">'+label+buttons+'</div>';
     }).join('');
     $('stintBar').innerHTML=timeline;
-    $('planNote').classList.toggle('warn',long&&isRace());
-    $('planNote').textContent=long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
-    const wing={auto:'Auto replaces a badly damaged front wing (+3.25s).',change:'A new wing adds 3.25s at every stop.',keep:'The crew will leave the front wing as it is.'};
+    const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
+    $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
+    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':F2&&isRace()?'Sprint Race: no mandatory stop. No tyre blankets in F2, so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};
     $('planHelp').textContent=(draftPlan.assist?'Auto turn-in for scheduled or called stops. ':'Reach the pit-side edge by the yellow BOX line for guided service. ')+wing[draftPlan.wing];
-    if(stops.length)$('planHelp').textContent+=' Allow 2–3s for a clean tyre change, plus lane travel.';
+    if(stops.length)$('planHelp').textContent+=F2?' Allow 3–4s for a tyre change, plus lane travel.':' Allow 2–3s for a clean tyre change, plus lane travel.';
     $('stintSummary').textContent=tyres.map(k=>SIM.COMPOUNDS[k].name).join('  →  ')+(stops.length?'  ·  Box '+stops.map(s=>'L'+s.lap).join(', '):isRace()?'  ·  No planned stop':'  ·  Call in any lap');
   }
   $('stopCount').onclick=e=>{
     const b=e.target.closest('button');
-    if(b){const preset=SIM.strategy(+S.laps,+b.dataset.stops);draftPlan.start=preset.start;draftPlan.stops=preset.stops;drawPlan();}
+    if(b){const preset=SIM.strategy(+S.laps,+b.dataset.stops);draftPlan.start=preset.start;draftPlan.stops=preset.stops;featureFix(draftPlan);drawPlan();}
   };
   $('stintList').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -6381,11 +6615,12 @@ const LIVERIES = (() => {
 
   // ---------- One-shot qualifying ----------
   let qualifying = null, ghost = null;
+  if (F2) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
     return {team:S.team, seat:+S.seat, opp:careerRace?21:+S.opp, laps:+S.laps, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
-      stewards:+S.stewards, seed:1+Math.floor(Math.random()*1000000)};
+      stewards:+S.stewards, format:F2?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000)};
   }
   function runGridWorker() {
     self.onmessage = ({data}) => {
@@ -6419,7 +6654,7 @@ const LIVERIES = (() => {
     if (qLoad.open) return;
     save();
     if (S.track !== T.id) {
-      location.hash = 'track='+S.track+'&go=osq'; boot2(); location.reload(); return;
+      location.hash = 'series='+SER.id+'&track='+S.track+'&go=osq'; boot2(); location.reload(); return;
     }
     const q = qualifying = {options:sessionOptions(), visible:S.qualifying==='ghost'};
     const {opp} = q.options;
@@ -6572,12 +6807,12 @@ const LIVERIES = (() => {
 
 
   function startRace(osq=false) {
-    if (S.track !== T.id) { save(); location.hash = `track=${S.track}&go=${S.mode}`; boot2(); location.reload(); return; }
+    if (S.track !== T.id) { save(); location.hash = `series=${SER.id}&track=${S.track}&go=${S.mode}`; boot2(); location.reload(); return; }
     if(cam.view)cam.clearViewOffset();
     save(); clearInterval(resTimer);
     resultsFinal = false; resetSample(2); hudT = ersT = 0; meterTime = longest = meterFrames = 0; redraw = true;
     pitTimer=0;
-    const strategy=S.mode==='race'?(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps)):
+    const strategy=S.mode==='race'?featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps)):
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
@@ -6594,7 +6829,7 @@ const LIVERIES = (() => {
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
-    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · Overtake always armed', 2400);
+    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(F2?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
     finishCareerRound();
@@ -6663,7 +6898,7 @@ const LIVERIES = (() => {
     const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
       tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
       aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability'};
-    const teamColour=t=>['calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.id)?css(t.acc):css(t.col);
+    const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.id)?css(t.acc):css(t.col);
     const getDriver=id=>people.find(p=>p.id===id);
     const tabs=[...$('driverTabs').children];
     let selected, compare, tab='profile', club, garageFrom=null, order='relation', descending=true;
@@ -6677,7 +6912,7 @@ const LIVERIES = (() => {
     };
     // Original vector badge with the driver's colours and racing number.
     function helmet(p) {
-      const [paint,stripe]=palettes[p.id];
+      const t=teamOf(p), [paint,stripe]=palettes[p.id]||[css(t.col),css(t.acc)];
       return `<svg class="dHelmet" viewBox="0 0 240 190" aria-hidden="true">
         <defs>
           <linearGradient id="dGlass" x2=".9" y2=".68"><stop stop-color="#fff"/><stop offset=".16" stop-color="#84d5fa"/>
@@ -6751,6 +6986,9 @@ const LIVERIES = (() => {
       function duel(label,a,b){
         return `<div class="dDuel"><span>${label}</span><strong>${a}</strong><i><s style="width:${100*a/(a+b)}%"></s></i><strong>${b}</strong></div>`;
       }
+      if (SIM.SERIES.id==='f2') return `<div class="dMetrics">${metric('Series','Formula 2')}${metric('Team',teamOf(p).name)}${metric('Number','#'+p.num)}${metric('Team-mate',last(mate))}</div>
+        <div class="dBio">${metric('Born',p.born.slice(0,4))}${metric('F2 seat',p.debut)}${metric('Development route',p.academy)}</div>
+        <p class="dHint">Formula 2 profiles are scouting ratings for the 2027 grid. Season records are kept for Formula 1 drivers only.</p>`;
       return `<div class="dMetrics">${metric('2026 finish','P'+s.rank)}${metric('Points',s.points)}${metric('Wins',s.wins)}${metric('Podiums',s.podiums)}</div>
         <div class="dControls"><b>Head to head</b><span>${last(p)} &nbsp; / &nbsp; ${last(mate)}</span></div>
         ${duel('Qualifying',s.qWins,s.qLosses)}${duel('Race',s.rWins,s.rLosses)}
@@ -6895,7 +7133,7 @@ const LIVERIES = (() => {
   const STATS = SIM.carStats(), pct = x => (x * 100).toFixed(1) + '%', kw = x => `${Math.round(x)} kW<small>${Math.round(x * 1.341)} hp</small>`;
   const sur = n => n.split(' ').slice(1).join(' '), nth = k => k + (['th', 'st', 'nd', 'rd'][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10] || 'th');
   $('teams').innerHTML = STATS.map((st, i) => { const t = st.t, a = SIM.DRIVERS[i * 2][0], b = SIM.DRIVERS[i * 2 + 1][0];
-    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${t.puName} power · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
+    return `<label><input type="radio" name="team" value="${t.id}"><span class="tt" style="--tc:${css(t.col)}">${LIVERIES.crest(t.id)}<b>${t.name}</b><em>${sur(a)} · ${sur(b)}</em><small>${F2 ? 'Spec car' : t.puName + ' power'} · ${nth(t.last)} in 2026</small></span></label>`; }).join('');
   function seats() {
     const i = SIM.TEAMS.findIndex(t => t.id === S.team);
     $('seats').innerHTML = [0, 1].map(k => `<label><input type="radio" name="seat" value="${k}"${+S.seat === k ? ' checked' : ''}><span>${SIM.DRIVERS[i * 2 + k][0]}</span></label>`).join('');
@@ -6927,13 +7165,19 @@ const LIVERIES = (() => {
   function showTeam() {
     const st = STATS.find(x => x.t.id === S.team) || STATS[4], t = st.t;
     $('garage').style.setProperty('--tc', css(t.col));
+    if (F2) document.querySelector('#garage .gh small').textContent = 'Formula 2  /  Team selection';
     $('gRank').textContent = `${t.name} · ${st.rank === 1 ? 'fastest' : st.rank === STATS.length ? 'slowest' : 'predicted ' + nth(st.rank)} of ${STATS.length} on pace`; seats();
     driverBook.seatLabel();
     $('tNote').textContent = t.note;
-    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']];
+    const B = [['Overall', 'overall'], ['Power', 'power'], ['Aero grip', 'aero'], ['Slow corners', 'grip'], ['Braking', 'brakes'], ['Traction', 'traction'], ['Agility', 'agility'], ['Hybrid', 'energy']].slice(0, F2 ? 7 : 8);
     $('bars').innerHTML = B.map(([l, k], i) => `<div class="bar${i ? '' : ' ov'}"><span>${l}</span><i><s style="width:${st.r[k]}%"></s></i><b>${st.r[k]}</b></div>`).join('');
     const df = 0.6125 * t.cla * (250 / 3.6) ** 2 / 9.81, mg = (t.mech - 1) * 100;
-    const rows = [['Team'], ['Team boss', t.boss], ['Engine', `${t.puName}, ${t.works ? 'works team' : 'customer'}`], ['Staff', t.staff.toLocaleString()], ['Season budget', `$${t.budget}M`], ['Cost cap', '$215M'], ['2026 constructors\'', nth(t.last)],
+    const rows = F2 ? [['Team'], ['Team boss', t.boss], ['Chassis', SER.chassis + ', spec'], ['Engine', SER.engine + ', spec'], ['Tyres', SER.tyres], ['Staff', t.staff.toLocaleString()], ['Season budget', `€${t.budget}M`], ['2026 teams\'', nth(t.last)],
+      ['Power unit'], ['ICE, 3.4 V6 single turbo', kw(t.ice)], ['Hybrid', 'None'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearbox', SIM.P.gears.length + '-speed, paddle shift'], ['Gearshift', t.shift + ' ms'], ['Rev limit', SIM.P.lim.toLocaleString() + ' rpm'],
+      ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['CG height', Math.round(t.cg * 1000) + ' mm'], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'], ['Brake torque', t.brake.toLocaleString() + ' Nm'], ['Brake bias', pct(t.bias) + ' front'], ['Diff locking', t.diff + ' Nm/(rad/s)'], ['Yaw inertia', Math.round(SIM.carP(t).Iz).toLocaleString() + ' kg·m²'],
+      ['Aerodynamics'], ['Drag area, CdA', t.cda.toFixed(2) + ' m²'], ['Downforce area, ClA', t.cla.toFixed(2) + ' m²'], ['Lift to drag', st.ld.toFixed(2)], ['Aero balance', t.bal.toFixed(1) + '% front'], ['Downforce at 250 km/h', Math.round(df).toLocaleString() + ' kg'], ['Overtaking aid', 'DRS, rear flap, within ' + SER.drsGap.toFixed(1) + ' s from lap ' + SER.drsLap],
+      ['Performance'], ['Top speed, DRS closed', Math.round(st.top) + ' km/h'], ['Top speed, DRS open', Math.round(st.topOt) + ' km/h'], ['0–100 km/h', st.t100.toFixed(2) + ' s'], ['0–200 km/h', st.t200.toFixed(2) + ' s'], ['Braking 300–100 km/h', Math.round(st.brk) + ' m'], ['Grip at 80 km/h', st.g80.toFixed(2) + ' g'], ['Grip at 250 km/h', st.g250.toFixed(2) + ' g'], [`Ideal lap, ${T.name}`, fmt(st.lap)]]
+    : [['Team'], ['Team boss', t.boss], ['Engine', `${t.puName}, ${t.works ? 'works team' : 'customer'}`], ['Staff', t.staff.toLocaleString()], ['Season budget', `$${t.budget}M`], ['Cost cap', '$215M'], ['2026 constructors\'', nth(t.last)],
       ['Power unit'], ['ICE, 1.6 V6 turbo', kw(t.ice)], ['MGU-K', kw(350)], ['Peak combined', kw(t.ice + 350)], ['Hybrid efficiency', pct(t.kEff)], ['Battery, usable', '4.0 MJ'], ['Turbo spool', (1 / t.turbo).toFixed(2) + ' s'], ['Gearshift', t.shift + ' ms'], ['Rev limit', '12,000 rpm'],
       ['Chassis'], ['Mass with driver', t.mass + ' kg'], ['Power to weight', Math.round(st.pw).toLocaleString() + ' hp/t'], ['Weight on front', pct(t.wd)], ['CG height', Math.round(t.cg * 1000) + ' mm'], ['Wheelbase', Math.round(t.wb * 1000).toLocaleString() + ' mm'], ['Mechanical grip', (mg >= 0 ? '+' : '−') + Math.abs(mg).toFixed(1) + '%'], ['Brake torque', t.brake.toLocaleString() + ' Nm'], ['Brake bias', pct(t.bias) + ' front'], ['Diff locking', t.diff + ' Nm/(rad/s)'], ['Yaw inertia', Math.round(SIM.carP(t).Iz).toLocaleString() + ' kg·m²'],
       ['Aerodynamics'], ['Drag area, CdA', t.cda.toFixed(2) + ' m²'], ['Downforce area, ClA', t.cla.toFixed(2) + ' m²'], ['Lift to drag', st.ld.toFixed(2)], ['Aero balance', t.bal.toFixed(1) + '% front'], ['Downforce at 250 km/h', Math.round(df).toLocaleString() + ' kg'], ['Front roll stiffness', pct(t.rsd)],
@@ -6959,14 +7203,19 @@ const LIVERIES = (() => {
   // menu controls
   const diffName = v => v < 88 ? 'Club' : v < 94 ? 'Amateur' : v < 100 ? 'Pro' : 'Alien';
   const syncMenu = () => {
-    document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' ? '' : 'none');
+    document.querySelectorAll('.raceOnly').forEach(e => e.style.display = S.mode === 'race' && (F2 || !e.classList.contains('f2Only')) ? '' : 'none');
     $('vOpp').textContent = S.opp; $('vDiff').textContent = diffName(+S.diff) + ' ' + S.diff + '%';
     $('go').textContent = S.mode === 'race' ? S.qualifying==='off'?'Strategy':'Qualify' : 'Tyre setup';
     showTeam(); showTrack(); previewInfo();
     $('mRow').style.display = S.steerIn === 'mouse' ? '' : 'none';
   };
   const radios = (name, key, num) => document.querySelectorAll(`input[name=${name}]`).forEach(r => { r.checked = (num ? +r.value : r.value) === S[key]; r.onchange = () => { S[key] = num ? +r.value : r.value; syncMenu(); }; });
-  radios('qualifying','qualifying');
+  radios('qualifying','qualifying'); radios('f2format','f2format');
+  // switching series rebuilds the simulation, so it reloads the page on the home screen
+  document.querySelectorAll('input[name=series]').forEach(r => { r.checked = r.value === SER.id; r.onchange = () => {
+    if (r.value === SER.id) return; save(); S.series = r.value;
+    try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {}
+    location.hash = 'series=' + r.value; location.reload(); }; });
   setSound(S.sound !== false);
   radios('towerSize','towerSize');radios('gapMode','gapMode');radios('track', 'track'); radios('steerIn', 'steerIn'); radios('team', 'team'); radios('laps', 'laps', true); radios('dmg', 'damage', true); radios('stw', 'stewards', true);
   const syncGfx = () => document.querySelectorAll('input[name=gfx]').forEach(r => r.checked = r.value === (S.gfxAuto?'auto':S.gfx));

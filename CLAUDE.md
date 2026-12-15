@@ -37,6 +37,8 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
 - `node tests/handling.js`, `node tests/kbd_test.js`, `node tests/kbd_hard.js`,
   `node tests/mouse_test.js`: driving and assists (the keyboard-spin fix must keep passing).
 - `node tests/ers_test.js`: battery and energy.
+- `node tests/f2_test.js`: Formula 2 rules: spec car, no ERS, DRS from lap 3 within 1 s, Sprint reverse top 10,
+  Feature Race mandatory stop and two compounds, and F2 pace (about 9% slower than F1).
 - `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
@@ -47,7 +49,9 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
   lands on the new track. Screenshots go to `shots/`.
 - `python tests/career_ui.py` (needs `test.html`): career mode through the real menus, a round stored, a mid-race quit
   not stored, season end and season 2. Screenshots go to `shots/`.
-- `python tests/shots_tracks.py sakheer,monoco,...`: chase, aerial and TV-camera screenshots per
+- `python tests/f2_ui.py`: switches to Formula 2 from the home screen, checks the garage, drivers, career notice,
+  Feature Race strategy rule and race HUD. Screenshots go to `shots/f2_*.png`.
+- `python tests/shots_tracks.py sakheer,monoco,...` (prefix `SERIES=f2` for the F2 field): chase, aerial and TV-camera screenshots per
   track to `shots/`. Look at them after any scenery change.
 
 Set the `CHROME` environment variable to a Chrome path to use it in place of Playwright's own Chromium.
@@ -72,6 +76,13 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
 - **Water** is built as run-length quads from a mask canvas, not as an alpha map. In r128 the ripple
   normal map's tiling would also apply to the alpha map, which hides the water.
 
+- **Formula 2**: `createSimulation(snapshot, 'f1'|'f2')`; `SERIES` in `sim.js` holds the rules. The series is picked
+  at page load (hash `series=`, else `localStorage['slipstream-hyper'].series`) and switching reloads the page.
+  F2 is a spec series: one chassis (Dellara F2/24), one 3.4 V6 turbo (Mekachrome, 620 hp, 8,750 rpm, 6 gears),
+  795 kg, no hybrid, DRS (detection 1 s, from lap 3), no tyre blankets, slower pit stops. 11 teams and 22 drivers in
+  `TEAMS_F2` and `profilesF2`. Quick Race offers Sprint (reverse top 10, no stop) or Feature (one stop, two compounds,
+  30 s penalty otherwise). F2 is not in career mode yet. `F2`/`SER`/`RL` in `game.js` switch boards, HUD, garage
+  and the car model (tall shark fin, upper-flap DRS).
 - **Career mode** (bare bones, built to be extended): rules and save format in `SIM.career` in `sim.js`
   (`create`, `record`, `standings`, `nextSeason`, `load`; save has `v: 1`). Menu page, race hook and
   storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Pick a driver, race the 12

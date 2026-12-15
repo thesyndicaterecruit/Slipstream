@@ -46,7 +46,19 @@ const LIVERIES = (() => {
       ['#e8c896','M4 22H96V57L50 93 4 57Z'],
       [dark,'M10 28H90V54L50 84 10 54Z'],
       [white,'M16 35H80L68 45H32L51 59 74 50 50 75 16 51Z'],
-      [red,'M11 9 35 17 49 5 65 17 89 9 88 19H12Z']]
+      [red,'M11 9 35 17 49 5 65 17 89 9 88 19H12Z']],
+    // Formula 2 teams
+    invincta:[[dark,'M50 2 95 20 87 70 50 98 13 70 5 20Z'],[gold,'M50 9 88 24 81 67 50 90 19 67 12 24Z'],[dark,'M28 30H72L50 78Z'],[gold,'M40 36H60L50 58Z']],
+    hytech:[[white,'M4 20H96V80H4Z'],[red,'M10 26H90V74H10Z'],[white,'M20 34H33V46H67V34H80V66H67V54H33V66H20Z']],
+    kampos:[[gold,'M50 3A47 47 0 1 1 49.9 3Z'],['#d91c24','M50 10A40 40 0 1 1 49.9 10Z'],[gold,'M68 30Q50 18 34 30Q22 44 34 66Q50 82 70 68L62 58Q50 66 42 58Q34 48 42 38Q50 30 60 38Z']],
+    damms:[['#0d2c6c','M3 15H97L84 85H16Z'],['#26b8ff','M14 26H42Q66 26 66 50Q66 74 42 74H14ZM27 37V63H40Q52 63 52 50Q52 37 40 37Z'],[white,'M70 26H86L80 74H64Z']],
+    mph:[['#ff6a14','M2 50 30 8H98L70 92H2Z'],[dark,'M18 70 34 28H45L50 50 63 28H75L60 70H50L55 52 45 70H38L36 52 29 70Z']],
+    prima:[[white,'M50 2 98 50 50 98 2 50Z'],['#ce1126','M50 10 90 50 50 90 10 50Z'],[white,'M36 28H58Q72 28 72 42Q72 56 58 56H48V72H36ZM48 38V46H56Q60 46 60 42Q60 38 56 38Z']],
+    rodent:[[dark,'M8 8H92V92H8Z'],['#2ff2c6','M20 78 50 18 80 78H66L50 44 34 78Z'],[white,'M44 66H56V78H44Z']],
+    part:[['#14213d','M2 30 50 2 98 30V70L50 98 2 70Z'],[white,'M30 74 50 22 70 74H58L54 62H46L42 74ZM48 52H52L50 44Z']],
+    trydent:[['#234cc4','M50 2 96 50 50 98 4 50Z'],[white,'M30 24 36 24 38 48H46V18H54V48H62L64 24H70L68 56H54V82H46V56H32Z']],
+    ayex:[['#6a1fd0','M3 3H97V97H3Z'],['#ff3fa4','M14 82 38 18H52L76 82H62L56 66H34L28 82ZM38 54H52L45 34Z'],[white,'M74 18H88L80 40H66Z']],
+    vanam:[['#0f1c2e','M50 3A47 47 0 1 1 49.9 3Z'],['#16a8a0','M18 26H34L50 62 66 26H82L58 80H42Z'],[white,'M44 18H56L50 30Z']]
   };
   // Each brand has a symbol, a typographic treatment and independent lettering.
   // Shapes use even-odd winding so holes reveal the paint underneath.
@@ -155,6 +167,29 @@ const LIVERIES = (() => {
       'cash buck kestrel parcel click cash sheld data parcel watch juice spanner ping song laces delays brake - -'],
     faston:['British Racing Slime',['#02674e','#053632','#c6ff23',white,'#005443',white,'#054637','#d9ff57'],
       'gassy voltare halcyon grip faux meridian gassy cloud ship faux lemon nuts roam app lens halcyon brake2 - -'],
+    // Formula 2 teams carry fewer partners, so more slots stay as bare paint.
+    invincta:['Black Gold',['#121212','#2a2a2a','#d6ae4a',white,'#141414','#d6ae4a','#121212','#d6ae4a'],
+      'faux kestrel - grip - overdraft - gpus - watch - - - - kit - brake2 - -'],
+    hytech:['Lab Coat',['#f2f3f5','#d51f2e','#14213d',dark,'#e9eaee','#d51f2e','#d51f2e',white],
+      'tel voltare - northwind - debt - - - tock - tools - - - - brake - -'],
+    kampos:['Fiesta',['#d91c24','#8e0d12','#ffd33d',white,'#c8161d','#ffd33d','#ffd33d','#8e0d12'],
+      'gassy halcyon - talon - cash - - - clock juice - - - - - brake3 - -'],
+    damms:['Riviera',['#0d2c6c','#071a42','#26b8ff',white,'#0f3277',white,'#26b8ff',dark],
+      'pay arclight - meridian - - fuel - - watch - - - - - - brake - -'],
+    mph:['Hazard',['#ff6a14','#15171c','#ffd400',dark,'#15171c','#ff6a14','#15171c','#ff6a14'],
+      'move northwind - grip - - - - ship - - nuts - - - - brake2 - -'],
+    prima:['Tricolore',['#ce1126','#f4f4f4','#0c8a45',white,'#b80e21',white,'#f4f4f4','#ce1126'],
+      'lens kestrel - voltare - debt sheld - - tock - - - - - - brake - -'],
+    rodent:['Night Glow',['#15171d','#272b35','#2ff2c6',white,'#1b1e26','#2ff2c6','#2ff2c6',dark],
+      'stream talon - halcyon - - - nvid - - drink - - - - - brake3 - -'],
+    part:['Clean Sheet',['#f4f6fa','#14213d','#e8b21b',dark,'#14213d',white,'#14213d',white],
+      'data meridian - kestrel - cash - - - clock - - - - - - brake2 - -'],
+    trydent:['Sea Spray',['#234cc4','#122a78','#f2f4f8',white,'#1d40a8',white,'#f2f4f8','#122a78'],
+      'cloud arclight - northwind - - drips - post - - - - - - - brake - -'],
+    ayex:['Neon Rush',['#6a1fd0','#33106b','#ff3fa4',white,'#5a19b5','#ff3fa4','#ff3fa4',white],
+      'swipe voltare - talon - pay - - - - cola - - - - - brake2 - -'],
+    vanam:['Lagoon',['#16a8a0','#0f1c2e','#f2c84b',white,'#0f1c2e','#16a8a0','#0f1c2e','#16a8a0'],
+      'shart halcyon - grip - - gloss - - watch - - - - - - brake3 - -'],
     calidac:['Black Tie',['#11151d','#fcfaf1','#e2ba78',white,'#f9f7ef','#15171d','#11151d','#efd69c'],
       'sped talon cash crash skids cash slick soft sped clock cola nuts tel ride - - brake3 - -']
   };
@@ -315,6 +350,14 @@ const LIVERIES = (() => {
         fill(edge,'M0 95L697 74 545 198 1034 19 1034 31 515 221 639 84Z');
         for(let i=0;i<5;i++)fill(edge,'M'+(581+15*i)+' 239l371 -143 -347 143Z');
         break;
+      default: {
+        // Formula 2 house style: a rising sweep with a keyline, then team-specific trim
+        const seed=[...l.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0, k=seed%4;
+        fill(shade,k===1?'M0 230L420 190 1040 40V260H0Z':k===2?'M0 0H560L420 96H0ZM0 210H1024V260H0Z':k===3?'M0 260 520 120 1040 140V260Z':'M0 200Q420 230 700 120T1040 30V260H0Z');
+        fill(edge,k===1?'M0 220L420 180 1040 28V40L420 192 0 232Z':k===2?'M0 200H1024V212H0ZM560 0H592L452 96H420Z':k===3?'M0 252 520 112 1040 132V142L520 124 0 262Z':'M0 192Q420 222 700 112T1040 22V34Q900 50 700 126T0 204Z');
+        if(seed%3===0)for(let i=0;i<6;i++)fill(upper?shade:edge,'M'+(660+i*48)+' 150l40 -30 -10 30Z');
+        break;
+      }
     }
   }
   function sidepods(g,l,team){
