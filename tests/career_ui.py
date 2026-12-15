@@ -1,0 +1,108 @@
+# Career mode in the browser: pick a driver, race round 1 (retire to keep it short),
+# check the result is stored, quit a race midway (nothing stored), finish the season
+# and roll into season 2. Builds on test.html (python build.py test.html). Screenshots go to shots/.
+import os, json, asyncio, pathlib
+from playwright.async_api import async_playwright
+os.makedirs('shots', exist_ok=True)
+ROOT = pathlib.Path(__file__).resolve().parent.parent.as_uri()
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        pg = await b.new_page(viewport={'width': 1366, 'height': 768})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+        async def route(r):
+            if 'three.min.js' in r.request.url: await r.fulfill(path='node_modules/three/build/three.min.js', content_type='application/javascript')
+            elif r.request.url.startswith('file:'): await r.continue_()
+            else: await r.abort()
+        await pg.route('**/*', route)
+
+        async def ready(hud=False):
+            for _ in range(150):
+                try:
+                    if await pg.evaluate("!document.getElementById('boot')" + (" && !document.getElementById('hud').classList.contains('hidden')" if hud else "")): return
+                except Exception: pass
+                await pg.wait_for_timeout(1000)
+            print('stuck:', pg.url, errs[:3], await pg.evaluate("(document.getElementById('boot')||{}).textContent")); await pg.screenshot(path='shots/career_stuck.png'); raise SystemExit('page did not come up')
+        async def saved(): return json.loads(await pg.evaluate("localStorage.getItem('slipstream-career') || 'null'"))
+        async def retire_and_continue():
+            await pg.evaluate("(() => { const d = __dbg(); d.SIM.retire(d.race.player, d.race); })()")
+            await pg.wait_for_selector('#results:not(.hidden)', timeout=20000)
+            assert await pg.text_content('#bAgain') == 'Continue career'
+            assert 'Career' in await pg.text_content('#resEvent'), await pg.text_content('#resEvent')
+            await pg.click('#bAgain')
+            await pg.wait_for_selector('#careerPage:not([hidden])', timeout=20000)
+
+        # fresh storage once, then load again with it
+        await pg.goto(ROOT + '/test.html')
+        await pg.evaluate("localStorage.clear(); localStorage.setItem('slipstream-hyper', JSON.stringify({gfx:'low', gfxAuto:false, sound:false, laps:1}))")
+        await pg.goto(ROOT + '/test.html')
+        await ready()
+        await pg.click('#careerMode')
+        await pg.wait_for_selector('#cDrivers')
+        await pg.wait_for_timeout(800)
+        assert await pg.locator('#cDrivers input').count() == 22
+        await pg.screenshot(path='shots/career_new.png')
+        await pg.click('#cDrivers input[value="haaz:1"] + span')
+        await pg.click('#cStart')
+        c = await saved()
+        assert c and c['team'] == 'haaz' and c['seat'] == 1 and c['round'] == 0, c
+        print('career started:', c['name'], '| next:', await pg.inner_text('#cRace'))
+        await pg.wait_for_timeout(800)
+        await pg.screenshot(path='shots/career_start.png')
+
+        # round 1 reloads onto the first circuit and starts with the full grid
+        await pg.click('#cRace')
+        await pg.wait_for_timeout(2000)
+        await ready(hud=True)
+        info = await pg.evaluate("(() => { const r = __dbg().race; return [r.cars.length, r.player.team.id, r.player.driver.name, __dbg().SIM.T.id]; })()")
+        print('round 1 race:', info)
+        assert info[0] == 22 and info[1] == 'haaz' and info[2] == c['name'] and info[3] == 'sakheer', info
+        await retire_and_continue()
+        c = await saved()
+        assert c['round'] == 1 and len(c['results']) == 1 and len(c['results'][0]['rows']) == 22, c['round']
+        me = [r for r in c['results'][0]['rows'] if r['player']][0]
+        assert me['out'] and me['points'] == 0
+        print('round 1 stored; title:', await pg.inner_text('#cTitle'))
+        await pg.wait_for_timeout(800)
+        await pg.screenshot(path='shots/career_after_r1.png')
+
+        # jump to the last round, then quit one attempt midway: nothing is stored
+        c['round'] = 11
+        await pg.evaluate("s => localStorage.setItem('slipstream-career', s)", json.dumps(c))
+        await pg.goto(ROOT + '/test.html')
+        await ready()
+        await pg.click('#careerMode')
+        await pg.click('#cRace')
+        await pg.wait_for_timeout(2000)
+        await ready(hud=True)
+        last = await pg.evaluate("__dbg().SIM.T.id")
+        await pg.keyboard.press('Escape')
+        await pg.click('#bQuit')
+        await pg.wait_for_selector('#careerPage:not([hidden])')
+        assert (await saved())['round'] == 11, 'quitting mid-race must not store a result'
+        # same circuit already loaded: no reload this time
+        await pg.click('#cRace')
+        await ready(hud=True)
+        await pg.wait_for_timeout(1500)
+        await retire_and_continue()
+        c = await saved()
+        assert c['round'] == 12, c['round']
+        title = await pg.text_content('#cTitle')
+        print('last round', last, '->', title)
+        assert 'complete' in title.lower()
+        await pg.wait_for_timeout(800)
+        await pg.screenshot(path='shots/career_season_end.png')
+        await pg.click('#cNext')
+        c = await saved()
+        assert c['season'] == 2 and c['round'] == 0 and len(c['history']) == 1, c
+        print('season 2:', await pg.inner_text('#cTitle'))
+        await pg.wait_for_timeout(800)
+        await pg.screenshot(path='shots/career_season2.png')
+        print('errors', errs[:5])
+        assert not errs, errs
+        await b.close()
+        print('Career UI test passed.')
+asyncio.run(main())

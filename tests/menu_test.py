@@ -21,7 +21,7 @@ async def main():
             if await pg.evaluate("!document.getElementById('boot')"): break
             await pg.wait_for_timeout(1000)
         print('menu up; header:', await pg.evaluate("document.getElementById('trkName') && document.getElementById('trkName').textContent"))
-        assert await pg.locator('.mode:disabled').count() == 3
+        assert await pg.locator('.mode:disabled').count() == 2
         await pg.click('#quick')
         await pg.click('[data-pick="calendar"]')
         await pg.wait_for_timeout(600)

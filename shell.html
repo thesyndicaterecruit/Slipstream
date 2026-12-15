@@ -42,7 +42,7 @@
 <button id="watch" class="mode"><svg aria-hidden="true" class="icon"><use href="#live"/></svg> <span>Watch Race</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <div class="divider"></div>
 <button class="mode" disabled><svg aria-hidden="true" class="icon"><use href="#cup"/></svg> <span>Championship</span><svg aria-hidden="true" class="icon"><use href="#lock"/></svg></button>
-<button class="mode" disabled><svg aria-hidden="true" class="icon"><use href="#helmet"/></svg> <span>Career</span><svg aria-hidden="true" class="icon"><use href="#lock"/></svg></button>
+<button id="careerMode" class="mode"><svg aria-hidden="true" class="icon"><use href="#helmet"/></svg> <span>Career</span><svg aria-hidden="true" class="icon"><use href="#chev"/></svg></button>
 <button class="mode" disabled><svg aria-hidden="true" class="icon"><use href="#people"/></svg> <span>Multiplayer</span><svg aria-hidden="true" class="icon"><use href="#lock"/></svg></button>
 </div>
 <div class="car-info">
@@ -98,6 +98,9 @@
 <div class="columns"><div class="rounds choices" id="rounds" role="radiogroup" aria-label="Circuit"></div>
 <div class="rack board"><div class="trackView"><span id="venueID"></span><svg id="cMap" viewBox="0 0 300 190"></svg></div>
 <h3 id="cName"></h3><p id="cKind"></p><dl id="cFacts"></dl></div></div></section>
+<section id="careerPage" class="page stage" data-view="career" hidden>
+<div class="gh"><div><small id="cEyebrow">Career</small><h2 id="cTitle">Career</h2></div><span id="cSub"></span></div>
+<div class="columns" id="cBody"></div></section>
 <section id="garage" class="page stage" data-view="garage" hidden>
 <div class="gh"><div><small>Constructor selection</small><h2>Garage</h2></div><span id="gRank"></span></div>
 <div class="columns"><div class="choices teams" id="teams" role="radiogroup" aria-label="Team"></div>

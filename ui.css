@@ -767,3 +767,19 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
  .dTable th[aria-sort=none] button:after{content:""}
  .dSkill{min-height:28px}
 }
+
+/* Career */
+#careerPage .rack h3{font:700 clamp(19px,2vw,38px)/1.12 var(--type)}
+#careerPage .rack>b{display:block}
+.cTable{width:100%;border-spacing:0;font:600 clamp(12px,.95vw,16px) var(--body);white-space:nowrap}
+.cTable :is(td,th){padding:6px 8px;text-align:left;border-bottom:1px solid #ffffff12}
+.cTable th{position:sticky;top:0;background:#29334a;text-transform:uppercase;font:700 11px var(--type);letter-spacing:.04em}
+.cTable .n{text-align:right;font-family:var(--type)}
+.cTable td.dim{color:var(--dim)}
+.cTable tr.me{background:#9d1834;color:#fff}
+.cTable tr.me td{color:#fff}
+.cTable tr.next td{color:#fff;font-weight:700}
+.cTable i{display:inline-block;width:5px;height:1em;vertical-align:middle;margin-right:8px}
+.cBtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cSecondary{min-height:40px;padding:0 18px;background:#283247;border:1px solid #ffffff12;font:700 clamp(11px,.9vw,15px) var(--type);color:#d6ddea;text-transform:uppercase;letter-spacing:.04em}
+.cSecondary:hover{background:#333f56}

@@ -1532,6 +1532,55 @@ function createSimulation(snapshot) {
     }
     return {rows:qualifyingOrder(rows), replay};
   }
+  // ---------- Career: one driver, the twelve-round calendar, then the next season ----------
+  // Plain data in, plain data out (no DOM, no storage) so it runs in Node and can grow later:
+  // contracts, R&D and budgets can hang off the same save. v is the save format version.
+  const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  const career = {
+    POINTS,
+    calendar: () => TRACKS.filter(t => t.real).map(t => t.id),
+    create(team, seat) {
+      const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = seat ? 1 : 0;
+      return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * 2 + s].name, season: 1, round: 0, results: [], history: [] };
+    },
+    // final order of a race: finishers by position, then the cars still running, retirements last (no points)
+    classify(R) {
+      let pos = 0;
+      return standings(R).map(c => {
+        const out = !!c.out, p = out ? 0 : ++pos;
+        return { name: c.driver ? c.driver.name : c.name, team: c.team.id, pos: p, out, points: POINTS[p - 1] || 0, player: !!c.player };
+      });
+    },
+    trackOf: C => career.calendar()[C.round],
+    done: C => C.round >= career.calendar().length,
+    record(C, R) {
+      if (career.done(C)) return null;
+      const entry = { season: C.season, round: C.round, track: career.trackOf(C), rows: career.classify(R) };
+      C.results.push(entry); C.round++;
+      return entry;
+    },
+    standings(C) {
+      const table = {};
+      for (const e of C.results) for (const r of e.rows) {
+        const d = table[r.name] || (table[r.name] = { name: r.name, team: r.team, points: 0, wins: 0, best: 99, starts: 0 });
+        d.points += r.points; d.starts++; d.team = r.team;
+        if (r.pos === 1) d.wins++;
+        if (r.pos && r.pos < d.best) d.best = r.pos;
+      }
+      return Object.values(table).sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || a.name.localeCompare(b.name));
+    },
+    nextSeason(C) {
+      const st = career.standings(C), me = st.findIndex(d => d.name === C.name);
+      C.history.push({ season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0 });
+      C.season++; C.round = 0; C.results = [];
+      return C;
+    },
+    // a stored save, checked before use; anything unreadable starts nothing rather than crashing
+    load(data) {
+      if (!data || data.v !== 1 || !TEAMS.some(t => t.id === data.team) || !Array.isArray(data.results)) return null;
+      return Object.assign({ history: [] }, data);
+    }
+  };
   if (snapshot) {
     T = snapshot.track; W = T.W; WALL = T.def.wall;
     T.w = i => ((i % T.n) + T.n) % T.n;
@@ -1540,6 +1589,6 @@ function createSimulation(snapshot) {
   return { get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
+    career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
 }
 const SIM = createSimulation();

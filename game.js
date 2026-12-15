@@ -2612,7 +2612,8 @@
     const R = race, st = SIM.standings(R), lead = st[0];
     const done = st.every(c => c.finished || c.out) && !R.incs.some(i => i.stage < 2);
     const pos = st.indexOf(R.player) + 1;
-    showText($('resEvent'), T.name+'  /  '+(done?'Final classification':'Provisional classification'));
+    if (done && careerRace) finishCareerRound();
+    showText($('resEvent'), (careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(careerRace.round+1)+'  /  ':'')+T.name+'  /  '+(done?'Final classification':'Provisional classification'));
     showText($('resTitle'), R.player.out ? 'Retired from the race' : pos === 1 && done ? 'You won at '+T.name : 'You finished P'+pos+' of '+st.length);
     const ft = c => c.finishT + c.pen.time;
     const table = '<tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Time</th><th class="n">Penalty</th><th>Tyres / stops</th><th class="n">Best lap</th></tr>' + st.map((c, k) => {
@@ -2840,6 +2841,93 @@
     const label=el.closest('.choices label');
     (label||el).scrollIntoView({block:label?'center':'nearest',inline:'nearest'});
   }
+  // ---------- Career: one driver, every round in order, results saved after each race ----------
+  // The rules and the save format live in SIM.career (sim.js); this is the menu and the race hook.
+  const CAREER_KEY = 'slipstream-career', CAL = SIM.career.calendar();
+  let career = null, careerRace = null;
+  try { career = SIM.career.load(JSON.parse(localStorage.getItem(CAREER_KEY) || 'null')); } catch (e) {}
+  const saveCareer = () => { try { if (career) localStorage.setItem(CAREER_KEY, JSON.stringify(career)); else localStorage.removeItem(CAREER_KEY); } catch (e) {} };
+  const trackInfo = id => SIM.TRACKS.find(t => t.id === id);
+  const teamById = id => SIM.TEAMS.find(t => t.id === id);
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function careerTable(rows, me) {
+    return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n">Pts</th></tr>' +
+      rows.map((d, k) => { const t = teamById(d.team);
+        return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (k + 1) + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(d.name) +
+          '</td><td class="dim">' + esc(t.name) + '</td><td class="n">' + d.wins + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  function renderCareer() {
+    const body = $('cBody');
+    if (!career) {
+      $('cEyebrow').textContent = 'Career  /  New career';
+      $('cTitle').textContent = 'Choose your driver';
+      $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + ' a race';
+      body.innerHTML = '<div class="choices teams" id="cDrivers" role="radiogroup" aria-label="Driver">' +
+        SIM.TEAMS.map((t, i) => [0, 1].map(k => { const d = SIM.DRIVERS[i * 2 + k];
+          return '<label><input type="radio" name="cDriver" value="' + t.id + ':' + k + '"' + (t.id === S.team && +S.seat === k ? ' checked' : '') +
+            '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) + '<b>' + esc(d[0]) + '</b><em>#' + d[1] + '  ·  ' + esc(t.name) + '</em></span></label>'; }).join('')).join('') +
+        '</div><div class="rack"><b>How it works</b><p>Pick a driver and race every round of the calendar in order, against the full grid.</p>' +
+        '<p>The top ten score ' + SIM.career.POINTS.join(', ') + ' points. Your result and the championship are saved after every race. When the last round is done, the next season starts.</p>' +
+        '<p>Race length and assists come from your settings.</p><div class="cBtns"><button id="cStart" class="pri">Start career</button></div></div>';
+      $('cStart').onclick = () => {
+        const pick = document.querySelector('input[name=cDriver]:checked');
+        if (!pick) return;
+        const [team, seat] = pick.value.split(':');
+        career = SIM.career.create(team, +seat); saveCareer(); renderCareer(); focusChoice($('cRace'));
+      };
+      return;
+    }
+    const team = teamById(career.team), done = SIM.career.done(career);
+    let st = SIM.career.standings(career);
+    if (!st.length) st = SIM.DRIVERS.map((d, i) => ({ name: d[0], team: SIM.TEAMS[Math.floor(i / 2)].id, points: 0, wins: 0 }));
+    const myPos = st.findIndex(d => d.name === career.name) + 1, me = st[myPos - 1];
+    $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + team.name;
+    $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
+    $('cSub').textContent = career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
+    let left = '<div class="rack">';
+    if (done) {
+      left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
+        '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' +
+        '<div class="cBtns"><button id="cNext" class="pri">Start season ' + (career.season + 1) + '</button></div>';
+    } else {
+      const t = trackInfo(SIM.career.trackOf(career));
+      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + '</p>' +
+        '<div class="cBtns"><button id="cRace" class="pri">Race ' + esc(t.name) + '</button></div>';
+    }
+    left += '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
+      CAL.map((id, k) => { const e = career.results.find(r => r.round === k), r = e && e.rows.find(x => x.player);
+        return '<tr class="' + (!done && k === career.round ? 'next' : '') + '"><td>' + (k + 1) + '</td><td>' + esc(trackInfo(id).name) + '</td><td class="n">' +
+          (r ? r.out ? 'DNF' : 'P' + r.pos : '–') + '</td><td class="n">' + (r ? r.points : '') + '</td></tr>'; }).join('') + '</table></div>';
+    if (career.history.length) left += '<b>Past seasons</b><div class="tableScroll"><table class="cTable"><tr><th>Season</th><th class="n">You</th><th class="n">Pts</th><th>Champion</th></tr>' +
+      career.history.map(h => '<tr><td>' + h.season + '</td><td class="n">P' + h.pos + '</td><td class="n">' + h.points + '</td><td>' + esc(h.champion) + '</td></tr>').join('') + '</table></div>';
+    left += '<div class="cBtns"><button id="cQuit" class="cSecondary">Abandon career</button></div></div>';
+    body.innerHTML = left + '<div class="rack"><b>Drivers\' championship</b>' + careerTable(st, career.name) + '</div>';
+    if ($('cRace')) $('cRace').onclick = raceCareerRound;
+    if ($('cNext')) $('cNext').onclick = () => { SIM.career.nextSeason(career); saveCareer(); renderCareer(); focusChoice($('cRace')); };
+    $('cQuit').onclick = () => {
+      if (!confirm('Abandon this career? All its results are deleted.')) return;
+      career = null; saveCareer(); renderCareer(); focusChoice(document.querySelector('#cDrivers input:checked'));
+    };
+  }
+  function raceCareerRound() {
+    if (!career || SIM.career.done(career)) return;
+    S.track = SIM.career.trackOf(career); S.team = career.team; S.seat = career.seat; S.mode = 'race';
+    if (S.track !== T.id) { save(); location.hash = 'track=' + S.track + '&go=career'; boot2(); location.reload(); return; }
+    careerRace = { season: career.season, round: career.round, recorded: false };
+    qualifying = null; syncMenu(); startRace();
+  }
+  // Store the round once the player has finished or retired. Cars still running get a short
+  // fast-forward so the order settles; whatever is left is classified where it runs.
+  function finishCareerRound() {
+    const c = careerRace;
+    if (!c || c.recorded || !race || race.mode !== 'race' || !career) return;
+    if (!(race.player.finished || race.player.out)) return;
+    if (career.season !== c.season || career.round !== c.round) return;
+    const until = performance.now() + 1500;
+    while (!race.cars.every(x => x.finished || x.out) && performance.now() < until) for (let k = 0; k < 240; k++) SIM.update(race, SIM.H);
+    race.events.length = 0;
+    SIM.career.record(career, race); c.recorded = true; saveCareer();
+  }
   function activeMode(btn) {
     for(const el of document.querySelectorAll('.mode:enabled'))el.classList.toggle('selected',el===btn);
   }
@@ -2857,10 +2945,11 @@
     const home=page==='home', setup=page==='session';
     if(page==='livery')viewpoint('side');
     if(page==='drivers') driverBook.open();
+    if(page==='career') renderCareer();
     $('menu').dataset.page=page;
     document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==page);
     document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup||page==='livery'?'home':page)?'page':'false'));
-    $('go').hidden=!setup;$('applyChoice').hidden=home||setup||watch;
+    $('go').hidden=!setup;$('applyChoice').hidden=home||setup||watch||page==='career';
     $('venue').hidden=$('prompts').hidden=!home;
     $('backGrid').hidden=home;
     $('applyChoice').textContent=page==='drivers'?'Take seat':previous==='session'?'Back to setup':page==='settings'||page==='livery'?'Done':'Confirm';
@@ -2871,6 +2960,7 @@
     lastPreview=-Infinity;
     if(home){activeMode($(lastMode));focusChoice($(lastMode));}
     else if(page==='drivers')driverBook.focus();
+    else if(page==='career')focusChoice($('cRace')||$('cNext')||document.querySelector('#cDrivers input:checked'));
     else if(page==='livery')focusChoice(document.querySelector('[data-viewpoint=side]'));
     else if(setup)focusChoice(document.querySelector('[data-pick="'+old+'"]')||$('go'));
     else if(page==='settings')focusChoice(document.querySelector('[data-tab][aria-pressed=true]'));
@@ -2899,6 +2989,7 @@
     $(mode).onclick=()=>{lastMode=mode;S.mode=mode==='quick'?'race':'practice';syncMenu();visit('session');};
   }
   $('watch').onclick=()=>{lastMode='watch';visit('spectate');};
+  $('careerMode').onclick=()=>{lastMode='careerMode';visit('career');};
   function cycle(e,all,key) {
     if(!all.length)return;
     const dir=key==='ArrowUp'||key==='ArrowLeft'?-1:1;
@@ -2916,7 +3007,7 @@
     if(e.repeat&&!h&&!v)return;
     if(page==='drivers' && driverBook.key(e))return;
     if(k==='Escape'){if(page!=='home')backPage();return;}
-    if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$('applyChoice').click();return;}
+    if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$(page==='career'?'cStart':'applyChoice').click();return;}
     if(page==='livery'){
       if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
       else if(v){
@@ -3156,7 +3247,7 @@
   let qualifying = null, ghost = null;
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
-    return {team:S.team, seat:+S.seat, opp:+S.opp, laps:+S.laps, diff:S.diff/100,
+    return {team:S.team, seat:+S.seat, opp:careerRace?21:+S.opp, laps:+S.laps, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, seed:1+Math.floor(Math.random()*1000000)};
   }
@@ -3359,7 +3450,7 @@
     $('hud').classList.toggle('osq',osq);
     $('bRestart').classList.toggle('hidden',osq);
     $('bRetire').textContent=osq?'End qualifying':'Retire from the race';
-    $('bAgain').textContent=osq?'Race strategy':'Race again';
+    $('bAgain').textContent=osq?'Race strategy':careerRace?'Continue career':'Race again';
     if (osq) setupQualifyingHud();
     else $('hint').textContent=normalHint;
     attract = null; setCars(race); notes.splice(0).forEach(n => n.el.remove()); bestSec = [0, 0, 0]; secEls.forEach(e => e.style.background = ''); lineFrom = -1;
@@ -3370,9 +3461,11 @@
     if (S.mode !== 'race') toast('Practice · lap timing starts at the line · Overtake always armed', 2400);
   }
   function toMenu() {
+    finishCareerRound();
+    const back=careerRace?'career':'home'; careerRace=null;
     qualifying=null;
     if (ghost) ghost.visible=false;
-    resultsFinal = false; AU.menu(true); race = null; paused = false; clearInterval(resTimer); lineMesh.visible = false; ['pause', 'results', 'hud'].forEach(id => $(id).classList.add('hidden')); $('menu').classList.remove('hidden'); watch=false;startAttract();visit('home'); }
+    resultsFinal = false; AU.menu(true); race = null; paused = false; clearInterval(resTimer); lineMesh.visible = false; ['pause', 'results', 'hud'].forEach(id => $(id).classList.add('hidden')); $('menu').classList.remove('hidden'); watch=false;startAttract();visit(back); }
   function setPause(p) {
     if (!race || !$('results').classList.contains('hidden')) return;
     paused = p; $('pause').classList.toggle('hidden', !p);
@@ -3421,7 +3514,7 @@
   $('sVol').oninput = e => { S.vol = +e.target.value; AU.vol = S.vol / 100; AU.apply(); $('vVol').textContent = S.vol + '%'; save(); };
   $('bResume').onclick = () => setPause(false); $('bRestart').onclick = () => { if (race?.mode!=='osq') startRace(); }; $('bQuit').onclick = toMenu;
   $('bRetire').onclick = () => { if (!race) return; SIM.retire(race.player, race); setPause(false); };
-  $('bAgain').onclick = () => race?.mode==='osq' ? openPlan() : startRace(); $('bMenu').onclick = toMenu;
+  $('bAgain').onclick = () => race?.mode==='osq' ? openPlan() : careerRace ? toMenu() : startRace(); $('bMenu').onclick = toMenu;
 
   /*DRIVER_BOOK*/
 
@@ -3590,6 +3683,10 @@
   else if (AUTOGO==='osq') {
     S.mode='race'; syncMenu(); startAttract();
     $('menu').classList.remove('hidden'); visit('session','home'); beginQualifying();
+  }
+  else if (AUTOGO==='career') {
+    if (career && !SIM.career.done(career) && SIM.career.trackOf(career)===T.id) raceCareerRound();
+    else { startAttract(); $('menu').classList.remove('hidden'); visit('career'); }
   }
   else if (AUTOGO) { S.mode = AUTOGO === 'practice' ? 'practice' : 'race'; syncMenu(); startRace(); }
   else { $('menu').classList.remove('hidden');visit('home'); }

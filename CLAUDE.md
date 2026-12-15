@@ -37,6 +37,7 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
 - `node tests/handling.js`, `node tests/kbd_test.js`, `node tests/kbd_hard.js`,
   `node tests/mouse_test.js`: driving and assists (the keyboard-spin fix must keep passing).
 - `node tests/ers_test.js`: battery and energy.
+- `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
 
@@ -44,6 +45,8 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
 
 - `python tests/menu_test.py`: menu loads, picks a calendar round, starts, checks the reload
   lands on the new track. Screenshots go to `shots/`.
+- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus, a round stored, a mid-race quit
+  not stored, season end and season 2. Screenshots go to `shots/`.
 - `python tests/shots_tracks.py sakheer,monoco,...`: chase, aerial and TV-camera screenshots per
   track to `shots/`. Look at them after any scenery change.
 
@@ -68,6 +71,12 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   game reads the hash, calls `SIM.setTrack()`, clears the hash and auto-starts.
 - **Water** is built as run-length quads from a mask canvas, not as an alpha map. In r128 the ripple
   normal map's tiling would also apply to the alpha map, which hides the water.
+
+- **Career mode** (bare bones, built to be extended): rules and save format in `SIM.career` in `sim.js`
+  (`create`, `record`, `standings`, `nextSeason`, `load`; save has `v: 1`). Menu page, race hook and
+  storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Pick a driver, race the 12
+  rounds in order on a full grid (no qualifying), points 25-18-15-12-10-8-6-4-2-1, then the next season.
+  A round is stored once the player finishes or retires; quitting mid-race stores nothing. Hash `go=career`.
 
 ## Conventions
 
