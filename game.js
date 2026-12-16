@@ -1754,9 +1754,67 @@
     if (R) R.cars.forEach((c, k) => meshes.set(c, carMesh(c, c.num || [7, 11, 22, 4, 31, 16, 63, 9, 88, 27, 14, 55][k % 12])));
   }
   const carBounds = new THREE.Sphere(new V3(), 4.2);
+
+  // ---------- Safety car: a generic GT coupe (no real maker's shape or badge), light bar, Safety Car livery ----------
+  let scCar = null;
+  function makeSafetyCar() {
+    // a side profile (x along the car, nose at +x) extruded across the width; 'A' entries cut a wheel arch
+    const side = (pts, w) => { const s = new THREE.Shape(); let first = true;
+      for (const p of pts) { if (p[0] === 'A') { s.lineTo(p[1] - .43, .3); s.absarc(p[1], .33, .43, Math.PI, 0, true); s.lineTo(p[1] + .43, .3); continue; } first ? s.moveTo(p[0], p[1]) : s.lineTo(p[0], p[1]); first = false; }
+      const geo = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 3, curveSegments: 10 });
+      geo.rotateY(-Math.PI / 2); geo.translate(w / 2, 0, 0); return geo; };
+    const g = new THREE.Group();
+    const paint = new THREE.MeshStandardMaterial({ color: 0xc3c9d2, metalness: .8, roughness: .26 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x0b1018, metalness: .4, roughness: .06 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: .8 });
+    // long bonnet, cab set back, fastback tail with a ducktail lip
+    const body = new THREE.Mesh(side([[-2.32, .3], ['A', -1.36], ['A', 1.42], [2.3, .28], [2.42, .4], [2.36, .52], [1.9, .64], [1.0, .78], [-.9, .84], [-1.9, .82], [-2.3, .86], [-2.42, .7], [-2.4, .42]], 1.8), paint);
+    const cabin = new THREE.Mesh(side([[-1.8, .8], [.98, .78], [.1, 1.16], [-.7, 1.19], [-1.35, 1.06]], 1.5), glass);
+    const roof = new THREE.Mesh(side([[-.85, 1.15], [.05, 1.13], [.02, 1.19], [-.7, 1.22], [-1.0, 1.17]], 1.42), paint);
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.84, .05, .34), dark); splitter.position.set(0, .22, 2.18);
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.6, .16, .3), dark); diffuser.position.set(0, .33, -2.3);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.1, .14, .05), dark); grille.position.set(0, .38, 2.42);
+    g.add(body, cabin, roof, splitter, diffuser, grille);
+    // livery: a yellow and black chequer band and SAFETY CAR on the doors, bonnet and boot
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const x = cv.getContext('2d');
+    for (let k = 0; k < 32; k++) { x.fillStyle = k % 2 ? '#111' : '#ffd21a'; x.fillRect(k * 16, 0, 16, 12); x.fillStyle = k % 2 ? '#ffd21a' : '#111'; x.fillRect(k * 16, 12, 16, 12); }
+    x.fillStyle = '#ffd21a'; x.font = '900 58px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('SAFETY CAR', 256, 84);
+    const decal = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, roughness: .4, metalness: .2, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .36), decal); p.position.set(sd * .975, .56, .03); p.rotation.y = sd * Math.PI / 2; g.add(p); }
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .24), decal); top.rotation.set(-Math.PI / 2 + .14, 0, Math.PI); top.position.set(0, .73, 1.55); g.add(top);
+    // wheels
+    g.userData.wheels = [];
+    const tyre = new THREE.CylinderGeometry(.35, .35, .27, 18); tyre.rotateZ(Math.PI / 2);
+    const rim = new THREE.CylinderGeometry(.23, .23, .275, 12); rim.rotateZ(Math.PI / 2);
+    const rimM = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, metalness: .85, roughness: .3 }), rubber = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 1 });
+    for (const [wx, wz] of [[-.82, 1.42], [.82, 1.42], [-.82, -1.36], [.82, -1.36]]) { const w = new THREE.Group(); w.add(new THREE.Mesh(tyre, rubber), new THREE.Mesh(rim, rimM)); w.position.set(wx, .35, wz); g.add(w); g.userData.wheels.push(w); }
+    // light bar: amber lamps that flash while the safety car is leading the field, green ones at the ends
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.2, .08, .24), dark); bar.position.set(0, 1.27, -.35); g.add(bar);
+    const amber = new THREE.MeshBasicMaterial({ color: 0xff9a10 }), off = new THREE.MeshBasicMaterial({ color: 0x3a2a12 }), green = new THREE.MeshBasicMaterial({ color: 0x22ff66 });
+    g.userData.lamps = [-.36, -.12, .12, .36].map(lx => { const l = new THREE.Mesh(new THREE.BoxGeometry(.2, .08, .2), off); l.position.set(lx, 1.33, -.35); g.add(l); return l; });
+    for (const lx of [-.56, .56]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .2), green); l.position.set(lx, 1.33, -.35); g.add(l); }
+    g.userData.mats = { amber, off };
+    const head = new THREE.MeshBasicMaterial({ color: 0xf4f7ff }); for (const sd of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.42, .07, .05), head); h.position.set(sd * .6, .55, 2.3); h.rotation.x = -.5; g.add(h); }
+    const tail = new THREE.MeshBasicMaterial({ color: 0xff1030 }); const tl = new THREE.Mesh(new THREE.BoxGeometry(1.7, .06, .04), tail); tl.position.set(0, .74, -2.43); g.add(tl);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = o.material === paint || o.material === dark; o.receiveShadow = true; } });
+    g.visible = false; scene.add(g);
+    return g;
+  }
+  function updateSC(R) {
+    const sc = R && R.fl && R.fl.sc, on = !!sc && sc.phase !== 'gone';
+    if (!on) { if (scCar) scCar.visible = false; return; }
+    if (!scCar) scCar = makeSafetyCar();
+    scCar.visible = true;
+    const i = sc.idx, j = (i + 1) % T.n, slope = (T.y[j] - T.y[(i - 1 + T.n) % T.n]) / (2 * T.ds);
+    scCar.position.set(sc.x, sc.y || T.y[i], sc.z); scCar.rotation.set(-Math.atan(slope), sc.h, 0, 'YXZ');
+    for (const w of scCar.userData.wheels) w.rotation.x += sc.u / 0.35 / 60;
+    const flash = sc.lights && (performance.now() % 500) < 250, M = scCar.userData.mats;
+    scCar.userData.lamps.forEach((l, k) => l.material = sc.lights && ((k < 2) === flash) ? M.amber : M.off);
+  }
   function updateMeshes(R, dt) {
     if (!R) return;
     updateView();
+    updateSC(R);
     const now = performance.now(), blink = (now % 250) < 125;
     const lodK=S.gfxAuto?lodScale[perf.level]:1, range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov)*(KART?.6:1)*lodK;
     let warm = null, closest = (range * 1.75) ** 2;
@@ -2443,6 +2501,18 @@
       mg.fillStyle='#77e1ff'; mg.beginPath(); mg.arc(x,y,8,0,7); mg.fill();
       mg.strokeStyle='#102338'; mg.lineWidth=2; mg.stroke();
     }
+    const F = R.fl;
+    if (F && R.mode === 'race') {
+      mg.lineCap = 'round'; mg.lineWidth = 9;
+      for (const z of F.zones) {
+        mg.strokeStyle = z.dbl ? '#ffb000' : '#ffe14a'; mg.beginPath();
+        const i0 = Math.round((z.s - 180 * (KART ? .4 : 1)) / T.ds), i1 = Math.round((z.s + 40) / T.ds);
+        for (let i = i0; i <= i1; i += 2) { const k = ((i % T.n) + T.n) % T.n, [x, y] = mapF(T.px[k], T.pz[k]); i === i0 ? mg.moveTo(x, y) : mg.lineTo(x, y); }
+        mg.stroke();
+      }
+      if (F.sc && F.sc.phase !== 'gone') { const [x, y] = mapF(F.sc.x, F.sc.z); mg.fillStyle = '#ffd21a'; mg.fillRect(x - 11, y - 8, 22, 16); mg.fillStyle = '#111'; mg.font = '700 12px sans-serif'; mg.textAlign = 'center'; mg.fillText('SC', x, y + 4.5); }
+      if (F.red) { mg.strokeStyle = '#e8112d'; mg.lineWidth = 10; mg.strokeRect(5, 5, 350, 350); }
+    }
     for (const c of R.cars) { if (c.player || c.gone) continue; const [x, y] = mapF(c.x, c.z); mg.globalAlpha = c.out ? 0.4 : 1; mg.fillStyle = css(c.color); mg.beginPath(); mg.arc(x, y, 7, 0, 7); mg.fill(); mg.strokeStyle = '#111'; mg.lineWidth = 2; mg.stroke(); }
     mg.globalAlpha = 1;
     const p = R.player; if (p) { const [x, y] = mapF(p.x, p.z); mg.fillStyle = '#e8112d'; mg.beginPath(); mg.arc(x, y, 10, 0, 7); mg.fill(); mg.strokeStyle = '#fff'; mg.lineWidth = 3.5; mg.stroke(); }
@@ -2627,6 +2697,7 @@
     const ru = R.rules; $('tPen').classList.toggle('hidden', !pc.pen.time); showText($('tPen').lastChild, `+${pc.pen.time} s`);
     $('tWarn').classList.toggle('hidden', !(ru.on && R.mode === 'race' && pc.pen.warn)); showText($('tWarn').lastChild, `${pc.pen.warn} / ${ru.warnings}`);
     tickNotices(dt, pc);
+    flagHud(R, pc, dt);
     $('lights').classList.toggle('hidden', R.state !== 'lights');
     const count = R.state === 'lights' ? R.lights : 0;
     if (lastLights !== count) {
@@ -2678,6 +2749,8 @@
         toast(label+' · '+fmt(e.t)+(e.inv?'  /  Track limits':''),2250,e.inv?'var(--yel)':final?'white':e.pb?'var(--grn)':'',final?'flag':'time',final?3:1);
       }
       else if (e.type === 'steward') notice(e);
+      else if (e.type === 'flag') flagEvent(R, e);
+      else if (e.type === 'restart') { const pc = R.player; toast(`Restart · ${R.rolling ? 'rolling' : 'standing'} start · lap ${clamp(pc.lap + 1, 1, R.laps)} of ${R.laps}`, 2600, 'var(--grn)', 'flag', 4); lastLights = -1; secEls.forEach(s => s.style.background = ''); }
       else if (e.type==='fastest' && R.cars.length>1 && !R.playerDone) {
         toast('Fastest lap · '+e.car.name+'   '+fmt(e.t),2200,'var(--pur)','time',2);
       }
@@ -2692,6 +2765,37 @@
       setTimeout(() => { if (race === R) showResults(); }, e.type === 'finish' ? 2100 : 1100); }
     }
     R.events.length = 0;
+  }
+
+  // ---------- flags: what race control is showing the player ----------
+  let flagKey = '', greenT = 0;
+  function flagHud(R, pc, dt) {
+    const F = R.fl, box = $('flagBox');
+    let cls = '', name = '', text = '';
+    greenT -= dt;
+    if (R.mode !== 'race' || !F || pc.finished || pc.out) cls = '';
+    else if (R.state === 'red') { cls = 'red'; name = 'Red flag'; text = `Session suspended · restart in ${Math.max(0, Math.ceil(F.red.wait - F.red.t))} s · ${R.rolling ? 'rolling' : 'standing'} start`; }
+    else if (F.red) { cls = 'red wave'; name = 'Red flag'; text = 'Slow down · the session is being stopped'; }
+    else if (pc.flag === 'sc') {
+      const sc = F.sc; cls = 'sc';
+      name = !sc || sc.phase === 'gone' ? 'Safety car ending' : sc.phase === 'in' ? 'Safety car in this lap' : 'Safety car';
+      text = !sc || sc.phase === 'gone' ? 'No overtaking until the control line' : 'No overtaking · stay within ten car lengths';
+    }
+    else if (pc.flag === 'dyellow') { cls = 'yel dbl wave'; name = 'Double yellow'; text = 'Slow down, be ready to stop · no overtaking'; }
+    else if (pc.flag === 'yellow') { cls = 'yel wave'; name = 'Yellow flag'; text = 'Hazard ahead · no overtaking'; }
+    else if (greenT > 0) { cls = 'grn'; name = 'Green flag'; text = 'Track clear'; }
+    const key = cls + name + text;
+    if (key === flagKey) return; flagKey = key;
+    box.hidden = !cls; if (!cls) return;
+    box.className = cls; showText($('flagName'), name); showText($('flagText'), text);
+  }
+  function flagEvent(R, e) {
+    const pc = R.player;
+    if (e.local) { if (e.flag === 'green' && e.was !== 'sc' && e.was !== 'red') greenT = 2; if (e.flag === 'yellow' || e.flag === 'dyellow') AU.beep(); return; }
+    if (e.flag === 'sc') { toast('Safety car deployed · no overtaking', 2600, 'var(--yel)', 'warn', 4); AU.alert('warn'); }
+    else if (e.flag === 'scin') toast('Safety car in this lap · get ready', 2200, 'var(--yel)', 'flag', 3);
+    else if (e.flag === 'green') { greenT = 2.5; toast(pc && pc.scq ? 'Green flag · overtake after the control line' : 'Green flag · racing resumes', 2000, 'var(--grn)', 'flag', 3); }
+    else if (e.flag === 'red') { toast(e.final ? 'Red flag · the race is over, result taken now' : 'Red flag · session suspended', 2600, 'var(--red)', 'warn', 4); AU.alert('pen'); }
   }
   // ---------- stewards' notices ----------
   const notes = [];

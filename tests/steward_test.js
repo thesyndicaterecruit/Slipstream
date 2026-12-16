@@ -2,14 +2,15 @@
 const THREE = require('three'); const fs = require('fs');
 const SIM = new Function('THREE', fs.readFileSync('sim.js', 'utf8') + '; return SIM;')(THREE);
 const { T, W } = SIM;
-function setup(laps = 5, stewards = 1) {
-  const R = SIM.createRace({ mode: 'race', opp: 1, laps, diff: 0.95, auto: true, assist: { abs: true, tc: true, steer: true }, damage: 1, stewards, seed: 2 });
+function setup(laps = 5, stewards = 1, opp = 1) {
+  const R = SIM.createRace({ mode: 'race', opp, laps, diff: 0.95, auto: true, assist: { abs: true, tc: true, steer: true }, damage: 1, stewards, seed: 2 });
   R.state = 'run'; R.t = 30; R.lights = 0;
   for (const c of R.cars) { c.hold = false; c.ai = null; c.lap = 2; c.maxLap = 2; c.assist = { abs: true, tc: true, steer: true }; }
-  const [A, B] = R.cars[0].player ? R.cars : [R.cars[1], R.cars[0]];
-  A.name = 'A'; B.name = 'B';
-  if (SIM.carP) { B.team = A.team; B.P = SIM.carP(A.team, A.fuel); B.prof = A.prof; }
-  return { R, A, B };
+  const A = R.cars.find(c => c.player), [B, C] = R.cars.filter(c => !c.player);
+  A.name = 'A'; B.name = 'B'; if (C) C.name = 'C';
+  for (const o of [B, C]) if (o && SIM.carP) { o.team = A.team; o.P = SIM.carP(A.team, A.fuel); o.prof = A.prof; }
+  if (C) put(C, 3000, 0, 50);
+  return { R, A, B, C };
 }
 function put(c, s, lat, u, headOff = 0) {
   const i = Math.floor(((s % T.len) + T.len) % T.len / T.ds) % T.n;
@@ -87,4 +88,23 @@ const show = (name, ev, R) => console.log(`\n${name}\n  ` + (ev.length ? ev.join
   for (let n = 0; n < 2; n++) { const ap = T.apexes[(n * 2 + 1) % T.apexes.length], ki = (ap + 14) % T.n, sd = -T.side[ap], sp = T.vp[ki] * 0.97; put(A, ki * T.ds, sd * (W + 0.3), sp);
     log.push(...run(R, 2.5, t => { drive(A, t < 0.7 ? sd * (W + 3.4) : T.off[A.idx], sp); drive(B, 0, 50); })); }
   show('10. Same thing twice in a 2-lap race (1 warning, then 2 s)', log, R);
+}
+
+// ---- avoidability: could the car behind have avoided the one in front? ----
+// C is stopped in the lane; B brakes hard for it late; A is following B
+const stopFor = (B, C) => ({ brake: C.s - B.s < 48 });
+{ // 11. A two car-lengths behind B: no time to react
+  const { R, A, B, C } = setup(5, 1, 2); put(C, 260, 0, 0); put(A, 182, 0, 50); put(B, 190.5, 0, 50);
+  show('11. B brakes hard for a stopped car, A is 3 m behind and cannot react in time (expect no penalty)', run(R, 6, t => { drive(C, 0, 0, { brake: true }); drive(B, 0, 0, stopFor(B, C)); drive(A, 0, 50, { brake: t > 0.6 }); }), R);
+}
+{ // 12. A 50 m behind, ignores it
+  const { R, A, B, C } = setup(5, 1, 2); put(C, 300, 0, 0); put(A, 172, 0, 50); put(B, 225, 0, 50);
+  show('12. B brakes hard for a stopped car, A is 50 m behind and drives into B (expect A at fault)', run(R, 6, t => { drive(C, 0, 0, { brake: true }); drive(B, 0, 0, stopFor(B, C)); drive(A, 0, 50); }), R);
+}
+{ // 13. chain reaction: C rams A, pushing A into B
+  const { R, A, B, C } = setup(5, 1, 2); put(C, 90, 0, 62); put(A, 104, 0, 44); put(B, 113, 0, 44);
+  show('13. C rams A from behind and pushes A into B (expect only C penalised)', run(R, 6, t => { drive(C, 0, 70); drive(A, 0, 44); drive(B, 0, 44); }), R);
+}
+{ // 14. penalty sizes by race length
+  for (const laps of [2, 3, 5, 8]) { const { R } = setup(laps); const r = R.rules; console.log(`\n14. ${laps} laps: track limits ${r.limitsPen} s, minor collision ${r.colMinor} s, major collision ${r.colMajor} s, ${r.warnings} warnings`); }
 }

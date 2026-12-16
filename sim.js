@@ -845,7 +845,7 @@ function createSimulation(snapshot, seriesId) {
     P.m = P.team.mass + c.fuel;
     let thr = I.thr, brk = I.brk;
     if (c.hold) { thr = 0; brk = 1; }
-    if (c.out) { thr = 0; brk = 1; }
+    if (c.out) { thr = 0; if (!c.ai) brk = 1; }
     if (c.roll && !c.ai && c.u > c.roll.v) thr = 0;   // rolling start: held at the formation pace until the green light
     if (c.auto && !c.hold) {
       if (c.gear > 0) { if (c.u < 0.8 && I.brk > 0.5 && I.thr < 0.05) { c.revT += dt; if (c.revT > 0.6) { c.gear = -1; c.revT = 0; } } else c.revT = 0; }
@@ -1130,7 +1130,8 @@ function createSimulation(snapshot, seriesId) {
     const inside = T.side[ap], cornerSoon = dA < 230 * VL && vp[ap] < c.u - 6 * VS, straight = !cornerSoon && vp[j] > 80 * VS;
     const curLat = off[j] + A.off;
     let wl = dA < 70 * VL ? 1.0 : dA < 160 * VL ? 0.3 : 0.03;
-    if (c.lap < 1 && t < 7) wl *= 0.05;
+    const st = c.lap < 1 ? t : c.rsT !== undefined ? t - c.rsT : 99, noPass = !!c.flag && c.flag !== 'green';
+    if (st < 7) wl *= 0.05;
     // who is around us
     let ahead = null, ga = 1e9, behind = null, gb = 1e9, overlap = false;
     const cars2 = [];
@@ -1146,7 +1147,7 @@ function createSimulation(snapshot, seriesId) {
     A.stuckT = ahead && ga < 6 * VL + u * 0.6 ? (A.stuckT || 0) + 0.1 : Math.max(0, (A.stuckT || 0) - 0.3);
     const ag = Math.min(1, A.aggr + A.stuckT / 25);
     // attack: car ahead, corner coming -> dive down the inside and brake late, or go round the outside if the inside is shut
-    const attacking = ahead && cornerSoon && ga < 8 * VL + u * 0.45 * ag && (c.u > ahead.u - 1.5 * VS || ga < 8 * VL);
+    const attacking = !noPass && ahead && cornerSoon && ga < 8 * VL + u * 0.45 * ag && (c.u > ahead.u - 1.5 * VS || ga < 8 * VL);
     const atkSide = attacking ? (ahead.lat * inside > 1.6 * SZ ? -inside : inside) : 0;
     // defend: someone close behind and quicker, before the braking zone, one move per corner
     const threat = behind && gb < 4 * VL + u * 0.4 && (behind.u > c.u - 0.5 * VS || gb < 10 * VL);
@@ -1155,15 +1156,16 @@ function createSimulation(snapshot, seriesId) {
     if (straight && ahead && ga < 40 * VL) wl *= 0.3;
     let best = curLat, bc = 1e18;
     for (let lat = -lim; lat <= lim + 1e-6; lat += 0.5 * SZ) {
-      let cost = wl * (lat - off[j]) ** 2 + (c.lap < 1 && t < 6 ? 0.3 : 0.1) * (lat - curLat) ** 2;
+      let cost = wl * (lat - off[j]) ** 2 + (st < 6 ? 0.3 : 0.1) * (lat - curLat) ** 2;
       for (const q of cars2) {
         const x = Math.abs(lat - q.olat);
         if (q.g > -6.5 * VL && q.g < 7.5 * VL) { if (x < 2.8 * SZ) cost += 45 * (1 - x / (2.8 * SZ)) ** 2 + 4; }          // never drive into a car we'd be alongside
         else if (q.g >= 7.5 * VL && q.d < 70 * VL && x < 2.5 * SZ) {                                                // stuck behind
           const closing = clamp((c.u - q.o.u) / (4 * VS), 0, 1);
           // on a straight sit in the tow until close, then pull out; elsewhere get out of the dirty air if quicker
-          const early = c.lap < 1 && t < 6, pull = early ? closing > 0.5 && q.d < 14 * VL : c.ers.otOn || closing > 0.25 ? q.d < 40 * VL : q.d < 14 * VL;
-          const k = straight ? (!pull ? -1.0 * Math.min(1, (c.u / (75 * VS)) ** 2) : 2 + 7 * A.aggr * Math.max(closing, 0.3)) : cornerSoon && closing > 0.3 ? 1 + 3 * A.aggr * closing : 0;
+          const owed = q.o.gb && q.o.gb.cars.includes(c), np = noPass && !owed;   // a car giving a place back may be passed
+          const early = st < 6, pull = np ? false : early ? closing > 0.5 && q.d < 14 * VL : c.ers.otOn || closing > 0.25 ? q.d < 40 * VL : q.d < 14 * VL;
+          const k = np ? -0.5 : straight ? (!pull ? -1.0 * Math.min(1, (c.u / (75 * VS)) ** 2) : 2 + 7 * A.aggr * Math.max(closing, 0.3)) : cornerSoon && closing > 0.3 ? 1 + 3 * A.aggr * closing : 0;
           cost += k * (1 - x / (2.5 * SZ));
         }
       }
@@ -1193,7 +1195,17 @@ function createSimulation(snapshot, seriesId) {
   const AIBRK = KART ? 1 : 1.045;
   function aiDrive(c, cars, t, dt, blk, bg, push) {
     const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
-    if (c.out) { I.thr = 0; I.brk = 1; I.steerRad = 0; return; }
+    if (c.out) {
+      // a car that is out pulls off the racing surface before it stops, if it still can
+      I.thr = 0;
+      if (Math.abs(c.u) < 3 || Math.abs(c.lat) > W + 2.5 * SZ) { I.brk = 1; I.steerRad = 0; return; }
+      I.brk = c.u > 15 * VS ? 0.35 : 0.12;
+      const lt = Math.sign(c.lat || 1) * Math.min(W + 4 * SZ, T.wall[i] - 2 * SZ), j = (i + Math.max(2, Math.round((7 * VL + c.u * 0.6) / ds))) % n;
+      const dx = px[j] + lx[j] * lt - c.x, dz = pz[j] + lz[j] * lt - c.z, sh = Math.sin(c.h), ch = Math.cos(c.h);
+      const al = Math.atan2(dx * ch - dz * sh, Math.max(dx * sh + dz * ch, 0.5));
+      I.steerRad = clamp(Math.atan(2 * c.P.L * Math.sin(al) / Math.hypot(dx, dz)), -0.25, 0.25);
+      return;
+    }
     A.pt -= dt; if (A.pt <= 0 && !c.roll) { A.pt = 0.1; plan(c, cars, t); }
     if (c.roll) A.tOff = c.roll.lat - off[i];
     const look = Math.max(3, Math.round((c.u * 0.45 + 4 * VL) / ds));
@@ -1202,7 +1214,7 @@ function createSimulation(snapshot, seriesId) {
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
-    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 ? 0.96 : 1);
+    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || t - (c.rsT ?? -99) < 40 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 || t - (c.rsT ?? -99) < 8 ? 0.96 : 1);
     if (c.pit) {
       const grip=c.pit.grip;
       // Back off sooner on worn tyres, but don't exceed the car's straight-line speed.
@@ -1214,6 +1226,14 @@ function createSimulation(snapshot, seriesId) {
     // car directly ahead in our lane: match its speed rather than run into it
     if (c.roll) vt = c.roll.v;
     else if (blk) vt = Math.min(vt, blk.u + Math.min(0, blk.ax) * 0.12 + Math.max(-3 * VS, bg - 7.5 * VL) * (vp[i] > 80 * VS && !braking ? 0.9 : 0.36));
+    // flags: lift through a yellow, slow right down under a red, queue behind the safety car (or the car ahead in the train)
+    const fl = c.flag;
+    if (fl === 'yellow') vt *= 0.93; else if (fl === 'dyellow') vt *= 0.7;
+    // keep station on the car ahead: brake in good time when closing on it, then hold the gap
+    const keep = (q, want) => { const ex = q.gap - want; return ex > 0 ? Math.sqrt(q.u * q.u + 2 * 7 * VS * ex) : q.u + Math.max(-4 * VS, ex * 0.5); };
+    if ((fl === 'yellow' || fl === 'dyellow') && c.queue && c.queue.gap < 50 * VL) vt = Math.min(vt, keep(c.queue, 12 * VL));
+    else if (fl === 'red') vt = Math.min(vt, 22 * VS);
+    else if (fl === 'sc' && c.queue) vt = Math.min(vt * 0.85, keep(c.queue, 16 * VL));
     A.off += clamp(A.tOff + push * 0.6 - A.off, -3.5 * SZ * dt, 3.5 * SZ * dt);
     const Ld = 7 * VL + c.u * 0.34, j = (i + Math.max(2, Math.round(Ld / ds))) % n;
     const lt = clamp(off[j] + A.off, -lim, lim);
@@ -1230,11 +1250,12 @@ function createSimulation(snapshot, seriesId) {
   // ---------- Stewards: track limits, corner cuts and collisions, judged for every car ----------
   const CARLEN = 5.4 * SZL;
   const turnOf = i => { let best = 0, bd = 1e9; T.apexes.forEach((a, k) => { let d = Math.abs(a - i); d = Math.min(d, T.n - d); if (d < bd) { bd = d; best = k; } }); return bd < 70 ? 'Turn ' + (best + 1) : 'the straight'; };
-  // harsher per offence in longer races, fewer warnings in short ones
+  // Penalties are F1's tiers (5 s, 10 s) scaled to the race length: a 10 s penalty decides a 55-lap race by a place or two,
+  // so a 5-lap race gets 4 s for the same offence and a 2-lap sprint 2 s. Fewer track-limits warnings in short races.
   function rulesFor(o) {
     const laps = o.laps || 3, level = o.stewards === undefined ? 1 : o.stewards, strict = level === 2;
-    const base = laps <= 2 ? 2 : laps <= 4 ? 3 : 5;
-    return { on: level > 0, warnings: Math.max(1, (laps <= 2 ? 1 : laps <= 4 ? 2 : 3) - (strict ? 1 : 0)), limitsPen: base, cutPen: base, colMinor: base, colMajor: Math.min(10, base * 2),
+    const k = clamp(0.1 + laps * 0.05, 0.2, 1), sec = x => Math.max(1, Math.round(x * k));
+    return { on: level > 0, warnings: Math.max(1, (laps <= 2 ? 1 : laps <= 4 ? 2 : 3) - (strict ? 1 : 0)), limitsPen: sec(5), cutPen: sec(5), colMinor: sec(5), colMajor: sec(10),
       giveBack: 12, cutGain: strict ? 0.35 : 0.5, warnGain: strict ? 0.08 : 0.15, blameMin: strict ? 0.4 : 0.45 };
   }
   const dmgSum = c => { const D = c.dmg; return D.fwL + D.fwR + D.rw + D.floor + D.susp.reduce((x, y) => x + y, 0) + D.off.filter(Boolean).length * 2; };
@@ -1274,56 +1295,123 @@ function createSimulation(snapshot, seriesId) {
     const offRecent = h.some(x => x.t >= R.t - 1.8 && x.t <= R.t - 0.15 && x.surf >= 2);
     return Object.assign({}, e || { u: c.u, lat: c.lat, vlat: 0, brk: 0, beta: 0, r: 0, surf: 0, idx: c.idx, wrong: 0 }, { offRecent });
   }
+  const zoneOf = l => l[0] > 1.5 * SZL ? 'f' : l[0] < -1.2 * SZL ? 'r' : 's';
+  // The car in front slowed: was that the braking the corner asks for, or sudden (a spin, a moment off, a hit, a brake test,
+  // traffic)? If sudden, could the car behind have stopped or steered round it, allowing a racing driver's reaction time,
+  // and did it try? Worked out from the last couple of seconds of both cars' history at the moment of contact.
+  function rearCheck(f, v, R) {
+    const hf = f.hist, hv = v.hist, n = hv.length;
+    const out = { sudden: false, avoidable: true, took: false, brakeTest: false, lostCtl: false };
+    if (n < 4 || hf.length < 4) return out;
+    const dec = j => (hv[j - 1].u - hv[j].u) / Math.max(0.05, hv[j].t - hv[j - 1].t);
+    const ctl = e => Math.abs(e.beta) > 0.22 || Math.abs(e.r) > 1.3 || e.surf >= 2 || e.wrong > 0.3;
+    const odd = j => ctl(hv[j]) || (dec(j) > 3.5 * VS && v.prof.vb[hv[j].idx] > hv[j].u + 6 * VS);
+    // walk back from the contact through the run of sudden samples (one quiet sample allowed)
+    let tb = -1, miss = 0;
+    for (let j = n - 1; j >= 1 && hv[j].t > R.t - 2.5; j--) {
+      if (odd(j)) { tb = j; miss = 0; } else if (tb < 0 ? hv[j].t < R.t - 0.6 : ++miss > 1) break;
+    }
+    if (tb < 0) return out;
+    const e0 = hv[tb - 1], t0 = e0.t;
+    let f0 = hf[0]; for (const e of hf) if (e.t <= t0) f0 = e;
+    out.sudden = true;
+    out.lostCtl = hv.slice(tb).some(ctl);
+    out.brakeTest = !out.lostCtl && hv.slice(tb).some(e => e.brk > 0.6) && !e0.traffic && !v.dmg.off.some(Boolean) && (v.lastHit?.t ?? -9) < t0 - 1;
+    // could it stop? Follower holds its speed for a reaction time, then brakes at what its grip allows; the lead slows as it did
+    const react = 0.3, Pf = f.P, aF = vv => (KART ? 0.55 : 0.85) * (grip(vv, Pf) * 0.92 + Pf.kd * vv * vv / Pf.m);
+    const lead = tt => { if (tt >= R.t) return Math.max(0, v.u - Math.max(0, dec(n - 1)) * (tt - R.t)); let k = tb; while (k < n - 1 && hv[k].t < tt) k++; return hv[k].u; };
+    let gap = Math.max(0, e0.tot - f0.tot - CARLEN), uf = f0.u, stop = false;
+    for (let tt = t0, step = 0.02; tt < t0 + 5; tt += step) {
+      const ul = lead(tt);
+      if (tt > t0 + react) uf = Math.max(0, uf - aF(uf) * step);
+      if (uf <= ul) { stop = true; break; }
+      gap -= (uf - ul) * step; if (gap <= 0) break;
+    }
+    // could it steer round? Room beside the car in front, on the track, with nobody there, and the time to move across
+    const avail = R.t - t0, wd = 2 * CR * (KART ? 1.4 : 1.05);
+    let steer = false;
+    for (const sd of [-1, 1]) {
+      const tgt = e0.lat + sd * wd, need = Math.abs(tgt - f0.lat);
+      if (Math.abs(tgt) > W - 0.6 * SZ) continue;
+      if (R.cars.some(o => o !== f && o !== v && !o.gone && Math.abs(total(o) - f0.tot) < CARLEN * 2 && Math.abs(o.lat - tgt) < wd)) continue;
+      if (avail > react + Math.sqrt(2 * need / (0.6 * grip(Math.max(10, f0.u), Pf))) + 0.1) steer = true;
+    }
+    out.avoidable = stop || steer;
+    // avoiding action: hard on the brakes, or a clear move sideways, after the reaction time
+    const later = hf.filter(e => e.t > t0 + 0.15);
+    out.took = later.some(e => e.brk > 0.5) || later.some(e => Math.abs(e.lat - f0.lat) > 0.8 * SZ);
+    return out;
+  }
   function noteContact(R, a, b, vn, la, lb) {
     if (R.mode !== 'race' || R.state !== 'run' || !R.rules.on || a.out || b.out) return;
     const key = Math.min(a.id, b.id) + '-' + Math.max(a.id, b.id);
     let inc = R.incs.find(x => x.key === key && (x.stage === 0 || R.t - x.last < 5));
     if (inc && inc.stage > 0) { if (inc.stage === 1) { inc.last = R.t; inc.vn = Math.max(inc.vn, vn); } return; }   // same crash still settling
     const traffic = c => R.cars.some(o => o !== a && o !== b && !o.gone && total(o) - total(c) > 0 && total(o) - total(c) < 30 && Math.abs(o.lat - c.lat) < 3);
-    if (!inc) { inc = { key, a, b, t0: R.t, last: R.t, vn, la, lb, sa: Object.assign(snap(a, R, 0.35), { traffic: traffic(a) }), sb: Object.assign(snap(b, R, 0.35), { traffic: traffic(b) }), dA: dmgSum(a), dB: dmgSum(b), totA: total(a), totB: total(b), mbA: 0, mbB: 0, offA: false, offB: false, stage: 0, idx: a.idx }; R.incs.push(inc); }
+    if (!inc) {
+      // knocked: hit by a third car in the moments before; pushed: shoved from behind into this one
+      const knock = (c, o) => c.lastHit && c.lastHit.o !== o && c.lastHit.t > R.t - 1.5, pushed = (c, o) => knock(c, o) && c.lastHit.rear && c.lastHit.t > R.t - 1.2;
+      inc = { key, a, b, t0: R.t, last: R.t, vn, la, lb, sa: Object.assign(snap(a, R, 0.35), { traffic: traffic(a) }), sb: Object.assign(snap(b, R, 0.35), { traffic: traffic(b) }), dA: dmgSum(a), dB: dmgSum(b), totA: total(a), totB: total(b), mbA: 0, mbB: 0, offA: false, offB: false, stage: 0, idx: a.idx,
+        knockA: knock(a, b), knockB: knock(b, a), pushA: pushed(a, b), pushB: pushed(b, a) };
+      const zA = zoneOf(la), zB = zoneOf(lb);
+      if ((zA === 'f' && zB === 'r') || (zB === 'f' && zA === 'r')) { const f = zA === 'f' ? a : b; inc.rear = rearCheck(f, f === a ? b : a, R); }
+      R.incs.push(inc);
+    }
     inc.last = R.t; inc.vn = Math.max(inc.vn, vn);
+    a.lastHit = { t: R.t, o: b, rear: zoneOf(la) === 'r' }; b.lastHit = { t: R.t, o: a, rear: zoneOf(lb) === 'r' };
   }
   // who caused it? weigh the evidence from just before the contact
   function decide(R, inc) {
     const { a, b } = inc, ru = R.rules;
     let A = 0, B = 0; const why = { a: '', b: '' };
     const add = (c, v, reason) => { if (c === a) { A += v; if (v > 0.25 && !why.a) why.a = reason; } else { B += v; if (v > 0.25 && !why.b) why.b = reason; } };
-    const sn = c => c === a ? inc.sa : inc.sb;
+    const sn = c => c === a ? inc.sa : inc.sb, knocked = c => c === a ? inc.knockA : inc.knockB;
     const ahead = inc.totB > inc.totA ? b : a, behind = ahead === a ? b : a;
     const overlap = clamp(1 - Math.abs(inc.totB - inc.totA) / CARLEN, 0, 1);
-    const zone = l => l[0] > 1.5 ? 'f' : l[0] < -1.2 ? 'r' : 's', zA = zone(inc.la), zB = zone(inc.lb);
+    const zA = zoneOf(inc.la), zB = zoneOf(inc.lb);
+    let hitCar = null, note = '';
     if (((zA === 'f' && zB === 'r') || (zB === 'f' && zA === 'r')) && overlap < 0.6) {
-      // nose into gearbox: the car behind is responsible unless the one in front brake-tested or rejoined in its path
-      const hitter = zA === 'f' ? a : b, hit = hitter === a ? b : a, sh = sn(hitter), sv = sn(hit), closing = sh.u - sv.u;
-      const brakeTest = sv.brk > 0.6 && hit.prof.vb[sv.idx] > sv.u + 10 && !sv.traffic && sv.surf < 2 && Math.abs(sv.beta) < 0.15 && !hit.dmg.off.some(Boolean);
-      if (brakeTest) add(hit, 0.9, `Braked unnecessarily in front of ${hitter.name}`);
-      else if (!sv.offRecent) add(hitter, 0.55 + 0.35 * clamp(closing / 8, 0, 1), `Ran into the back of ${hit.name}`);
+      // nose into gearbox: the car behind keeps its distance, unless the one in front slowed suddenly and it had no way out
+      const hitter = zA === 'f' ? a : b, hit = hitter === a ? b : a, sh = sn(hitter), sv = sn(hit), closing = sh.u - sv.u, rc = inc.rear || {};
+      hitCar = hit;
+      if (hitter === a ? inc.pushA : inc.pushB) note = `${hitter.name} was pushed into ${hit.name}`;
+      else if (rc.brakeTest && sv.surf < 2) add(hit, 0.9, `Braked unnecessarily in front of ${hitter.name}`);
+      else if (sv.offRecent) { /* rejoined in front of it: judged below */ }
+      else if (!rc.sudden) add(hitter, 0.55 + 0.35 * clamp(closing / (8 * VS), 0, 1) - (rc.took ? 0.15 : 0), `Ran into the back of ${hit.name}`);
+      else if (!rc.avoidable) note = `${hit.name} slowed suddenly, ${hitter.name} could not avoid it`;
+      else add(hitter, (rc.took ? 0.3 : 0.5) + 0.25 * clamp(closing / (8 * VS), 0, 1), rc.took ? `Could not stop in time behind ${hit.name}` : `Did not avoid ${hit.name}`);
     } else {
-      // side by side: who moved across into the other's space
+      // side by side: who moved across into the other's space; less blame if squeezed by a third car on the other side
       const toward = (c, o) => sn(c).vlat * Math.sign(sn(o).lat - sn(c).lat);
+      const squeezed = (c, o) => R.cars.some(x => x !== c && x !== o && !x.gone && !x.out && Math.abs(total(x) - total(c)) < CARLEN && Math.sign(x.lat - c.lat) === -Math.sign(o.lat - c.lat) && Math.abs(x.lat - c.lat) < 2.8 * SZ);
       const d = toward(a, b) - toward(b, a);
-      if (d > 0.6) add(a, clamp(d / 3, 0, 0.8), overlap > 0.4 ? `Did not leave room for ${b.name}` : `Moved across into ${b.name}`);
-      if (d < -0.6) add(b, clamp(-d / 3, 0, 0.8), overlap > 0.4 ? `Did not leave room for ${a.name}` : `Moved across into ${a.name}`);
+      if (d > 0.6) add(a, clamp(d / 3, 0, 0.8) * (squeezed(a, b) ? 0.5 : 1), overlap > 0.4 ? `Did not leave room for ${b.name}` : `Moved across into ${b.name}`);
+      if (d < -0.6) add(b, clamp(-d / 3, 0, 0.8) * (squeezed(b, a) ? 0.5 : 1), overlap > 0.4 ? `Did not leave room for ${a.name}` : `Moved across into ${a.name}`);
       const sb = sn(behind), sa = sn(ahead);
-      if (overlap < 0.35 && sb.u - sa.u > 4 && behind.prof.vb[sb.idx] < sb.u - 4) add(behind, 0.5, `Dived in too late on ${ahead.name}`);
+      if (overlap < 0.35 && sb.u - sa.u > 4 * VS && behind.prof.vb[sb.idx] < sb.u - 4 * VS) add(behind, 0.5, `Dived in too late on ${ahead.name}`);
     }
     for (const c of [a, b]) {
       const sc = sn(c), o = c === a ? b : a;
-      if (Math.abs(sc.beta) > 0.22 || Math.abs(sc.r) > 1.3) add(c, 0.6, `Lost control and collected ${o.name}`);
+      // a car that spins on its own in front and is hit is not to blame for that; nor is one knocked into a spin by a third car
+      if ((Math.abs(sc.beta) > 0.22 || Math.abs(sc.r) > 1.3) && c !== hitCar && !knocked(c)) add(c, 0.6, `Lost control and collected ${o.name}`);
       if (sc.offRecent && !sn(o).offRecent) add(c, 0.6, 'Rejoined the track unsafely');
       if (sc.wrong > 0.3) add(c, 0.9, 'Driving the wrong way');
     }
-    const lap1 = Math.min(a.lap, b.lap) <= 1 ? 0.15 : 0, diff = A - B, turn = turnOf(inc.idx), who = `${a.name} and ${b.name}`;
-    if (Math.max(A, B) < ru.blameMin + lap1 || Math.abs(diff) < 0.3 + lap1) {
-      if (inc.announced) say(R, a.player ? a : b, 'nfa', 'No further action', `${turn}: ${who}, racing incident`, a.player ? b : a);
-      return;
-    }
-    const f = diff > 0 ? a : b, v = f === a ? b : a, reason = (f === a ? why.a : why.b) || `Caused a collision with ${v.name}`;
+    const lap1 = Math.min(a.lap, b.lap) <= 1 || R.t - (R.restart ? R.goT : -99) < 25 ? 0.15 : 0, diff = A - B, turn = turnOf(inc.idx), who = `${a.name} and ${b.name}`;
+    const nfa = sub => { if (inc.announced) say(R, a.player ? a : b, 'nfa', 'No further action', sub, a.player ? b : a); };
+    if (Math.max(A, B) < ru.blameMin + lap1 || Math.abs(diff) < 0.3 + lap1) return nfa(`${turn}: ${note || who + ', racing incident'}`);
+    const f = diff > 0 ? a : b, v = f === a ? b : a, reason = (f === a ? why.a : why.b) || `Caused a collision with ${v.name}`, margin = Math.abs(diff);
     const dv = dmgSum(v) - (v === a ? inc.dA : inc.dB), spun = (v === a ? inc.mbA : inc.mbB) > 0.6, off = v === a ? inc.offA : inc.offB;
     const gained = (v === a ? inc.totA > inc.totB : inc.totB > inc.totA) && total(f) > total(v);
     const major = dv > 0.5 || v.dmg.off.some(Boolean) || spun || off || v.out;
-    if (!major && !gained && dv < 0.15 && inc.vn < 5) { if (inc.announced) say(R, a.player ? a : b, 'nfa', 'No further action', `${turn}: minor contact between ${who}`, a.player ? b : a); return; }
-    if (major || gained) penalise(R, f, major ? ru.colMajor : ru.colMinor, `${reason} (${turn})`, v);
+    if (!major && !gained && dv < 0.15 && inc.vn < 5 * VS) return nfa(`${turn}: minor contact between ${who}`);
+    // the size of the penalty follows the consequence and how clear-cut the blame is
+    const sec = v.out || (major && margin >= 0.6) ? ru.colMajor : major || gained ? ru.colMinor : 0;
+    // one crash, one penalty: a second car collected in the same accident adds nothing
+    const same = f.pen.colT !== undefined && Math.abs(inc.t0 - f.pen.colT) < 4, had = same ? f.pen.colSec : 0;
+    if (same && sec <= had) return nfa(`${turn}: ${f.name} already penalised for this accident`);
+    f.pen.colT = inc.t0; f.pen.colSec = sec;
+    if (sec) penalise(R, f, sec - had, `${reason} (${turn})`, v);
     else { f.pen.cwarn++; if (f.pen.cwarn > 1) { f.pen.cwarn = 0; penalise(R, f, ru.colMinor, `${reason} (${turn}), second warning`, v); } else say(R, f, 'warn', 'Warning for contact', `${reason} (${turn})`, v); }
   }
   function stewardTick(c, R, dt) {
@@ -1331,17 +1419,41 @@ function createSimulation(snapshot, seriesId) {
     const side = offAll(c);
     if (!side && c.surf === 0 && R.t > 4 && Math.abs(c.u) > 5) c.paceR += (clamp(c.u / Math.max(5, c.prof.vp[c.idx]), 0.6, 1.08) - c.paceR) * dt / 8;
     c.histT -= dt;
-    if (c.histT <= 0) { c.histT = 0.1; c.hist.push({ t: R.t, u: c.u, lat: c.lat, vlat: c.vlat || 0, brk: c.in.brk, beta: Math.atan2(c.v, Math.max(Math.abs(c.u), 3)), r: c.r, surf: c.surf, idx: c.idx, wrong: c.wrong }); if (c.hist.length > 30) c.hist.shift(); }
+    if (c.histT <= 0) { c.histT = 0.1; c.hist.push({ t: R.t, u: c.u, lat: c.lat, vlat: c.vlat || 0, brk: c.in.brk, beta: Math.atan2(c.v, Math.max(Math.abs(c.u), 3)), r: c.r, surf: c.surf, idx: c.idx, wrong: c.wrong, tot: total(c), traffic: R.cars.some(o => { const d = total(o) - total(c); return o !== c && !o.gone && d > 0 && Math.abs(o.lat - c.lat) < 2.5 * SZ && (d < 30 * VL || (o.u < c.u - 5 * VS && d < 20 * VL + c.u * c.u / 25)); }) }); if (c.hist.length > 30) c.hist.shift(); }
     if (side) {
       if (!c.exc) c.exc = { t0: R.t, tot0: total(c), i0: c.idx, u0: Math.abs(c.u), side, quiet: 0, maxOff: 0, ahead: R.cars.filter(o => o !== c && !o.out && !o.gone && total(o) > total(c) && total(o) - total(c) < 150) };
       c.exc.quiet = 0; c.exc.maxOff = Math.max(c.exc.maxOff, Math.abs(c.lat) - W);
     } else if (c.exc) { c.exc.quiet += dt; if (c.exc.quiet > 0.4) { judgeExcursion(c, R); c.exc = null; } }
     c.reset = false;
+    if (R.mode === 'race') flagRules(c, R, dt);
     const g = c.gb;
     if (g) {
-      if (g.cars.every(o => o.out || o.gone || total(o) - total(c) > 2)) { c.gb = null; say(R, c, 'ok', 'Position given back', 'No further action'); }
-      else if (R.t > g.until) { c.gb = null; penalise(R, c, R.rules.cutPen, `Gained a position by leaving the track at ${g.turn}`); }
+      if (g.cars.every(o => o.out || o.gone || total(o) - total(c) > 2)) { c.gave = { cars: g.cars, t: R.t }; c.gb = null; say(R, c, 'ok', 'Position given back', 'No further action'); }
+      else if (R.t > g.until) { c.gb = null; penalise(R, c, g.why ? R.rules.colMinor : R.rules.cutPen, g.why ? `Overtook ${g.why} (${g.turn})` : `Gained a position by leaving the track at ${g.turn}`); }
     }
+  }
+  function flagRules(c, R, dt) {
+    const ban = c.flag && c.flag !== 'green' && c.flag !== 'red';
+    if (!ban || c.hz) { c.yAhead = null; c.scPass = 0; c.banT = 0; return; }
+    if (c.histT !== 0.1) return;   // check ten times a second, with the history
+    if (!c.banT) c.banT = R.t;
+    const me = total(c), why = c.flag === 'sc' ? 'under the safety car' : 'under yellow flags';
+    // a move already under way as the flag came out is allowed to finish
+    if (c.yAhead && R.t - c.banT > 1.5) for (const o of c.yAhead) {
+      if (o.out || o.gone || o.finished || o.pit?.phase || o.hz || total(o) > me - 1) continue;
+      if ((o.gb && o.gb.cars.includes(c)) || (o.gave && o.gave.cars.includes(c) && R.t - o.gave.t < 3)) continue;   // being given a place back
+      if (c.gb) { if (!c.gb.cars.includes(o)) c.gb.cars.push(o); continue; }
+      const turn = turnOf(c.idx);
+      c.gb = { cars: [o], until: R.t + R.rules.giveBack, turn, why };
+      say(R, c, 'give', `Give the place back to ${o.name}`, `Overtook ${why} at ${turn}`, o);
+    }
+    c.yAhead = R.cars.filter(o => { const d = total(o) - me; return o !== c && !o.gone && !o.out && !o.finished && !o.pit?.phase && !o.hz && d > -1 && d < 40 * VL; });   // ahead or alongside
+    const sc = R.fl.sc;
+    if (c.flag === 'sc' && sc && sc.phase !== 'gone' && me > sc.tot + 2) {
+      if (!c.scPass) say(R, c, 'warn', 'Drop back behind the safety car', 'Overtaking the safety car is not allowed');
+      c.scPass = (c.scPass || 0) + 0.1;
+      if (c.scPass > 5 && c.scPass < 5.15) penalise(R, c, R.rules.colMajor, 'Overtook the safety car');
+    } else c.scPass = 0;
   }
   function stewardIncidents(R) {
     for (const inc of R.incs) {
@@ -1361,6 +1473,149 @@ function createSimulation(snapshot, seriesId) {
       if (inc.stage < 2 || (!overflow && R.t - inc.last < 5)) R.incs[kept++] = inc;
     }
     R.incs.length = kept;
+  }
+
+  // ---------- Flags: yellow, safety car, red, green ----------
+  // A hazard is a stricken car (retired, not yet cleared), a car stopped or crawling, spinning, or facing the wrong way.
+  // Yellow runs from 180 m before it to 40 m past; double yellow when it sits on the racing surface. No overtaking under yellow.
+  // The safety car (not in karting) is kept for the extreme: two stricken cars stranded on the racing surface at once, or one
+  // stranded at a fast part of the track. It runs about a lap. A pile-up (three cars out close together within 12 s, four anywhere,
+  // or three stranded on the surface) is a red flag: the race is suspended, the cars repaired, and restarted from the grid in race
+  // order, the lap that was under way counting as done. A red flag on the last lap ends the race where it stands.
+  // safety car pace: near the normal speed through slow corners, held to about half the top speed elsewhere
+  const NOHZ = [], REDWAIT = 8, scPace = i => Math.min(T.vb[i] * 0.9, T.scV || (T.scV = 0.5 * Math.max(...T.vb)));
+  const leaderOf = R => { let b = null; for (const c of R.cars) if (!c.gone && !c.out && !c.finished && (!b || total(c) > total(b))) b = c; return b; };
+  function hazard(c, R) {
+    if (c.gone || c.finished || c.pit?.phase) return 0;
+    if (c.out) return 2;
+    if (R.t - R.goT < 4) return 0;
+    return (Math.abs(c.u) < (R.fl.sc ? 2.5 : 6) * VS && !c.hold) || Math.abs(Math.atan2(c.v, Math.max(Math.abs(c.u), 3))) > 0.6 || c.wrong > 0.3 ? 1 : 0;
+  }
+  function flagTick(R, dt) {
+    const F = R.fl;
+    if (R.mode !== 'race' || R.state !== 'run') return;
+    let hz = null;   // nothing is allocated while the track is clear
+    for (const c of R.cars) { const k = hazard(c, R); c.hz = k; if (k) (hz || (hz = [])).push({ c, k, on: Math.abs(c.lat) < W + 0.5 * SZ }); }
+    hz = hz || NOHZ;
+    F.zones = hz.length ? hz.map(h => ({ s: h.c.s, dbl: h.on && (h.k === 2 || Math.abs(h.c.u) < 3 * VS), car: h.c })) : NOHZ;
+    const blocked = hz.length ? hz.filter(h => h.k === 2 && h.on) : NOHZ, fast = blocked.some(h => T.vb[h.c.idx] > 50 * VS);
+    F.onT = blocked.length ? F.onT + dt : 0;
+    const lead = leaderOf(R);
+    if (!F.red && lead) {
+      const recent = F.outs.length ? F.outs.filter(o => R.t - o.t < 12) : NOHZ;
+      const pile = recent.length >= 4 || recent.some(o => recent.filter(p => Math.abs(wrapD(p.s - o.s)) < 300 * VL).length >= 3) || blocked.length >= 3;
+      if (pile) redFlag(R, lead);
+      else if (!KART && !F.sc && lead.lap >= 1 && lead.lap < R.laps && ((blocked.length >= 2 && F.onT > 2) || (fast && F.onT > 7))) deploySC(R, lead);
+    }
+    if (F.sc) scTick(R, dt, lead);
+    if (F.red && (F.red.t += dt) > 3) suspend(R);
+    // what each car is shown, and who it queues behind under the safety car
+    let run = null;
+    for (const c of R.cars) {
+      let f = 'green';
+      if (c.gone || c.finished) { c.flag = f; continue; }
+      if (F.red) f = 'red';
+      else if (c.scq) f = 'sc';
+      else for (const z of F.zones) { const d = wrapD(c.s - z.s); if (z.car !== c && d > -180 * VL && d < 40 * VL) { f = z.dbl ? 'dyellow' : 'yellow'; if (z.dbl) break; } }
+      if (c.player && f !== c.flag) R.events.push({ type: 'flag', flag: f, local: true, was: c.flag || 'green' });
+      c.flag = f; c.queue = null;
+      if (f !== 'green' && f !== 'red' && !c.out && !c.hz) {
+        let gap = 1e9, q = null;
+        for (const o of run || (run = R.cars.filter(c => !c.gone && !c.out && !c.finished && !c.pit?.phase))) { if (o === c || o.hz || (o.gb && o.gb.cars.includes(c))) continue; const d = wrapD(o.s - c.s); if (d > 0 && d < gap) { gap = d; q = o; } }
+        const sc = F.sc;
+        if (f === 'sc' && sc && sc.phase !== 'gone') { const d = wrapD(sc.s - c.s); if (d > 0 && d < gap) { gap = d; q = sc; } }
+        if (q) c.queue = { u: q.u, gap };
+        else if (f === 'sc' && T.len - c.s > 250 * VL) c.queue = { u: scPace(c.idx) * 1.1, gap: 16 * VL };   // leader after the safety car has gone in
+      }
+    }
+  }
+  function deploySC(R, lead) {
+    const F = R.fl, frac = lead.s / T.len;
+    const sc = F.sc = { phase: 'out', t: 0, tot: total(lead) + 260 * VL, u: 0, endLap: Math.min(R.laps + 1, lead.lap + (frac < 0.5 ? 1 : 2)), s: 0, x: 0, z: 0, h: 0, idx: 0, lat: 0, lights: true };
+    F.nSC++;
+    scPlace(sc); sc.u = scPace(sc.idx);
+    for (const c of R.cars) if (!c.out && !c.gone && !c.finished) { c.scq = true; c.sm = false; c.drsZone = -1; c.ers.otOn = false; }
+    R.events.push({ type: 'flag', flag: 'sc', laps: sc.endLap - lead.lap });
+  }
+  function scPlace(sc) {
+    const L = T.len; sc.s = ((sc.tot % L) + L) % L;
+    const i = Math.floor(sc.s / T.ds) % T.n, fr = sc.s - i * T.ds; sc.idx = i; sc.lat = T.off[i] * 0.6;
+    sc.x = T.px[i] + T.fx[i] * fr + T.lx[i] * sc.lat; sc.z = T.pz[i] + T.fz[i] * fr + T.lz[i] * sc.lat; sc.h = Math.atan2(T.fx[i], T.fz[i]); sc.y = T.y[i];
+  }
+  function scTick(R, dt, lead) {
+    const F = R.fl, sc = F.sc; sc.t += dt;
+    if (!lead) { F.sc = null; return; }
+    if (sc.phase !== 'gone') {
+      let tgt = scPace(sc.idx);
+      if (sc.tot - total(lead) > 160 * VL) tgt *= 0.7;   // let the leader catch up
+      sc.u += clamp(tgt - sc.u, -9 * dt, 5 * dt); sc.tot += sc.u * dt; scPlace(sc);
+      // the track is clear: lights out, in this lap
+      if (sc.phase === 'out' && lead.lap >= sc.endLap - 1 && sc.t > 8) {
+        if (F.zones.some(z => z.dbl)) { if (lead.s > T.len * 0.6) sc.endLap = Math.min(R.laps + 1, sc.endLap + 1); }
+        else { sc.phase = 'in'; sc.lights = false; R.events.push({ type: 'flag', flag: 'scin' }); }
+      }
+      // peels off into the pit lane (karts never get here); with no pit lane it leaves 300 m before the line
+      if (sc.phase === 'in' && lead.lap >= sc.endLap - 1 && sc.s > T.len + (SERIES.noPits ? -300 : T.pit.entry) && sc.s < T.len - 30) sc.phase = 'gone';
+    }
+    if (lead.lap >= sc.endLap || lead.finished) {
+      F.sc = null; lead.scq = false;
+      R.events.push({ type: 'flag', flag: 'green' });
+    }
+  }
+  function redFlag(R, lead) {
+    const F = R.fl;
+    F.sc = null;
+    for (const c of R.cars) if (!c.out && !c.gone && !c.finished) c.scq = true;
+    if (lead.lap >= R.laps) {
+      // last lap: the race ends as it stands
+      const run = R.cars.filter(c => !c.gone && !c.out && !c.finished).sort((a, b) => total(b) - total(a)), lt = total(lead);
+      R.events.push({ type: 'flag', flag: 'red', final: true });
+      for (const c of run) {
+        c.finished = true; c.finishT = R.t + (lt - total(c)) / Math.max(20 * VS, lead.u); c.scq = false; R.events.push({ type: 'finish', car: c });
+        if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; } else c.ai.skill *= 0.85;
+      }
+      return;
+    }
+    F.red = { t: 0 };
+    R.events.push({ type: 'flag', flag: 'red' });
+  }
+  // the session is stopped: cars wait in the pit lane, crashed cars are cleared, teams repair
+  function suspend(R) {
+    const F = R.fl;
+    for (const inc of R.incs) if (inc.stage < 2) { inc.stage = 2; decide(R, inc); }
+    R.incs.length = 0;
+    for (const c of R.cars) { if (c.out) c.gone = true; c.u = c.v = c.r = c.vx = c.vz = 0; c.w = [0, 0, 0, 0]; c.in.thr = 0; }
+    R.state = 'red'; F.red.t = 0; F.red.wait = REDWAIT;
+    R.events.push({ type: 'suspend' });
+  }
+  function restartRace(R) {
+    const F = R.fl;
+    const run = R.cars.filter(c => !c.gone && !c.out && !c.finished).sort((a, b) => total(b) - total(a));
+    run.forEach((c, k) => {
+      if (c.pit?.phase) { c.pit.phase = ''; c.pit.call = false; }
+      const lap = c.lap;
+      if (R.rolling) { const col = (k % 2 ? -1 : 1) * (T.inside || 1); place(c, T.len - 130 - Math.floor(k / 2) * SERIES.grid, col * 1.35); c.roll = { k, lat: col * 1.35, v: SERIES.pace }; }
+      else place(c, T.len - 14 - k * SERIES.grid, (k % 2 ? -1 : 1) * 3.2);
+      c.lap = c.maxLap = lap;   // crossing the line makes it the next lap: the lap under way when the red flag came out counts as done
+      c.u = c.v = c.r = c.vx = c.vz = 0; c.w = [0, 0, 0, 0]; c.gear = 1; c.steer = 0; c.clutch = 0; c.shiftT = 0;
+      if (R.rolling) { c.u = SERIES.pace; c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
+      c.in.thr = c.in.brk = 0; c.hold = !R.rolling; c.holdT = 0; c.ers.start = true; c.ers.otOn = false;
+      if (!R.rolling) delete c.roll;
+      c.dmg = newDmg();   // repairs are allowed under a red flag (a displaced kart fairing still counts at the finish)
+      c.exc = null; c.gb = null; c.hist = []; c.histT = 0; c.scq = false; c.stuck = 0; c.wrong = 0; c.fresh = true; c.lapInv = false; c.sm = false; c.drsZone = -1; c.yAhead = null; c.scPass = 0; c.flag = "green"; c.queue = null;
+      if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
+      if (c.ai) { c.ai.off = c.ai.tOff = c.lat - T.off[c.idx]; c.ai.pt = 0; c.ai.mode = 'line'; c.ai.stuckT = 0; }
+    });
+    F.red = null; F.restarts++; F.outs.length = 0; F.zones = []; F.onT = 0;
+    R.restart = true; R.state = R.rolling ? 'rolling' : 'lights'; R.lightT = 0; R.lights = 0; R.goAt = 4.5 + hash(F.restarts * 9.1 + R.t) * 1.3;
+    R.events.push({ type: 'restart' });
+  }
+  // what happens at lights out (or the green light of a rolling start), first time and after a red flag
+  function lightsOut(R) {
+    R.state = 'run'; R.lights = 0;
+    if (!R.restart) R.t = 0;
+    R.goT = R.t;
+    for (const c of R.cars) { if (R.restart && !c.gone) { c.rsT = R.t; c.lapStart = R.t; } }
   }
 
   // ---------- Timing and race control ----------
@@ -1411,7 +1666,7 @@ function createSimulation(snapshot, seriesId) {
     if (SERIES.ers && !c.pit?.phase && crossed(T.ot.s)) {
       let gap = 1e9, who = null; for (const o of R.cars) if (o !== c && !o.gone && !o.out && !o.pit?.phase) { let d = o.s - c.s; if (d < 0) d += L; if (d < gap) { gap = d; who = o; } }
       const tg = gap / Math.max(c.u, 10), was = E.otArm;
-      E.otArm = R.mode !== 'race' || (c.lap >= 1 && R.t > 15 && tg < ERS.gap);
+      E.otArm = R.mode !== 'race' || (c.lap >= 1 && R.t > 15 && tg < ERS.gap && !c.scq);
       if (!E.otArm) E.otOn = false;
       if (c.player && R.mode === 'race') R.events.push({ type: 'ot', car: c, on: E.otArm, was, gap: tg, who });
     }
@@ -1420,7 +1675,7 @@ function createSimulation(snapshot, seriesId) {
       if (sec === (c.sec + 1) % 3 && c.lap >= 1) { const st = R.t - c.secStart; c.secT[c.sec] = st; if (c.player) R.events.push({ type: 'sector', i: c.sec, t: st }); }
       c.secStart = R.t; c.sec = sec;
     }
-    if (ps > L * 0.75 && s < L * 0.25) { c.lap++; if (c.lap > c.maxLap) { c.maxLap = c.lap; lapDone(c, R); } E.harv = 0; E.clipT = 0; E.otLap = E.otOn; E.lastDep = E.lapDep; E.lastHarv = E.lapHarv; E.lapDep = E.lapHarv = 0; }
+    if (ps > L * 0.75 && s < L * 0.25) { c.lap++; if (c.scq && !R.fl.sc && !R.fl.red) c.scq = false; if (c.lap > c.maxLap) { c.maxLap = c.lap; lapDone(c, R); } E.harv = 0; E.clipT = 0; E.otLap = E.otOn; E.lastDep = E.lapDep; E.lastHarv = E.lapHarv; E.lapDep = E.lapHarv = 0; }
     else if (ps < L * 0.25 && s > L * 0.75) c.lap--;
     if (c.player && c.lap >= 1 && c.trace) { const b = Math.floor(s / 10); if (b !== c.bin) { c.bin = b; c.trace[b] = R.t - c.lapStart; } }
   }
@@ -1434,13 +1689,13 @@ function createSimulation(snapshot, seriesId) {
     const race = R.mode === 'race', open = !race || c.lap >= SERIES.drsLap;
     const { t, who } = race ? gapAhead(c, R) : { t: 0, who: null };
     const was = c.drsZone === k;
-    c.drsZone = open && (!race || t < SERIES.drsGap) ? k : -1;
+    c.drsZone = open && !c.scq && (!race || t < SERIES.drsGap) ? k : -1;
     if (c.player && race) R.events.push({ type: 'drs', on: c.drsZone === k, open, gap: t, who, lap: c.lap, was });
   }
   function lapDone(c, R) {
     const k = c.lap;
     if (k > 1) prepareLap(c,R);
-    if (k === 1) { if (R.mode !== 'race') c.lapStart = R.t; }
+    if (k === 1 || c.fresh) { if (R.mode !== 'race') c.lapStart = R.t; c.fresh = false; }
     else {
       const lt = R.t - c.lapStart, inv = c.lapInv; c.lapStart = R.t; c.lastLap = lt; c.lastInv = inv;
       const pb = !inv && (!c.bestLap || lt < c.bestLap); if (pb) { c.bestLap = lt; if (c.trace) c.best = c.trace.slice(); }
@@ -1461,6 +1716,7 @@ function createSimulation(snapshot, seriesId) {
     if (c.out || c.finished) return;
     if (c.pit) { c.pit.call=false; if (c.pit.phase) { c.pit.phase=''; c.gone=true; } }
     c.out = true; c.outT = 0; c.why = why || 'DNF';
+    if (R.mode === 'race' && R.state === 'run' && R.fl) R.fl.outs.push({ t: R.t, s: c.s });
     R.events.push({ type: 'retire', car: c });
     if (c.player) R.playerDone = true;
   }
@@ -1468,7 +1724,8 @@ function createSimulation(snapshot, seriesId) {
     if (R.state !== 'run') return;
     const back = Math.sin(c.h) * T.fx[c.idx] + Math.cos(c.h) * T.fz[c.idx] < -0.3;
     c.wrong = back && Math.abs(c.u) > 2 ? c.wrong + dt : 0;
-    if (c.out) { c.outT += dt; if (c.outT > 7 && Math.abs(c.u) < 2) c.gone = true; return; }
+    // marshals clear a stricken car: quickly from the run-off, slower from the racing surface, quickly again behind the safety car
+    if (c.out) { c.outT += dt; const need = R.fl?.sc && R.fl.sc.t > 4 ? 4 : R.mode === 'race' && Math.abs(c.lat) < W + 0.5 * SZ ? 12 : 7; if (c.outT > need && Math.abs(c.u) < 2) c.gone = true; return; }
     if (!c.ai) return;
     const D = c.dmg;
     const w = D.off, s = D.susp;
@@ -1809,7 +2066,7 @@ function createSimulation(snapshot, seriesId) {
   function createRace(o, qualifyingRivals = null) {
     const osq = o.mode === 'osq', attract = o.mode === 'attract', race = o.mode === 'race' || attract || osq;
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
-      lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
+      lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fl: { zones: [], outs: [], sc: null, red: null, onT: 0, nSC: 0, restarts: 0 }, goT: 0, restart: false, fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
     R.pitSeed=o.seed || 1; R.pitSerial=0;
     R.series = SERIES.id; R.format = JR && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
     // Karting starts rolling: the field forms up two by two behind the pole-sitter at a set pace, red light on,
@@ -1889,17 +2146,18 @@ function createSimulation(snapshot, seriesId) {
     }
     const toLine = T.len - lead.s;
     if ((toLine > 0 && toLine < 22) || lead.s < T.len / 2 || R.lightT > 40) {
-      R.state = 'run'; R.lights = 0; R.t = 0;
+      lightsOut(R);
       for (const c of R.cars) delete c.roll;
       R.events.push({ type: 'go', rolling: true });
     }
   }
   function update(R, dt) {
     if (R.mode === 'osq' && R.playerDone) return;
+    if (R.state === 'red') { R.clock += dt; if ((R.fl.red.t += dt) > R.fl.red.wait) restartRace(R); return; }
     if (R.state === 'rolling') rollingStart(R, dt);
     if (R.state === 'lights') {
       R.lightT += dt; R.lights = Math.min(5, Math.floor(R.lightT));
-      if (R.lightT >= R.goAt) { R.state = 'run'; R.lights = 0; R.t = 0; for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
+      if (R.lightT >= R.goAt) { lightsOut(R); for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
     }
     const cars = R.cars, L = T.len;
     R.clock += dt;
@@ -1918,7 +2176,7 @@ function createSimulation(snapshot, seriesId) {
         if (d <= -6 * VL || d >= 80 * VL) continue;
         const dl = o.lat - c.lat, gap = Math.abs(dl);
         if (driving) {
-          if (d > 0 && d < 45 * VL && gap < 2.3 * SZ && d < bg) { bg = d; blk = o; }
+          if (d > 0 && d < 45 * VL && gap < 2.3 * SZ && d < bg && !(o.gb && o.gb.cars.includes(c) && gap > 0.8 * SZ)) { bg = d; blk = o; }
           if (d < 6 * VL && gap < 3.2 * SZ) push += (dl > 0 ? -1 : 1) * (3.2 * SZ - gap);
         }
         // the tow; karts have no wings, so no dirty air either
@@ -1947,6 +2205,7 @@ function createSimulation(snapshot, seriesId) {
       if (!c.osq) stewardTick(c,R,dt);
     }
     if (R.state === 'run' && R.incs.length) stewardIncidents(R);
+    flagTick(R, dt);
     if (R.state === 'run') R.t += dt;
   }
   const total = c => c.lap * T.len + c.s;
@@ -2052,7 +2311,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, tq, offAll, turnOf, carStats, carP, profFor };
+    career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
 }
 // The series (F1, F2 or F3) is picked at page load: the hash `series=` wins, then the saved settings.
 const SLIPSTREAM_SERIES = (() => {

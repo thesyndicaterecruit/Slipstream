@@ -34,7 +34,9 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
 - `node tests/track_race.js`: 16-car, 2-lap AI race on every track. Expect 15/15 finishers,
   no retirements and no stuck cars; reports grid straight length, wall hits and steward calls.
 - `node tests/launch.js`: launches and collision damage.
-- `node tests/steward_test.js`: penalties.
+- `node tests/steward_test.js`: penalties: sizes by race length, rear-enders judged on whether the car behind could stop or steer round,
+  chain reactions, one penalty per accident.
+- `node tests/flags_test.js` (`SERIES=f2|f3|kart`, `TRACK=`): yellow, safety car, red flag and restart, last-lap red flag, all-AI races with scripted crashes.
 - `node tests/handling.js`, `node tests/kbd_test.js`, `node tests/kbd_hard.js`,
   `node tests/mouse_test.js`: driving and assists (the keyboard-spin fix must keep passing).
 - `node tests/ers_test.js`: battery and energy.
@@ -62,6 +64,8 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
   Feature Race strategy rule and race HUD. Screenshots go to `shots/f2_*.png`.
 - `python tests/kart_ui.py` (needs `test.html`): Karting through the menus: showroom kart, three seats, ties down to F1, three circuits,
   no strategy screen, rolling start, HUD without ERS/DRS/pit widget. Screenshots go to `shots/kart_*.png`.
+- `python tests/flags_ui.py` (needs `test.html`, `SERIES=f1|kart`): flag panel, safety car close-ups, red-flag countdown and restart.
+  Screenshots go to `shots/flags_*.png`.
 - `python tests/kart_shots.py lonnato,ghenk,brandum` (needs `test.html`, `GFX=low|medium`): chase, close-ups from four sides,
   aerial, TV and helmet camera screenshots of the kart field.
 - `python tests/shots_tracks.py sakheer,monoco,...` (prefix `SERIES=f2` or `SERIES=f3` for the junior fields): chase, aerial and TV-camera screenshots per
@@ -120,6 +124,22 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   so junior fields race at full intensity in their own cars. `p.links` holds a bond with every team in the driver's own series and every
   series above it (`SIM.ABOVE`, `SIM.LADDER`), never below. `fillLinks()` fills unresearched pairs. The driver book's Team ties tab
   groups them by series.
+- **Stewards** (`rulesFor`, `decide`, `rearCheck` in `sim.js`): penalties are F1's 5 s and 10 s tiers scaled by race length
+  (`clamp(0.1 + laps * 0.05, 0.2, 1)`: 2 laps 1/2 s, 5 laps 2/4 s, 8 laps 3/5 s). Rear-enders: at the moment of contact `rearCheck` looks
+  back through both cars' `hist` (10 Hz, with `tot`) for when the car in front slowed suddenly (spin, off, hit, brake test, traffic) and
+  simulates whether the car behind could have stopped (0.3 s reaction, grip-limited braking) or steered round (room beside, nobody there).
+  Unavoidable is no blame; avoidable but avoiding action taken is lenient. A car shoved from behind into another (`lastHit.rear`) is not
+  blamed, a car knocked into a spin is not "lost control", a squeezed car gets half blame, and one accident gives one penalty (the larger).
+- **Flags** (`flagTick` in `sim.js`, `R.fl`): hazards are stricken, stopped or spinning cars; yellow 180 m before to 40 m past, double
+  yellow on the racing surface; per-car `c.flag` ('green','yellow','dyellow','sc','red'). AI lifts (0.93/0.7), keeps station (`c.queue`)
+  and does not pass (`noPass` in `plan`); a pass under yellow or the SC (after a 1.5 s grace) is a give-back, else a `colMinor` penalty.
+  Retired AI cars pull off the racing surface. Safety car (not karts) only for the extreme: two stricken cars stranded on the surface, or
+  one at a fast part for 7 s; it runs about a lap (`endLap`), "in this lap", peels off at pit entry, green when the leader crosses the
+  line; overtaking only after each car's own line crossing (`c.scq`). Red flag for a pile-up (3 out within 12 s and 300 m, 4 anywhere,
+  or 3 stranded): 3 s slow-down, `R.state 'red'` for `REDWAIT` s, stricken cars removed, damage repaired, then a standing (karts: rolling)
+  restart in race order where crossing the line starts the next lap (`c.fresh` keeps that crossing from being timed as a lap; `R.t` is
+  not reset, `R.goT` marks lights out). Red on the last lap ends the race as it stands. In `game.js`: `flagHud`/`flagEvent` (panel
+  `#flagBox`), minimap yellow zones and SC marker, and `makeSafetyCar`/`updateSC` (a generic GT coupe, no real maker's shape or badge).
 - **Career mode** (bare bones, built to be extended): rules and save format in `SIM.career` in `sim.js`
   (`create`, `record`, `standings`, `nextSeason`, `load`; save has `v: 1`). Menu page, race hook and
   storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Pick a driver, race the 12
