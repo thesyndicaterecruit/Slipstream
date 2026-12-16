@@ -86,6 +86,9 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   wall distances, gravel, braking zones and elevation (only the Suzooka crossing is raised).
   `theme` drives the scenery in `game.js`: sky preset, ground, trees, hills, city, water,
   landmarks and grandstands.
+- **Frame rate and Auto graphics**: `S.fps` (Display > Frame rate: 30, 60 default, 0 = no limit) holds the loop in `frame()` to that rate,
+  so high refresh-rate laptop panels don't overheat integrated graphics in long races. `adaptQuality()` judges frames against that
+  target; its deeper levels (`scales`, `lodScale`) also shorten the detailed-car range and give rivals proxy shadows.
 - **Switching tracks** reloads the page: `location.hash = track=ID&go=MODE`, and on boot the
   game reads the hash, calls `SIM.setTrack()`, clears the hash and auto-starts.
 - **Water** is built as run-length quads from a mask canvas, not as an alpha map. In r128 the ripple

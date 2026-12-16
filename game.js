@@ -7,7 +7,7 @@
   const fmt = t => { if (!(t > 0)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 
   // ---------- settings ----------
-  const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, sound: true, vol: 80 };
+  const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, fps: 60, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
   // ---------- series: the simulation was built for F1, F2 or F3 before this script ran (see shell.html) ----------
   // JR: a junior spec series (F2 or F3): no hybrid, DRS, Sprint and Feature races. KART: karting (no pits, rolling start). NOF1: no hybrid.
@@ -40,7 +40,10 @@
   // downgrades after one busy stretch, even with Auto selected.
   if (S.gfxAuto) S.gfx = 'medium';
   let Q = QUAL[S.gfx] || QUAL.medium;
-  const scales = [1, .92, .84, .76, .68];
+  const scales = [1, .92, .84, .76, .68, .62];
+  // Auto's deeper levels also trim the cars, the biggest cost in a full field: a shorter range for the detailed
+  // model, and rivals' shadows from the simple proxy at any distance.
+  const lodScale = [1, 1, 1, .85, .72, .6];
   const perf = {level:0, seconds:0, frames:0, stable:0, warmup:2};
   function resetSample(warmup = 1) {
     perf.frames = perf.seconds = perf.stable = 0;
@@ -1336,8 +1339,10 @@
     if (perf.seconds < 2) return;
     const average = perf.seconds / perf.frames;
     perf.frames = perf.seconds = 0;
-    perf.stable = average < .0175 ? perf.stable + 1 : 0;
-    const delta = average > .0195 ? 1 : perf.stable >= 6 ? -1 : 0;
+    // judged against the frame limit's target (16.7 ms at 60, 33 ms at 30; 60 Hz when the limit is off)
+    const target = 1 / (S.fps > 0 ? S.fps : 60);
+    perf.stable = average < target * 1.05 ? perf.stable + 1 : 0;
+    const delta = average > target * 1.17 ? 1 : perf.stable >= 6 ? -1 : 0;
     const next = clamp(perf.level + delta, 0, scales.length-1);
     if (next === perf.level) return;
     perf.level = next;
@@ -1753,7 +1758,7 @@
     if (!R) return;
     updateView();
     const now = performance.now(), blink = (now % 250) < 125;
-    const range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov)*(KART?.6:1);
+    const lodK=S.gfxAuto?lodScale[perf.level]:1, range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov)*(KART?.6:1)*lodK;
     let warm = null, closest = (range * 1.75) ** 2;
     for (const c of R.cars) {
       const m = meshes.get(c); if (!m) continue;
@@ -1772,7 +1777,7 @@
       const remote = !c.player && intact && (!inView || dist2 > (range*(m.distant.visible ? .90 : 1.05))**2);
       m.detail.visible = !remote; m.distant.visible = remote;
       // Keep full shadows on the player, damaged cars, close rivals and High.
-      const proxy = !remote && !c.player && intact && Q !== QUAL.high && dist2 > 16*16;
+      const proxy = !remote && !c.player && intact && Q !== QUAL.high && (dist2 > 16*16 || lodK < 1);
       if (m.proxy.visible !== proxy) {
         m.proxy.visible = proxy;
         for (const part of m.casters) part.castShadow = !proxy;
@@ -3742,7 +3747,7 @@
     try { localStorage.setItem('slipstream-hyper', JSON.stringify(S)); } catch (e) {}
     location.hash = 'series=' + r.value; location.reload(); }; });
   setSound(S.sound !== false);
-  radios('towerSize','towerSize');radios('gapMode','gapMode');radios('track', 'track'); radios('steerIn', 'steerIn'); radios('team', 'team'); radios('laps', 'laps', true); radios('dmg', 'damage', true); radios('stw', 'stewards', true);
+  radios('fps','fps',true);radios('towerSize','towerSize');radios('gapMode','gapMode');radios('track', 'track'); radios('steerIn', 'steerIn'); radios('team', 'team'); radios('laps', 'laps', true); radios('dmg', 'damage', true); radios('stw', 'stewards', true);
   const syncGfx = () => document.querySelectorAll('input[name=gfx]').forEach(r => r.checked = r.value === (S.gfxAuto?'auto':S.gfx));
   document.querySelectorAll('input[name=gfx]').forEach(r => {
     r.onchange = () => {
@@ -3777,9 +3782,14 @@
   }
 
   // ---------- loop ----------
-  let last = performance.now(), acc = 0;
+  let last = performance.now(), acc = 0, nextAt = 0;
+  // Frame limit (Display > Frame rate). A 120-165 Hz laptop panel would otherwise draw two or three times as many
+  // frames as a 60 Hz one; integrated graphics run hot within minutes and then throttle into a stutter. Frames are
+  // held to the limit on average, never by a timer (a skipped vsync just waits for the next one).
   function frame(now) {
     requestAnimationFrame(frame);
+    const gap = S.fps > 0 ? 1000 / S.fps : 0;
+    if (gap) { if (now < nextAt - 1.5) return; nextAt = Math.max(nextAt + gap, now + gap * .5); }
     const elapsed = Math.max(0, (now - last) / 1000), dt = Math.min(.05, elapsed);
     last = now;
     if(qLoad.open) return;
