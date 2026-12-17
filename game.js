@@ -3160,7 +3160,7 @@
         SIM.TEAMS.map((t, i) => [...Array(SEATS).keys()].map(k => { const d = SIM.DRIVERS[i * SEATS + k];
           return '<label><input type="radio" name="cDriver" value="' + t.id + ':' + k + '"' + (t.id === S.team && +S.seat === k ? ' checked' : '') +
             '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) + '<b>' + esc(d[0]) + '</b><em>#' + d[1] + '  ·  ' + esc(t.name) + '</em></span></label>'; }).join('')).join('') +
-        '</div><div class="rack"><b>How it works</b><p>Pick a driver and race every round of the calendar in order, against the full grid.</p>' +
+        '</div><div class="rack"><b>How it works</b><p>Pick a driver and race every round of the calendar in order, against the full grid. Each round starts with one-shot qualifying for your grid slot, then you set your tyre strategy.</p>' +
         '<p>The top ten score ' + SIM.career.POINTS.join(', ') + ' points. Your result and the championship are saved after every race. When the last round is done, the next season starts.</p>' +
         '<p>Race length and assists come from your settings.</p><div class="cBtns"><button id="cStart" class="pri">Start career</button></div></div>';
       $('cStart').onclick = () => {
@@ -3185,8 +3185,8 @@
         '<div class="cBtns"><button id="cNext" class="pri">Start season ' + (career.season + 1) + '</button></div>';
     } else {
       const t = trackInfo(SIM.career.trackOf(career));
-      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + '</p>' +
-        '<div class="cBtns"><button id="cRace" class="pri">Race ' + esc(t.name) + '</button></div>';
+      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + '</p><p>One-shot qualifying, then race strategy.</p>' +
+        '<div class="cBtns"><button id="cRace" class="pri">Qualify at ' + esc(t.name) + '</button></div>';
     }
     left += '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
       CAL.map((id, k) => { const e = career.results.find(r => r.round === k), r = e && e.rows.find(x => x.player);
@@ -3207,8 +3207,9 @@
     if (!career || SIM.career.done(career)) return;
     S.track = SIM.career.trackOf(career); S.team = career.team; S.seat = career.seat; S.mode = 'race';
     if (S.track !== T.id) { save(); location.hash = 'series=' + SER.id + '&track=' + S.track + '&go=career'; boot2(); location.reload(); return; }
+    // one-shot qualifying sets the grid; its results screen leads to the strategy screen, then the race
     careerRace = { season: career.season, round: career.round, recorded: false };
-    qualifying = null; syncMenu(); startRace();
+    qualifying = null; syncMenu(); beginQualifying();
   }
   // Store the round once the player has finished or retired. Cars still running get a short
   // fast-forward so the order settles; whatever is left is classified where it runs.
@@ -3584,8 +3585,9 @@
     if (!qLoad.open) return;
     stopGridWorker(qualifying);
     qualifying = null;
+    const back = !race && careerRace; if (!race) careerRace = null;   // a career round given up before it began
     qLoad.close();
-    $('go').focus();
+    (back ? $('cRace') || $('go') : $('go')).focus();
   }
   $('qCancel').onclick = cancelQualifying;
   qLoad.oncancel = e => { e.preventDefault(); cancelQualifying(); };
@@ -3600,6 +3602,7 @@
     $('qVenue').textContent = T.name+'   /   '+diffName(S.diff)+' '+S.diff+'%';
     $('qBrief').textContent = 'Five lights. One standing lap on softs. Your time starts at lights out. '+
       (q.visible ? 'Chase the fastest AI ghost.' : 'You have the track to yourself.');
+    $('qCancel').textContent = careerRace ? 'Back to career' : 'Back to setup';
     $('qProgress').max = opp; $('qProgress').value = 0;
     $('qCount').textContent = '0 / '+opp;
     qLoad.showModal();
@@ -3727,7 +3730,7 @@
   }
   function qualifyingResults() {
     const {results,position}=qualifying, me=results[position-1];
-    $('resEvent').textContent=T.name+'  /  One-shot qualifying  /  '+(me.time?fmt(me.time):'No valid lap');
+    $('resEvent').textContent=(careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(careerRace.round+1)+'  /  ':'')+T.name+'  /  One-shot qualifying  /  '+(me.time?fmt(me.time):'No valid lap');
     $('resTitle').textContent=position===1 && me.time ? 'Pole position' : 'Starting P'+position+' of '+results.length;
     const best=[0,1,2].map(i=>Math.min(...results.filter(r=>r.time).map(r=>r.sectors[i])));
     const rows=results.map((r,k)=>{
@@ -4016,8 +4019,8 @@
     $('menu').classList.remove('hidden'); visit('session','home'); beginQualifying();
   }
   else if (AUTOGO==='career') {
+    startAttract(); $('menu').classList.remove('hidden'); visit('career');   // qualifying loads over the career page
     if (career && !SIM.career.done(career) && SIM.career.trackOf(career)===T.id) raceCareerRound();
-    else { startAttract(); $('menu').classList.remove('hidden'); visit('career'); }
   }
   else if (AUTOGO) { S.mode = AUTOGO === 'practice' ? 'practice' : 'race'; syncMenu(); startRace(); }
   else { $('menu').classList.remove('hidden');visit('home'); }

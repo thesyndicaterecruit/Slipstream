@@ -27,7 +27,7 @@ shell = shell.replace('/*UI*/', '\n'.join(faces) + '\n' + style)
 debug = args.output is not None
 if debug:
     game = game.replace('/*DBG*/', '''window.__dbg = () => ({
-      race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality
+      race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality, qualifying, careerRace
     });''')
     game = game.replace('if (race) { updateCamera(',
                         'if (race) { if (!window.__camLock) updateCamera(')

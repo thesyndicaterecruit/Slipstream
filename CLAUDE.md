@@ -56,7 +56,7 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
 
 - `python tests/menu_test.py`: menu loads, picks a calendar round, starts, checks the reload
   lands on the new track. Screenshots go to `shots/`.
-- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus, a round stored, a mid-race quit
+- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus: qualifying, strategy screen, grid from qualifying, a round stored, a mid-race quit
   not stored, season end and season 2. Screenshots go to `shots/`.
 - `python tests/f3_ui.py`: Formula 3 through the menus: three seats, team ties grouped by series, no-stop strategy, race HUD.
   Screenshots go to `shots/f3_*.png`.
@@ -143,7 +143,8 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
 - **Career mode** (bare bones, built to be extended): rules and save format in `SIM.career` in `sim.js`
   (`create`, `record`, `standings`, `nextSeason`, `load`; save has `v: 1`). Menu page, race hook and
   storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Pick a driver, race the 12
-  rounds in order on a full grid (no qualifying), points 25-18-15-12-10-8-6-4-2-1, then the next season.
+  rounds in order on a full grid. Each round is one-shot qualifying (`beginQualifying`, grid from `qualifying.grid`), then the
+  strategy screen (`openPlan`), then the race; `careerRace` is set for all three and cleared if the qualifying loader is cancelled. Points 25-18-15-12-10-8-6-4-2-1, then the next season.
   A round is stored once the player finishes or retires; quitting mid-race stores nothing. Hash `go=career`.
 
 ## Conventions

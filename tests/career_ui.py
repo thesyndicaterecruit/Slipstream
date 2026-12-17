@@ -1,4 +1,5 @@
-# Career mode in the browser: pick a driver, race round 1 (retire to keep it short),
+# Career mode in the browser: pick a driver, round 1 goes one-shot qualifying -> strategy screen -> race
+# (retire to keep it short), the grid follows qualifying,
 # check the result is stored, quit a race midway (nothing stored), finish the season
 # and roll into season 2. Builds on test.html (python build.py test.html). Screenshots go to shots/.
 import os, json, asyncio, pathlib
@@ -34,6 +35,27 @@ async def main():
             assert 'Career' in await pg.text_content('#resEvent'), await pg.text_content('#resEvent')
             await pg.click('#bAgain')
             await pg.wait_for_selector('#careerPage:not([hidden])', timeout=20000)
+        async def qualify(shots=False):
+            # one-shot qualifying first: wait for the AI laps, then end the attempt and take the strategy screen
+            for _ in range(240):
+                if await pg.evaluate("(() => { const d = __dbg(); return !!(d.race && d.race.mode === 'osq' && !document.getElementById('hud').classList.contains('hidden')); })()"): break
+                await pg.wait_for_timeout(1000)
+            else: raise SystemExit('qualifying did not start')
+            await pg.wait_for_timeout(1500)
+            if shots: await pg.screenshot(path='shots/career_osq.png')
+            await pg.evaluate("(() => { const d = __dbg(); d.SIM.retire(d.race.player, d.race); })()")
+            await pg.wait_for_selector('#results:not(.hidden)', timeout=20000)
+            assert await pg.text_content('#bAgain') == 'Race strategy'
+            ev = await pg.text_content('#resEvent'); assert 'Career' in ev and 'qualifying' in ev, ev
+            if shots: await pg.screenshot(path='shots/career_osq_results.png')
+            grid = await pg.evaluate("(() => { const q = __dbg().qualifying; return q ? [q.position, q.grid.length] : null; })()")
+            await pg.click('#bAgain')
+            await pg.wait_for_selector('#strategy[open]')
+            assert 'Grid P' in await pg.text_content('#planTrack')
+            if shots: await pg.wait_for_timeout(500); await pg.screenshot(path='shots/career_strategy.png')
+            await pg.click('#confirmPlan')
+            await ready(hud=True)
+            return grid
 
         # fresh storage once, then load again with it
         await pg.goto(ROOT + '/test.html')
@@ -56,10 +78,12 @@ async def main():
         # round 1 reloads onto the first circuit and starts with the full grid
         await pg.click('#cRace')
         await pg.wait_for_timeout(2000)
-        await ready(hud=True)
-        info = await pg.evaluate("(() => { const r = __dbg().race; return [r.cars.length, r.player.team.id, r.player.driver.name, __dbg().SIM.T.id]; })()")
-        print('round 1 race:', info)
-        assert info[0] == 22 and info[1] == 'haaz' and info[2] == c['name'] and info[3] == 'sakheer', info
+        await ready()
+        grid = await qualify(shots=True)
+        info = await pg.evaluate("(() => { const d = __dbg(), r = d.race; return [r.cars.length, r.player.team.id, r.player.driver.name, d.SIM.T.id, r.mode, d.SIM.standings(r).indexOf(r.player) + 1, !!d.careerRace]; })()")
+        print('round 1 qualifying grid:', grid, '| race:', info)
+        assert info[0] == 22 and info[1] == 'haaz' and info[2] == c['name'] and info[3] == 'sakheer' and info[4] == 'race' and info[6], info
+        assert grid and grid[1] == 22 and info[5] == grid[0], (grid, info)
         await retire_and_continue()
         c = await saved()
         assert c['round'] == 1 and len(c['results']) == 1 and len(c['results'][0]['rows']) == 22, c['round']
@@ -77,7 +101,15 @@ async def main():
         await pg.click('#careerMode')
         await pg.click('#cRace')
         await pg.wait_for_timeout(2000)
-        await ready(hud=True)
+        await ready()
+        # backing out of the qualifying loader returns to the career page with nothing pending
+        await pg.wait_for_selector('#qLoad[open]')
+        assert await pg.text_content('#qCancel') == 'Back to career'
+        await pg.click('#qCancel')
+        await pg.wait_for_selector('#careerPage:not([hidden])')
+        assert await pg.evaluate("!__dbg().careerRace && !__dbg().race")
+        await pg.click('#cRace')
+        await qualify()
         last = await pg.evaluate("__dbg().SIM.T.id")
         await pg.keyboard.press('Escape')
         await pg.click('#bQuit')
@@ -85,7 +117,7 @@ async def main():
         assert (await saved())['round'] == 11, 'quitting mid-race must not store a result'
         # same circuit already loaded: no reload this time
         await pg.click('#cRace')
-        await ready(hud=True)
+        await qualify()
         await pg.wait_for_timeout(1500)
         await retire_and_continue()
         c = await saved()
