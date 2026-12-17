@@ -145,7 +145,10 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Pick a driver, race the 12
   rounds in order on a full grid. Each round is one-shot qualifying (`beginQualifying`, grid from `qualifying.grid`), then the
   strategy screen (`openPlan`), then the race; `careerRace` is set for all three and cleared if the qualifying loader is cancelled. Points 25-18-15-12-10-8-6-4-2-1, then the next season.
-  A round is stored once the player finishes or retires; quitting mid-race stores nothing. Hash `go=career`.
+  A round is stored once the player finishes or retires; quitting mid-race stores nothing.
+  Rows carry grid slot, laps, time (cars still running get a projected time, `est`), best lap, penalty and retirement reason;
+  `teamStandings` adds up each team. The career page's right panel has Drivers / Teams / Race results tabs (`renderStandings`),
+  and each finished round in the season list opens its result. Hash `go=career`.
 
 ## Conventions
 

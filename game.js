@@ -3143,6 +3143,59 @@
         return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (k + 1) + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(d.name) +
           '</td><td class="dim">' + esc(t.name) + '</td><td class="n">' + d.wins + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
   }
+  // Teams' championship: each team's drivers together, a bar for its share of the leader's points
+  function teamTable(rows, mine) {
+    const top = Math.max(1, rows[0] ? rows[0].points : 0), last = n => n.split(' ').slice(1).join(' ') || n;
+    return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Team</th><th>Drivers</th><th class="n">Wins</th><th class="n">Pts</th></tr>' +
+      rows.map((d, k) => { const t = teamById(d.team);
+        return '<tr class="' + (d.team === mine ? 'me' : '') + '"><td>' + (k + 1) + '</td><td class="cTeam"><i style="background:' + css(t.col) + '"></i>' + esc(t.name) +
+          '<span class="cBar" style="--w:' + (100 * d.points / top).toFixed(1) + '%;--tc:' + css(t.col) + '"></span></td><td class="dim">' + d.drivers.map(n => esc(last(n))).join('  ·  ') +
+          '</td><td class="n">' + d.wins + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  // One round's classification: grid and places gained, race time or gap, best lap (fastest in purple), points
+  function roundTable(e) {
+    const rows = e.rows, win = rows.find(r => r.pos === 1), fast = Math.min(...rows.map(r => r.best || Infinity)), full = rows.some(r => r.grid);
+    const gap = r => { if (r.out) return esc(r.why || 'DNF'); if (!win || r.time == null) return win && win.laps > r.laps ? '+' + (win.laps - r.laps) + ' lap' + (win.laps - r.laps > 1 ? 's' : '') : 'Running';
+      if (r === win) return fmt(r.time); const d = r.time - win.time, laps = win.laps - r.laps;
+      return laps >= 1 && d > .8 * win.time / Math.max(1, win.laps) ? '+' + laps + ' lap' + (laps > 1 ? 's' : '') : '+' + d.toFixed(3); };
+    const moved = r => { if (!r.grid || !r.pos) return ''; const d = r.grid - r.pos; return d ? '<em class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</em>' : ''; };
+    return '<div class="tableScroll"><table class="cTable cRound"><tr><th>Pos</th><th>Driver</th><th>Team</th>' + (full ? '<th class="n">Grid</th>' : '') + '<th class="n">Time / gap</th>' + (full ? '<th class="n">Best lap</th>' : '') + '<th class="n">Pts</th></tr>' +
+      rows.map(r => { const t = teamById(r.team);
+        return '<tr class="' + (r.player ? 'me' : '') + (r.out ? ' out' : '') + '"><td>' + (r.pos || 'DNF') + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(r.name) + (r.pen ? ' <small class="cPen">+' + r.pen + 's</small>' : '') +
+          '</td><td class="dim">' + esc(t.name) + '</td>' + (full ? '<td class="n">' + (r.grid || '–') + moved(r) + '</td>' : '') + '<td class="n' + (r.est ? ' est' : '') + '">' + gap(r) + '</td>' +
+          (full ? '<td class="n' + (r.best && r.best === fast ? ' fl' : '') + '">' + (r.best ? fmt(r.best) : '–') + '</td>' : '') + '<td class="n">' + (r.points || '') + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  // the right-hand panel: Drivers / Teams / Results tabs; Results steps through this season's rounds
+  let cView = 'drivers', cRound = -1;
+  function renderStandings(focus) {
+    const box = $('cRight'); if (!box || !career) return;
+    const res = career.results, has = res.length > 0;
+    if (cView === 'results' && !has) cView = 'drivers';
+    if (cView === 'results' && !res.some(e => e.round === cRound)) cRound = res[res.length - 1].round;
+    const tab = (v, label) => '<button data-cv="' + v + '" aria-pressed="' + (cView === v) + '"' + (v === 'results' && !has ? ' disabled' : '') + '>' + label + '</button>';
+    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Race results') + '</div>';
+    if (cView === 'drivers') {
+      let st = SIM.career.standings(career);
+      if (!st.length) st = SIM.DRIVERS.map((d, i) => ({ name: d[0], team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
+      html += '<b>Drivers\' championship</b>' + careerTable(st, career.name);
+    } else if (cView === 'teams') {
+      html += '<b>Teams\' championship</b>' + teamTable(SIM.career.teamStandings(career), career.team);
+    } else {
+      const k = res.findIndex(e => e.round === cRound), e = res[k], t = trackInfo(e.track), win = e.rows.find(r => r.pos === 1), me = e.rows.find(r => r.player);
+      const fl = e.rows.filter(r => r.best).sort((a, b) => a.best - b.best)[0];
+      html += '<div class="cRoundHead"><button data-rv="-1" aria-label="Previous round"' + (k > 0 ? '' : ' disabled') + '>‹</button><div><b>Round ' + (e.round + 1) + '  /  ' + esc(t.name) + '</b><span>' +
+        (win ? 'Winner ' + esc(win.name) : 'No finishers') + (fl ? '  ·  Fastest lap ' + esc(fl.name) + ' ' + fmt(fl.best) : '') + (me ? '  ·  You ' + (me.out ? 'DNF' : 'P' + me.pos) : '') + (e.rows.some(r => r.est) ? '  ·  Times in italics are projected' : '') +
+        '</span></div><button data-rv="1" aria-label="Next round"' + (k < res.length - 1 ? '' : ' disabled') + '>›</button></div>' + roundTable(e);
+    }
+    box.innerHTML = html;
+    if (focus) (box.querySelector(focus + ':not(:disabled)') || box.querySelector('[aria-pressed=true]')).focus();
+  }
+  $('cBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-cv],[data-rv],[data-round]'); if (!b || !career) return;
+    if (b.dataset.cv) { cView = b.dataset.cv; renderStandings('[data-cv=' + cView + ']'); }
+    else if (b.dataset.rv) { const res = career.results, k = res.findIndex(x => x.round === cRound) + +b.dataset.rv; if (res[k]) cRound = res[k].round; renderStandings('[data-rv="' + b.dataset.rv + '"]'); }
+    else { cView = 'results'; cRound = +b.dataset.round; renderStandings('[data-cv=results]'); }
+  });
   function renderCareer() {
     const body = $('cBody');
     if (NOF1) {
@@ -3190,14 +3243,15 @@
     }
     left += '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
       CAL.map((id, k) => { const e = career.results.find(r => r.round === k), r = e && e.rows.find(x => x.player);
-        return '<tr class="' + (!done && k === career.round ? 'next' : '') + '"><td>' + (k + 1) + '</td><td>' + esc(trackInfo(id).name) + '</td><td class="n">' +
+        return '<tr class="' + (!done && k === career.round ? 'next' : '') + '"><td>' + (k + 1) + '</td><td>' + (e ? '<button class="cLink" data-round="' + k + '" title="Race result">' + esc(trackInfo(id).name) + '</button>' : esc(trackInfo(id).name)) + '</td><td class="n">' +
           (r ? r.out ? 'DNF' : 'P' + r.pos : '–') + '</td><td class="n">' + (r ? r.points : '') + '</td></tr>'; }).join('') + '</table></div>';
     if (career.history.length) left += '<b>Past seasons</b><div class="tableScroll"><table class="cTable"><tr><th>Season</th><th class="n">You</th><th class="n">Pts</th><th>Champion</th></tr>' +
       career.history.map(h => '<tr><td>' + h.season + '</td><td class="n">P' + h.pos + '</td><td class="n">' + h.points + '</td><td>' + esc(h.champion) + '</td></tr>').join('') + '</table></div>';
     left += '<div class="cBtns"><button id="cQuit" class="cSecondary">Abandon career</button></div></div>';
-    body.innerHTML = left + '<div class="rack"><b>Drivers\' championship</b>' + careerTable(st, career.name) + '</div>';
+    body.innerHTML = left + '<div class="rack" id="cRight"></div>';
+    renderStandings();
     if ($('cRace')) $('cRace').onclick = raceCareerRound;
-    if ($('cNext')) $('cNext').onclick = () => { SIM.career.nextSeason(career); saveCareer(); renderCareer(); focusChoice($('cRace')); };
+    if ($('cNext')) $('cNext').onclick = () => { cView = 'drivers'; cRound = -1; SIM.career.nextSeason(career); saveCareer(); renderCareer(); focusChoice($('cRace')); };
     $('cQuit').onclick = () => {
       if (!confirm('Abandon this career? All its results are deleted.')) return;
       career = null; saveCareer(); renderCareer(); focusChoice(document.querySelector('#cDrivers input:checked'));

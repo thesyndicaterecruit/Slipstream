@@ -27,6 +27,12 @@ for (let r = 0; r < cal.length; r++) {
   const me = e.rows.find(x => x.player);
   assert.ok(me && me.name === C.name, 'player row carries the driver name');
   if (r === 3) assert.ok(me.out && me.points === 0, 'retired, no points');
+  // per-round results view: grid slots 1..22 once each, race times for finishers in order, a retirement reason
+  assert.deepStrictEqual(e.rows.map(x => x.grid).sort((a, b) => a - b), [...Array(22).keys()].map(k => k + 1), 'grid slots');
+  const fin = e.rows.filter(x => x.time != null);
+  for (let k = 1; k < fin.length; k++) assert.ok(fin[k].time >= fin[k - 1].time, 'times in finishing order');
+  assert.ok(e.rows[0].time > 0 && e.rows[0].laps >= 1 && e.rows.some(x => x.best > 0), 'winner time, laps and best laps stored');
+  if (r === 3) assert.ok(me.why, 'retirement reason');
   const scored = e.rows.reduce((n, x) => n + x.points, 0);
   assert.ok(scored <= 101 && scored >= 25, 'points awarded ' + scored);
   console.log(`R${String(r + 1).padStart(2)} ${cal[r].padEnd(12)} you ${me.out ? 'DNF' : 'P' + me.pos}  winner ${e.rows[0].name}`);
@@ -37,6 +43,13 @@ const st = CAR.standings(C);
 assert.strictEqual(st.length, 22);
 for (let k = 1; k < st.length; k++) assert.ok(st[k - 1].points >= st[k].points, 'standings sorted');
 assert.strictEqual(st.reduce((n, d) => n + d.starts, 0), 12 * 22);
+const ts = CAR.teamStandings(C);
+assert.strictEqual(ts.length, SIM.TEAMS.length, 'every team in the teams championship');
+assert.strictEqual(ts.reduce((n, d) => n + d.points, 0), st.reduce((n, d) => n + d.points, 0), 'team points add up to driver points');
+for (const d of ts) assert.strictEqual(d.points, st.filter(x => x.team === d.team).reduce((n, x) => n + x.points, 0), 'team ' + d.team);
+for (let k = 1; k < ts.length; k++) assert.ok(ts[k - 1].points >= ts[k].points, 'teams sorted');
+assert.ok(ts.every(d => d.drivers.length === 2), 'two drivers a team');
+assert.strictEqual(CAR.teamStandings(CAR.create('haaz', 0)).length, SIM.TEAMS.length, 'teams listed before round 1');
 console.log('champion', st[0].name, st[0].points, 'pts;', 'you P' + (st.findIndex(d => d.name === C.name) + 1));
 
 // the save survives JSON and loads back; junk loads as nothing

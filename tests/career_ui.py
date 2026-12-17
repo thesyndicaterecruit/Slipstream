@@ -90,6 +90,16 @@ async def main():
         me = [r for r in c['results'][0]['rows'] if r['player']][0]
         assert me['out'] and me['points'] == 0
         print('round 1 stored; title:', await pg.inner_text('#cTitle'))
+        # championship tabs: teams table, then round 1's result from the season list
+        await pg.click('[data-cv=teams]')
+        assert await pg.locator('#cRight .cTable tr').count() == 12, 'header + 11 teams'
+        assert 'Haaz' in await pg.inner_text('#cRight tr.me')
+        await pg.screenshot(path='shots/career_teams.png')
+        await pg.click('[data-round="0"]')
+        head = await pg.inner_text('.cRoundHead')
+        assert 'ROUND 1' in head.upper() and await pg.locator('#cRight .cRound tr').count() == 23, head
+        assert 'DNF' in await pg.inner_text('#cRight tr.me')
+        await pg.screenshot(path='shots/career_round.png')
         await pg.wait_for_timeout(800)
         await pg.screenshot(path='shots/career_after_r1.png')
 

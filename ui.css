@@ -783,6 +783,29 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .cTable tr.next td{color:#fff;font-weight:700}
 .cTable i{display:inline-block;width:5px;height:1em;vertical-align:middle;margin-right:8px}
 .cBtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cTabs{gap:clamp(14px,2vw,34px);flex:0 0 auto;border-bottom:1px solid #ffffff14;padding-bottom:8px}
+.cTabs button:disabled{opacity:.35}
+.cTable td.cTeam{min-width:150px}
+.cBar{display:block;height:3px;margin:5px 0 0 13px;width:calc((100% - 13px) * var(--w) / 100);background:var(--tc);border-radius:2px;min-width:2px;opacity:.9}
+.cTable tr.me .cBar{background:#fff}
+.cLink{color:inherit;font:inherit;text-align:left;padding:0;border-bottom:1px dashed #ffffff40;cursor:pointer}
+.cLink:is(:hover,:focus-visible){color:#fff;border-color:var(--red)}
+.cRoundHead{display:flex;align-items:center;gap:12px}
+.cRoundHead>div{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cRoundHead b{font:700 clamp(11px,1vw,17px) var(--type);text-transform:uppercase;color:#fff;letter-spacing:.08em}
+.cRoundHead span{font:500 clamp(12px,.95vw,16px) var(--body);color:#b8c3d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cRoundHead button{width:38px;height:38px;flex:0 0 auto;background:#283247;border:1px solid #ffffff12;color:#fff;font:700 22px var(--type)}
+.cRoundHead button:not(:disabled):hover{background:#333f56}
+.cRoundHead button:disabled{opacity:.3}
+.cRound em{font-style:normal;font-size:.78em;margin-left:5px}
+.cRound em.up{color:#3ddc84}
+.cRound em.down{color:#ff6b6b}
+.cRound tr.me em{color:#fff}
+.cRound td.fl{color:#c77dff}
+.cRound tr.me td.fl{color:#fff;text-decoration:underline}
+.cRound tr.out td{color:var(--dim)}
+.cPen{color:#ffcf14;font-size:.8em}
+.cRound td.est{font-style:italic;color:#b8c3d8}
 .cSecondary{min-height:40px;padding:0 18px;background:#283247;border:1px solid #ffffff12;font:700 clamp(11px,.9vw,15px) var(--type);color:#d6ddea;text-transform:uppercase;letter-spacing:.04em}
 .cSecondary:hover{background:#333f56}
 
@@ -796,3 +819,4 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 #flagBox.red{--fc:#ff1d36}#flagBox.grn{--fc:#2fd36b}
 #flagBox.wave>i{animation:flagWave .7s ease-in-out infinite alternate}
 @keyframes flagWave{from{filter:brightness(1)}to{filter:brightness(.45)}}
+@media (max-width:1100px){.cRound :is(th,td):nth-child(3){display:none}}

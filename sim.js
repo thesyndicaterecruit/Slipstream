@@ -2268,9 +2268,17 @@ function createSimulation(snapshot, seriesId) {
     // final order of a race: finishers by position, then the cars still running, retirements last (no points)
     classify(R) {
       let pos = 0;
+      // cars still running (the player left early) get a projected time at the leader's average speed, marked est
+      // total() starts near one lap (the grid sits behind the line, lap 0) and the flag falls at laps + 1
+      const end = (R.laps + 1) * T.len, run = R.t - (R.goT || 0), v = run > 0 ? Math.max(...R.cars.map(c => c.finished ? R.laps * T.len / Math.max(1, c.finishT - (R.goT || 0)) : (total(c) - T.len) / run)) : 0;
       return standings(R).map(c => {
         const out = !!c.out, p = out ? 0 : ++pos;
-        return { name: c.driver ? c.driver.name : c.name, team: c.team.id, pos: p, out, points: POINTS[p - 1] || 0, player: !!c.player };
+        // grid slot, laps done, race time with penalties, best lap and why a car retired: for the per-round results view
+        const row = { name: c.driver ? c.driver.name : c.name, team: c.team.id, pos: p, out, points: POINTS[p - 1] || 0, player: !!c.player,
+          grid: c.id + 1, laps: Math.max(0, c.lap - 1), time: c.finished ? +(c.finishT + c.pen.time).toFixed(3) : null, best: c.bestLap ? +c.bestLap.toFixed(3) : 0, pen: c.pen.time || 0 };
+        if (out) row.why = c.why || 'DNF';
+        else if (!c.finished && v > 0) { row.time = +(R.t + Math.max(0, end - total(c)) / v).toFixed(3); row.est = true; }
+        return row;
       });
     },
     trackOf: C => career.calendar()[C.round],
@@ -2290,6 +2298,18 @@ function createSimulation(snapshot, seriesId) {
         if (r.pos && r.pos < d.best) d.best = r.pos;
       }
       return Object.values(table).sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || a.name.localeCompare(b.name));
+    },
+    // constructors: every team's drivers' points together; teams yet to score are listed too
+    teamStandings(C) {
+      const table = TEAMS.map((t, ti) => ({ team: t.id, points: 0, wins: 0, best: 99, drivers: [], roster: [...Array(SEATS).keys()].map(k => profiles[ti * SEATS + k].name) }));
+      const pts = {};
+      for (const e of C.results) for (const r of e.rows) {
+        const d = table.find(x => x.team === r.team); if (!d) continue;
+        d.points += r.points; if (r.pos === 1) d.wins++; if (r.pos && r.pos < d.best) d.best = r.pos;
+        pts[r.name] = (pts[r.name] || 0) + r.points; if (!d.drivers.includes(r.name)) d.drivers.push(r.name);
+      }
+      for (const d of table) { if (!d.drivers.length) d.drivers = d.roster; d.drivers.sort((a, b) => (pts[b] || 0) - (pts[a] || 0)); delete d.roster; }
+      return table.sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || TEAMS.findIndex(t => t.id === a.team) - TEAMS.findIndex(t => t.id === b.team));
     },
     nextSeason(C) {
       const st = career.standings(C), me = st.findIndex(d => d.name === C.name);
