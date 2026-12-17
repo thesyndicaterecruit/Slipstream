@@ -68,9 +68,10 @@ async def main():
         assert await pg.locator('#cDrivers input').count() == 22
         await pg.screenshot(path='shots/career_new.png')
         await pg.click('#cDrivers input[value="haaz:1"] + span')
+        await pg.click('#cLaps input[value="2"] + span')
         await pg.click('#cStart')
         c = await saved()
-        assert c and c['team'] == 'haaz' and c['seat'] == 1 and c['round'] == 0, c
+        assert c and c['team'] == 'haaz' and c['seat'] == 1 and c['round'] == 0 and c['laps'] == 2, c
         print('career started:', c['name'], '| next:', await pg.inner_text('#cRace'))
         await pg.wait_for_timeout(800)
         await pg.screenshot(path='shots/career_start.png')
@@ -82,6 +83,8 @@ async def main():
         grid = await qualify(shots=True)
         info = await pg.evaluate("(() => { const d = __dbg(), r = d.race; return [r.cars.length, r.player.team.id, r.player.driver.name, d.SIM.T.id, r.mode, d.SIM.standings(r).indexOf(r.player) + 1, !!d.careerRace]; })()")
         print('round 1 qualifying grid:', grid, '| race:', info)
+        laps = await pg.evaluate("[__dbg().race.laps, JSON.parse(localStorage.getItem('slipstream-hyper')).laps]")
+        assert laps == [2, 1], ('career race length is locked, the setting is untouched', laps)
         assert info[0] == 22 and info[1] == 'haaz' and info[2] == c['name'] and info[3] == 'sakheer' and info[4] == 'race' and info[6], info
         assert grid and grid[1] == 22 and info[5] == grid[0], (grid, info)
         await retire_and_continue()
@@ -94,6 +97,7 @@ async def main():
         await pg.click('[data-cv=teams]')
         assert await pg.locator('#cRight .cTable tr').count() == 12, 'header + 11 teams'
         assert 'Haaz' in await pg.inner_text('#cRight tr.me')
+        assert 'TEAM-MATE' in (await pg.inner_text('#cBody')).upper() and 'BAREMAN' in (await pg.inner_text('.h2h')).upper()
         await pg.screenshot(path='shots/career_teams.png')
         await pg.click('[data-round="0"]')
         head = await pg.inner_text('.cRoundHead')

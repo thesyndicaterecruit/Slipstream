@@ -2957,7 +2957,7 @@
     $('setupMap').innerHTML=$('venueMap').innerHTML='<path d="'+outline(track.id,120,70,6).d+'"/>';
     $('trkName').textContent=track.name;
     $('trkLen').textContent=((track.id===T.id?T.len:track.len||3545)/1000).toFixed(2);
-    $('lapInfo').textContent=S.mode==='race'?S.laps+' laps':'Practice';
+    $('lapInfo').textContent=S.mode==='race'?LAPS()+' laps':'Practice';
     $('sessionInfo').textContent=t.name+'  /  '+track.name;
     if(!watch && !race && attract && (attract.player?.team.id!==S.team || attract.player?.num!==driver[1]))startAttract();
   }
@@ -3133,24 +3133,36 @@
   const CAREER_KEY = 'slipstream-career', CAL = SIM.career.calendar();
   let career = null, careerRace = null;
   try { career = SIM.career.load(JSON.parse(localStorage.getItem(CAREER_KEY) || 'null')); } catch (e) {}
+  // race length is fixed per career; a save from before that locks to the current setting
+  if (career && !career.laps) { career.laps = +S.laps || 3; try { localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch (e) {} }
+  function LAPS() { return careerRace && career && career.laps ? career.laps : +S.laps; }
   const saveCareer = () => { try { if (career) localStorage.setItem(CAREER_KEY, JSON.stringify(career)); else localStorage.removeItem(CAREER_KEY); } catch (e) {} };
   const trackInfo = id => SIM.TRACKS.find(t => t.id === id);
   const teamById = id => SIM.TEAMS.find(t => t.id === id);
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function careerTable(rows, me) {
-    return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n">Pts</th></tr>' +
+    return '<div class="tableScroll"><table class="cTable cDrivers"><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n" title="Podiums">Pod</th><th class="n">Poles</th><th class="n" title="Fastest laps">FL</th><th class="n">Pts</th></tr>' +
       rows.map((d, k) => { const t = teamById(d.team);
         return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (k + 1) + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(d.name) +
-          '</td><td class="dim">' + esc(t.name) + '</td><td class="n">' + d.wins + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+          '</td><td class="dim">' + esc(t.name) + '</td><td class="n">' + d.wins + '</td><td class="n">' + (d.podiums || 0) + '</td><td class="n">' + (d.poles || 0) + '</td><td class="n">' + (d.fl || 0) + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
   }
   // Teams' championship: each team's drivers together, a bar for its share of the leader's points
   function teamTable(rows, mine) {
     const top = Math.max(1, rows[0] ? rows[0].points : 0), last = n => n.split(' ').slice(1).join(' ') || n;
-    return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Team</th><th>Drivers</th><th class="n">Wins</th><th class="n">Pts</th></tr>' +
+    return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Team</th><th>Drivers</th><th class="n">Wins</th><th class="n">Poles</th><th class="n">Pts</th></tr>' +
       rows.map((d, k) => { const t = teamById(d.team);
         return '<tr class="' + (d.team === mine ? 'me' : '') + '"><td>' + (k + 1) + '</td><td class="cTeam"><i style="background:' + css(t.col) + '"></i>' + esc(t.name) +
           '<span class="cBar" style="--w:' + (100 * d.points / top).toFixed(1) + '%;--tc:' + css(t.col) + '"></span></td><td class="dim">' + d.drivers.map(n => esc(last(n))).join('  ·  ') +
-          '</td><td class="n">' + d.wins + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+          '</td><td class="n">' + d.wins + '</td><td class="n">' + d.poles + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  // You against your team-mate: a bar per stat, split by who leads it
+  function mateCard() {
+    const h = SIM.career.teammate(career), t = teamById(career.team), last = n => n.split(' ').slice(1).join(' ') || n;
+    const row = (label, a, b, lowWins) => { const A = a || 0, B = b || 0, show = v => lowWins ? (v ? 'P' + v : '–') : v, tot = lowWins ? 0 : A + B;
+      const lead = lowWins ? (A && (!B || A < B) ? 1 : B && (!A || B < A) ? -1 : 0) : Math.sign(A - B), share = tot ? 100 * A / tot : lead > 0 ? 100 : lead < 0 ? 0 : 50;
+      return '<div class="h2hRow"><b class="' + (lead > 0 ? 'lead' : '') + '">' + show(A) + '</b><span>' + label + '<i style="--a:' + share.toFixed(1) + '%"></i></span><b class="' + (lead < 0 ? 'lead' : '') + '">' + show(B) + '</b></div>'; };
+    return '<b>You vs your team-mate</b><div class="h2h" style="--tc:' + css(t.col) + '"><div class="h2hHead"><span>' + esc(last(career.name)) + '</span><em>' + (h.rounds ? h.rounds + (h.rounds === 1 ? ' round' : ' rounds') : 'No rounds yet') + '</em><span>' + esc(last(h.name || '')) + '</span></div>' +
+      row('Qualifying', h.me.quali, h.mate.quali) + row('Races', h.me.race, h.mate.race) + row('Points', h.me.points, h.mate.points) + row('Poles', h.me.poles, h.mate.poles) + row('Best finish', h.me.best, h.mate.best, true) + '</div>';
   }
   // One round's classification: grid and places gained, race time or gap, best lap (fastest in purple), points
   function roundTable(e) {
@@ -3208,19 +3220,22 @@
     if (!career) {
       $('cEyebrow').textContent = 'Career  /  New career';
       $('cTitle').textContent = 'Choose your driver';
-      $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + ' a race';
+      $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  one-shot qualifying';
       body.innerHTML = '<div class="choices teams" id="cDrivers" role="radiogroup" aria-label="Driver">' +
         SIM.TEAMS.map((t, i) => [...Array(SEATS).keys()].map(k => { const d = SIM.DRIVERS[i * SEATS + k];
           return '<label><input type="radio" name="cDriver" value="' + t.id + ':' + k + '"' + (t.id === S.team && +S.seat === k ? ' checked' : '') +
             '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) + '<b>' + esc(d[0]) + '</b><em>#' + d[1] + '  ·  ' + esc(t.name) + '</em></span></label>'; }).join('')).join('') +
         '</div><div class="rack"><b>How it works</b><p>Pick a driver and race every round of the calendar in order, against the full grid. Each round starts with one-shot qualifying for your grid slot, then you set your tyre strategy.</p>' +
         '<p>The top ten score ' + SIM.career.POINTS.join(', ') + ' points. Your result and the championship are saved after every race. When the last round is done, the next season starts.</p>' +
-        '<p>Race length and assists come from your settings.</p><div class="cBtns"><button id="cStart" class="pri">Start career</button></div></div>';
+        '<div class="f"><span>Race length</span><div class="seg" id="cLaps" role="radiogroup" aria-label="Race length">' +
+        [2, 3, 5, 8].map(n => '<label><input type="radio" name="careerLaps" value="' + n + '"' + (n === (+S.laps || 3) ? ' checked' : '') + '><span>' + n + ' laps</span></label>').join('') + '</div></div>' +
+        '<p>The race length is fixed for the whole career. Assists come from your settings.</p><div class="cBtns"><button id="cStart" class="pri">Start career</button></div></div>';
       $('cStart').onclick = () => {
         const pick = document.querySelector('input[name=cDriver]:checked');
         if (!pick) return;
         const [team, seat] = pick.value.split(':');
-        career = SIM.career.create(team, +seat); saveCareer(); renderCareer(); focusChoice($('cRace'));
+        const laps = +(document.querySelector('input[name=careerLaps]:checked') || {}).value || +S.laps;
+        career = SIM.career.create(team, +seat, laps); saveCareer(); renderCareer(); focusChoice($('cRace'));
       };
       return;
     }
@@ -3238,10 +3253,10 @@
         '<div class="cBtns"><button id="cNext" class="pri">Start season ' + (career.season + 1) + '</button></div>';
     } else {
       const t = trackInfo(SIM.career.trackOf(career));
-      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + S.laps + (+S.laps === 1 ? ' lap' : ' laps') + '</p><p>One-shot qualifying, then race strategy.</p>' +
+      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + career.laps + (career.laps === 1 ? ' lap' : ' laps') + '</p><p>One-shot qualifying, then race strategy.</p>' +
         '<div class="cBtns"><button id="cRace" class="pri">Qualify at ' + esc(t.name) + '</button></div>';
     }
-    left += '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
+    left += mateCard() + '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
       CAL.map((id, k) => { const e = career.results.find(r => r.round === k), r = e && e.rows.find(x => x.player);
         return '<tr class="' + (!done && k === career.round ? 'next' : '') + '"><td>' + (k + 1) + '</td><td>' + (e ? '<button class="cLink" data-round="' + k + '" title="Race result">' + esc(trackInfo(id).name) + '</button>' : esc(trackInfo(id).name)) + '</td><td class="n">' +
           (r ? r.out ? 'DNF' : 'P' + r.pos : '–') + '</td><td class="n">' + (r ? r.points : '') + '</td></tr>'; }).join('') + '</table></div>';
@@ -3458,14 +3473,14 @@
   pitMenu.onclose=()=>{binding=null;keys.clear();};
   const isRace=()=>S.mode==='race';
   // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule; F3 has no such rule)
-  const featureRule=()=>SER.mandatory&&isRace()&&S.f2format==='feature'&&+S.laps>=2;
+  const featureRule=()=>SER.mandatory&&isRace()&&S.f2format==='feature'&&LAPS()>=2;
   const planTyres=p=>new Set([p.start,...p.stops.map(x=>x.compound)]).size;
   function featureFix(p){
     if(!featureRule())return p;
     if(p.stops.length&&planTyres(p)>=2)return p;
     if(p.stops.length>=2){p.stops[p.stops.length-1].compound=p.start==='S'?'M':'S';return p;}
     // rebuild as one stop at half distance, each stint on the softest tyre that lasts it
-    const laps=+S.laps, lap=clamp(Math.round(laps/2),1,laps-1);
+    const laps=LAPS(), lap=clamp(Math.round(laps/2),1,laps-1);
     const pick=(n,ex)=>['S','M','H'].find(k=>k!==ex&&SIM.COMPOUNDS[k].life>=n)||(ex==='H'?'M':'H');
     p.start=pick(lap);p.stops=[{lap,compound:pick(laps-lap,p.start)}];
     return p;
@@ -3473,12 +3488,12 @@
   function openPlan(){
     if (KART) { pitMenu.close?.(); startRace(); return; }   // no strategy in karting: one set of slicks, no pit lane
     const track=SIM.TRACKS.find(t=>t.id===S.track);
-    draftPlan=featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps));
-    const previous=SIM.cleanPlan(S.strategy,+S.laps);
+    draftPlan=featureFix(SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS()));
+    const previous=SIM.cleanPlan(S.strategy,LAPS());
     draftPlan.wing=previous.wing;draftPlan.assist=previous.assist;
     if(!isRace()){draftPlan.start=Object.hasOwn(SIM.COMPOUNDS,S.practiceTyre)?S.practiceTyre:'S';draftPlan.stops=[];}
     $('planTitle').textContent=isRace()?'Race strategy':'Practice setup';
-    $('planTrack').textContent=(qualifying?.position?'Grid P'+qualifying.position:'02')+'   /   '+track.name+'   /   '+(isRace()?S.laps+' laps':'Open session');
+    $('planTrack').textContent=(qualifying?.position?'Grid P'+qualifying.position:'02')+'   /   '+track.name+'   /   '+(isRace()?LAPS()+' laps':'Open session');
     $('confirmPlan').textContent=isRace()?'Go to grid':'Drive out';
     $('pitAssist').checked=draftPlan.assist;$('pitWing').value=draftPlan.wing;
     $('bindings').open=false;showBindings();drawPlan();
@@ -3486,16 +3501,16 @@
   }
   $('cancelPlan').onclick=()=>pitMenu.close();
   $('confirmPlan').onclick=()=>{
-    if(isRace()){S.strategy=SIM.cleanPlan(draftPlan,+S.laps);S.planLaps=+S.laps;}
+    if(isRace()){S.strategy=SIM.cleanPlan(draftPlan,LAPS());S.planLaps=LAPS();}
     else {
       S.practiceTyre=draftPlan.start;
-      S.strategy={...SIM.cleanPlan(S.strategy,S.planLaps||+S.laps),assist:draftPlan.assist,wing:draftPlan.wing};
-      if(!S.planLaps) S.planLaps=+S.laps;
+      S.strategy={...SIM.cleanPlan(S.strategy,S.planLaps||LAPS()),assist:draftPlan.assist,wing:draftPlan.wing};
+      if(!S.planLaps) S.planLaps=LAPS();
     }
     pitMenu.close();startRace();
   };
   function drawPlan() {
-    const laps=+S.laps, stops=draftPlan.stops, tyres=[draftPlan.start,...stops.map(s=>s.compound)];
+    const laps=LAPS(), stops=draftPlan.stops, tyres=[draftPlan.start,...stops.map(s=>s.compound)];
     $('stopCount').hidden=$('stintBar').hidden=!isRace();
     for(const b of $('stopCount').children) {
       b.setAttribute('aria-pressed',String(+b.dataset.stops===stops.length));
@@ -3528,7 +3543,7 @@
   }
   $('stopCount').onclick=e=>{
     const b=e.target.closest('button');
-    if(b){const preset=SIM.strategy(+S.laps,+b.dataset.stops);draftPlan.start=preset.start;draftPlan.stops=preset.stops;featureFix(draftPlan);drawPlan();}
+    if(b){const preset=SIM.strategy(LAPS(),+b.dataset.stops);draftPlan.start=preset.start;draftPlan.stops=preset.stops;featureFix(draftPlan);drawPlan();}
   };
   $('stintList').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -3612,7 +3627,7 @@
   if (NOF1) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = KART ? 'Front fairing' : 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
-    return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:+S.laps, diff:S.diff/100,
+    return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:LAPS(), diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, format:JR?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000)};
   }
@@ -3808,7 +3823,7 @@
     save(); clearInterval(resTimer);
     resultsFinal = false; resetSample(2); hudT = ersT = 0; meterTime = longest = meterFrames = 0; redraw = true;
     pitTimer=0;
-    const strategy=S.mode==='race'?featureFix(SIM.cleanPlan(S.planLaps===+S.laps?S.strategy:SIM.strategy(+S.laps),+S.laps)):
+    const strategy=S.mode==='race'?featureFix(SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS())):
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});

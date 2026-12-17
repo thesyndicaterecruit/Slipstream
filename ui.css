@@ -819,4 +819,13 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 #flagBox.red{--fc:#ff1d36}#flagBox.grn{--fc:#2fd36b}
 #flagBox.wave>i{animation:flagWave .7s ease-in-out infinite alternate}
 @keyframes flagWave{from{filter:brightness(1)}to{filter:brightness(.45)}}
-@media (max-width:1100px){.cRound :is(th,td):nth-child(3){display:none}}
+@media (max-width:1100px){.cRound :is(th,td):nth-child(3),.cDrivers :is(th,td):nth-child(3){display:none}}
+.h2h{display:flex;flex-direction:column;gap:7px;background:#0d1320b3;padding:12px 14px;border-left:3px solid var(--tc)}
+.h2hHead{display:flex;justify-content:space-between;align-items:baseline;font:700 clamp(12px,1vw,17px) var(--type);text-transform:uppercase;color:#fff;letter-spacing:.04em}
+.h2hHead em{font:500 12px var(--body);color:var(--dim);font-style:normal;text-transform:none}
+.h2hRow{display:grid;grid-template-columns:3.2em 1fr 3.2em;align-items:center;gap:10px;font:600 clamp(12px,.95vw,16px) var(--body)}
+.h2hRow b{font-family:var(--type);color:#b8c3d8}
+.h2hRow b:last-child{text-align:right}
+.h2hRow b.lead{color:#fff}
+.h2hRow span{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 10px var(--type);text-transform:uppercase;letter-spacing:.08em;color:#c9d3e6}
+.h2hRow i{display:block;width:100%;height:4px;background:linear-gradient(90deg,var(--red) var(--a),#3a465e var(--a))}

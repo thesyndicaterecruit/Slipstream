@@ -147,7 +147,9 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   strategy screen (`openPlan`), then the race; `careerRace` is set for all three and cleared if the qualifying loader is cancelled. Points 25-18-15-12-10-8-6-4-2-1, then the next season.
   A round is stored once the player finishes or retires; quitting mid-race stores nothing.
   Rows carry grid slot, laps, time (cars still running get a projected time, `est`), best lap, penalty and retirement reason;
-  `teamStandings` adds up each team. The career page's right panel has Drivers / Teams / Race results tabs (`renderStandings`),
+  `teamStandings` adds up each team; `standings` also counts podiums, poles (grid slot 1, `pole`) and fastest laps (`fastest`);
+  `teammate` gives you-vs-team-mate (qualifying, races, points, poles, best finish) shown as a card on the career page.
+  The race length is chosen at the start and locked (`C.laps`); in `game.js` `LAPS()` returns it during a career round, else `S.laps`. The career page's right panel has Drivers / Teams / Race results tabs (`renderStandings`),
   and each finished round in the season list opens its result. Hash `go=career`.
 
 ## Conventions

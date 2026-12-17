@@ -6,7 +6,8 @@ const CAR = SIM.career, cal = CAR.calendar();
 assert.strictEqual(cal.length, 12, 'twelve rounds');
 assert.ok(!cal.includes('ridgeway'), 'the test track is not a round');
 
-const C = CAR.create('haaz', 1);
+const C = CAR.create('haaz', 1, 5);
+assert.strictEqual(C.laps, 5, 'race length stored'); assert.strictEqual(CAR.create('haaz', 1).laps, 3, 'default length');
 assert.strictEqual(C.name, SIM.DRIVERS[SIM.TEAMS.findIndex(t => t.id === 'haaz') * 2 + 1][0]);
 const t0 = Date.now();
 for (let r = 0; r < cal.length; r++) {
@@ -50,6 +51,18 @@ for (const d of ts) assert.strictEqual(d.points, st.filter(x => x.team === d.tea
 for (let k = 1; k < ts.length; k++) assert.ok(ts[k - 1].points >= ts[k].points, 'teams sorted');
 assert.ok(ts.every(d => d.drivers.length === 2), 'two drivers a team');
 assert.strictEqual(CAR.teamStandings(CAR.create('haaz', 0)).length, SIM.TEAMS.length, 'teams listed before round 1');
+// poles (grid slot 1) and fastest laps: one each a round
+assert.strictEqual(st.reduce((n, d) => n + d.poles, 0), 12, 'a pole a round');
+assert.strictEqual(st.reduce((n, d) => n + d.fl, 0), 12, 'a fastest lap a round');
+assert.strictEqual(ts.reduce((n, d) => n + d.poles, 0), 12, 'team poles');
+// you against your team-mate
+const h = CAR.teammate(C), mate = st.find(d => d.team === 'haaz' && d.name !== C.name);
+assert.strictEqual(h.name, mate.name); assert.strictEqual(h.rounds, 12);
+assert.strictEqual(h.me.points, st.find(d => d.name === C.name).points); assert.strictEqual(h.mate.points, mate.points);
+assert.strictEqual(h.me.quali + h.mate.quali, 12, 'every round has a qualifying winner');
+assert.ok(h.me.race + h.mate.race <= 12 && h.mate.race >= 1, 'race head-to-head (the retirement counts against you)');
+assert.strictEqual(CAR.teammate(CAR.create('haaz', 1)).name, SIM.DRIVERS[SIM.TEAMS.findIndex(t => t.id === 'haaz') * 2][0], 'team-mate known before round 1');
+console.log('head-to-head vs', h.name, JSON.stringify(h.me), JSON.stringify(h.mate));
 console.log('champion', st[0].name, st[0].points, 'pts;', 'you P' + (st.findIndex(d => d.name === C.name) + 1));
 
 // the save survives JSON and loads back; junk loads as nothing

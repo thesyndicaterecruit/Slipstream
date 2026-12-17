@@ -2261,10 +2261,14 @@ function createSimulation(snapshot, seriesId) {
   const career = {
     POINTS,
     calendar: () => OWN.filter(t => t.real).map(t => t.id),
-    create(team, seat) {
+    // laps: the race length, fixed for the whole career
+    create(team, seat, laps) {
       const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = clamp(seat | 0, 0, SEATS - 1);
-      return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * SEATS + s].name, season: 1, round: 0, results: [], history: [] };
+      return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * SEATS + s].name, laps: clamp(laps | 0 || 3, 1, 99), season: 1, round: 0, results: [], history: [] };
     },
+    // who took pole (grid slot 1, set by qualifying) and the fastest lap in a round
+    pole: e => (e.rows.find(r => r.grid === 1) || {}).name,
+    fastest: e => { let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
     // final order of a race: finishers by position, then the cars still running, retirements last (no points)
     classify(R) {
       let pos = 0;
@@ -2292,24 +2296,40 @@ function createSimulation(snapshot, seriesId) {
     standings(C) {
       const table = {};
       for (const e of C.results) for (const r of e.rows) {
-        const d = table[r.name] || (table[r.name] = { name: r.name, team: r.team, points: 0, wins: 0, best: 99, starts: 0 });
+        const d = table[r.name] || (table[r.name] = { name: r.name, team: r.team, points: 0, wins: 0, podiums: 0, poles: 0, fl: 0, best: 99, starts: 0 });
         d.points += r.points; d.starts++; d.team = r.team;
         if (r.pos === 1) d.wins++;
+        if (r.pos && r.pos <= 3) d.podiums++;
         if (r.pos && r.pos < d.best) d.best = r.pos;
       }
+      for (const e of C.results) for (const [k, n] of [['poles', career.pole(e)], ['fl', career.fastest(e)]]) if (table[n]) table[n][k]++;
       return Object.values(table).sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || a.name.localeCompare(b.name));
     },
     // constructors: every team's drivers' points together; teams yet to score are listed too
     teamStandings(C) {
-      const table = TEAMS.map((t, ti) => ({ team: t.id, points: 0, wins: 0, best: 99, drivers: [], roster: [...Array(SEATS).keys()].map(k => profiles[ti * SEATS + k].name) }));
+      const table = TEAMS.map((t, ti) => ({ team: t.id, points: 0, wins: 0, poles: 0, best: 99, drivers: [], roster: [...Array(SEATS).keys()].map(k => profiles[ti * SEATS + k].name) }));
       const pts = {};
       for (const e of C.results) for (const r of e.rows) {
         const d = table.find(x => x.team === r.team); if (!d) continue;
         d.points += r.points; if (r.pos === 1) d.wins++; if (r.pos && r.pos < d.best) d.best = r.pos;
         pts[r.name] = (pts[r.name] || 0) + r.points; if (!d.drivers.includes(r.name)) d.drivers.push(r.name);
       }
+      for (const e of C.results) { const p = e.rows.find(r => r.grid === 1), d = p && table.find(x => x.team === p.team); if (d) d.poles++; }
       for (const d of table) { if (!d.drivers.length) d.drivers = d.roster; d.drivers.sort((a, b) => (pts[b] || 0) - (pts[a] || 0)); delete d.roster; }
       return table.sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || TEAMS.findIndex(t => t.id === a.team) - TEAMS.findIndex(t => t.id === b.team));
+    },
+    // you against your team-mate this season: qualifying (grid), races (a finish beats a retirement), points, poles, best result
+    teammate(C) {
+      const side = () => ({ quali: 0, race: 0, points: 0, poles: 0, best: 0 }), me = side(), tm = side(); let name = null, n = 0;
+      for (const e of C.results) {
+        const a = e.rows.find(r => r.player), b = e.rows.find(r => !r.player && r.team === C.team); if (!a || !b) continue;
+        name = b.name; n++;
+        for (const [x, y] of [[a, me], [b, tm]]) { y.points += x.points; if (x.grid === 1) y.poles++; if (x.pos && (!y.best || x.pos < y.best)) y.best = x.pos; }
+        if (a.grid && b.grid) (a.grid < b.grid ? me : tm).quali++;
+        const ra = a.pos || 99, rb = b.pos || 99; if (ra !== rb) (ra < rb ? me : tm).race++;
+      }
+      if (!name) { const ti = TEAMS.findIndex(t => t.id === C.team); for (let k = 0; k < SEATS; k++) if (k !== C.seat) { name = profiles[ti * SEATS + k].name; break; } }
+      return { name, rounds: n, me, mate: tm };
     },
     nextSeason(C) {
       const st = career.standings(C), me = st.findIndex(d => d.name === C.name);
