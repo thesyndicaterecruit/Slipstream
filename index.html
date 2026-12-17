@@ -7206,13 +7206,13 @@ const LIVERIES = (() => {
     $('tWarn').classList.toggle('hidden', !(ru.on && R.mode === 'race' && pc.pen.warn)); showText($('tWarn').lastChild, `${pc.pen.warn} / ${ru.warnings}`);
     tickNotices(dt, pc);
     flagHud(R, pc, dt);
-    $('lights').classList.toggle('hidden', R.state !== 'lights');
-    const count = R.state === 'lights' ? R.lights : 0;
+    $('lights').classList.toggle('hidden', R.state !== 'lights' && !(resumeT > 0));
+    const count = resumeT > 0 ? resumeLights() : R.state === 'lights' ? R.lights : 0;
     if (lastLights !== count) {
       if (count > 0) AU.beep();
       lastLights = count;
       lightEls.forEach((e,i) => e.classList.toggle('on', i < count));
-      gantryLights.forEach((m,i) => m.color.setHex(i < count ? 0xff1a1a : 0x2a0508));
+      if (!(resumeT > 0)) gantryLights.forEach((m,i) => m.color.setHex(i < count ? 0xff1a1a : 0x2a0508));   // the gantry is for real starts only
     }
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
     if (pc.wrong > 1 && toastT <= 0) toast('Wrong way', 900, 'var(--yel)');
@@ -7370,6 +7370,10 @@ const LIVERIES = (() => {
 
   // ---------- flow ----------
   let race = null, attract = null, paused = false;
+  // Resume countdown: after unpausing a live session the sim waits while five red lights come on, then go out.
+  // Inputs are read throughout, so steering and throttle can be set before control returns.
+  const RESUME = 3.9; let resumeT = 0, resumeAt = 0;   // on the wall clock, so a slow frame rate does not stretch it
+  const resumeLights = () => resumeT > 0 ? clamp(Math.floor((RESUME - resumeT - .3) / .7) + 1, 0, 5) : 0;
   /*DBG*/
   let watch=false, previewAngle=.99, dragging=null;
   const noMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -8274,7 +8278,7 @@ const LIVERIES = (() => {
     if (osq) setupQualifyingHud();
     else $('hint').textContent=normalHint;
     attract = null; setCars(race); notes.splice(0).forEach(n => n.el.remove()); bestSec = [0, 0, 0]; secEls.forEach(e => e.style.background = ''); lineFrom = -1;
-    kb.st = kb.th = kb.br = 0; camMode = 0; snapChase=true; camYaw = race.player.h; paused = false; acc = 0;
+    kb.st = kb.th = kb.br = 0; camMode = 0; snapChase=true; camYaw = race.player.h; paused = false; acc = 0; resumeT = 0;
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
@@ -8285,10 +8289,14 @@ const LIVERIES = (() => {
     const back=careerRace?'career':'home'; careerRace=null;
     qualifying=null;
     if (ghost) ghost.visible=false;
-    resultsFinal = false; AU.menu(true); race = null; paused = false; clearInterval(resTimer); lineMesh.visible = false; ['pause', 'results', 'hud'].forEach(id => $(id).classList.add('hidden')); $('menu').classList.remove('hidden'); watch=false;startAttract();visit(back); }
+    resultsFinal = false; AU.menu(true); race = null; paused = false; resumeT = 0; clearInterval(resTimer); lineMesh.visible = false; ['pause', 'results', 'hud'].forEach(id => $(id).classList.add('hidden')); $('menu').classList.remove('hidden'); watch=false;startAttract();visit(back); }
   function setPause(p) {
     if (!race || !$('results').classList.contains('hidden')) return;
     paused = p; $('pause').classList.toggle('hidden', !p);
+    // back into a live session: five red lights first (not at the start, under a red flag or once the player is done)
+    const pc = race.player, live = (race.state === 'run' || race.state === 'rolling') && !race.playerDone && !pc.finished && !pc.out;
+    resumeT = !p && live ? RESUME : 0; resumeAt = performance.now() + RESUME * 1000; lastLights = -1;
+    if (p) $('lights').classList.add('hidden');
     $('bRetire').classList.toggle('hidden', race.mode === 'practice' || race.player.finished || race.player.out);
     resetSample();
     if (AU.on) {
@@ -8735,15 +8743,18 @@ const LIVERIES = (() => {
       return;
     }
     if (race && !paused && !meter.hidden) frameStats(elapsed);
-    if (race && !paused && !race.playerDone && race.state === 'run') adaptQuality(elapsed);
+    if (race && !paused && !(resumeT > 0) && !race.playerDone && race.state === 'run') adaptQuality(elapsed);
     redraw = false;
     const R = race || attract;
     if (R && !paused && !resultsFinal && (race || watch)) {
       if (race) readInput(dt);
+      if (race && resumeT > 0) { resumeT = Math.max(0, (resumeAt - now) / 1000); acc = 0; }   // held until the resume lights go out
+      else {
       acc += dt; let k = 0;
       while (acc >= SIM.H && k < 40) { SIM.update(R, SIM.H); acc -= SIM.H; k++; }
       if (k === 40) acc = 0;
       handleEvents(R); wheelFx(R, dt); updateDebris(dt); updateSparks(dt); smoke.update(dt); dust.update(dt);
+      }
     }
     if (!R) return;
     if (race) { updateCamera(race.player, dt, camMode);

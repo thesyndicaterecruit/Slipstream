@@ -93,6 +93,9 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
 - **Frame rate and Auto graphics**: `S.fps` (Display > Frame rate: 30, 60 default, 0 = no limit) holds the loop in `frame()` to that rate,
   so high refresh-rate laptop panels don't overheat integrated graphics in long races. `adaptQuality()` judges frames against that
   target; its deeper levels (`scales`, `lodScale`) also shorten the detailed-car range and give rivals proxy shadows.
+- **Resume countdown**: unpausing a live session (`setPause(false)`, state 'run' or 'rolling', player still racing) holds the sim for
+  `RESUME` (3.9 s, wall clock) while the `#lights` panel lights five reds then goes out; inputs are read throughout so the player can
+  set steering and throttle first. Pausing again cancels it.
 - **Switching tracks** reloads the page: `location.hash = track=ID&go=MODE`, and on boot the
   game reads the hash, calls `SIM.setTrack()`, clears the hash and auto-starts.
 - **Water** is built as run-length quads from a mask canvas, not as an alpha map. In r128 the ripple
