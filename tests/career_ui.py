@@ -63,21 +63,34 @@ async def main():
         await pg.goto(ROOT + '/test.html')
         await ready()
         await pg.click('#careerMode')
-        # a new career opens on driver creation: name, nationality, number, then seat and programme offers
+        # a new career opens on driver creation in three steps: the driver, then a programme, then the seat offers
         await pg.wait_for_selector('#cFirst')
         await pg.wait_for_timeout(500)
-        assert await pg.locator('#cStart').count() == 0, 'no offers before a name'
+        assert await pg.locator('input[name=cSeat], input[name=cProg]').count() == 0, 'no offers before the driver is confirmed'
+        assert await pg.is_disabled('#cNext')
         await pg.type('#cFirst', 'Bobby'); await pg.type('#cLast', 'Marsh')
-        await pg.select_option('#cNat', 'Britain'); NUM = await pg.evaluate("[...document.querySelectorAll('#cNum option')].pop().value"); await pg.select_option('#cNum', NUM)
-        await pg.keyboard.press('Enter')
-        await pg.wait_for_selector('#cStart')
+        await pg.select_option('#cNat', 'Britain')
+        NUM = await pg.evaluate("[...document.querySelectorAll('#cNum option')].pop().value"); await pg.select_option('#cNum', NUM)
+        await pg.click('#cLaps input[value="2"] + span')
         assert await pg.evaluate("JSON.parse(localStorage.getItem('slipstream-hyper')).sound === false"), 'typing M is not a hotkey'
-        assert await pg.locator('input[name=cSeat]').count() == 3 and await pg.locator('input[name=cProg]').count() == 4
         await pg.screenshot(path='shots/career_new.png')
+        await pg.click('#cNext')
+        await pg.wait_for_selector('input[name=cProg]', state='attached')
+        assert await pg.locator('input[name=cProg]').count() == 4 and await pg.locator('input[name=cSeat]').count() == 0
+        assert 'Step 2' in await pg.text_content('#cEyebrow')
+        await pg.screenshot(path='shots/career_programme.png')
+        # Esc goes back a step and keeps what was typed
+        await pg.keyboard.press('Escape')
+        await pg.wait_for_selector('#cFirst')
+        assert await pg.input_value('#cLast') == 'Marsh' and await pg.input_value('#cNum') == NUM
+        await pg.click('#cNext')
+        await pg.click('input[name=cProg] >> nth=0 >> xpath=following-sibling::span')
+        await pg.click('#cNext')
+        await pg.wait_for_selector('input[name=cSeat]', state='attached')
+        assert await pg.locator('input[name=cSeat]').count() == 3
+        await pg.screenshot(path='shots/career_seats.png')
         seat = await pg.get_attribute('input[name=cSeat] >> nth=2', 'value')
         await pg.click('input[name=cSeat] >> nth=2 >> xpath=following-sibling::span')
-        await pg.click('input[name=cProg] >> nth=0 >> xpath=following-sibling::span')
-        await pg.click('#cLaps input[value="2"] + span')
         await pg.click('#cStart')
         c = await saved()
         team, st = seat.split(':')

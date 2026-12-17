@@ -871,3 +871,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .cTraits span{display:flex;justify-content:space-between;font:600 clamp(12px,.9vw,15px) var(--body);color:#b8c3d8}
 .cTraits b{color:#fff;font-family:var(--type)}
 @media (max-width:1100px){.cForm,.cCols{grid-template-columns:1fr}.cStat,.cHead{grid-template-columns:6.5em 1fr 3em 3.8em 3.8em;gap:6px}}
+.cSteps{display:flex;gap:6px;flex:0 0 auto}
+.cSteps span{flex:1;padding:6px 10px;background:#1d273a;border-bottom:3px solid #2a3447;font:700 11px var(--type);text-transform:uppercase;letter-spacing:.08em;color:var(--dim);white-space:pre}
+.cSteps span.on{color:#fff;border-color:var(--red)}
+.cSteps span.done{color:#c9d3e6;border-color:#54627d}
+.cOffers [data-step]:disabled{opacity:.4;cursor:not-allowed}

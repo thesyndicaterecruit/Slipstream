@@ -3232,52 +3232,91 @@
         (last ? '<em class="' + (dl > .005 ? 'up' : dl < -.005 ? 'down' : '') + '">' + (Math.abs(dl) < .005 ? '–' : signed(dl, 2)) + '</em>' : '') +
         (base ? '<em class="' + (ds > .05 ? 'up' : ds < -.05 ? 'down' : '') + '">' + (Math.abs(ds) < .05 ? '–' : signed(ds)) + '</em>' : '') + '</div>'; }).join('') + '</div>';
   }
+  // New career in three steps, so nothing is offered until the driver is confirmed:
+  // 1 the driver (name, nationality, number, race length), 2 a junior programme, 3 the seat offers.
+  let newCareerBack = null;   // Esc on steps 2 and 3 goes back a step
   function renderNewCareer(body) {
-    $('cEyebrow').textContent = 'Career  /  New career';
-    $('cTitle').textContent = 'Create your driver';
     $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  one-shot qualifying';
     const taken = new Set(SIM.DRIVERS.map(d => d[1])), nums = [...Array(98).keys()].map(k => k + 2).filter(n => !taken.has(n)), rookie = SIM.career.ROOKIE;
-    body.innerHTML = '<div class="rack cNew"><b>Your driver</b><div class="cForm">' +
-      '<label><span>First name</span><input id="cFirst" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="First name"></label>' +
-      '<label><span>Last name</span><input id="cLast" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Last name"></label>' +
-      '<label><span>Nationality</span><select id="cNat">' + SIM.career.NATIONS.map(n => '<option' + (n === 'Britain' ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
-      '<label><span>Race number</span><select id="cNum">' + nums.map(n => '<option' + (n === (nums.includes(7) ? 7 : nums[0]) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>' +
-      '<div class="f"><span>Race length</span><div class="seg" id="cLaps" role="radiogroup" aria-label="Race length">' +
-      [2, 3, 5, 8].map(n => '<label><input type="radio" name="careerLaps" value="' + n + '"' + (n === (+S.laps || 3) ? ' checked' : '') + '><span>' + n + ' laps</span></label>').join('') + '</div></div>' +
-      '<b>Starting ratings</b>' + statRows({ ...rookie }) +
-      '<p class="cNote">A rookie starts near the bottom of the grid. Ratings are your reputation: they rise and fall with your results, against the car, your team-mate, the drivers around you and your own form. They never change the car.</p></div>' +
-      '<div class="rack cOffers" id="cOffers"></div>';
-    let timer = 0;
-    const full = () => ($('cFirst').value.trim() + ' ' + $('cLast').value.trim()).replace(/\s+/g, ' ');
-    const valid = () => { const f = $('cFirst').value.trim(), l = $('cLast').value.trim();
+    const d = { first: '', last: '', nat: 'Britain', num: nums.includes(7) ? 7 : nums[0], laps: [2, 3, 5, 8].includes(+S.laps) ? +S.laps : 3, prog: null, seat: null };
+    let step = 1, offer = null;
+    const full = () => (d.first.trim() + ' ' + d.last.trim()).replace(/\s+/g, ' ');
+    const valid = () => { const f = d.first.trim(), l = d.last.trim();
       if (!NAME_OK.test(f) || !NAME_OK.test(l) || l.length < 2) return 'Enter a first and last name (letters, spaces, hyphens).';
-      if (SIM.DRIVERS.some(d => d[0].toLowerCase() === full().toLowerCase())) return 'That name is already on the grid.';
+      if (SIM.DRIVERS.some(x => x[0].toLowerCase() === full().toLowerCase())) return 'That name is already on the grid.';
       return ''; };
-    function offers() {
-      const box = $('cOffers'), err = valid(), keepSeat = (document.querySelector('input[name=cSeat]:checked') || {}).value, keepProg = (document.querySelector('input[name=cProg]:checked') || {}).value;
-      if (err) { box.innerHTML = '<b>Offers</b><p class="cNote">' + esc(err) + '</p><p>Teams make their offers once they know who you are.</p>'; return; }
-      const o = SIM.career.offers(full(), $('cNat').value);
-      box.innerHTML = '<b>Seat offers</b><div class="choices cOfferList" role="radiogroup" aria-label="Seat offers">' + o.seats.map((s, k) => { const t = teamById(s.team);
-        return '<label><input type="radio" name="cSeat" value="' + s.team + ':' + s.seat + '"' + ((keepSeat ? keepSeat === s.team + ':' + s.seat : !k) ? ' checked' : '') + '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) +
-          '<b>' + esc(t.name) + '</b><em>Car ' + ordinal(s.rank) + ' fastest  ·  team-mate ' + esc(s.mate) + ' (' + s.mateOvr + ')  ·  target: ' + esc(s.target) + '</em><small>Replaces ' + esc(s.replaces) + '</small></span></label>'; }).join('') + '</div>' +
-        '<b>Driver programme</b><div class="choices cOfferList" role="radiogroup" aria-label="Driver programme">' + o.progs.map((p, k) => { const t = p.team && teamById(p.team);
-          return '<label><input type="radio" name="cProg" value="' + p.id + '"' + ((keepProg ? keepProg === p.id : !k) ? ' checked' : '') + '><span class="tt" style="--tc:' + (t ? css(t.col) : '#8b93a6') + '">' + (t ? LIVERIES.crest(t.id) : '<i class="crest"></i>') +
-            '<b>' + esc(p.name) + '</b><em>' + (t ? 'Close ties with ' + esc(t.name) : 'No backer: free to sign with anyone') + '</em></span></label>'; }).join('') + '</div>' +
-        '<div class="cBtns"><button id="cStart" class="pri">Start career as ' + esc(full()) + '</button></div>';
-      $('cStart').onclick = start;
+    const progName = () => { const p = offer && offer.progs.find(p => p.id === d.prog); return p ? p.name : ''; };
+    const note = '<p class="cNote">A rookie starts near the bottom of the grid. Ratings are your reputation: they rise and fall with your results, against the car, your team-mate, the drivers around you and your own form. They never change the car.</p>';
+    const steps = () => '<div class="cSteps">' + ['Driver', 'Programme', 'Seat'].map((s, k) => '<span' + (k + 1 === step ? ' class="on"' : k + 1 < step ? ' class="done"' : '') + '>' + (k + 1) + '  ' + s + '</span>').join('') + '</div>';
+    function formRack() {
+      return '<div class="rack cNew">' + steps() + '<b>Your driver</b><div class="cForm">' +
+        '<label><span>First name</span><input id="cFirst" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="First name" value="' + esc(d.first) + '"></label>' +
+        '<label><span>Last name</span><input id="cLast" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Last name" value="' + esc(d.last) + '"></label>' +
+        '<label><span>Nationality</span><select id="cNat">' + SIM.career.NATIONS.map(n => '<option' + (n === d.nat ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+        '<label><span>Race number</span><select id="cNum">' + nums.map(n => '<option' + (n === d.num ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>' +
+        '<div class="f"><span>Race length</span><div class="seg" id="cLaps" role="radiogroup" aria-label="Race length">' +
+        [2, 3, 5, 8].map(n => '<label><input type="radio" name="careerLaps" value="' + n + '"' + (n === d.laps ? ' checked' : '') + '><span>' + n + ' laps</span></label>').join('') + '</div></div>' +
+        '<b>Starting ratings</b>' + statRows({ ...rookie }) + note + '</div>';
+    }
+    function summaryRack() {
+      return '<div class="rack cNew">' + steps() + '<b>Your driver</b><div class="cDriver" style="--tc:#8b93a6"><div class="cId"><span class="cNum">' + d.num + '</span><div><h3>' + esc(full()) + '</h3><p>' +
+        esc(d.nat) + '  ·  age 19  ·  rookie  ·  ' + d.laps + '-lap races' + (step === 3 ? '  ·  ' + esc(progName()) : '') + '</p></div></div></div>' +
+        '<b>Starting ratings</b>' + statRows({ ...rookie }) + note + '<div class="cBtns"><button id="cEdit">Edit driver</button></div></div>';
+    }
+    const card = (name, value, on, t, title, line, small) => '<label><input type="radio" name="' + name + '" value="' + value + '"' + (on ? ' checked' : '') + '><span class="tt" style="--tc:' + (t ? css(t.col) : '#8b93a6') + '">' +
+      (t ? LIVERIES.crest(t.id) : '<i class="crest"></i>') + '<b>' + esc(title) + '</b><em>' + esc(line) + '</em>' + (small ? '<small>' + esc(small) + '</small>' : '') + '</span></label>';
+    function right() {
+      if (step === 1) { const err = valid();
+        return '<b>Next</b><p>Confirm your driver. The junior programmes come to you first, then the teams make their seat offers.</p>' +
+          '<p class="cNote" id="cErr">' + esc(d.first || d.last ? err : '') + '</p><div class="cBtns"><button id="cNext" data-step class="pri"' + (err ? ' disabled' : '') + '>Continue</button></div>'; }
+      if (step === 2) return '<b>Driver programme</b><p>Three junior programmes want ' + esc(full()) + '. A programme ties you to its team; going independent ties you to no one.</p>' +
+        '<div class="choices cOfferList" role="radiogroup" aria-label="Driver programme">' + offer.progs.map(p => { const t = p.team && teamById(p.team);
+          return card('cProg', p.id, p.id === d.prog, t, p.name, t ? 'Close ties with ' + t.name : 'No backer: free to sign with anyone'); }).join('') + '</div>' +
+        '<div class="cBtns"><button id="cBack">Back</button><button id="cNext" data-step class="pri">Continue</button></div>';
+      return '<b>Seat offers</b><p>Three teams have a seat for ' + esc(full()) + ' this season.</p>' +
+        '<div class="choices cOfferList" role="radiogroup" aria-label="Seat offers">' + offer.seats.map(s => { const t = teamById(s.team), v = s.team + ':' + s.seat;
+          return card('cSeat', v, v === d.seat, t, t.name, 'Car ' + ordinal(s.rank) + ' fastest  ·  team-mate ' + s.mate + ' (' + s.mateOvr + ')  ·  target: ' + s.target, 'Replaces ' + s.replaces); }).join('') + '</div>' +
+        '<div class="cBtns"><button id="cBack">Back</button><button id="cStart" data-step class="pri">Start career as ' + esc(full()) + '</button></div>';
+    }
+    function go(n) { step = n; draw(); }
+    function draw() {
+      $('cEyebrow').textContent = 'Career  /  New career  /  Step ' + step + ' of 3';
+      $('cTitle').textContent = ['Create your driver', 'Choose your programme', 'Choose your seat'][step - 1];
+      body.innerHTML = (step === 1 ? formRack() : summaryRack()) + '<div class="rack cOffers" id="cOffers">' + right() + '</div>';
+      newCareerBack = step > 1 ? () => { go(step - 1); return true; } : null;
+      if (step === 1) {
+        const check = () => { const err = valid(); $('cNext').disabled = !!err; $('cErr').textContent = d.first || d.last ? err : ''; };
+        for (const id of ['cFirst', 'cLast']) {
+          $(id).oninput = () => { d[id === 'cFirst' ? 'first' : 'last'] = $(id).value; check(); };
+          $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (id === 'cFirst' && !d.last) $('cLast').focus(); else if (!valid()) next(); else check(); } };
+        }
+        $('cNat').onchange = () => { d.nat = $('cNat').value; };
+        $('cNum').onchange = () => { d.num = +$('cNum').value; };
+        document.querySelectorAll('input[name=careerLaps]').forEach(r => r.onchange = () => { d.laps = +r.value; });
+        $('cNext').onclick = next;
+        setTimeout(() => $(d.first ? 'cLast' : 'cFirst')?.focus(), 50);
+        return;
+      }
+      $('cEdit').onclick = () => go(1); $('cBack').onclick = () => go(step - 1);
+      const name = step === 2 ? 'cProg' : 'cSeat';
+      document.querySelectorAll('input[name=' + name + ']').forEach(r => r.onchange = () => { d[step === 2 ? 'prog' : 'seat'] = r.value; });
+      if (step === 2) $('cNext').onclick = () => go(3); else $('cStart').onclick = start;
+      focusChoice(document.querySelector('input[name=' + name + ']:checked'));
+    }
+    function next() {
+      if (valid()) return;
+      // the offers are drawn once the driver is confirmed; editing the driver keeps them unless the name or nationality changed
+      const o = SIM.career.offers(full(), d.nat);
+      if (!offer || JSON.stringify(o) !== JSON.stringify(offer)) { offer = o; d.prog = o.progs[0].id; d.seat = o.seats[0].team + ':' + o.seats[0].seat; }
+      go(2);
     }
     function start() {
-      if (valid()) return offers();
-      const seat = (document.querySelector('input[name=cSeat]:checked') || {}).value, prog = (document.querySelector('input[name=cProg]:checked') || {}).value;
-      if (!seat || !prog) return;
-      const [team, s] = seat.split(':'), laps = +(document.querySelector('input[name=careerLaps]:checked') || {}).value || +S.laps;
-      career = SIM.career.create(team, +s, laps, { name: full(), nation: $('cNat').value, num: +$('cNum').value, academy: prog });
-      cView = 'driver'; saveCareer(); renderCareer(); badge(); focusChoice($('cRace'));
+      if (valid() || !d.seat || !d.prog) return;
+      const [team, s] = d.seat.split(':');
+      career = SIM.career.create(team, +s, d.laps, { name: full(), nation: d.nat, num: d.num, academy: d.prog });
+      newCareerBack = null; cView = 'driver'; saveCareer(); renderCareer(); badge(); focusChoice($('cRace'));
     }
-    for (const id of ['cFirst', 'cLast']) { $(id).oninput = () => { clearTimeout(timer); timer = setTimeout(offers, 350); }; $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); offers(); if (!valid()) $('cStart')?.focus(); } }; }
-    $('cNat').onchange = offers;
-    offers();
-    setTimeout(() => $('cFirst')?.focus(), 50);
+    draw();
   }
   const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
   // the My driver tab: identity, overall, ratings with last-race and season changes, form, what moved them, personality
@@ -3302,6 +3341,7 @@
       $('cToF1').onclick = () => { const r = document.querySelector('input[name=series][value=f1]'); r.checked = true; r.onchange(); };
       return;
     }
+    newCareerBack = null;
     if (!career) { renderNewCareer(body); return; }
     const team = teamById(career.team), done = SIM.career.done(career);
     let st = SIM.career.standings(career);
@@ -3435,8 +3475,8 @@
     }
     if(e.repeat&&!h&&!v)return;
     if(page==='drivers' && driverBook.key(e))return;
-    if(k==='Escape'){if(page!=='home')backPage();return;}
-    if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();$(page==='career'?'cStart':'applyChoice').click();return;}
+    if(k==='Escape'){if(page==='career'&&newCareerBack&&newCareerBack())return;if(page!=='home')backPage();return;}
+    if(k==='Enter'&&active.matches('.choices input')){e.preventDefault();(page==='career'?document.querySelector('#careerPage [data-step]'):$('applyChoice'))?.click();return;}
     if(page==='livery'){
       if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
       else if(v){

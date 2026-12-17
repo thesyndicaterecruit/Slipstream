@@ -58,7 +58,7 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
 
 - `python tests/menu_test.py`: menu loads, picks a calendar round, starts, checks the reload
   lands on the new track. Screenshots go to `shots/`.
-- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus: driver creation and offers, the driver's name in the tower, qualifying, strategy screen, grid from qualifying, a round stored, a mid-race quit
+- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus: driver creation in three steps (driver, programme, seat), the driver's name in the tower, qualifying, strategy screen, grid from qualifying, a round stored, a mid-race quit
   not stored, season end and season 2. Screenshots go to `shots/`.
 - `python tests/f3_ui.py`: Formula 3 through the menus: three seats, team ties grouped by series, no-stop strategy, race HUD.
   Screenshots go to `shots/f3_*.png`.
@@ -156,9 +156,10 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   `teammate` gives you-vs-team-mate (qualifying, races, points, poles, best finish) shown as a card on the career page.
   The race length is chosen at the start and locked (`C.laps`); in `game.js` `LAPS()` returns it during a career round, else `S.laps`. The career page's right panel has Drivers / Teams / Race results tabs (`renderStandings`),
   and each finished round in the season list opens its result. Hash `go=career`.
-- **Your own driver** (career): a new career opens on driver creation (`renderNewCareer` in `game.js`): first and last name (letters only,
-  not a grid driver's name), nationality (`SIM.career.NATIONS`), race number, then offers from `career.offers(name, nation)`, fixed by
-  name and nationality: three seats with the five slowest teams (the weaker driver makes way) and three junior programmes plus
+- **Your own driver** (career): a new career opens on driver creation (`renderNewCareer` in `game.js`) in three steps, so no offer
+  shows (or changes) while the name is typed: 1 first and last name (letters only, not a grid driver's name), nationality
+  (`SIM.career.NATIONS`), race number, race length; 2 a junior programme; 3 a seat. Esc goes back a step (`newCareerBack`). The offers
+  come from `career.offers(name, nation)`, drawn when step 1 is confirmed and fixed by name and nationality: three seats with the five slowest teams (the weaker driver makes way) and three junior programmes plus
   independent. Programmes are flavour for now (team bonds in `links`), no progression yet. `career.newDriver` makes a rookie (`ROOKIE`,
   overall 67, age 19, potential 94, `custom: true`) stored as `C.driver`; `career.roster(C)` is `profiles` with your driver in your seat
   and is passed as `roster` to `createRace` for career qualifying and races. Cars carry the driver's real name everywhere (tower,
