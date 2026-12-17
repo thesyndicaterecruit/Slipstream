@@ -829,3 +829,45 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .h2hRow b.lead{color:#fff}
 .h2hRow span{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 10px var(--type);text-transform:uppercase;letter-spacing:.08em;color:#c9d3e6}
 .h2hRow i{display:block;width:100%;height:4px;background:linear-gradient(90deg,var(--red) var(--a),#3a465e var(--a))}
+/* career: create your driver, My driver panel */
+.cForm{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.cForm label{display:flex;flex-direction:column;gap:5px;font:700 11px var(--type);text-transform:uppercase;letter-spacing:.08em;color:#c9d3e6}
+.cForm input,.cForm select{min-height:40px;padding:0 12px;background:#0d1320;border:1px solid #ffffff26;color:#fff;font:600 clamp(13px,1.05vw,18px) var(--body);text-transform:none;letter-spacing:0}
+.cForm input:focus,.cForm select:focus{outline:2px solid var(--ice);outline-offset:-2px;border-color:transparent}
+.cNote{font:500 clamp(12px,.95vw,16px)/1.4 var(--body);color:var(--dim)}
+.cOfferList{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;overflow:visible;max-height:none}
+.cOfferList .tt{display:grid;grid-template-columns:2.4em 1fr;column-gap:12px;align-items:center;padding:8px 12px;background:#1d273a;border:1px solid #ffffff10}
+.cOfferList .tt b{font:700 clamp(13px,1.05vw,18px) var(--body);color:#fff}
+.cOfferList .tt em,.cOfferList .tt small{display:block;grid-column:2;font:500 clamp(11px,.85vw,14px) var(--body);font-style:normal;color:#b8c3d8}
+.cOfferList .tt small{color:var(--dim)}
+.cOfferList :checked+.tt{background:#2c3a55;border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc)}
+.cOfferList i.crest{display:block;width:2em;height:2em;border-radius:50%;background:#3a465e;grid-area:1/1/4/2}
+.cStats{display:flex;flex-direction:column;gap:5px}
+.cStat,.cHead{display:grid;grid-template-columns:7.5em 1fr 3.2em 5.4em 4.6em;align-items:center;gap:10px;font:600 clamp(12px,.95vw,16px) var(--body)}
+.cNew .cStat{grid-template-columns:7.5em 1fr 3.2em}
+.cHead{white-space:nowrap;color:var(--dim)}.cHead span{font:700 10px var(--type);text-transform:uppercase;letter-spacing:.08em}
+.cHead span:nth-child(n+3),.cStat b,.cStat em{text-align:right}
+.cStat i{height:6px;background:linear-gradient(90deg,var(--tc,var(--red)) var(--v),#2a3447 var(--v));border-radius:3px}
+.cStat b{font-family:var(--type);color:#fff}
+.cStat em,.cOvr em{font:600 12px var(--type);font-style:normal;color:var(--dim)}
+.cStat em.up,.cOvr em.up,.cForm5 i.up{color:#3ddc84}
+.cStat em.down,.cOvr em.down,.cForm5 i.down{color:#ff6b6b}
+.cDriver{display:flex;flex-direction:column;gap:12px}
+.cId{display:flex;align-items:center;gap:14px;border-left:4px solid var(--tc);padding-left:12px}
+.cId>div:nth-child(2){flex:1;min-width:0}
+.cId h3{font:700 clamp(18px,1.7vw,30px)/1.1 var(--type);color:#fff}
+.cId p{font:500 clamp(12px,.95vw,16px) var(--body);color:#b8c3d8}
+.cNum{font:800 italic clamp(26px,2.6vw,46px) var(--type);color:var(--tc)}
+.cOvr{display:flex;flex-direction:column;align-items:flex-end}
+.cOvr b{font:800 clamp(30px,3vw,52px)/1 var(--type);color:#fff}
+.cOvr small{font:700 10px var(--type);text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+.cCols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cCols>div{display:flex;flex-direction:column;gap:8px}
+.cCols b{font:700 clamp(10px,.9vw,15px) var(--type);text-transform:uppercase;letter-spacing:.1em;color:#c9d3e6}
+.cForm5{display:flex;align-items:flex-end;gap:6px;height:46px}
+.cForm5 i{flex:1;max-width:34px;height:var(--h);background:currentColor;opacity:.85;border-radius:2px 2px 0 0}
+.cNotes{margin:0;padding-left:18px;font:500 clamp(12px,.95vw,16px)/1.5 var(--body);color:#b8c3d8}
+.cTraits{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.cTraits span{display:flex;justify-content:space-between;font:600 clamp(12px,.9vw,15px) var(--body);color:#b8c3d8}
+.cTraits b{color:#fff;font-family:var(--type)}
+@media (max-width:1100px){.cForm,.cCols{grid-template-columns:1fr}.cStat,.cHead{grid-template-columns:6.5em 1fr 3em 3.8em 3.8em;gap:6px}}

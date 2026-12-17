@@ -75,10 +75,11 @@ def check(browser):
     }""")
     wait('!document.getElementById("results").classList.contains("hidden")')
     order = run("resultOrder()")
-    assert len(order)==5 and 'You' in order
+    me = run('__dbg().race.player.name')   # the player's car carries the driver's name, never "You"
+    assert len(order)==5 and me in order and 'You' not in order
     assert run('__dbg().race.player.bestLap>0')
     click('#bAgain')
-    assert 'P'+str(order.index('You')+1) in page.locator('#planTrack').text_content()
+    assert 'P'+str(order.index(me)+1) in page.locator('#planTrack').text_content()
     click('#cancelPlan')
     assert run('resultOrder()')==order
     click('#bAgain')
@@ -102,7 +103,7 @@ def check(browser):
     click('#bRetire')
     run("draw()")
     wait('!document.getElementById("results").classList.contains("hidden")')
-    assert run("resultOrder().at(-1)==='You'")
+    assert run("resultOrder().at(-1)===__dbg().race.player.name")
     click('#bMenu')
     click('#practice')
     assert page.locator('[name=qualifying][value=solo]').is_hidden()

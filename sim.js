@@ -1694,6 +1694,8 @@ function createSimulation(snapshot, seriesId) {
   }
   function lapDone(c, R) {
     const k = c.lap;
+    // position at the end of lap 1 (cars already over the line are ahead): the starts rating reads grid slot against it
+    if (k === 2 && c.l1 == null && R.mode === 'race') { const tc = total(c); c.l1 = 1 + R.cars.reduce((n, o) => n + (o !== c && !o.gone && total(o) > tc ? 1 : 0), 0); }
     if (k > 1) prepareLap(c,R);
     if (k === 1 || c.fresh) { if (R.mode !== 'race') c.lapStart = R.t; c.fresh = false; }
     else {
@@ -2095,7 +2097,7 @@ function createSimulation(snapshot, seriesId) {
     const rev = Math.min(SERIES.reverse, entries.length);
     if (R.format === 'sprint') entries.splice(0, rev, ...entries.slice(0, rev).reverse());
     entries.forEach((e, k) => {
-      const isP = e.di < 0, c = newCar(k, isP ? 'You' : roster[e.di].name, e.team, fuel);
+      const isP = e.di < 0, c = newCar(k, roster[isP ? out : e.di].name, e.team, fuel);
       c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
       if (osq) {
         place(c, 0, 0);
@@ -2258,14 +2260,103 @@ function createSimulation(snapshot, seriesId) {
   // Plain data in, plain data out (no DOM, no storage) so it runs in Node and can grow later:
   // contracts, R&D and budgets can hang off the same save. v is the save format version.
   const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  // ---------- Your own driver ----------
+  // A career driver is a full profile (the same fields as the grid's), stored in the save with fractional ratings so
+  // small changes add up. Ratings are reputation: they never change the car the player drives.
+  const NATIONS = ['Argentina', 'Australia', 'Austria', 'Belgium', 'Brazil', 'Britain', 'Canada', 'China', 'Colombia', 'Czechia', 'Denmark',
+    'Estonia', 'Finland', 'France', 'Germany', 'Hungary', 'India', 'Ireland', 'Italy', 'Japan', 'Malaysia', 'Mexico', 'Monaco', 'Netherlands',
+    'New Zealand', 'Norway', 'Poland', 'Portugal', 'South Africa', 'South Korea', 'Spain', 'Sweden', 'Switzerland', 'Thailand', 'United States', 'Venezuela'];
+  const PERF = ['pace', 'qualifying', 'racecraft', 'consistency', 'tyres', 'starts', 'experience'];
+  const ROOKIE = { pace: 72, qualifying: 71, racecraft: 68, consistency: 66, tyres: 68, starts: 70, experience: 10, feedback: 58, aggression: 60, ambition: 82, loyalty: 60, adaptability: 72 };
+  const overallF = p => Object.entries(weights).reduce((n, [key, w]) => n + p[key] * w, 0) / 100;
+  // teams from the fastest car to the slowest on the current circuit
+  const carOrder = () => TEAMS.slice().sort((a, b) => profFor(a).est - profFor(b).est).map(t => t.id);
   const career = {
-    POINTS,
-    calendar: () => OWN.filter(t => t.real).map(t => t.id),
-    // laps: the race length, fixed for the whole career
-    create(team, seat, laps) {
-      const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = clamp(seat | 0, 0, SEATS - 1);
-      return { v: 1, team: TEAMS[ti].id, seat: s, name: profiles[ti * SEATS + s].name, laps: clamp(laps | 0 || 3, 1, 99), season: 1, round: 0, results: [], history: [] };
+    POINTS, NATIONS, PERF, ROOKIE, carOrder,
+    // offers for a new driver: three seats with the lower teams (the weaker driver of each makes way) and three
+    // junior programmes plus the independent route; fixed by name and nationality so they cannot be re-rolled
+    offers(name, nation) {
+      const seed = String(name).trim().toLowerCase() + '|' + nation, order = carOrder(), pick = (list, n) => list.slice().sort((a, b) => sh(seed + a) - sh(seed + b)).slice(0, n);
+      const seats = pick(order.slice(-5), 3).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(id => {
+        const ti = TEAMS.findIndex(t => t.id === id), ds = [...Array(SEATS).keys()].map(k => profiles[ti * SEATS + k]);
+        const out = ds.reduce((m, d, k) => d.overall < ds[m].overall ? k : m, 0), mate = ds[out === 0 ? 1 : 0];
+        const rank = order.indexOf(id) + 1, target = rank <= 7 ? 'Regular points' : rank <= 9 ? 'Points when it counts' : 'Beat your team-mate';
+        return { team: id, seat: out, replaces: ds[out].name, mate: mate.name, mateOvr: mate.overall, rank, target };
+      });
+      const progs = pick(Object.keys(academies).filter(k => !['test', 'gazebo', 'hondo', 'independent'].includes(k)), 3).concat('independent')
+        .map(id => ({ id, name: academies[id], team: id === 'independent' ? null : academyTeam[id] || id }));
+      return { seats, progs };
     },
+    newDriver({ name, nation, num, team, academy }) {
+      const given = {}; given[team] = 72;
+      const p = { id: 'you', name, num, nation, born: null, age: 19, academy: academies[academy] || academies.independent, academyId: academyTeam[academy] || academy || 'independent',
+        series: 'f1', debut: 2027, ...ROOKIE, custom: true, report: 'A rookie with everything to prove.', links: fillLinks('you|' + name, 'f1', academy || 'independent', given),
+        season: { rank: 0, points: 0, wins: 0, podiums: 0, qWins: 0, qLosses: 0, rWins: 0, rLosses: 0 } };
+      p.overall = overall(p); p.potential = 94;
+      return p;
+    },
+    // laps: the race length, fixed for the whole career; me: your own driver (else the seat's driver is yours)
+    create(team, seat, laps, me) {
+      const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = clamp(seat | 0, 0, SEATS - 1);
+      const driver = me ? career.newDriver({ ...me, team: TEAMS[ti].id }) : { ...profiles[ti * SEATS + s], links: { ...profiles[ti * SEATS + s].links } };
+      const C = { v: 1, team: TEAMS[ti].id, seat: s, name: driver.name, laps: clamp(laps | 0 || 3, 1, 99), driver, season: 1, round: 0, results: [], history: [], form: [] };
+      C.base = career.snap(C);
+      return C;
+    },
+    snap: C => Object.fromEntries(PERF.map(k => [k, C.driver[k]]).concat([['overall', overallF(C.driver)]])),
+    // the grid as this career sees it: your driver in your seat
+    roster(C) { const r = profiles.slice(); if (C && C.driver) r[TEAMS.findIndex(t => t.id === C.team) * SEATS + C.seat] = C.driver; return r; },
+    // Ratings after a round. Each part is scored in rough 'places': qualifying and the race against what the car should
+    // manage (its pace rank), against the team-mate, against the drivers around you (beating better drivers in cars at
+    // least as quick counts, losing to weaker ones in cars no quicker costs), best lap against the team-mate, and the
+    // result against your own recent form. A retirement always hurts, whatever the team-mate did. Short races move less;
+    // gains shrink near your potential and losses shrink at low ratings.
+    rate(C, e) {
+      const D = C.driver, rows = e.rows, me = rows.find(r => r.player); if (!D || !me) return null;
+      const tm = rows.find(r => !r.player && r.team === C.team), order = carOrder(), myR = order.indexOf(C.team), exp = 2 * myR + 1.5;
+      const w = clamp(.5 + (C.laps || 3) * .08, .6, 1.2), ovr = {}, notes = [];
+      for (const p of career.roster(C)) ovr[p.name] = p.overall;
+      let sQ = 0, sR, sO = 0, sP = 0;
+      if (me.grid) { sQ = clamp((exp - me.grid) / 3, -2.5, 2.5);
+        if (tm && tm.grid) { const b = me.grid < tm.grid; sQ += b ? .9 : -.9; notes.push(b ? 'Out-qualified your team-mate' : 'Out-qualified by your team-mate'); } }
+      if (me.out) { sR = -2.5; notes.push('Retired (' + (me.why || 'DNF') + ')'); }
+      else {
+        sR = clamp((exp - me.pos) / 3, -2.5, 2.5);
+        if (tm) { if (tm.out) sR += .4; else { const b = me.pos < tm.pos; sR += b ? 1 : -1; notes.push(b ? 'Finished ahead of your team-mate' : 'Finished behind your team-mate'); } }
+        for (const o of rows) if (o !== me && o !== tm) {
+          const oR = order.indexOf(o.team), oo = ovr[o.name] || 80, beat = !o.pos || me.pos < o.pos;
+          if (beat && oR <= myR) sO += .12 + (oo > D.overall ? .08 : 0);
+          if (!beat && oR >= myR && oo <= D.overall) sO -= .15;
+        }
+        sO = clamp(sO, -1.2, 1.2);
+        if (sO >= .5) notes.push('Beat drivers in quicker cars'); else if (sO <= -.4) notes.push('Beaten by drivers in slower cars');
+        const exceeded = exp - me.pos; if (exceeded >= 3) notes.push('Beat what the car should manage'); else if (exceeded <= -4) notes.push('Below what the car should manage');
+      }
+      if (me.best && tm && tm.best) sP = clamp((tm.best - me.best) / tm.best * 250, -2, 2);
+      if (me.best && career.fastest(e) === me.name) { sP += .3; notes.push('Fastest lap'); }
+      if (me.pen) notes.push('Penalty (+' + me.pen + ' s)');
+      const S = .3 * sQ + .5 * (sR + sO) + .2 * sP, form = C.form || (C.form = []);
+      const avg = form.length >= 2 ? form.reduce((a, b) => a + b, 0) / form.length : S, sF = clamp((S - avg) * .25, -.4, .4);
+      if (form.length >= 2 && S - avg > 1.2) notes.push('Above your recent form'); else if (form.length >= 2 && S - avg < -1.2) notes.push('Below your recent form');
+      form.push(+S.toFixed(2)); if (form.length > 5) form.shift();
+      const raw = {
+        pace: .22 * sP + .12 * (sR + sO) + .1 * sQ + sF,
+        qualifying: .32 * sQ + .05 * sP,
+        racecraft: me.out ? -.4 : .14 * (sR + sO) + .12 * clamp((me.grid ? me.grid - me.pos : 0) / 3, -2, 2) - (me.pen ? .4 : 0),
+        consistency: me.out ? -1.6 : .25 - (me.pen ? .35 : 0) + .05 * sR,
+        tyres: me.out ? 0 : (me.laps >= 3 ? .1 : .04) * (sR + sO) + (me.laps >= 3 ? .1 : 0),
+        starts: me.l1 && me.grid ? .3 * clamp((me.grid - me.l1) / 2, -2, 2) : 0 };
+      const before = overallF(D), d = {};
+      for (const k of PERF) {
+        let v;
+        if (k === 'experience') v = (100 - D.experience) * .012 * (me.out ? .5 : 1);   // laps are what teach
+        else { v = raw[k] * w; v *= v > 0 ? clamp((D.potential - D[k]) / 20, .1, 1.3) : clamp((D[k] - 40) / 35, .3, 1.2); }
+        const nv = clamp(D[k] + v, 1, 99); d[k] = +(nv - D[k]).toFixed(2); D[k] = +nv.toFixed(3);
+      }
+      D.overall = overall(D); d.overall = +(overallF(D) - before).toFixed(2);
+      return e.rate = { d, notes, score: +S.toFixed(2) };
+    },
+    calendar: () => OWN.filter(t => t.real).map(t => t.id),
     // who took pole (grid slot 1, set by qualifying) and the fastest lap in a round
     pole: e => (e.rows.find(r => r.grid === 1) || {}).name,
     fastest: e => { let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
@@ -2279,7 +2370,7 @@ function createSimulation(snapshot, seriesId) {
         const out = !!c.out, p = out ? 0 : ++pos;
         // grid slot, laps done, race time with penalties, best lap and why a car retired: for the per-round results view
         const row = { name: c.driver ? c.driver.name : c.name, team: c.team.id, pos: p, out, points: POINTS[p - 1] || 0, player: !!c.player,
-          grid: c.id + 1, laps: Math.max(0, c.lap - 1), time: c.finished ? +(c.finishT + c.pen.time).toFixed(3) : null, best: c.bestLap ? +c.bestLap.toFixed(3) : 0, pen: c.pen.time || 0 };
+          grid: c.id + 1, l1: c.l1 || 0, laps: Math.max(0, c.lap - 1), time: c.finished ? +(c.finishT + c.pen.time).toFixed(3) : null, best: c.bestLap ? +c.bestLap.toFixed(3) : 0, pen: c.pen.time || 0 };
         if (out) row.why = c.why || 'DNF';
         else if (!c.finished && v > 0) { row.time = +(R.t + Math.max(0, end - total(c)) / v).toFixed(3); row.est = true; }
         return row;
@@ -2291,6 +2382,7 @@ function createSimulation(snapshot, seriesId) {
       if (career.done(C)) return null;
       const entry = { season: C.season, round: C.round, track: career.trackOf(C), rows: career.classify(R) };
       C.results.push(entry); C.round++;
+      career.rate(C, entry);
       return entry;
     },
     standings(C) {
@@ -2307,7 +2399,7 @@ function createSimulation(snapshot, seriesId) {
     },
     // constructors: every team's drivers' points together; teams yet to score are listed too
     teamStandings(C) {
-      const table = TEAMS.map((t, ti) => ({ team: t.id, points: 0, wins: 0, poles: 0, best: 99, drivers: [], roster: [...Array(SEATS).keys()].map(k => profiles[ti * SEATS + k].name) }));
+      const ros = career.roster(C), table = TEAMS.map((t, ti) => ({ team: t.id, points: 0, wins: 0, poles: 0, best: 99, drivers: [], roster: [...Array(SEATS).keys()].map(k => ros[ti * SEATS + k].name) }));
       const pts = {};
       for (const e of C.results) for (const r of e.rows) {
         const d = table.find(x => x.team === r.team); if (!d) continue;
@@ -2328,19 +2420,25 @@ function createSimulation(snapshot, seriesId) {
         if (a.grid && b.grid) (a.grid < b.grid ? me : tm).quali++;
         const ra = a.pos || 99, rb = b.pos || 99; if (ra !== rb) (ra < rb ? me : tm).race++;
       }
-      if (!name) { const ti = TEAMS.findIndex(t => t.id === C.team); for (let k = 0; k < SEATS; k++) if (k !== C.seat) { name = profiles[ti * SEATS + k].name; break; } }
+      if (!name) { const ti = TEAMS.findIndex(t => t.id === C.team), ros = career.roster(C); for (let k = 0; k < SEATS; k++) if (k !== C.seat) { name = ros[ti * SEATS + k].name; break; } }
       return { name, rounds: n, me, mate: tm };
     },
     nextSeason(C) {
       const st = career.standings(C), me = st.findIndex(d => d.name === C.name);
-      C.history.push({ season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0 });
+      C.history.push({ season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0,
+        overall: C.driver ? C.driver.overall : 0 });
       C.season++; C.round = 0; C.results = [];
+      if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
       return C;
     },
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
       if (!data || data.v !== 1 || !TEAMS.some(t => t.id === data.team) || !Array.isArray(data.results)) return null;
-      return Object.assign({ history: [] }, data);
+      const C = Object.assign({ history: [], form: [] }, data);
+      // a career from before custom drivers: the seat's driver becomes yours, ratings start moving from here
+      if (!C.driver || typeof C.driver !== 'object') { const p = profiles[TEAMS.findIndex(t => t.id === C.team) * SEATS + clamp(C.seat | 0, 0, SEATS - 1)]; C.driver = { ...p, links: { ...p.links } }; }
+      if (!C.base) C.base = career.snap(C);
+      return C;
     }
   };
   if (snapshot) {

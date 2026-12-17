@@ -2300,7 +2300,7 @@
   const keys = new Set(), kb = { st: 0, th: 0, br: 0 }, pad = { b: [] };
   const block = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   addEventListener('keydown', e => {
-    if(pitMenu.open || qLoad.open || e.target.id==='dSearch')return;
+    if(pitMenu.open || qLoad.open || e.target.id==='dSearch' || e.target.matches?.('input[type=text],select'))return;   // typing a name is not a hotkey
     if(!race || paused){
       if(e.code==='KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)setSound(!S.sound);
       if(!race || (e.code!=='Escape' && e.code!=='KeyP'))return;
@@ -2645,7 +2645,7 @@
       row.driver=c;
       cells[1].innerHTML=LIVERIES.crest(c.team.id);
       row.style.setProperty('--stripe',css(c.color));
-      const driver=c.player?'YOU':c.name.split(' ').slice(1).join(' ').toUpperCase();
+      const driver=(c.name.split(' ').slice(1).join(' ')||c.name).toUpperCase();
       showText(cells[2],driver);cells[2].dataset.code=driver.slice(0,3);
     }
     const compound=c.pit?.compound;
@@ -2939,6 +2939,13 @@
   /*DBG*/
   let watch=false, previewAngle=.99, dragging=null;
   const noMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  // the header badge: the selected seat's driver, or your own driver on the career page
+  function badge(){
+    let name, no;
+    if(page==='career'&&career&&career.driver){ name=career.driver.name; no='No. '+career.driver.num+'   /   '+teamById(career.team).name; }
+    else { const index=SIM.TEAMS.findIndex(t=>t.id===S.team), d=SIM.DRIVERS[index*SEATS+Number(S.seat)]; name=d[0]; no='No. '+d[1]+'   /   '+SIM.TEAMS[index].name; }
+    $('previewDriver').textContent=name; $('carNo').textContent=no;
+  }
   function previewInfo(){
     const index=SIM.TEAMS.findIndex(t=>t.id===S.team), t=SIM.TEAMS[index];
     const driver=SIM.DRIVERS[index*SEATS+Number(S.seat)];
@@ -2946,6 +2953,7 @@
     $('previewName').textContent=t.name;
     $('carNo').textContent='No. '+driver[1]+'   /   '+t.name;
     $('previewDriver').textContent=driver[0];
+    badge();
     $('teamIndex').textContent=(index+1)+' / '+SIM.TEAMS.length;
     const identity=LIVERIES.resolve(t.id,t.sponsors);
     $('paint').innerHTML=$('lookCrest').innerHTML=LIVERIES.crest(t.id);
@@ -3189,10 +3197,11 @@
     if (cView === 'results' && !has) cView = 'drivers';
     if (cView === 'results' && !res.some(e => e.round === cRound)) cRound = res[res.length - 1].round;
     const tab = (v, label) => '<button data-cv="' + v + '" aria-pressed="' + (cView === v) + '"' + (v === 'results' && !has ? ' disabled' : '') + '>' + label + '</button>';
-    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Race results') + '</div>';
-    if (cView === 'drivers') {
+    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + tab('driver', 'My driver') + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Race results') + '</div>';
+    if (cView === 'driver') html += driverPanel();
+    else if (cView === 'drivers') {
       let st = SIM.career.standings(career);
-      if (!st.length) st = SIM.DRIVERS.map((d, i) => ({ name: d[0], team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
+      if (!st.length) st = SIM.career.roster(career).map((p, i) => ({ name: p.name, team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
       html += '<b>Drivers\' championship</b>' + careerTable(st, career.name);
     } else if (cView === 'teams') {
       html += '<b>Teams\' championship</b>' + teamTable(SIM.career.teamStandings(career), career.team);
@@ -3212,6 +3221,78 @@
     else if (b.dataset.rv) { const res = career.results, k = res.findIndex(x => x.round === cRound) + +b.dataset.rv; if (res[k]) cRound = res[k].round; renderStandings('[data-rv="' + b.dataset.rv + '"]'); }
     else { cView = 'results'; cRound = +b.dataset.round; renderStandings('[data-cv=results]'); }
   });
+  // ---------- Your driver: creation page and the My driver panel ----------
+  const PERF_LABEL = { pace: 'Pace', qualifying: 'Qualifying', racecraft: 'Racecraft', consistency: 'Consistency', tyres: 'Tyres', starts: 'Starts', experience: 'Experience' };
+  const NAME_OK = /^[\p{L}][\p{L}'’ .-]{0,15}$/u;
+  const signed = (v, dp = 1) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(dp);
+  // rating rows: value, bar, last race and season changes
+  function statRows(p, last, base) {
+    return '<div class="cStats">' + SIM.career.PERF.map(k => { const v = p[k], dl = last ? last[k] || 0 : 0, ds = base ? v - base[k] : 0;
+      return '<div class="cStat"><span>' + PERF_LABEL[k] + '</span><i style="--v:' + v.toFixed(1) + '%"></i><b>' + v.toFixed(1) + '</b>' +
+        (last ? '<em class="' + (dl > .005 ? 'up' : dl < -.005 ? 'down' : '') + '">' + (Math.abs(dl) < .005 ? '–' : signed(dl, 2)) + '</em>' : '') +
+        (base ? '<em class="' + (ds > .05 ? 'up' : ds < -.05 ? 'down' : '') + '">' + (Math.abs(ds) < .05 ? '–' : signed(ds)) + '</em>' : '') + '</div>'; }).join('') + '</div>';
+  }
+  function renderNewCareer(body) {
+    $('cEyebrow').textContent = 'Career  /  New career';
+    $('cTitle').textContent = 'Create your driver';
+    $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  one-shot qualifying';
+    const taken = new Set(SIM.DRIVERS.map(d => d[1])), nums = [...Array(98).keys()].map(k => k + 2).filter(n => !taken.has(n)), rookie = SIM.career.ROOKIE;
+    body.innerHTML = '<div class="rack cNew"><b>Your driver</b><div class="cForm">' +
+      '<label><span>First name</span><input id="cFirst" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="First name"></label>' +
+      '<label><span>Last name</span><input id="cLast" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Last name"></label>' +
+      '<label><span>Nationality</span><select id="cNat">' + SIM.career.NATIONS.map(n => '<option' + (n === 'Britain' ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+      '<label><span>Race number</span><select id="cNum">' + nums.map(n => '<option' + (n === (nums.includes(7) ? 7 : nums[0]) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>' +
+      '<div class="f"><span>Race length</span><div class="seg" id="cLaps" role="radiogroup" aria-label="Race length">' +
+      [2, 3, 5, 8].map(n => '<label><input type="radio" name="careerLaps" value="' + n + '"' + (n === (+S.laps || 3) ? ' checked' : '') + '><span>' + n + ' laps</span></label>').join('') + '</div></div>' +
+      '<b>Starting ratings</b>' + statRows({ ...rookie }) +
+      '<p class="cNote">A rookie starts near the bottom of the grid. Ratings are your reputation: they rise and fall with your results, against the car, your team-mate, the drivers around you and your own form. They never change the car.</p></div>' +
+      '<div class="rack cOffers" id="cOffers"></div>';
+    let timer = 0;
+    const full = () => ($('cFirst').value.trim() + ' ' + $('cLast').value.trim()).replace(/\s+/g, ' ');
+    const valid = () => { const f = $('cFirst').value.trim(), l = $('cLast').value.trim();
+      if (!NAME_OK.test(f) || !NAME_OK.test(l) || l.length < 2) return 'Enter a first and last name (letters, spaces, hyphens).';
+      if (SIM.DRIVERS.some(d => d[0].toLowerCase() === full().toLowerCase())) return 'That name is already on the grid.';
+      return ''; };
+    function offers() {
+      const box = $('cOffers'), err = valid(), keepSeat = (document.querySelector('input[name=cSeat]:checked') || {}).value, keepProg = (document.querySelector('input[name=cProg]:checked') || {}).value;
+      if (err) { box.innerHTML = '<b>Offers</b><p class="cNote">' + esc(err) + '</p><p>Teams make their offers once they know who you are.</p>'; return; }
+      const o = SIM.career.offers(full(), $('cNat').value);
+      box.innerHTML = '<b>Seat offers</b><div class="choices cOfferList" role="radiogroup" aria-label="Seat offers">' + o.seats.map((s, k) => { const t = teamById(s.team);
+        return '<label><input type="radio" name="cSeat" value="' + s.team + ':' + s.seat + '"' + ((keepSeat ? keepSeat === s.team + ':' + s.seat : !k) ? ' checked' : '') + '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) +
+          '<b>' + esc(t.name) + '</b><em>Car ' + ordinal(s.rank) + ' fastest  ·  team-mate ' + esc(s.mate) + ' (' + s.mateOvr + ')  ·  target: ' + esc(s.target) + '</em><small>Replaces ' + esc(s.replaces) + '</small></span></label>'; }).join('') + '</div>' +
+        '<b>Driver programme</b><div class="choices cOfferList" role="radiogroup" aria-label="Driver programme">' + o.progs.map((p, k) => { const t = p.team && teamById(p.team);
+          return '<label><input type="radio" name="cProg" value="' + p.id + '"' + ((keepProg ? keepProg === p.id : !k) ? ' checked' : '') + '><span class="tt" style="--tc:' + (t ? css(t.col) : '#8b93a6') + '">' + (t ? LIVERIES.crest(t.id) : '<i class="crest"></i>') +
+            '<b>' + esc(p.name) + '</b><em>' + (t ? 'Close ties with ' + esc(t.name) : 'No backer: free to sign with anyone') + '</em></span></label>'; }).join('') + '</div>' +
+        '<div class="cBtns"><button id="cStart" class="pri">Start career as ' + esc(full()) + '</button></div>';
+      $('cStart').onclick = start;
+    }
+    function start() {
+      if (valid()) return offers();
+      const seat = (document.querySelector('input[name=cSeat]:checked') || {}).value, prog = (document.querySelector('input[name=cProg]:checked') || {}).value;
+      if (!seat || !prog) return;
+      const [team, s] = seat.split(':'), laps = +(document.querySelector('input[name=careerLaps]:checked') || {}).value || +S.laps;
+      career = SIM.career.create(team, +s, laps, { name: full(), nation: $('cNat').value, num: +$('cNum').value, academy: prog });
+      cView = 'driver'; saveCareer(); renderCareer(); badge(); focusChoice($('cRace'));
+    }
+    for (const id of ['cFirst', 'cLast']) { $(id).oninput = () => { clearTimeout(timer); timer = setTimeout(offers, 350); }; $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); offers(); if (!valid()) $('cStart')?.focus(); } }; }
+    $('cNat').onchange = offers;
+    offers();
+    setTimeout(() => $('cFirst')?.focus(), 50);
+  }
+  const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+  // the My driver tab: identity, overall, ratings with last-race and season changes, form, what moved them, personality
+  function driverPanel() {
+    const D = career.driver, t = teamById(career.team), last = [...career.results].reverse().find(e => e.rate), base = career.base;
+    const ov = SIM.overall(D), dOv = last ? last.rate.d.overall : 0, sOv = base ? (Object.entries(SIM.weights).reduce((n, [k, w]) => n + D[k] * w, 0) / 100) - base.overall : 0;
+    const form = career.form || [], trait = ['feedback', 'aggression', 'ambition', 'loyalty', 'adaptability'];
+    return '<div class="cDriver" style="--tc:' + css(t.col) + '"><div class="cId"><span class="cNum">' + D.num + '</span><div><h3>' + esc(D.name) + '</h3><p>' + esc(D.nation) + '  ·  age ' + D.age + '  ·  ' + esc(t.name) + '  ·  ' + esc(D.academy) + '</p></div>' +
+      '<div class="cOvr"><b>' + ov + '</b><small>Overall</small><em class="' + (dOv > 0 ? 'up' : dOv < 0 ? 'down' : '') + '">' + (last ? signed(dOv, 2) + ' last race' : 'No races yet') + '</em></div></div>' +
+      '<div class="cHead"><span>Rating</span><span></span><span>Now</span><span>Last race</span><span>Season</span></div>' + statRows(D, last ? last.rate.d : {}, base) +
+      '<div class="cCols"><div><b>Form</b><div class="cForm5">' + (form.length ? form.map(s => '<i class="' + (s >= 0 ? 'up' : 'down') + '" style="--h:' + Math.min(100, 12 + Math.abs(s) * 22).toFixed(0) + '%" title="' + signed(s, 2) + '"></i>').join('') : '<p class="cNote">Shows after your first race.</p>') + '</div>' +
+      (last ? '<b>Last race  /  ' + esc(trackInfo(last.track).name) + '</b><ul class="cNotes">' + (last.rate.notes.length ? last.rate.notes : ['A quiet race']).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</div>' +
+      '<div><b>Personality</b><div class="cTraits">' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
+      '<b>Programme</b><p>' + esc(D.academy) + '</p></div></div></div>';
+  }
   function renderCareer() {
     const body = $('cBody');
     if (NOF1) {
@@ -3221,31 +3302,10 @@
       $('cToF1').onclick = () => { const r = document.querySelector('input[name=series][value=f1]'); r.checked = true; r.onchange(); };
       return;
     }
-    if (!career) {
-      $('cEyebrow').textContent = 'Career  /  New career';
-      $('cTitle').textContent = 'Choose your driver';
-      $('cSub').textContent = CAL.length + ' rounds  /  full grid  /  one-shot qualifying';
-      body.innerHTML = '<div class="choices teams" id="cDrivers" role="radiogroup" aria-label="Driver">' +
-        SIM.TEAMS.map((t, i) => [...Array(SEATS).keys()].map(k => { const d = SIM.DRIVERS[i * SEATS + k];
-          return '<label><input type="radio" name="cDriver" value="' + t.id + ':' + k + '"' + (t.id === S.team && +S.seat === k ? ' checked' : '') +
-            '><span class="tt" style="--tc:' + css(t.col) + '">' + LIVERIES.crest(t.id) + '<b>' + esc(d[0]) + '</b><em>#' + d[1] + '  ·  ' + esc(t.name) + '</em></span></label>'; }).join('')).join('') +
-        '</div><div class="rack"><b>How it works</b><p>Pick a driver and race every round of the calendar in order, against the full grid. Each round starts with one-shot qualifying for your grid slot, then you set your tyre strategy.</p>' +
-        '<p>The top ten score ' + SIM.career.POINTS.join(', ') + ' points. Your result and the championship are saved after every race. When the last round is done, the next season starts.</p>' +
-        '<div class="f"><span>Race length</span><div class="seg" id="cLaps" role="radiogroup" aria-label="Race length">' +
-        [2, 3, 5, 8].map(n => '<label><input type="radio" name="careerLaps" value="' + n + '"' + (n === (+S.laps || 3) ? ' checked' : '') + '><span>' + n + ' laps</span></label>').join('') + '</div></div>' +
-        '<p>The race length is fixed for the whole career. Assists come from your settings.</p><div class="cBtns"><button id="cStart" class="pri">Start career</button></div></div>';
-      $('cStart').onclick = () => {
-        const pick = document.querySelector('input[name=cDriver]:checked');
-        if (!pick) return;
-        const [team, seat] = pick.value.split(':');
-        const laps = +(document.querySelector('input[name=careerLaps]:checked') || {}).value || +S.laps;
-        career = SIM.career.create(team, +seat, laps); saveCareer(); renderCareer(); focusChoice($('cRace'));
-      };
-      return;
-    }
+    if (!career) { renderNewCareer(body); return; }
     const team = teamById(career.team), done = SIM.career.done(career);
     let st = SIM.career.standings(career);
-    if (!st.length) st = SIM.DRIVERS.map((d, i) => ({ name: d[0], team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
+    if (!st.length) st = SIM.career.roster(career).map((d, i) => ({ name: d.name, team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
     const myPos = st.findIndex(d => d.name === career.name) + 1, me = st[myPos - 1];
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + team.name;
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
@@ -3294,7 +3354,7 @@
     const until = performance.now() + 1500;
     while (!race.cars.every(x => x.finished || x.out) && performance.now() < until) for (let k = 0; k < 240; k++) SIM.update(race, SIM.H);
     race.events.length = 0;
-    SIM.career.record(career, race); c.recorded = true; saveCareer();
+    SIM.career.record(career, race); c.recorded = true; cView = 'driver'; saveCareer();
   }
   function activeMode(btn) {
     for(const el of document.querySelectorAll('.mode:enabled'))el.classList.toggle('selected',el===btn);
@@ -3314,6 +3374,7 @@
     if(page==='livery')viewpoint('side');
     if(page==='drivers') driverBook.open();
     if(page==='career') renderCareer();
+    badge();
     $('menu').dataset.page=page;
     document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==page);
     document.querySelectorAll('#nav button').forEach(e=>e.setAttribute('aria-current',e.dataset.to===(setup||page==='livery'?'home':page)?'page':'false'));
@@ -3633,7 +3694,8 @@
   function sessionOptions() {
     return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:LAPS(), diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
-      stewards:+S.stewards, format:JR?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000)};
+      stewards:+S.stewards, format:JR?S.f2format:undefined, seed:1+Math.floor(Math.random()*1000000),
+      roster:careerRace&&career?SIM.career.roster(career):undefined};   // your own driver in your career seat
   }
   function runGridWorker() {
     self.onmessage = ({data}) => {

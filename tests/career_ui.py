@@ -1,4 +1,4 @@
-# Career mode in the browser: pick a driver, round 1 goes one-shot qualifying -> strategy screen -> race
+# Career mode in the browser: create a driver (name, nation, number, seat and programme offers), round 1 goes one-shot qualifying -> strategy screen -> race
 # (retire to keep it short), the grid follows qualifying,
 # check the result is stored, quit a race midway (nothing stored), finish the season
 # and roll into season 2. Builds on test.html (python build.py test.html). Screenshots go to shots/.
@@ -63,15 +63,30 @@ async def main():
         await pg.goto(ROOT + '/test.html')
         await ready()
         await pg.click('#careerMode')
-        await pg.wait_for_selector('#cDrivers')
-        await pg.wait_for_timeout(800)
-        assert await pg.locator('#cDrivers input').count() == 22
+        # a new career opens on driver creation: name, nationality, number, then seat and programme offers
+        await pg.wait_for_selector('#cFirst')
+        await pg.wait_for_timeout(500)
+        assert await pg.locator('#cStart').count() == 0, 'no offers before a name'
+        await pg.type('#cFirst', 'Bobby'); await pg.type('#cLast', 'Marsh')
+        await pg.select_option('#cNat', 'Britain'); NUM = await pg.evaluate("[...document.querySelectorAll('#cNum option')].pop().value"); await pg.select_option('#cNum', NUM)
+        await pg.keyboard.press('Enter')
+        await pg.wait_for_selector('#cStart')
+        assert await pg.evaluate("JSON.parse(localStorage.getItem('slipstream-hyper')).sound === false"), 'typing M is not a hotkey'
+        assert await pg.locator('input[name=cSeat]').count() == 3 and await pg.locator('input[name=cProg]').count() == 4
         await pg.screenshot(path='shots/career_new.png')
-        await pg.click('#cDrivers input[value="haaz:1"] + span')
+        seat = await pg.get_attribute('input[name=cSeat] >> nth=2', 'value')
+        await pg.click('input[name=cSeat] >> nth=2 >> xpath=following-sibling::span')
+        await pg.click('input[name=cProg] >> nth=0 >> xpath=following-sibling::span')
         await pg.click('#cLaps input[value="2"] + span')
         await pg.click('#cStart')
         c = await saved()
-        assert c and c['team'] == 'haaz' and c['seat'] == 1 and c['round'] == 0 and c['laps'] == 2, c
+        team, st = seat.split(':')
+        assert c and c['team'] == team and c['seat'] == int(st) and c['round'] == 0 and c['laps'] == 2, c
+        assert c['name'] == 'Bobby Marsh' and c['driver']['custom'] and c['driver']['num'] == int(NUM) and c['driver']['nation'] == 'Britain', c['driver']
+        assert await pg.locator('[data-cv=driver][aria-pressed=true]').count() == 1, 'My driver tab first'
+        assert 'BOBBY MARSH' in (await pg.inner_text('#cRight')).upper()
+        TEAM = await pg.evaluate("id => __dbg().SIM.TEAMS.find(t => t.id === id).name", team)
+        MATE = await pg.evaluate("() => { const d = __dbg().SIM; return d.career.teammate(d.career.load(JSON.parse(localStorage.getItem('slipstream-career')))).name; }")
         print('career started:', c['name'], '| next:', await pg.inner_text('#cRace'))
         await pg.wait_for_timeout(800)
         await pg.screenshot(path='shots/career_start.png')
@@ -85,19 +100,26 @@ async def main():
         print('round 1 qualifying grid:', grid, '| race:', info)
         laps = await pg.evaluate("[__dbg().race.laps, JSON.parse(localStorage.getItem('slipstream-hyper')).laps]")
         assert laps == [2, 1], ('career race length is locked, the setting is untouched', laps)
-        assert info[0] == 22 and info[1] == 'haaz' and info[2] == c['name'] and info[3] == 'sakheer' and info[4] == 'race' and info[6], info
+        tower = (await pg.inner_text('#tower')).upper()
+        assert 'MARSH' in tower and 'YOU' not in tower.split(), tower
+        assert info[0] == 22 and info[1] == team and info[2] == 'Bobby Marsh' and info[3] == 'sakheer' and info[4] == 'race' and info[6], info
         assert grid and grid[1] == 22 and info[5] == grid[0], (grid, info)
         await retire_and_continue()
         c = await saved()
         assert c['round'] == 1 and len(c['results']) == 1 and len(c['results'][0]['rows']) == 22, c['round']
         me = [r for r in c['results'][0]['rows'] if r['player']][0]
-        assert me['out'] and me['points'] == 0
+        assert me['out'] and me['points'] == 0 and me['name'] == 'Bobby Marsh'
+        r1 = c['results'][0].get('rate')
+        assert r1 and r1['d']['overall'] < 0 and r1['d']['consistency'] < 0, ('a retirement costs ratings', r1)
+        assert c['driver']['overall'] <= 67 and len(c['form']) == 1, c['driver']['overall']
+        assert 'Retired' in await pg.inner_text('#cRight'), 'My driver panel shows the last race'
+        await pg.screenshot(path='shots/career_driver.png')
         print('round 1 stored; title:', await pg.inner_text('#cTitle'))
         # championship tabs: teams table, then round 1's result from the season list
         await pg.click('[data-cv=teams]')
         assert await pg.locator('#cRight .cTable tr').count() == 12, 'header + 11 teams'
-        assert 'Haaz' in await pg.inner_text('#cRight tr.me')
-        assert 'TEAM-MATE' in (await pg.inner_text('#cBody')).upper() and 'BAREMAN' in (await pg.inner_text('.h2h')).upper()
+        assert TEAM in await pg.inner_text('#cRight tr.me')
+        assert 'TEAM-MATE' in (await pg.inner_text('#cBody')).upper() and MATE.split(' ')[-1].upper() in (await pg.inner_text('.h2h')).upper()
         await pg.screenshot(path='shots/career_teams.png')
         await pg.click('[data-round="0"]')
         head = await pg.inner_text('.cRoundHead')

@@ -48,7 +48,9 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
 - `node tests/kart_test.js`: Karting rules: 30 karts in 10 three-kart teams, direct drive, 16,000 rpm, rear brakes, no ERS/DRS/pits,
   rolling start, 5 s front-fairing penalty, ratings below F3, links up to F1, full races on the three kart circuits.
 - `node tests/kart_kbd.js`: the keyboard driver on the three kart circuits; with assists on a kart must not spin (stability help).
-- `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2.
+- `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2;
+  then your own driver: offers, rookie ratings, roster swap, the car named after you, ratings after a round (P21 ahead of a P22
+  team-mate in the slowest car rises, a DNF falls), old-save upgrade.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
 
@@ -56,7 +58,7 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
 
 - `python tests/menu_test.py`: menu loads, picks a calendar round, starts, checks the reload
   lands on the new track. Screenshots go to `shots/`.
-- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus: qualifying, strategy screen, grid from qualifying, a round stored, a mid-race quit
+- `python tests/career_ui.py` (needs `test.html`): career mode through the real menus: driver creation and offers, the driver's name in the tower, qualifying, strategy screen, grid from qualifying, a round stored, a mid-race quit
   not stored, season end and season 2. Screenshots go to `shots/`.
 - `python tests/f3_ui.py`: Formula 3 through the menus: three seats, team ties grouped by series, no-stop strategy, race HUD.
   Screenshots go to `shots/f3_*.png`.
@@ -145,7 +147,7 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   `#flagBox`), minimap yellow zones and SC marker, and `makeSafetyCar`/`updateSC` (a generic GT coupe, no real maker's shape or badge).
 - **Career mode** (bare bones, built to be extended): rules and save format in `SIM.career` in `sim.js`
   (`create`, `record`, `standings`, `nextSeason`, `load`; save has `v: 1`). Menu page, race hook and
-  storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Pick a driver, race the 12
+  storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Create your driver, race the 12
   rounds in order on a full grid. Each round is one-shot qualifying (`beginQualifying`, grid from `qualifying.grid`), then the
   strategy screen (`openPlan`), then the race; `careerRace` is set for all three and cleared if the qualifying loader is cancelled. Points 25-18-15-12-10-8-6-4-2-1, then the next season.
   A round is stored once the player finishes or retires; quitting mid-race stores nothing.
@@ -154,6 +156,18 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   `teammate` gives you-vs-team-mate (qualifying, races, points, poles, best finish) shown as a card on the career page.
   The race length is chosen at the start and locked (`C.laps`); in `game.js` `LAPS()` returns it during a career round, else `S.laps`. The career page's right panel has Drivers / Teams / Race results tabs (`renderStandings`),
   and each finished round in the season list opens its result. Hash `go=career`.
+- **Your own driver** (career): a new career opens on driver creation (`renderNewCareer` in `game.js`): first and last name (letters only,
+  not a grid driver's name), nationality (`SIM.career.NATIONS`), race number, then offers from `career.offers(name, nation)`, fixed by
+  name and nationality: three seats with the five slowest teams (the weaker driver makes way) and three junior programmes plus
+  independent. Programmes are flavour for now (team bonds in `links`), no progression yet. `career.newDriver` makes a rookie (`ROOKIE`,
+  overall 67, age 19, potential 94, `custom: true`) stored as `C.driver`; `career.roster(C)` is `profiles` with your driver in your seat
+  and is passed as `roster` to `createRace` for career qualifying and races. Cars carry the driver's real name everywhere (tower,
+  results, standings); nothing is called "You" any more. Ratings are reputation only: they never change the car. `career.rate(C, e)`
+  runs from `record()` and moves the performance ratings (`PERF`) and overall: qualifying and race against the car's pace rank, against
+  the team-mate, against the drivers around you (`carOrder()`), best lap against the team-mate, lap-1 places (`l1`), penalties, and the
+  result against the last five scores (`C.form`). A retirement always hurts; short races move less; gains shrink near potential.
+  `e.rate = {d, notes, score}`; `C.base` holds the season-start ratings. The career page's first tab, My driver (`driverPanel`), shows
+  ratings with last-race and season changes, form, notes, personality and programme. Old saves without `driver` get the seat's driver.
 
 ## Conventions
 
