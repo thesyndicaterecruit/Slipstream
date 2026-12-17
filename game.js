@@ -3269,13 +3269,16 @@
       if (step === 1) { const err = valid();
         return '<b>Next</b><p>Confirm your driver. The junior programmes come to you first, then the teams make their seat offers.</p>' +
           '<p class="cNote" id="cErr">' + esc(d.first || d.last ? err : '') + '</p><div class="cBtns"><button id="cNext" data-step class="pri"' + (err ? ' disabled' : '') + '>Continue</button></div>'; }
-      if (step === 2) return '<b>Driver programme</b><p>Three junior programmes want ' + esc(full()) + '. A programme ties you to its team; going independent ties you to no one.</p>' +
+      if (step === 2) return '<b>Driver programme</b><p>Three junior programmes want ' + esc(full()) + '. A programme ties you to its team and can place you at a partner team; going independent ties you to no one.</p>' +
         '<div class="choices cOfferList" role="radiogroup" aria-label="Driver programme">' + offer.progs.map(p => { const t = p.team && teamById(p.team);
-          return card('cProg', p.id, p.id === d.prog, t, p.name, t ? 'Close ties with ' + t.name : 'No backer: free to sign with anyone'); }).join('') + '</div>' +
+          const via = p.partners.map(id => teamById(id).name).join(' or ');
+          return card('cProg', p.id, p.id === d.prog, t, p.name, t ? 'Close ties with ' + t.name : 'No backer: free to sign with anyone',
+            t ? (via ? 'Can place you at ' + via : 'No partner seat: open offers only') : 'Open offers only'); }).join('') + '</div>' +
         '<div class="cBtns"><button id="cBack">Back</button><button id="cNext" data-step class="pri">Continue</button></div>';
       return '<b>Seat offers</b><p>Three teams have a seat for ' + esc(full()) + ' this season.</p>' +
         '<div class="choices cOfferList" role="radiogroup" aria-label="Seat offers">' + offer.seats.map(s => { const t = teamById(s.team), v = s.team + ':' + s.seat;
-          return card('cSeat', v, v === d.seat, t, t.name, 'Car ' + ordinal(s.rank) + ' fastest  ·  team-mate ' + s.mate + ' (' + s.mateOvr + ')  ·  target: ' + s.target, 'Replaces ' + s.replaces); }).join('') + '</div>' +
+          return card('cSeat', v, v === d.seat, t, t.name, 'Car ' + ordinal(s.rank) + ' fastest  ·  team-mate ' + s.mate + ' (' + s.mateOvr + ')  ·  target: ' + s.target,
+            'Replaces ' + s.replaces + (s.via ? '  ·  through the ' + s.via : '')); }).join('') + '</div>' +
         '<div class="cBtns"><button id="cBack">Back</button><button id="cStart" data-step class="pri">Start career as ' + esc(full()) + '</button></div>';
     }
     function go(n) { step = n; draw(); }
@@ -3300,15 +3303,21 @@
       $('cEdit').onclick = () => go(1); $('cBack').onclick = () => go(step - 1);
       const name = step === 2 ? 'cProg' : 'cSeat';
       document.querySelectorAll('input[name=' + name + ']').forEach(r => r.onchange = () => { d[step === 2 ? 'prog' : 'seat'] = r.value; });
-      if (step === 2) $('cNext').onclick = () => go(3); else $('cStart').onclick = start;
+      if (step === 2) $('cNext').onclick = seats; else $('cStart').onclick = start;
       focusChoice(document.querySelector('input[name=' + name + ']:checked'));
     }
     function next() {
       if (valid()) return;
       // the offers are drawn once the driver is confirmed; editing the driver keeps them unless the name or nationality changed
       const o = SIM.career.offers(full(), d.nat);
-      if (!offer || JSON.stringify(o) !== JSON.stringify(offer)) { offer = o; d.prog = o.progs[0].id; d.seat = o.seats[0].team + ':' + o.seats[0].seat; }
+      if (!offer || JSON.stringify(o.progs) !== JSON.stringify(offer.progs)) { offer = o; d.prog = o.progs[0].id; d.seat = null; }
       go(2);
+    }
+    // the seat offers follow the programme: one comes through it when it has a partner team
+    function seats() {
+      offer.seats = SIM.career.offers(full(), d.nat, d.prog).seats;
+      if (!offer.seats.some(s => s.team + ':' + s.seat === d.seat)) { const s = offer.seats.find(s => s.via) || offer.seats[0]; d.seat = s.team + ':' + s.seat; }
+      go(3);
     }
     function start() {
       if (valid() || !d.seat || !d.prog) return;

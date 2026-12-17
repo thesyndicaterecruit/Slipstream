@@ -82,6 +82,13 @@ const of = CAR.offers('Bobby Marsh', 'Britain'), order = CAR.carOrder();
 assert.strictEqual(of.seats.length, 3, 'three seat offers'); assert.strictEqual(of.progs.length, 4, 'three programmes and independent');
 assert.ok(of.seats.every(o => order.indexOf(o.team) >= order.length - 5), 'seats come from the slower teams');
 assert.deepStrictEqual(CAR.offers('Bobby Marsh', 'Britain'), of, 'offers are fixed for a name');
+// a programme places you: one seat comes through its partner team; independent and McLaran (top-four team, no engine customers) get open offers
+assert.deepStrictEqual(CAR.partners('redbulb'), ['racingbulbs']); assert.deepStrictEqual(CAR.partners('ferrarei').sort(), ['calidac', 'haaz']);
+assert.deepStrictEqual(CAR.partners('mclaran'), []); assert.deepStrictEqual(CAR.partners('oddi'), ['oddi']); assert.deepStrictEqual(CAR.partners('independent'), []);
+for (const a of ['redbulb', 'ferrarei', 'mercedeez', 'oddi']) { const ss = CAR.offers('Bobby Marsh', 'Britain', a).seats, v = ss.filter(x => x.via);
+  assert.ok(ss.length === 3 && v.length === 1 && CAR.partners(a).includes(v[0].team), a + ' places you'); assert.strictEqual(new Set(ss.map(x => x.team)).size, 3); }
+for (const a of ['independent', 'mclaran', undefined]) assert.ok(CAR.offers('Bobby Marsh', 'Britain', a).seats.every(x => !x.via && order.indexOf(x.team) >= order.length - 5), 'open offers ' + a);
+assert.deepStrictEqual(CAR.offers('Bobby Marsh', 'Britain', 'redbulb').progs, of.progs, 'programmes do not depend on the programme');
 const o0 = of.seats[0], pg = of.progs.find(x => x.team);
 const Y = CAR.create(o0.team, o0.seat, 3, { name: 'Bobby Marsh', nation: 'Britain', num: 7, academy: pg.id });
 assert.strictEqual(Y.name, 'Bobby Marsh'); assert.ok(Y.driver.custom && Y.driver.overall >= 60 && Y.driver.overall <= 72, 'rookie overall ' + Y.driver.overall);

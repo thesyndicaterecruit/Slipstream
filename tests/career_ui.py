@@ -85,9 +85,12 @@ async def main():
         assert await pg.input_value('#cLast') == 'Marsh' and await pg.input_value('#cNum') == NUM
         await pg.click('#cNext')
         await pg.click('input[name=cProg] >> nth=0 >> xpath=following-sibling::span')
+        via = await pg.evaluate("[...document.querySelectorAll('input[name=cProg]')].find(r => r.checked).nextElementSibling.textContent")
         await pg.click('#cNext')
         await pg.wait_for_selector('input[name=cSeat]', state='attached')
         assert await pg.locator('input[name=cSeat]').count() == 3
+        # a programme with a partner team brings one seat through it
+        if 'Can place you at' in via: assert await pg.locator('.cOfferList .tt:has-text("through the")').count() == 1, via
         await pg.screenshot(path='shots/career_seats.png')
         seat = await pg.get_attribute('input[name=cSeat] >> nth=2', 'value')
         await pg.click('input[name=cSeat] >> nth=2 >> xpath=following-sibling::span')

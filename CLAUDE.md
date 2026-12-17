@@ -49,7 +49,7 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
   rolling start, 5 s front-fairing penalty, ratings below F3, links up to F1, full races on the three kart circuits.
 - `node tests/kart_kbd.js`: the keyboard driver on the three kart circuits; with assists on a kart must not spin (stability help).
 - `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2;
-  then your own driver: offers, rookie ratings, roster swap, the car named after you, ratings after a round (P21 ahead of a P22
+  then your own driver: offers, programme partner seats, rookie ratings, roster swap, the car named after you, ratings after a round (P21 ahead of a P22
   team-mate in the slowest car rises, a DNF falls), old-save upgrade.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
@@ -159,8 +159,11 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
 - **Your own driver** (career): a new career opens on driver creation (`renderNewCareer` in `game.js`) in three steps, so no offer
   shows (or changes) while the name is typed: 1 first and last name (letters only, not a grid driver's name), nationality
   (`SIM.career.NATIONS`), race number, race length; 2 a junior programme; 3 a seat. Esc goes back a step (`newCareerBack`). The offers
-  come from `career.offers(name, nation)`, drawn when step 1 is confirmed and fixed by name and nationality: three seats with the five slowest teams (the weaker driver makes way) and three junior programmes plus
-  independent. Programmes are flavour for now (team bonds in `links`), no progression yet. `career.newDriver` makes a rookie (`ROOKIE`,
+  come from `career.offers(name, nation, academy)`, fixed by name and nationality: three junior programmes plus independent (drawn when
+  step 1 is confirmed), then three seats (drawn after step 2; the weaker driver makes way). A programme places you: one seat comes through
+  it from `career.partners(academy)` (its own team unless a top-four car, an engine maker's customer teams outside the top four, Racing
+  Bulbs for Red Bulb; McLaran has none), marked `via`; the rest come from the five slowest teams. Independent gets open offers only.
+  Beyond that, programmes are team bonds in `links`; no progression yet. `career.newDriver` makes a rookie (`ROOKIE`,
   overall 67, age 19, potential 94, `custom: true`) stored as `C.driver`; `career.roster(C)` is `profiles` with your driver in your seat
   and is passed as `roster` to `createRace` for career qualifying and races. Cars carry the driver's real name everywhere (tower,
   results, standings); nothing is called "You" any more. Ratings are reputation only: they never change the car. `career.rate(C, e)`

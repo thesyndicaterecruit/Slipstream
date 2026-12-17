@@ -2275,16 +2275,28 @@ function createSimulation(snapshot, seriesId) {
     POINTS, NATIONS, PERF, ROOKIE, carOrder,
     // offers for a new driver: three seats with the lower teams (the weaker driver of each makes way) and three
     // junior programmes plus the independent route; fixed by name and nationality so they cannot be re-rolled
-    offers(name, nation) {
+    // Teams a programme places its juniors with: its own team unless that is a top-four car, an engine maker's
+    // customer teams outside the top four, and Racing Bulbs for Red Bulb. Independent drivers get open offers only.
+    partners(academy) {
+      const at = academyTeam[academy] || academy, me = TEAMS.find(t => t.id === at); if (!me) return [];
+      const order = carOrder(), top = order.slice(0, 4);
+      return order.filter(id => !top.includes(id) && (id === at || (me.pu === me.id && TEAMS.find(t => t.id === id).pu === me.pu) || (at === 'redbulb' && id === 'racingbulbs')));
+    },
+    // offers for a new driver, fixed by name and nationality so they cannot be re-rolled: three junior programmes plus
+    // the independent route, then three seats. With a programme, one seat comes through it (a partner team, see
+    // partners()); the rest come from the five slowest teams. The weaker driver of each team makes way.
+    offers(name, nation, academy) {
       const seed = String(name).trim().toLowerCase() + '|' + nation, order = carOrder(), pick = (list, n) => list.slice().sort((a, b) => sh(seed + a) - sh(seed + b)).slice(0, n);
-      const seats = pick(order.slice(-5), 3).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map(id => {
+      const progs = pick(Object.keys(academies).filter(k => !['test', 'gazebo', 'hondo', 'independent'].includes(k)), 3).concat('independent')
+        .map(id => ({ id, name: academies[id], team: id === 'independent' ? null : academyTeam[id] || id, partners: id === 'independent' ? [] : career.partners(id) }));
+      const via = academy && academy !== 'independent' ? pick(career.partners(academy), 1)[0] : null;
+      const ids = (via ? [via] : []).concat(pick(order.slice(-5).filter(id => id !== via), via ? 2 : 3)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      const seats = ids.map(id => {
         const ti = TEAMS.findIndex(t => t.id === id), ds = [...Array(SEATS).keys()].map(k => profiles[ti * SEATS + k]);
         const out = ds.reduce((m, d, k) => d.overall < ds[m].overall ? k : m, 0), mate = ds[out === 0 ? 1 : 0];
         const rank = order.indexOf(id) + 1, target = rank <= 7 ? 'Regular points' : rank <= 9 ? 'Points when it counts' : 'Beat your team-mate';
-        return { team: id, seat: out, replaces: ds[out].name, mate: mate.name, mateOvr: mate.overall, rank, target };
+        return { team: id, seat: out, replaces: ds[out].name, mate: mate.name, mateOvr: mate.overall, rank, target, via: id === via ? academies[academy] : null };
       });
-      const progs = pick(Object.keys(academies).filter(k => !['test', 'gazebo', 'hondo', 'independent'].includes(k)), 3).concat('independent')
-        .map(id => ({ id, name: academies[id], team: id === 'independent' ? null : academyTeam[id] || id }));
       return { seats, progs };
     },
     newDriver({ name, nation, num, team, academy }) {
