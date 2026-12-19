@@ -1,0 +1,48 @@
+# Slipstream driver market
+
+Open **Career → Driver market** after selecting a seat. This is a single-player career simulation with the game's fictional names and teams. Career starts in F1 in 2027. The existing creation flow replaces one driver with your rookie and the displaced driver joins the reserve pool.
+
+## Playing a season
+
+- **My offers** shows salary, duration, proposed start, car rank and expiry. For a future deal you can counter once for another season or a 15% raise. A rejected counter leaves the original offer open. Declining or missing the deadline removes that team from your offers for the rest of the season.
+- **F1 seats** shows the current driver, the current contract and who has signed for the following year. Select a driver to see the team's recruitment policy. The loyalty score is a personal tendency. A team bond measures the relationship with one specific employer.
+- **Juniors** shows three simulated competitions. F2 and F3 have annual seats and race weekends. Karts have a single world final. Regional training bridges the gap between karting and F3.
+- **Activity** records approaches, transfers, renewals, releases, promotions and retirements. The latest 160 notices stay in the save.
+
+Teams assess up to six recent starts in the same car, with more weight on newer results. They compare qualifying and race results to the car's expected positions and the other driver in that team. A DNF carries a smaller penalty here than in the player's overall rating. Repeated defeats can trigger action. The lead driver is assessed by pace, relationships and head-to-head results, independently of seat order.
+
+Normal approaches begin after round five. AI teams negotiate over the second half of the calendar. An accepted future deal leaves the current grid intact. Mid-season reviews run after rounds four, six and eight. One in-season change event per season is allowed, including a two-car swap or a replacement chain. The current implementation protects signed future commitments and existing multi-year deals. An out-of-contract player without a seat can test as a reserve and simulate rounds until an offer arrives or the season finishes.
+
+## Contract research
+
+Snapshot checked 19 December 2026. The year below is the final protected season in the game. A public minimum can be shorter than a private deal. Asterisks on the seats screen mark reported, estimated or rolling terms. Simulated salaries are in millions of US dollars per year. They reflect the in-game rating, form, budget and team fit. Salary figures, loyalty, team policy weights and future events are gameplay assumptions.
+
+| Team | First driver | Second driver |
+| --- | --- | --- |
+| Mercedes | Antonelli through at least 2027 | Russell through at least 2027 |
+| Ferrari | Hamilton through at least 2027 | Leclerc estimated 2029 |
+| Red Bull | Verstappen 2030 | Hadjar 2027 |
+| McLaren | Norris through at least 2030 | Piastri reported 2028 |
+| Racing Bulls | Lawson 2027 | Lindblad 2027 |
+| Alpine | Gasly through at least 2028 | Colapinto 2027 |
+| Haas | Bearman 2027 | Câmara estimated 2028 |
+| Audi | Hülkenberg through at least 2027 | Bortoleto through at least 2027 |
+| Williams | Sainz reported 2028 | Albon 2027 |
+| Aston Martin | Alonso 2027 | Stroll rolling review in 2027 |
+| Cadillac | Pérez through at least 2029 | Bottas through at least 2027 |
+
+[Formula 1's final 2027 grid](https://www.formula1.com/en/latest/article/2027-f1-line-ups-confirmed-in-full-who-is-on-the-grid-for-next-season.4CSw0BzYUotJ459iJ8jEGX.4CSw0BzYUotJ459iJ8jEGX) establishes the starters. [F1's contract breakdown](https://www.formula1.com/en/latest/article/f1-driver-contracts-from-max-verstappen-to-lewis-hamilton-how-long-do-the-drivers-current-deals-last.4ub4xFggoaKgzMCTZhdSXw) separates explicit dates from multi-year deals. [PlanetF1's completed grid](https://www.planetf1.com/news/f1-2027-driver-line-up-confirmed-grid) and [Motor Sport's contract table](https://www.motorsportmagazine.com/articles/single-seaters/f1/f1-2027-driver-line-ups-latest-contract-news-and-rumours/) provide cross-checks. [F1's Cadillac announcement](https://www.formula1.com/en/latest/article/perez-signs-contract-extension-to-remain-at-cadillac-until-at-least-2029.4oF3HFX8tK9qTWvU7wAXHM.4oF3HFX8tK9qTWvU7wAXHM) confirms Pérez's extension.
+
+Reports on Leclerc differ. The game uses the earliest full season consistent with F1's reporting of a deal beyond 2028. Câmara's multi-year announcement is modelled as two seasons from 2027. Piastri and Sainz use the reported terms. Stroll's contract comes up for annual review. Private options and exit clauses are excluded.
+
+## Sporting assumptions
+
+The [Red Bull sister-team swap](https://www.formula1.com/es-ES/latest/article/breaking-tsunoda-to-replace-lawson-at-red-bull-from-japanese-gp-as-new.49qawI5Q4YYPhhMJpHqUiO), [Haas's late replacement](https://www.formula1.com/en/latest/article/haas-confirm-camara-will-drive-for-the-team-in-final-races-of-2026.2wYY9ymhyqr7rXcuK6S7bj) and [McLaren's equal opportunities policy](https://www.formula1.com/en/latest/article/we-will-keep-racing-the-mclaren-way-stella-reaffirms-norris-and-piastri-will.3OwpcJru3fv87XL7ZyCCfi) informed the simulation. Results depend on the save. A real-world incident is never scheduled to repeat.
+
+Junior championships use [F2](https://www.fiaformula2.com/en/latest/article/the-regulations-f2.DyImndAsBNFcqYOOm4yWS) and [F3](https://www.fiaformula3.com/en/information/the-rules-and-regulations-f3.6Iosy860VzDs0INyfKw37E) scoring and reversed sprint grids. The [OK championship rules](https://www.fiakarting.com/sites/default/files/2026-02/5.1_RS%20WKC%20OK%202026_v3_clean.pdf) inform the one-event format. The game compresses the calendars to fit its twelve F1 rounds. A simplified age, rank and pace check controls F2 eligibility. It does not calculate a complete FIA Super Licence history.
+
+## Implementation and checks
+
+The market lives in `SIM.career.market` within `sim.js`. State belongs to the career save. Both qualifying and the race use that save's active roster. Quick Race uses the original database. Older version-one saves initialise the market on load. Historic constructor points stay with the team that earned them. The season rolls over only after the market allocates all seats.
+
+Build with `python build.py` and `python build.py test.html`. The second build includes test hooks. After installing the existing Three.js dependency, run `node tests/market_test.js` and `node tests/career_test.js`. Set `ROUNDS_OF_TESTING=20` for the 400-season synthetic test. With Python Playwright installed, run `python tests/market_ui.py` and `python tests/career_ui.py`. The market UI test seeds race results for repeatability and uses the real market decisions, menus and save system. Screenshots go to the ignored shots directory.

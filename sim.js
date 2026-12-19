@@ -2313,11 +2313,11 @@ function createSimulation(snapshot, seriesId) {
       const driver = me ? career.newDriver({ ...me, team: TEAMS[ti].id }) : { ...profiles[ti * SEATS + s], links: { ...profiles[ti * SEATS + s].links } };
       const C = { v: 1, team: TEAMS[ti].id, seat: s, name: driver.name, laps: clamp(laps | 0 || 3, 1, 99), driver, season: 1, round: 0, results: [], history: [], form: [] };
       C.base = career.snap(C);
-      return C;
+      return career.market ? career.market.setup(C) : C;
     },
     snap: C => Object.fromEntries(PERF.map(k => [k, C.driver[k]]).concat([['overall', overallF(C.driver)]])),
     // the grid as this career sees it: your driver in your seat
-    roster(C) { const r = profiles.slice(); if (C && C.driver) r[TEAMS.findIndex(t => t.id === C.team) * SEATS + C.seat] = C.driver; return r; },
+    roster(C) { if (C?.market && career.market) return career.market.grid(C); const r = profiles.slice(); if (C && C.driver) r[TEAMS.findIndex(t => t.id === C.team) * SEATS + C.seat] = C.driver; return r; },
     // Ratings after a round. Each part is scored in rough 'places': qualifying and the race against what the car should
     // manage (its pace rank), against the team-mate, against the drivers around you (beating better drivers in cars at
     // least as quick counts, losing to weaker ones in cars no quicker costs), best lap against the team-mate, and the
@@ -2392,9 +2392,11 @@ function createSimulation(snapshot, seriesId) {
     done: C => C.round >= career.calendar().length,
     record(C, R) {
       if (career.done(C)) return null;
-      const entry = { season: C.season, round: C.round, track: career.trackOf(C), rows: career.classify(R) };
+      if (C.market?.reserve) return null;
+      const entry = { season: C.season, round: C.round, order: carOrder(), track: career.trackOf(C), rows: career.classify(R) };
       C.results.push(entry); C.round++;
       career.rate(C, entry);
+      if (C.market) career.market.finishRound(C, entry);
       return entry;
     },
     standings(C) {
@@ -2416,17 +2418,18 @@ function createSimulation(snapshot, seriesId) {
       for (const e of C.results) for (const r of e.rows) {
         const d = table.find(x => x.team === r.team); if (!d) continue;
         d.points += r.points; if (r.pos === 1) d.wins++; if (r.pos && r.pos < d.best) d.best = r.pos;
-        pts[r.name] = (pts[r.name] || 0) + r.points; if (!d.drivers.includes(r.name)) d.drivers.push(r.name);
+        pts[r.team + ':' + r.name] = (pts[r.team + ':' + r.name] || 0) + r.points; if (!d.drivers.includes(r.name)) d.drivers.push(r.name);
       }
       for (const e of C.results) { const p = e.rows.find(r => r.grid === 1), d = p && table.find(x => x.team === p.team); if (d) d.poles++; }
-      for (const d of table) { if (!d.drivers.length) d.drivers = d.roster; d.drivers.sort((a, b) => (pts[b] || 0) - (pts[a] || 0)); delete d.roster; }
+      for (const d of table) { if (!d.drivers.length) d.drivers = d.roster; d.drivers.sort((a, b) => (pts[d.team + ':' + b] || 0) - (pts[d.team + ':' + a] || 0)); delete d.roster; }
       return table.sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || TEAMS.findIndex(t => t.id === a.team) - TEAMS.findIndex(t => t.id === b.team));
     },
     // you against your team-mate this season: qualifying (grid), races (a finish beats a retirement), points, poles, best result
     teammate(C) {
       const side = () => ({ quali: 0, race: 0, points: 0, poles: 0, best: 0 }), me = side(), tm = side(); let name = null, n = 0;
+      const currentMate = career.roster(C).find(p => p.team === C.team && p.id !== C.driver.id)?.name;
       for (const e of C.results) {
-        const a = e.rows.find(r => r.player), b = e.rows.find(r => !r.player && r.team === C.team); if (!a || !b) continue;
+        const a = e.rows.find(r => r.player), b = e.rows.find(r => !r.player && r.team === C.team); if (!a || !b || a.team !== C.team || b.name !== currentMate) continue;
         name = b.name; n++;
         for (const [x, y] of [[a, me], [b, tm]]) { y.points += x.points; if (x.grid === 1) y.poles++; if (x.pos && (!y.best || x.pos < y.best)) y.best = x.pos; }
         if (a.grid && b.grid) (a.grid < b.grid ? me : tm).quali++;
@@ -2439,6 +2442,7 @@ function createSimulation(snapshot, seriesId) {
       const st = career.standings(C), me = st.findIndex(d => d.name === C.name);
       C.history.push({ season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0,
         overall: C.driver ? C.driver.overall : 0 });
+      if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
       return C;
@@ -2450,9 +2454,611 @@ function createSimulation(snapshot, seriesId) {
       // a career from before custom drivers: the seat's driver becomes yours, ratings start moving from here
       if (!C.driver || typeof C.driver !== 'object') { const p = profiles[TEAMS.findIndex(t => t.id === C.team) * SEATS + clamp(C.seat | 0, 0, SEATS - 1)]; C.driver = { ...p, links: { ...p.links } }; }
       if (!C.base) C.base = career.snap(C);
-      return C;
+      if (C.market && career.market) {
+        const m=C.market;
+        if (!Array.isArray(m.grid) || m.grid.length!==22 || new Set(m.grid).size!==22 ||
+            !m.people || !m.signed || !Array.isArray(m.offers) || !m.juniors || !Array.isArray(m.news) ||
+            m.grid.some(id=>id!==C.driver.id && !m.people[id]?.deal) ||
+            (!m.reserve && m.grid[teamIds.indexOf(C.team)*2+C.seat]!==C.driver.id)) return null;
+      }
+      return career.market ? career.market.setup(C) : C;
     }
   };
+  // Career driver market. The season owns its grid, contracts, junior fields and decisions.
+  // All randomness is keyed to the save, so viewing a screen or reloading never rerolls a bid.
+  function makeMarket() {
+    const confirmed = 'Confirmed through', minimum = 'Public minimum', reported = 'Reported term';
+    // Through-years are the first review dates in-game. See MARKET.md for source notes.
+    const terms = {
+      ant:[2027,minimum], rus:[2027,minimum], ham:[2027,minimum], lec:[2029,'Estimated • multi-year'],
+      ver:[2030,confirmed], had:[2027,confirmed], nor:[2030,minimum], pia:[2028,reported],
+      law:[2027,confirmed], lin:[2027,confirmed], gas:[2028,minimum], col:[2027,confirmed],
+      bea:[2027,confirmed], kam:[2028,'Estimated • multi-year'], hul:[2027,minimum], bor:[2027,minimum],
+      sai:[2028,reported], alb:[2027,confirmed], alo:[2027,confirmed], str:[2027,'Rolling • review'],
+      per:[2029,minimum], bot:[2027,minimum]
+    };
+    // Patient teams absorb a longer run of poor results. Youth and experience are independent:
+    // a works team can want both, especially when pairing a rookie with a technical leader.
+    const policy = (title, text, patience, youth, experience, academy, loyalty, threshold) =>
+      ({title, text, patience, youth, experience, academy, loyalty, threshold});
+    const policies = {
+      mercedeez:policy('Long-term development','Gives young drivers time to close the gap. Strong qualifying and a long academy record help secure a renewal.',91,78,58,81,83,88),
+      ferrarei:policy('Established performers','Backs a proven lead driver across seasons. Looks for wins, technical feedback and a strong academy record.',79,42,85,72,87,87),
+      redbulb:policy('Lead driver first','Protects the leader. A persistent deficit in the other car can trigger an immediate swap with Racing Bulbs.',18,73,39,96,30,84),
+      mclaran:policy('Equal opportunity','Judges both seats by the same standard. Rewards two quick, closely matched drivers and retains strong pairings.',84,75,53,52,86,86),
+      racingbulbs:policy('Junior development','Fast-tracks Red Bulb prospects. Moves graduates up when a senior seat opens and makes room for the next intake.',40,99,8,98,35,71),
+      alpain:policy('Form over tenure','Moves quickly when a driver misses the points target. Academy ties help a challenger win a close call.',32,70,45,72,36,76),
+      haaz:policy('Partner talent','Looks to Ferrarei juniors for affordable pace. Values an experienced team-mate alongside a rookie.',50,78,52,87,48,70),
+      oddi:policy('Works project','Pairs technical experience with a long-term prospect. Strong feedback can outweigh a small pace deficit.',78,64,81,75,70,73),
+      willyams:policy('Proven builders','Favours consistent drivers who can develop the car. Rewards technical feedback and continuity.',82,36,94,44,83,76),
+      faston:policy('Continuity and pedigree','Protects established relationships. Targets a proven front-runner when the other seat opens.',88,27,93,30,96,72),
+      calidac:policy('Experienced foundations','Prioritises feedback and race experience while building the team. A programme graduate can partner a veteran.',75,35,99,83,74,70)
+    };
+    const year = C => 2026 + C.season;
+    const teamAt = slot => TEAMS_F1[Math.floor(slot / 2)];
+    const person = (C,id) => id === C.driver.id ? C.driver : C.market.people[id];
+    const grid = C => C.market.grid.map(id => person(C,id));
+    const next = (C,id) => Object.values(C.market.signed).find(s => s.id === id);
+    const dice = (C,key) => sh(C.market.seed + '/' + year(C) + '/' + key);
+    const copy = p => ({...p, links:{...p.links}, season:{...p.season}});
+    const jrCount = {f2:2, f3:3, kart:3};
+    const juniorTeam = (series,i) => LADDER[series][Math.floor(i / jrCount[series])];
+    const price = (p,ovr=p.overall) => Math.round(10 * clamp(.65 + Math.max(0,ovr-69)**2 * .056 +
+      Math.max(0,p.experience-65)*.045 + Math.max(0,ovr-91)*1.3, .6, 65))/10;
+    const contract = (end,basis,p) => ({end,basis,pay:price(p)});
+    const log = (C,type,team,title,detail) => {
+      C.market.news.unshift({year:year(C), round:C.round, type, team, title, detail});
+      C.market.news.length = Math.min(160,C.market.news.length);
+    };
+    function setup(C) {
+      if (SID !== 'f1') return C;
+      if (C.market) return C;
+      const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
+        news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:carOrder()};
+      const mine = C.driver, slot = teamIds.indexOf(C.team)*2 + C.seat;
+      profiles.forEach((base,i) => {
+        const p = base.id === mine.id ? mine : copy(base);
+        if (p !== mine) m.people[p.id] = p;
+        const [end,basis] = terms[p.id];
+        p.deal = contract(Math.max(end,year(C)),end<year(C)?'Career renewal':basis,p);
+        if (i === slot && base.id !== mine.id) {
+          p.deal = null; p.freeSince = year(C); p.seat=-1;
+          mine.deal = contract(year(C),'Rookie deal',mine);
+        }
+        m.grid.push(i === slot ? mine.id : p.id);
+      });
+      mine.team = C.team; mine.seat = C.seat;
+      for (const [s,source] of Object.entries({f2:profilesF2,f3:profilesF3,kart:profilesKart})) {
+        m.juniors[s] = source.map((a,i) => ({...copy(a), team:juniorTeam(s,i).id, pts:0, rounds:0, seasons:0}));
+      }
+      log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
+      for (let r=1;r<=C.round;r++) feederRound(C,r);
+      if (C.round >= 5) talks(C);
+      return C;
+    }
+
+    // Compare to the car's expected position and the actual team-mate at each event.
+    // A DNF alone cannot trigger a dismissal. Only the last six starts with this team count.
+    function review(C,p,team=p.team) {
+      const m=C.market, policy=policies[team], order=m.order;
+      const target=1.5+order.indexOf(team)*2, recent=[];
+      for (const e of C.results) {
+        const a=e.rows.find(r=>r.name===p.name && r.team===team);
+        if (!a) continue;
+        const b=e.rows.find(r=>r.team===team && r.name!==p.name);
+        const exp=1.5+2*(e.order||order).indexOf(team);
+        const q=a.grid ? clamp((exp-a.grid)/6,-1,1) : 0;
+        const r=a.out ? (a.pen ? -.9 : -.35) : clamp((exp-a.pos)/5,-1,1);
+        const gap=b && !a.out && !b.out ? clamp((b.pos-a.pos)/4,-1,1) : 0;
+        const dq=b && a.grid && b.grid ? Math.sign(b.grid-a.grid) : 0;
+        const score=clamp(.21*q+.41*r+.22*gap+.16*dq-(a.pen ? .08 : 0),-1,1);
+        recent.push({score,win:gap>0,loss:gap<0,poor:score<-.38 && (!a.out || a.pen),dq,pts:a.points, pos:a.pos});
+      }
+      const rows=recent.slice(-6), n=rows.length, count=key=>rows.filter(r=>r[key]).length;
+      const form=n?rows.reduce((v,r,i)=>v+r.score*(i+3),0)/(n*(n+5)/2):0;
+      const wins=count('win'), losses=count('loss'), poor=count('poor'), rookie=p.age<=23||p.experience<42;
+      const mate=grid(C).find(d=>d.team===team && d.id!==p.id);
+      const lead=!!mate && (wins-losses)*4 + (p.overall-mate.overall) + ((p.links[team]||50)-(mate.links[team]||50))*.05>0;
+      const grace=rookie ? policy.patience*.13 : 0;
+      const protection=team==='redbulb' ? (lead?32:-13) : team==='faston' && p.links[team]>=95 ? 18 : 0;
+      const pressure=n<3 ? 0 : Math.round(clamp(((-form*70 + poor*7 + (losses-wins)*3) + 19-policy.patience*.45-grace-protection)*Math.min(1,n/4),0,100));
+      return {form,n,wins,losses,poor,lead,pressure,target,starts:recent.length,qs:rows.filter(x=>x.dq>0).length,
+        best:Math.min(99,...rows.map(x=>x.pos||99)), points:rows.reduce((t,r)=>t+r.pts,0)};
+    }
+    const academyFit=(p,t)=>p.academyId===t || (p.academyId==='redbulb' && t==='racingbulbs') ||
+      (p.academyId==='ferrarei' && t==='haaz') || (p.academyId==='mercedeez' && t==='willyams');
+    const standing=(C,s)=>C.market.juniors[s].slice().sort((a,b)=>b.pts-a.pts||(b.bestResult||0)-(a.bestResult||0)||b.overall-a.overall||a.id.localeCompare(b.id));
+    function evidence(C,p) {
+      if (!policies[p.team] && p.series!=="f2") return {n:0,form:0,rank:p.graduate};
+      if (p.series==='f2') {
+        const rank=standing(C,'f2').findIndex(d=>d.id===p.id)+1;
+        return {n:p.rounds,form:p.rounds?clamp((6-rank)/9,-.6,.6):0,rank};
+      }
+      const f=review(C,p);
+      if (!p.deal && p.tests) {
+        f.n=Math.max(f.n,p.tests);
+        f.form=Math.max(f.form,Math.min(.54,p.tests*.055));
+      }
+      return f;
+    }
+    // Separate the team's appraisal from a driver's willingness to leave. Values are
+    // game scouting grades, not percentages. Loyalty influences both sides of renewals.
+    function value(C,p,t,partner=null) {
+      const pol=policies[t.id], m=C.market, f=evidence(C,p), junior=p.series==='f2', home=p.team===t.id && !!p.deal;
+      const young=clamp((32-p.age)/10,0,1), upside=young*Math.min(16,Math.max(0,p.potential-p.overall));
+      const tied=academyFit(p,t.id), link=p.links[t.id]??50;
+      const base=driverMarket(p,t,{currentReputation:p.deal?teamPlans[p.team][0]:36});
+      const form=f.form*Math.min(1,f.n/4), ageTax=Math.max(0,p.age-33)*(.37+pol.youth*.009);
+      const pace=p.overall + form*(p.custom?19:10);
+      const worth=pace + young*1.8 + upside*(.12+pol.youth*.0035) - ageTax;
+      // Wealth, fit and competition for a prospect affect the actual offer.
+      const bidFactor=.76+t.budget/1500+(home ? .025 : 0)+(tied ? .05 : 0)+clamp((pace-pol.threshold)*.009,-.07,.14);
+      const wage=Math.round(10*price(p,p.overall+form*4)*bidFactor)/10;
+      const expense=Math.max(0,wage-t.budget*.085)*.64;
+      const veteran=(p.experience-60)*.078 + (p.feedback-70)*.062;
+      const balance=partner && (partner.experience<50 ? (p.experience>=70?2:-3) : (young>.65?pol.youth*.024:0));
+      const backing=tied?pol.academy*.049:0;
+      const continuity=home?pol.loyalty*.038 + (p.loyalty-65)*.067:0;
+      const role=t.id==='racingbulbs' && p.age>25 ? -16 : t.id==='redbulb' && p.team==='racingbulbs' ? 5 :
+        t.id==='faston' && home && link>=95 ? 10 : t.id==='mercedeez' ? (p.qualifying-80)*.11 :
+        t.id==='willyams' ? (p.consistency-80)*.13 : t.id==='ferrarei' && f.best===1 ? 2 : 0;
+      const score=worth + veteran*pol.experience*.012 + (balance||0) + backing + continuity + role +
+        (link-55)*.056 + (base.teamWants-50)*.045 - expense - (junior?2:0) - (f.pressure||0)*.083;
+      const desire=base.driverWants + (home?5:0) + (p.deal?0:24) + (tied?5:0) +
+        (!home && p.deal ? (teamPlans[t.id][0]-teamPlans[p.team][0])*(p.ambition-50)*.006-(p.loyalty-65)*.21:0);
+      const reason=home && form>.25?'Strong recent results':tied?'Academy connection':
+        form>.3?'Beating car expectations':pol.experience>=70 && p.experience>80?'Technical experience':
+        upside>7?'Long-term potential':home?'Continuity':base.teamReason;
+      return {score,desire,worth,wage,reason,form,pace,tied,rank:f.rank};
+    }
+
+    // Feeder championships run in the background. The OK world final is a single event.
+    // Race order, results, offers and signings are saved, never shared with Quick Race.
+    function feederRound(C,r) {
+      for (const s of ['f2','f3','kart']) {
+        if ((s==='kart' && r!==9) || (s==='f3' && r>10)) continue;
+        const seed=s+'/'+r+'/';
+        const rating=p=>p.overall+(p.consistency-65)*.09+(p.pace-70)*.1;
+        const order=C.market.juniors[s].map(p=>({p,q:rating(p)+(p.qualifying-70)*.14+16*dice(C,seed+'q'+p.id)}))
+          .sort((a,b)=>b.q-a.q);
+        const run=(kind,points,reverse)=>{
+          const field=order.map(({p},i)=>{
+            const grid=i<reverse ? reverse-i-1 : i;
+            return {p,score:rating(p)+15*dice(C,seed+kind+p.id)-grid*.49};
+          }).sort((a,b)=>b.score-a.score);
+          if (s!=='kart') {
+            const lap=p=>p.pace+22*dice(C,seed+kind+'lap'+p.id);
+            const fastest=field.reduce((a,b)=>lap(b.p)>lap(a.p)?b:a);
+            if (field.indexOf(fastest)<10) fastest.p.pts++;
+          }
+          field.forEach(({p},i)=>{
+            p.pts+=points[i]||0;
+            p.bestResult=Math.max(p.bestResult||0,field.length-i);
+          });
+        };
+        if (s!=='kart') {
+          order[0].p.pts+=2;
+          run('sprint',s==='f2'?[10,8,6,5,4,3,2,1]:[10,9,8,7,6,5,4,3,2,1],s==='f2'?10:12);
+        }
+        run('feature',POINTS,0);
+        for (const {p} of order) p.rounds++;
+      }
+    }
+    const firstNames='Nico Luca Kei Emil Leon Leo Hugo Finn Tom Eli Enzo Maya Bruno Alex Theo Sam Alexei Max Robin Andre David Arlo Jago Rafael Alessio Ben Oscar Mila Seb Samir Jules Louis Carlos Jae Ivo Diego Kaito Daniel Axel Arthur'.split(' ');
+    const surnames='Vidal Schmidt Weber Marino Lind Diaz Ito Silva Bernard Olsen Adams Vogel Morgan Campbell West Archer Rossi Romero Larsen Ellis Hoffmann Bailey Martin Durand Laurent Costa Yamane Ward Ramos Hayes Costa Klein Becker Costa Martins Faria Russo Bell Novak Jensen Meyer Park Taylor Franco Cruz Andersson Reed'.split(' ');
+    function intake(C,s) {
+      const m=C.market, id='gen'+(++m.serial);
+      const rnd=k=>dice(C,id+'/'+k), pick=(a,k)=>a[Math.floor(rnd(k)*a.length)%a.length];
+      const academy=rnd('aca')<.5?pick(Object.keys(academies),'backer'):'independent';
+      const age={kart:14,f3:17,f2:19}[s]+Math.floor(2*rnd('age'));
+      const target={kart:49,f3:57,f2:65}[s]+Math.floor(9*rnd('skill'));
+      const skills=[4,3,2,2,1,1].map((v,i)=>target+v+Math.floor(5*rnd(i)));
+      const name=pick(firstNames,'first')+' '+pick(surnames,'last');
+      const used=Object.values(m.people).concat(C.driver,...Object.values(m.juniors),m.bridge).some(p=>p.name===name);
+      const p=junior(s,id,used?name+' '+m.serial:name,2+Math.floor(96*rnd('no')),pick(NATIONS,'nation'),year(C)-age,academy,
+        target,72+Math.floor(26*rnd('ceiling')),skills.concat([age*2-15,...[54,54,62,45,53].map((x,i)=>x+Math.floor((99-x)*rnd('p'+i)))]),
+        'New intake for the '+year(C)+' season.',{});
+      return {...p,age,pts:0,rounds:0,seasons:0};
+    }
+    function developJunior(C,p) {
+      const rank=standing(C,p.series).findIndex(d=>d.id===p.id);
+      const improved=developDriver(p,{training:.6,form:1-rank/30,starts:p.rounds?17:0});
+      // Staying in a feeder category brings diminishing returns, especially at the top.
+      const gain=p.series==='f2' ? (p.overall>=75?1:3) : 4;
+      for (const k of PERF) if (k!=='experience') improved[k]=Math.min(improved[k],p[k]+gain);
+      improved.overall=overall(improved);
+      return {...improved,pts:0,bestResult:0,rounds:0,seasons:p.seasons+1};
+    }
+    // Between championships there is a compressed regional step between karts and F3.
+    // Champions leave F2/F3 even without an immediate seat. Other graduates are matched
+    // to partner teams, with some places taken by new regional or international entrants.
+    function resetJuniors(C) {
+      const m=C.market;
+      const rank=s=>standing(C,s), f2=rank('f2'), f3=rank('f3'), kart=rank('kart');
+      const moving=new Set(Object.values(m.signed).map(d=>d.id));
+      const rise=f3.filter((p,i)=>i<6 && p.age>=16).slice(0,5);
+      const bridge=kart.filter((p,i)=>i<10 && p.age>=15).slice(0,6);
+      const graduate=(p,s)=>{
+        const a=developJunior(C,p);
+        return {...a,series:s,seasons:0,links:fillLinks(a.id,s,a.academyId,a.links)};
+      };
+      const fill=(s,rows)=>{
+        const count=LADDER[s].length*jrCount[s], result=Array(count).fill(null);
+        for (const p of rows.slice(0,count)) {
+          const idx=result.map((e,i)=>i).filter(i=>!result[i]).sort((a,b)=>{
+            const fit=i=>{
+              const t=juniorTeam(s,i);
+              return (p.links[t.id]||50)+(p.team===t.id ? p.loyalty/5 : 0)+(t.org===p.team?10:0)+dice(C,p.id+t.id)*18;
+            };
+            return fit(b)-fit(a);
+          })[0];
+          p.team=juniorTeam(s,idx).id; p.seat=idx%jrCount[s]; p.links[p.team]=Math.max(73,p.links[p.team]||0);
+          result[idx]=p;
+        }
+        for (let i=0;i<count;i++) if (!result[i]) {
+          const p=intake(C,s); p.team=juniorTeam(s,i).id; p.links[p.team]=78; result[i]=p;
+        }
+        return result;
+      };
+      const retain2=f2.filter((p,i)=>!moving.has(p.id) && i>0 && p.seasons<2 && p.age<25 && i<19);
+      for (const [i,p] of f2.entries()) if (!moving.has(p.id) && !retain2.includes(p) && i<4) {
+        const a=developJunior(C,p);
+        m.people[p.id]={...a,series:'f1',deal:null,freeSince:year(C)+1,graduate:i+1,team:p.team};
+        log(C,'Academy',null,p.name+' joins the reserve pool','P'+(i+1)+' in Formula 2. Available for a call-up.');
+      }
+      const newF2=fill('f2',rise.map(p=>graduate(p,'f2')).concat(retain2.map(p=>developJunior(C,p))));
+      const newF3=fill('f3',m.bridge.map(p=>({...developDriver(p),series:'f3',seasons:0})).concat(
+        f3.filter((p,i)=>i>0 && !rise.includes(p) && p.seasons<1 && p.age<21).map(p=>developJunior(C,p))));
+      const newKarts=fill('kart',kart.filter(p=>!bridge.includes(p) && p.age<17).map(p=>developJunior(C,p)));
+      m.bridge=bridge.map(p=>developJunior(C,p));
+      if (rise.length) log(C,'Academy',null,rise[0].name+' steps up to Formula 2',rise.length+' F3 graduates move up. '+bridge.length+' karters enter regional training.');
+      m.juniors={f2:newF2,f3:newF3,kart:newKarts};
+    }
+    function bringUp(C,id,mid) {
+      const m=C.market, existing=person(C,id);
+      if (existing) return existing;
+      const group=m.juniors.f2, i=group.findIndex(p=>p.id===id), p=group[i];
+      if (!p) throw new Error('No driver for signed seat '+id);
+      const rank=standing(C,'f2').indexOf(p)+1;
+      m.people[id]={...copy(p),series:'f1',debut:year(C)+(mid?0:1),graduate:rank};
+      if (mid) {
+        const sub=intake(C,'f2'); sub.team=p.team; sub.links[p.team]=75; group[i]=sub;
+      }
+      return m.people[id];
+    }
+    function numberGrid(C) {
+      const used=new Set();
+      const order=grid(C).slice().sort((a,b)=>Number(b===C.driver)-Number(a===C.driver) ||
+        Number(!!a.newNumber)-Number(!!b.newNumber));
+      for (const p of order) {
+        while (used.has(p.num) || (!C.market.grid.includes(C.driver.id) && p.num===C.driver.num)) p.num=p.num>=99?2:p.num+1;
+        used.add(p.num); delete p.newNumber;
+      }
+    }
+    const freeSlot=(C,i)=>!C.market.signed[i] && person(C,C.market.grid[i]).deal.end<=year(C);
+    const available=(C,p)=>!next(C,p.id) && !p.retiring && (!p.deal || p.deal.end<=year(C));
+    function juniorEligible(C,p,now) {
+      if (p.series!=='f2') return true;
+      const rank=standing(C,'f2').indexOf(p)+1;
+      return p.age>=18 && p.rounds>=(now?6:5) && rank>0 && rank<=(now?3:5) && p.overall>=68;
+    }
+    function partner(C,i) {
+      const id=C.market.signed[i^1]?.id || C.market.grid[i^1];
+      return person(C,id) || C.market.juniors.f2.find(p=>p.id===id);
+    }
+    function length(C,t,p,v) {
+      if (p.age>=35 || v.form<-.23 || t.id==='racingbulbs') return 1;
+      if (v.pace>=95 && p.age<31 && p.loyalty>=85) return 4+(p.loyalty>93?1:0);
+      if (p.age<29 && (p.overall>=78 || v.tied) && v.score>policies[t.id].threshold+9 && (v.tied || v.form>.28)) return 3;
+      return p.age<=32 && (v.tied || v.form>.08 || v.pace>=policies[t.id].threshold+1)?2:1;
+    }
+    // An in-season release outside the Red Bulb family needs academy backing,
+    // compensation headroom and a credible substitute for the vacated seat.
+    function recall(C,i,p) {
+      const t=teamAt(i), m=C.market;
+      if (!p.deal || p.team===t.id || p.academyId!==t.id || p.loyalty>90 ||
+          p.team==='racingbulbs' || teamPlans[t.id][0]-teamPlans[p.team][0]<12 ||
+          t.budget<price(p)*6 || !available(C,p) || evidence(C,p).form<.3) return null;
+      const origin=m.grid.indexOf(p.id);
+      if (origin<0 || m.offers.some(o=>o.slot===origin)) return null;
+      const home=teamAt(origin);
+      const list=Object.values(m.people).concat(m.juniors.f2).filter(d=>!d.deal && available(C,d) &&
+        d.age<40 && d.id!==p.id && juniorEligible(C,d,true)).map(d=>({d,v:value(C,d,home)}))
+        .filter(a=>a.v.pace>=policies[p.team].threshold-5).sort((a,b)=>b.v.score-a.v.score);
+      return list[0]?.d || null;
+    }
+    function shortlist(C,i,now=false,final=false) {
+      const m=C.market,t=teamAt(i), other=partner(C,i),pol=policies[t.id], current=m.grid[i];
+      const pool=Object.values(m.people).concat(m.juniors.f2);
+      const list=[];
+      for (const p of pool) {
+        if (!available(C,p) || !juniorEligible(C,p,now) || p.id===other.id) continue;
+        if (now && m.offers.some(o=>o.replaces===p.id)) continue;
+        if (now && p.deal && !(t.id==='redbulb' && p.team==='racingbulbs') && !recall(C,i,p)) continue;
+        if (!now && p.team===t.id && p.deal && p.id!==current) continue;
+        const v=value(C,p,t,other), home=p.id===current;
+        if (p.deal && !home && v.desire<42 && !now) continue;
+        if (!p.deal && p.age>=40 && !home) continue;
+        if (!home && !final && v.pace<pol.threshold-5 && !v.tied) continue;
+        if ((p.series==='f2' || (!p.deal && !policies[p.team])) && teamPlans[t.id][0]>=90 && (v.rank!==1 || p.overall<80)) continue;
+        if (p.series==='f2' && t.id==='racingbulbs' && v.tied) v.score+=4;
+        if (p.series==='f2' && !v.tied) v.score-=3;
+        if (p.series==='f2' && other.experience<46) v.score-=6;
+        if (!p.deal && p.freeSince && !p.graduate) v.score-=2+(year(C)-p.freeSince)*2;
+        if (!home && p.deal) v.score-=Math.max(0,70-v.desire)*.19;
+        if (home && p.age>=37) v.score-=(p.age-36)*.75;
+        if (p.graduate && !p.deal && p.team && !policies[p.team]) v.score+=Math.max(0,4-p.graduate);
+        v.score+=dice(C,'interview'+p.id+t.id)*3;
+        list.push({p,v});
+      }
+      return list.sort((a,b)=>b.v.score-a.v.score || a.p.id.localeCompare(b.p.id));
+    }
+
+    function propose(C,slot,v,now=false) {
+      const m=C.market,t=teamAt(slot),y=year(C), p=C.driver, start=now?y:y+1;
+      const years=now?1:length(C,t,p,v);
+      const offer={key:y+'-'+C.round+'-'+slot+'-'+start,slot,team:t.id,start,end:start+years-1,now,pay:v.wage,
+        reason:v.reason,expires:Math.min(career.calendar().length,C.round+(now?0:2)),
+        margin:Math.round(v.score-policies[t.id].threshold),replaces:m.grid[slot]};
+      m.offers.push(offer);
+      log(C,'Offer',t.id,t.name+(now?' wants you immediately':t.id===C.team && !m.reserve?' offers a renewal':' makes an approach'),
+        v.reason+'. '+(now?'Decide before the next round.':'Proposed start in '+start+'.'));
+    }
+    function talks(C) {
+      const m=C.market, p=C.driver, y=year(C), f=evidence(C,p);
+      if (!available(C,p) || f.n<4 || m.offers.some(o=>o.now)) return;
+      const options=[];
+      for (const t of TEAMS_F1) {
+        if (m.passed[t.id] || m.offers.some(o=>o.team===t.id)) continue;
+        const home=p.deal && p.team===t.id, pol=policies[t.id];
+        const seats=m.grid.map((id,i)=>i).filter(i=>teamAt(i)===t && freeSlot(C,i) &&
+          (!home || m.grid[i]===p.id));
+        if (!seats.length) continue;
+        const keep=i=>{
+          const d=person(C,m.grid[i]);
+          return d.retiring || next(C,d.id) ? -1 : value(C,d,t).score;
+        };
+        const i=seats.sort((a,b)=>keep(a)-keep(b))[0];
+        const v=value(C,p,t,partner(C,i)), target=person(C,m.grid[i]), opposition=shortlist(C,i)[0];
+        const incumbent=value(C,target,t);
+        // A rookie can earn a better drive with results. A famous badge alone never earns a seat.
+        if (home) {
+          if (f.pressure>56 || v.form<-.26 || (p.overall<pol.threshold-10 && v.form<.03)) continue;
+          if (v.score<pol.threshold-3 && v.form<.05) continue;
+          if (opposition && opposition.v.score>v.score+7+pol.patience*.08 && v.form<.2) continue;
+        } else {
+          const elite=teamPlans[t.id][0]>=90;
+          if (m.reserve && (elite || (m.order.indexOf(t.id)<5 && !v.tied))) continue;
+          if (v.form<(elite ? .32 : .10) || (elite && (v.pace<pol.threshold-1 || f.n<6 || (p.overall<81 && f.best>5)))) continue;
+          if (v.score<pol.threshold || v.pace<pol.threshold-5 || (t.id==='racingbulbs' && p.age>26)) continue;
+          const reserveTrial=m.reserve && p.tests>=8 && m.order.indexOf(t.id)>=6 && p.age<34;
+          if (!next(C,target.id) && !target.retiring && v.score+(reserveTrial?4:1)<incumbent.score) continue;
+          if (opposition && v.score+(reserveTrial?7:3)<opposition.v.score) continue;
+          if (p.deal && v.desire<32) continue;
+        }
+        options.push({i,v,priority:home?200:teamPlans[t.id][0]+(v.tied?12:0)+dice(C,t.id+y)*4});
+      }
+      for (const o of options.sort((a,b)=>b.priority-a.priority).slice(0,Math.max(0,3-m.offers.length))) propose(C,o.i,o.v);
+    }
+    function sign(C,i,p,offer) {
+      const m=C.market, t=teamAt(i), y=year(C), home=m.grid[i]===p.id;
+      if (!freeSlot(C,i) || !available(C,p)) return false;
+      m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
+      log(C,home?'Renewal':p.series==='f2'?'Academy':'Signing',t.id,
+        p.name+(home?' stays at ':' signs for ')+t.name,
+        (p.series==='f2'?'Formula 2 promotion. ':home?'':p.deal?'Leaves '+TEAMS_F1.find(a=>a.id===p.team).name+' after this season. ':'')+
+        'Signed through '+offer.end+'. '+offer.reason+'.');
+      return true;
+    }
+    // Fill vacancies in order of team appeal. Senior promotions open junior seats.
+    // A multi-year contract or accepted offer reserves exactly one seat until its end.
+    function negotiateAI(C,final=false) {
+      const m=C.market,y=year(C);
+      const slots=m.grid.map((_,i)=>i).sort((a,b)=>teamPlans[teamAt(b).id][0]-teamPlans[teamAt(a).id][0] || a-b);
+      for (const i of slots) {
+        if (!freeSlot(C,i) || m.offers.some(o=>o.slot===i)) continue;
+        const incumbent=person(C,m.grid[i]), t=teamAt(i), pol=policies[t.id];
+        if (!final && incumbent===C.driver && !next(C,incumbent.id)) continue;
+        if (!final && m.offers.some(o=>o.now && o.team===t.id)) continue;
+        const best=shortlist(C,i,false,final)[0];
+        if (!best) {
+          if (!final) continue;
+          // In a depleted long save there can be fewer willing free agents than vacancies.
+          const p=intake(C,'f2'); p.team='invincta'; p.series='f1'; p.debut=y+1;
+          m.people[p.id]=p;
+          sign(C,i,p,{end:y+1,pay:price(p),reason:'International reserve call-up'});
+          continue;
+        }
+        const {p,v}=best, renewal=p.id===incumbent.id;
+        if (!final) {
+          const chance=renewal ? (.06+pol.loyalty*.0016+p.loyalty*.0015) : .065;
+          if (dice(C,'talk'+C.round+'/'+i)>chance+(C.round>=10 ? .17 : 0)) continue;
+          if (renewal && (v.form<-.24 || v.desire<42 || v.score<pol.threshold)) continue;
+          if (!renewal && (v.desire<54 || v.score<pol.threshold || (p.series==='f2' && C.round<10))) continue;
+          if (!renewal && !incumbent.retiring && !next(C,incumbent.id) && v.score<value(C,incumbent,t).score+4) continue;
+        }
+        sign(C,i,p,{end:y+length(C,t,p,v),pay:v.wage,reason:v.reason});
+      }
+    }
+    function release(C,p) {
+      p.links[p.team]=clamp(p.links[p.team]-16,1,99);
+      p.deal=null; p.freeSince=year(C); p.seat=-1;
+      if (p===C.driver) {
+        C.market.reserve=true; C.seat=-1; C.market.offers=[]; p.tests=0;
+      }
+    }
+    function place(C,i,p,deal) {
+      const m=C.market,t=teamAt(i);
+      p.team=t.id; p.seat=i%2; p.deal=deal; delete p.freeSince; delete p.tests; delete p.retiring;
+      p.links[t.id]=Math.min(99,Math.max(65,p.links[t.id]||0)+4);
+      m.grid[i]=p.id;
+      if (p===C.driver) { C.team=t.id; C.seat=i%2; m.reserve=false; }
+    }
+    function replaceNow(C,i,p,pay) {
+      const m=C.market,old=person(C,m.grid[i]),t=teamAt(i),from=m.grid.indexOf(p.id),y=year(C);
+      if (!freeSlot(C,i) || next(C,old.id) || !available(C,p)) return false;
+      const swap=from>=0 && p.team==='racingbulbs' && t.id==='redbulb';
+      const cover=from>=0 && !swap ? recall(C,i,p) : null;
+      if (from>=0 && !swap && !cover) return false;
+      const promoted=p.series==='f2';
+      if (promoted) p=bringUp(C,p.id,true);
+      if (swap) {
+        place(C,from,old,contract(y,'Reassigned',old));
+        log(C,'Swap',t.id,p.name+' promoted to '+t.name,old.name+' moves to '+teamAt(from).name+' for the rest of '+y+'.');
+      } else {
+        if (cover) {
+          const fill=bringUp(C,cover.id,true);
+          fill.newNumber=true;
+          place(C,from,fill,contract(y,'Replacement',fill));
+          log(C,'Academy',teamAt(from).id,fill.name+' steps in at '+teamAt(from).name,p.name+' has been recalled by '+t.name+'.');
+        }
+        release(C,old);
+        log(C,'Dismissal',t.id,t.name+' releases '+old.name,'Repeated results below target. '+p.name+(promoted?' steps up from F2':' takes over')+' from round '+(C.round+1)+'.');
+        p.newNumber=true;
+      }
+      place(C,i,p,{end:y,basis:'Mid-season deal',pay});
+      m.changes++; numberGrid(C);
+      return true;
+    }
+    function midSeason(C) {
+      const m=C.market;
+      if (m.changes || m.offers.some(o=>o.now) || ![4,6,8].includes(C.round)) return;
+      const cases=grid(C).map((p,i)=>({p,i,f:review(C,p)})).sort((a,b)=>b.f.pressure-a.f.pressure);
+      for (const {p,i,f} of cases) {
+        const t=teamAt(i), pol=policies[t.id];
+        if (!freeSlot(C,i) || next(C,p.id) || m.offers.some(o=>o.slot===i || (p===C.driver && o.team===t.id))) continue;
+        if (f.n<4 || f.poor<3 || f.losses<3 || f.pressure<63 || (t.id==='redbulb' && f.lead)) continue;
+        if (f.n<6 && pol.patience>55) continue;
+        if (dice(C,'review'+i+C.round)>clamp((f.pressure-44-pol.patience*.42)/68,.025,.86)) continue;
+        const low=value(C,p,t).score, best=shortlist(C,i,true)[0];
+        const player=C.driver;
+        if (p!==player && !m.offers.length && available(C,player) && !m.passed[t.id] &&
+            (m.reserve || (t.id==='redbulb' && player.team==='racingbulbs') || recall(C,i,player))) {
+          const v=value(C,player,t,partner(C,i));
+          if (v.form>.24 && v.pace>=pol.threshold-4 && v.score>low+3 && (!best || v.score>=best.v.score-2)) {
+            propose(C,i,v,true); return;
+          }
+        }
+        if (best && best.v.score>low+2 && best.v.pace>=pol.threshold-7 && replaceNow(C,i,best.p,best.v.wage)) return;
+      }
+    }
+    function action(C,key,kind) {
+      const m=C.market,o=m.offers.find(b=>b.key===key),p=C.driver;
+      if (!o || o.expires<C.round || !freeSlot(C,o.slot) || !available(C,p) || m.grid[o.slot]!==o.replaces) return false;
+      if (kind==='pass') {
+        m.passed[o.team]=true; m.offers=m.offers.filter(a=>a!==o);
+        log(C,'Offer',o.team,'Offer declined',teamAt(o.slot).name+' will pursue other drivers.');
+      } else if (kind==='sign') {
+        if (!(o.now?replaceNow(C,o.slot,p,o.pay):sign(C,o.slot,p,o))) return false;
+        m.offers=[];
+      } else if (['term','pay'].includes(kind) && !o.counter && !o.now) {
+        const t=teamAt(o.slot);
+        const ok=kind==='term' ? o.end-o.start<4 && p.age<34 && o.margin>=6 && policies[o.team].patience+o.margin*3>=60 :
+          o.margin>=3 && o.pay*1.15<t.budget*.135;
+        if (ok && kind==='term') o.end++;
+        if (ok && kind==='pay') o.pay=Math.round(o.pay*11.5)/10;
+        o.counter=ok?(kind==='term'?'Extra season agreed.':'15% raise agreed.'):'Counter declined. Original terms stand.';
+      } else return false;
+      return true;
+    }
+    function finishRound(C,e) {
+      const m=C.market;
+      m.order=e.order || m.order;
+      feederRound(C,C.round);
+      for (const o of m.offers) if (o.expires<C.round) {
+        m.passed[o.team]=true;
+        log(C,'Offer',o.team,teamAt(o.slot).name+' withdraws offer','The decision deadline passed.');
+      }
+      m.offers=m.offers.filter(o=>o.expires>=C.round);
+      for (const p of grid(C)) {
+        const f=review(C,p);
+        p.links[p.team]=clamp(p.links[p.team]+(f.form>.18?1:f.form<-.35?-2:0),5,99);
+        if (f.n>=3 && f.pressure>=50 && !p.warned && !next(C,p.id) && p.deal.end<=year(C)) {
+          p.warned=true;
+          log(C,'Review',p.team,p.name+' under review',f.losses+' defeats against the other car in '+f.n+' starts. '+policies[p.team].text);
+        }
+        if (C.round===6 && p!==C.driver && p.age>=36 && available(C,p) &&
+            dice(C,'retire'+p.id)<clamp((p.age-35)*.091-f.form*.28,.02,.96)) {
+          p.retiring=true;
+          log(C,'Retirement',p.team,p.name+' will retire','A seat opens for '+(year(C)+1)+' at '+teamAt(m.grid.indexOf(p.id)).name+'.');
+        }
+      }
+      midSeason(C);
+      if ([5,7,9,11,12].includes(C.round)) talks(C);
+      if ([6,8,10,11].includes(C.round)) negotiateAI(C);
+    }
+
+    // A released player can keep the same career, do reserve work and earn a return.
+    // These rounds use a lightweight result model. They are explicitly flagged in the UI.
+    function reserveRound(C) {
+      if (!C.market.reserve || career.done(C)) return false;
+      const m=C.market, p=C.driver; p.tests=(p.tests||0)+1;
+      if (p.tests%4===0 && p.overall<Math.min(77,p.potential)) {
+        for (const k of PERF) p[k]=Math.min(99,p[k]+.85);
+        p.overall=overall(p);
+      }
+      const ability=d=>40-m.order.indexOf(d.team)*2.3+(d.overall-80)*.45;
+      const list=grid(C).map(d=>({d,q:ability(d)+dice(C,'q'+C.round+d.id)*8}));
+      list.sort((a,b)=>b.q-a.q).forEach((a,i)=>{a.grid=i+1; a.run=a.q*.52+ability(a.d)*.48+dice(C,'g'+C.round+a.d.id)*10;});
+      const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
+        points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
+      const e={season:C.season,round:C.round,track:career.trackOf(C),rows,simulated:true};
+      C.results.push(e); C.round++;
+      finishRound(C,e);
+      return true;
+    }
+    function close(C) {
+      const m=C.market, y=year(C);
+      m.offers=[];
+      negotiateAI(C,true);
+      const old=grid(C), incoming=old.map((p,i)=>m.signed[i]?m.signed[i].id:p.id);
+      const juniors=new Set(m.juniors.f2.map(p=>p.id));
+      const all=Object.values(m.people), departures=[];
+      for (const p of all) {
+        const f=evidence(C,p);
+        Object.assign(p,developDriver(p,{form:.5+f.form*.5,starts:(f.starts||0)*1.7,training:p.deal ? .73 : .35}));
+        if (!incoming.includes(p.id)) {
+          if (p.deal && !p.retiring) {
+            log(C,'Release',p.team,p.name+' leaves '+TEAMS_F1.find(t=>t.id===p.team).name,'Contract not renewed. Available as a reserve.');
+            release(C,p);
+          }
+          if (p.retiring || p.age>44 || y-(p.freeSince||y)>=3) departures.push(p.id);
+        }
+      }
+      if (!incoming.includes(C.driver.id)) {
+        if (!m.reserve) {
+          release(C,C.driver);
+          log(C,'Release',C.team,'You are a reserve driver','Complete test duties between rounds to rebuild your reputation and earn a new offer.');
+        } else {
+          const better=developDriver(C.driver,{training:.9,starts:10,form:.8});
+          for (const k of PERF.concat(['overall','feedback'])) C.driver[k]=better[k];
+        }
+      }
+      // Bring graduates into the F1 database before clearing the junior season.
+      for (const id of incoming) if (juniors.has(id)) {
+        const promoted=bringUp(C,id,false);
+        Object.assign(promoted,developDriver(promoted,{training:.9,form:.86,starts:20}));
+      }
+      resetJuniors(C);
+      incoming.forEach((id,i)=>{
+        const p=person(C,id), s=m.signed[i]; delete p.warned;
+        if (!old.includes(p)) p.newNumber=true;
+        if (s) {
+          if (p.graduate && !policies[p.team]) p.debut=y+1;
+          if (old[i]===p) p.loyalty=clamp(p.loyalty+2,1,99);
+          place(C,i,p,{end:s.end,pay:s.pay,basis:'Career contract'});
+        }
+      });
+      for (const id of departures) delete m.people[id];
+      numberGrid(C);
+      m.changes=0; m.signed={}; m.passed={};
+    }
+    const takenName=name=>[profiles,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
+    return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close};
+  }
+  if (SID==='f1') career.market=makeMarket();
+
+
   if (snapshot) {
     T = snapshot.track; W = T.W; WALL = T.def.wall;
     T.w = i => ((i % T.n) + T.n) % T.n;
