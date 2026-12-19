@@ -12,6 +12,7 @@ shell = Path('shell.html').read_text(encoding='utf-8')
 liveries = Path('liveries.js').read_text(encoding='utf-8')
 game = Path('game.js').read_text(encoding='utf-8')
 game = game.replace('/*DRIVER_BOOK*/', Path('drivers.js').read_text(encoding='utf-8'))
+game = game.replace('/*COCKPIT*/', Path('cockpit.js').read_text(encoding='utf-8'))
 game = game.replace('/*KART_MODEL*/', Path('kart.js').read_text(encoding='utf-8'))
 game = game.replace('/*MARKET_UI*/', Path('market-ui.js').read_text(encoding='utf-8'))
 sim = Path('sim.js').read_text(encoding='utf-8')
@@ -28,7 +29,7 @@ shell = shell.replace('/*UI*/', '\n'.join(faces) + '\n' + style)
 debug = args.output is not None
 if debug:
     game = game.replace('/*DBG*/', '''window.__dbg = () => ({
-      race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality, qualifying, careerRace
+      race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality, qualifying, careerRace, updateCamera
     });''')
     game = game.replace('if (race) { updateCamera(',
                         'if (race) { if (!window.__camLock) updateCamera(')

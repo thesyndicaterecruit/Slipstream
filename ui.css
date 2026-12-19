@@ -1017,3 +1017,36 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .mkProfile header{min-height:clamp(134px,18vh,156px)}
  .mkBar small,.mkBar>span{font-size:11px}
 }
+
+/* Keep the instruments clear of the physical wheel and the line of sight. */
+#hud.onboard{display:flex;flex-direction:column-reverse;align-items:flex-end;gap:.48em;padding:var(--safe)}
+#hud.onboard #dash,#hud.onboard #pitHud{position:static;flex:none}
+#hud.onboard #dash{
+  transform:none;transform-origin:bottom right;
+  width:17.3em;padding:.55em .7em;gap:0;border-radius:.55em .55em .18em .18em;
+}
+#hud.onboard #tach{display:flex;justify-content:space-between}
+#hud.onboard #tach svg{display:none}
+#hud.onboard #gear{position:static;font-size:1.65em;width:1.4em;background:#ffffff14}
+#hud.onboard #tach .sp{margin:0}
+#hud.onboard #spd{font-size:1.6em}
+#hud.onboard #dfoot{margin:.48em 0 0;justify-content:center}
+#hud.onboard #ers{font-size:.82em}
+#hud.onboard #eHarv,#hud.onboard #eMJ{display:none}
+#hud.onboard #hint{bottom:auto;top:var(--safe);font-size:.87em}
+#hud.onboard:has(#toast.show,#lights:not(.hidden),#flagBox:not([hidden]),#stew:not(:empty),#frameStats:not([hidden])) #hint{visibility:hidden}
+#hud.onboard #mbar{bottom:var(--safe)}
+#hud.onboard #map{bottom:var(--safe)}
+/* The T-cam sees the mirrors lower down. Stack instruments with lap times. */
+@media (min-aspect-ratio: 4/3){
+  #hud.airbox{flex-direction:column}
+  #hud.airbox #timing{position:static;order:-1;flex:none}
+  #hud.airbox #pitHud{position:absolute;right:var(--safe);bottom:var(--safe)}
+}
+@media(max-height:570px),(max-width:750px){
+  #hud.onboard #dash{font-size:9px;width:16em}
+  #hud.onboard #ers .ef,#hud.onboard #rpm{display:none}
+}
+@media (orientation:portrait){
+  #hud.onboard #dash,#hud.onboard #pitHud{transform:scale(.8);transform-origin:bottom right}
+}

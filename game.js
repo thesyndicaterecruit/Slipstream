@@ -1389,6 +1389,9 @@
     }
     for(let i=0;i<25;i++){ctx.rotate(Math.PI*2/25);ctx.fillStyle='#101116';ctx.fillRect(-8,-155,16,108);}
     ring(58,7,'#747984'); ring(46,9,'#101218'); ring(104,2,'#373a40');
+    ring(160,4,'#9b9ea4');ring(164,2,'#454851');ring(33,9,'#bbbec5');ring(24,5,'#626978');
+    for(let i=0;i<10;i++){ctx.rotate(Math.PI/5);ctx.fillStyle='#b5bac9';ctx.fillRect(-2,-47,4,6);}
+    ring(18,5,'#161923'); ring(12,3,'#888f98');
   });
   const sidewalls = {};
   for(const k of Object.keys(SIM.COMPOUNDS)) sidewalls[k]=std({map:wheelFace(SIM.COMPOUNDS[k].colour),roughness:.71,envMapIntensity:.43});
@@ -1420,7 +1423,12 @@
     }
     const {pod,cover,wing}=shared;
     const body=draw(512,512,g=>art.nose(g,l,num));
-    const end=draw(512,256,g=>art.smallParts(g,l,num));
+    // The player's halo is inches from the camera. Give its existing atlas
+    // more pixels without allocating bigger maps for the rest of the field.
+    const detail=c.player && Q!==QUAL.low ? 2 : 1;
+    const end=draw(512*detail,256*detail,g=>{
+      g.scale(detail,detail);art.smallParts(g,l,num);
+    });
     const helm=draw(256,128,g=>art.helmet(g,l,num,c.player));
     const maps=[body,pod,cover,wing,end,helm];
     for(const t of maps){
@@ -1509,24 +1517,26 @@
       const g=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),steps);
       g.rotateZ(Math.PI/2);return g;
     };
-    const rubber=lathe([[.33,-w],[.348,-w+.008],[.357,-w+.021],[.36,-w+.04],[.361,0],[.36,w-.04],[.357,w-.021],[.348,w-.008],[.33,w]]);
-    const sides=[],hub=[];
+    const rubber=lathe([[.33,-w],[.352,-w+.012],[.36,-w+.037],[.361,0],[.36,w-.037],[.352,w-.012],[.33,w]],40);
+    const sides=[];
     for(const s of [-1,1]){
-      const cheek=lathe([[.035,-w+.048],[.066,-w+.028],[.156,-w+.015],[.206,-w+.009],[.221,-w],[.231,-w+.003],[.26,-w-.007],[.297,-w-.008],[.33,-w]]);
+      // The centre lock, recessed wheel face and rim are one continuous
+      // surface. Both sides sample the same compound map, including the metalwork.
+      const cheek=s===1?lathe([[0,-w+.025],[.12,-w+.026],[.208,-w+.01],[.226,-w],
+        [.265,-w-.008],[.303,-w-.008],[.33,-w]],32):lathe([[0,-w+.008],[.03,-w+.008],[.036,-w-.004],[.05,-w-.004],
+        [.055,-w+.025],[.156,-w+.015],[.21,-w+.01],[.221,-w-.003],[.231,-w+.003],
+        [.26,-w-.007],[.297,-w-.008],[.33,-w]],36);
       const {position:p,uv}=cheek.attributes;
       for(let i=0;i<p.count;i++)uv.setXY(i,.5-p.getZ(i)/.72,.5+p.getY(i)/.72);
       if(s<0)cheek.rotateY(Math.PI);
       sides.push(cheek);
-      hub.push(put(new THREE.CylinderGeometry(.049,.049,.044,12),s*(w-.026),0,0,0,0,Math.PI/2),
-        put(new THREE.TorusGeometry(.225,.004,5,40),s*(w+.002),0,0,0,Math.PI/2),
-        put(new THREE.TorusGeometry(.041,.007,6,18),s*(w-.002),0,0,0,Math.PI/2));
     }
-    return {rubber,side:merge(sides),hub:merge(hub)};
+    return {rubber,side:merge(sides)};
   }
   const CG=(()=>{
     const tub=shell([
       [-2.52,.34,.16,.17],[-2.17,.36,.28,.31],[-1.35,.375,.46,.46],[-.86,.395,.67,.56],
-      [-.45,.404,.75,.61],[-.28,.342,.774,.46],[.05,.326,.775,.445],[.33,.345,.755,.506],
+      [-.45,.404,.75,.61],[-.28,.342,.774,.46],[.05,.326,.775,.445],[.33,.314,.755,.458],
       [.56,.422,.724,.637],[.76,.426,.65,.645],[.92,.417,.604,.632],[1.23,.421,.51,.54],
       [1.63,.442,.408,.416],[1.97,.447,.359,.294],[2.27,.394,.32,.213],
       [2.55,.306,.278,.178],[2.83,.201,.21,.135],[2.945,.16,.158,.105],[2.98,.155,.072,.053]
@@ -1567,7 +1577,13 @@
       if(Math.abs(segment)>1)return [259,206];
       return [384+face*along,206+segment*33-clamp((y-centre.y)*507,-14,14)];
     });
-    carbon.push(pipe([[0,1.032,.46],[0,.991,.483],[0,.79,.642],[0,.72,.663]],.018,10));
+    carbon.push(plate([[.461,1.026],[.486,1.033],[.514,.996],[.674,.792],[.693,.731],[.594,.728],[.601,.794],[.465,.99]],0,.014,.003),
+      shell([[.578,.745,.108,.02],[.614,.755,.092,.055],[.681,.751,.105,.048],[.756,.74,.067,.013]],12),
+      B(.28,.045,.1,0,.666,.512));
+    // Hide the body floor with a recessed, dark footwell and a padded scuttle.
+    dark.push(shell([[-.23,.606,.494,.116],[.077,.553,.557,.088],[.298,.545,.531,.098],[.385,.562,.488,.092],[.451,.61,.453,.125],[.517,.681,.39,.104]],16,4.8));
+    carbon.push(pipe([[-.247,.706,.375],[-.211,.728,.457],[0,.752,.529],[.211,.728,.457],[.247,.706,.375]],.02,18));
+    metal.push(put(new THREE.CylinderGeometry(.035,.031,.131,12),0,.728,.471,Math.PI/2+.4));
     // Tapered raised diffuser tunnels and carbon strakes behind the rear axle.
     carbon.push(shell([[-2.38,.241,1.165,.035],[-2.24,.189,1.15,.04],[-1.77,.086,1.16,.047],[-1.31,.083,1.18,.05],
       [-1.19,.085,1.66,.049],[.37,.085,1.83,.052],[.83,.089,1.77,.056],[1.12,.113,1.19,.066],[1.32,.139,.49,.033]],20,7));
@@ -1590,17 +1606,34 @@
       for(let k=0;k<6;k++) carbon.push(B(.104,.008,.019,s*(.476-.006*k),.71-k*.009,.21-k*.046,-.16,-s*.18));
       paint.push(shell([[-.55,.607,.169,.253,.294*s],[-.308,.616,.187,.32,.313*s],[-.149,.605,.134,.305,.33*s],
         [.244,.587,.114,.282,.332*s],[.443,.597,.141,.266,.309*s],[.687,.58,.182,.262,.247*s]],16,3));
-      carbon.push(pipe([[.278*s,.734,-.33],[.298*s,.74,-.158],[.29*s,.723,.251],[.232*s,.718,.471]],.022));
+      dark.push(shell([[-.389,.716,.14,.176,.262*s],[-.205,.729,.109,.154,.261*s],
+        [.006,.701,.102,.12,.27*s],[.275,.677,.082,.113,.254*s],[.472,.664,.086,.107,.222*s]],12,3.4));
+      carbon.push(pipe([[.278*s,.734,-.33],[.298*s,.74,-.158],[.29*s,.723,.251],[.232*s,.718,.471]],.017),
+        plate([[-.163,.701],[.114,.67],[.438,.695],[.451,.605],[.092,.537],[-.122,.555]],s*.232,.022,0));
+      for(const z of [.055,.235,.338])metal.push(put(new THREE.CylinderGeometry(.006,.006,.012,7),s*.296,.728,z));
+      // A forward mirror stalk, tension brace, recessed glass and a carbon lip.
+      carbon.push(rod([.294*s,.72,.609],[.53*s,.816,.718],.011),rod([.682*s,.694,.46],[.69*s,.783,.704],.008),
+        B(.214,.008,.086,.615*s,.785,.688),B(.203,.007,.058,.615*s,.85,.674));
       for(let k=0;k<3;k++) carbon.push(plate([[.43,.096],[.787,.21-k*.02],[1.08,.192-k*.02],[.909,.084]],s*(.534+.121*k),.012,0));
       carbon.push(plate([[-1.185,.103],[-1.144,.139],[-.078,.116],[.727,.193],[.746,.109]],.873*s,.019));
-      carbon.push(rod([.305*s,.691,.535],[.611*s,.794,.527],.014),rod([.724*s,.687,.439],[.702*s,.796,.508],.01));
-      trim.push(wrapPanel(shell([[.474,.791,.203,.083,.646*s],[.54,.796,.217,.087,.645*s],[.601,.792,.144,.046,.649*s]],12,3.4),512,256,(x,y,z)=>[384+clamp((x-s*.646)*1170,-124,124),clamp(141-(y-.794)*336,128,154)]));
-      glass.push(put(new THREE.PlaneGeometry(.18,.058),.647*s,.792,.472,0,Math.PI));
+      trim.push(wrapPanel(shell([[.658,.819,.218,.074,.615*s],[.704,.817,.228,.08,.615*s],[.785,.818,.174,.041,.611*s]],12,3.6),512,256,(x,y,z)=>[384+clamp((x-s*.615)*1090,-124,124),clamp(141-(y-.819)*344,128,154)]));
+      dark.push(B(.204,.062,.01,.615*s,.819,.654));
+      glass.push(wrapPanel(put(new THREE.PlaneGeometry(.193,.05),.615*s,.82,.648,0,Math.PI),
+        512,64,(x,y,z,u,v)=>[(s>0?0:256)+1+u*254,1+(1-v)*62]));
     }
     for(const [x,z,f] of WPOS){
       const s=Math.sign(x),inX=f?.142:.123,hubX=s*.69;
       for(const [h,outer] of [[.261,.256],[.512,.459]]){
-        for(const dir of [-1,1])carbon.push(rod([inX*s,h,z+dir*(f?.391:.42)],[hubX,outer,z+.034*dir],.021));
+        for(const dir of [-1,1]){
+          const wishbone=rod([inX*s,h,z+dir*(f?.391:.42)],[hubX,outer,z+.034*dir],.029);
+          // Compress the round section into a blade without moving its pivots.
+          const pos=wishbone.attributes.position;
+          for(let v=0;v<pos.count;v++){
+            const y=h+(outer-h)*(pos.getX(v)-inX*s)/(hubX-inX*s);
+            pos.setY(v,y+(pos.getY(v)-y)*.38);
+          }
+          wishbone.computeVertexNormals();carbon.push(wishbone);
+        }
       }
       carbon.push(rod([.17*s,f?.56:.565,z-.164],[hubX,.265,z],.017),rod([.155*s,.391,z+.265],[hubX,.366,z+.133],.013));
       dark.push(put(new THREE.CylinderGeometry(.151,.16,.102,16),s*.585,.359,z,0,0,Math.PI/2));
@@ -1634,8 +1667,8 @@
     return {tub,cover:enginePanel(merge([cover,fin])),pods:merge(pods),paint:merge(paint),trim:merge([...trim,hoop]),glass:merge(glass),metal:merge(metal),
       carbon:merge(carbon),dark:merge(dark),fw,rw:{carbon:merge(rearCarbon),plates:merge(plates),flap,
         back:B(1.107,.207,.035,0,.104,0),leds:merge(leds)},light:merge(light),front:wheelGeometry(.345),rear:wheelGeometry(.422),
-      helmet:put(new THREE.SphereGeometry(.156,28,18),0,.865,-.02,0,0,0,1,1.105,1.15),
-      visor:put(new THREE.SphereGeometry(.161,24,8,.38,Math.PI-.76,1.194,.52),0,.863,-.014,0,0,0,1,1.073,1.163),
+      helmet:put(new THREE.SphereGeometry(.156,24,14),0,.865,-.02,0,0,0,1,1.105,1.15),
+      visor:put(new THREE.SphereGeometry(.161,20,6,.38,Math.PI-.76,1.194,.52),0,.863,-.014,0,0,0,1,1.073,1.163),
       shadow:new THREE.PlaneGeometry(3.5,7),flare:put(new THREE.PlaneGeometry(.58,.58),0,.36,-2.573,0,Math.PI)};
   })();
   // One shared silhouette per material beyond the close camera range.
@@ -1652,33 +1685,7 @@
     for(const [x,z,f] of WPOS) dark.push(put(new THREE.CylinderGeometry(.36,.36,f?.346:.42,12),x,.36,z,0,0,Math.PI/2));
     return {body:merge(painted),carbon:merge(dark)};
   })();
-  // Steering-wheel readout is only uploaded when a value changes on an onboard view.
-  const dashMap=draw(256,128,()=>{});
-  const dashM=new THREE.MeshBasicMaterial({map:dashMap,toneMapped:false});
-  const dashGeo=put(new THREE.PlaneGeometry(.214,.106),0,0,-.026,0,Math.PI);
-  const steering=merge([B(.268,.124,.047,0,0,0), ...[-1,1].flatMap(s=>[
-    B(.038,.201,.056,s*.148,-.021,0,0,0,-s*.086),B(.07,.032,.047,s*.119,-.093,0)])]);
-  const switches=merge([-1,1].flatMap(s=>[0,1,2].map(k=>
-    tint(put(new THREE.CylinderGeometry(.0085,.0085,.01,10),s*.123,.04-.028*k,-.03,Math.PI/2),
-      L([0xf93735,0x00e7bf,0xffad18][k]).toArray()))));
-  const switchMat=std({vertexColors:true,roughness:.44});
-  let dashLast='';
-  function updateDash(c){
-    const speed=Math.round(Math.abs(c.u)*3.6),shift=clamp(Math.round((c.rpm-7150*RL)/(330*RL)),0,15),
-      gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear,soc=JR?(c.sm?'OPEN':c.drsZone>=0?'ARM':'–'):Math.round(c.ers.soc*100/SIM.ERS.store);
-    const key=[speed,gear,soc,shift,c.sm].join('/');
-    if(key===dashLast)return;
-    dashLast=key;
-    const g=dashMap.image.getContext('2d');
-    g.fillStyle='#060a0f';g.fillRect(0,0,256,128);
-    for(let k=0;k<15;k++){
-      g.fillStyle=k>=shift?'#1a2129':k<5?'#40fe98':k<10?'#ff2943':'#b05bff';g.fillRect(8+16*k,4,13,10);
-    }
-    g.textAlign='center';g.fillStyle='#f1f5ff';g.font='900 79px Arial';g.fillText(gear,128,97);
-    g.font='bold 31px Arial';g.fillText(speed,43,71);g.fillText(JR?soc:soc+'%',211,71);
-    g.font='bold 16px Arial';g.fillStyle='#55ebff';g.fillText('KM/H',43,94);g.fillText(JR?'DRS':'ERS',211,94);
-    g.fillStyle=c.sm?'#36e5a2':'#f0bf56';g.fillRect(9,110,238,7);dashMap.needsUpdate=true;
-  }
+/*COCKPIT*/
   // Opponent shadow silhouettes share one geometry. Their normal pass writes
   // neither colour nor depth. The shadow pass uses Three's regular depth material.
   const shadowBody = merge([farCar.body, farCar.carbon]);
@@ -1700,15 +1707,12 @@
     detail.add(b);g.add(detail,distant);
     mk(farCar.body,lv.base,distant);mk(farCar.carbon,MC.dark,distant);
     mk(CG.tub,lv.body);mk(CG.cover,lv.cover);mk(CG.paint,lv.base);mk(CG.pods,lv.pod);mk(CG.trim,lv.end);
-    mk(CG.carbon,MC.carbon);mk(CG.metal,MC.metal,b,false);mk(CG.dark,MC.dark);mk(CG.glass,MC.glass,b,false);
+    mk(CG.carbon,MC.carbon);mk(CG.metal,MC.metal,b,false);mk(CG.dark,MC.dark);
+    const mirrors=mk(CG.glass,MC.glass,b,false);
     const head=new THREE.Group();b.add(head);
     mk(CG.helmet,lv.helm,head);mk(CG.visor,MC.visor,head,false);
-    const wheel=new THREE.Group();wheel.position.set(0,.74,.408);wheel.rotation.x=.38;b.add(wheel);
-    mk(steering,MC.carbon,wheel,false);
-    if(c.player){
-      mk(dashGeo,dashM,wheel,false);
-      mk(switches,switchMat,wheel,false);
-    }
+    const wheel=new THREE.Group();wheel.position.set(0,.729,.405);wheel.rotation.x=.427;b.add(wheel);
+    const controls=makeControls(c,wheel,b,mk,mirrors);
     const lightM=new THREE.MeshBasicMaterial({color:0x800b08,toneMapped:false});
     mk(CG.light,lightM,b,false);
     const flare=mk(CG.flare,MC.lens,b,false);
@@ -1728,7 +1732,7 @@
     WPOS.forEach(([x,z,f])=>{
       const pv=new THREE.Group(),w=new THREE.Group(),geo=f?CG.front:CG.rear;
       pv.position.set(x,.36,z);detail.add(pv);pv.add(w);
-      mk(geo.rubber,MC.tyre,w);mk(geo.side,MC.side,w);mk(geo.hub,MC.metal,w,false);
+      mk(geo.rubber,MC.tyre,w);mk(geo.side,MC.side,w).rotation.y=x>0?Math.PI:0;
       wheels.push(w);pivots.push(pv);
     });
     const sh=mk(CG.shadow,MC.shadow,g,false);
@@ -1738,7 +1742,7 @@
     const proxy = mk(shadowBody,shadowOnly,g);
     proxy.visible = proxy.receiveShadow = false;
     scene.add(g);
-    return {g,b,proxy,casters,prepared:0,wheels,pivots,parts,lightM,lv,flare,hinge,flaps,head,wheel,distant,detail,sh};
+    return {g,b,proxy,casters,prepared:0,wheels,pivots,parts,lightM,lv,flare,hinge,flaps,head,wheel,controls,distant,detail,sh};
   }
   let meshes = new Map();
   function setCars(R) {
@@ -2119,11 +2123,10 @@
         }
         continue;
       }
-      const onboard=race && c.player && (camMode===1||camMode===2) && !(c.pit?.phase && Math.abs(c.pit.d-c.pit.box)<11);
+      const onboard=race && c.player && (camMode===1||camMode===2) && !pitShot(c);
       if (m.kart) { updateKart(m, c, D, race && c.player && camMode===2); continue; }
-      m.head.visible=!onboard;
-      m.wheel.rotation.z=c.steer*4;
-      if(onboard)updateDash(c);
+      m.head.visible=!(onboard && camMode===2);
+      poseControls(m,c,onboard);
       m.hinge.rotation.x=-.46-c.smA*(JR?.72:.93);
       if(!JR)for(const flap of m.flaps)flap.rotation.x=-c.smA*.23;
       const rubber = c.pit?.compound || 'S';
@@ -2207,7 +2210,7 @@
       const geo=f?CG.front:CG.rear, side=Math.sign(x);
       function spare(){
         const w=group(root);
-        part(w,geo.rubber,MC.tyre);part(w,geo.side,MC.side);part(w,geo.hub,MC.metal);
+        part(w,geo.rubber,MC.tyre);part(w,geo.side,MC.side).rotation.y=x>0?Math.PI:0;
         return w;
       }
       return {x,z,side,off:worker(),on:worker(),used:spare(),fresh:spare()};
@@ -2448,13 +2451,117 @@
   // ---------- cameras ----------
   let camMode = 0, camYaw = 0, snapChase = true; const look = new V3(), tmpV = new V3();
   const CAMS = KART ? ['Chase camera', 'Pole camera', 'Helmet camera', 'TV camera'] : ['Chase camera', 'T-cam', 'Cockpit camera', 'TV camera'];
+  // Mount the two onboards in car space. Match the body pose used by updateMeshes
+  // even on the bridge, a kerb, a broken suspension or a steep braking event.
+  function pitShot(c) {
+    const p=c.pit;
+    return p?.phase && p.d>p.box-11 && p.d<p.box+8 && p.phase!=='queue';
+  }
+  const mountQ=new THREE.Quaternion(), bodyQ=new THREE.Quaternion(), mountEuler=new THREE.Euler();
+  function onboardCamera(c,driver) {
+    const i=c.idx, slope=(T.y[(i+1)%T.n]-T.y[(i+T.n-1)%T.n])/(2*T.ds);
+    const y=T.y[i]+slope*clamp((c.x-T.px[i])*T.fx[i]+(c.z-T.pz[i])*T.fz[i],-T.ds,T.ds);
+    const w=c.dmg.off, lean=-.07*((w[0]||w[2]?1:0)-(w[1]||w[3]?1:0));
+    mountQ.setFromEuler(mountEuler.set(-Math.atan(slope),c.h,lean,'YXZ'));
+    bodyQ.setFromEuler(mountEuler.set(clamp(-c.ax*.002,-.025,.025),0,clamp(c.ay*.003,-.03,.03),'XYZ'));
+    // Compliance at the helmet, rigid attachment at the airbox. Use race time so
+    // a stationary or paused car never vibrates. Keep the driver's eyes on the road.
+    const feel=noMotion.matches?0:clamp(Math.abs(c.u)/62,0,1);
+    const bump=feel*(c.surf===1?.005:c.surf>=2?.009:.00085);
+    const sway=driver?clamp(c.ay*.00035*feel+c.steer*.14,-.046,.046):0;
+    const dip=driver?clamp(-c.ax*.00029,-.006,.01)*feel:0;
+    const t=race.t;
+    cam.position.set(driver?sway:.031,driver?.937-dip:1.309,driver?.023:-.245);
+    cam.position.applyQuaternion(bodyQ).applyQuaternion(mountQ);
+    cam.position.x+=c.x; cam.position.z+=c.z;
+    cam.position.y+=y-(w.some(Boolean)?.12:0)+Math.sin(t*67)*bump;
+    if(driver) bodyQ.slerp(identityQ,.64);
+    cam.quaternion.copy(mountQ).multiply(bodyQ);
+    const pitch=(driver?.16:.277)+dip*.85+Math.sin(t*57)*bump*.32;
+    const yaw=driver?clamp(c.r*.035,-.039,.039)*feel:0;
+    cam.quaternion.multiply(bodyQ.setFromEuler(mountEuler.set(-pitch,Math.PI+yaw,0,'YXZ')));
+    // Keep the wheel and front axles visible on narrower displays.
+    const vfov=driver?65:66;
+    return Math.min(102,2*Math.atan(Math.tan(vfov*Math.PI/360)*Math.max(1,1.55/cam.aspect))*180/Math.PI);
+  }
+  const identityQ=new THREE.Quaternion();
+
+  // Broadcast cameras sit just inside the catch fence. Precompute usable ranges
+  // on the actual racing line so a lens does not track across a wall at a hairpin.
+  const trackLenses=[];
+  function makeTrackLenses() {
+    const n=Math.ceil(T.len/114), step=T.len/n;
+    for(let k=0;k<n;k++) {
+      const i=Math.floor((k+.5)*T.n/n), bend=T.k[i], corner=Math.abs(bend)>.003;
+      const side=onApron(i,T.pit.side)?OUT:corner?-Math.sign(bend):k%2?1:-1;
+      const h=corner?(k%2?3.65:5.3):[2.15,3.1,1.65,6.4][k%4];
+      const p=new V3(...at(i,side*(WL(i)-.48),h));
+      // For each sample back up the track, check that its sightline to the
+      // camera stays inside the track corridor or clears the wall vertically.
+      const reach=sg=>{
+        const stride=Math.max(1,Math.round(7/T.ds));
+        for(let j=stride;j*T.ds<step*1.6;j+=stride) {
+          const b=T.w(i+sg*j);
+          for(let m=stride;m<j;m+=stride) {
+            const a=T.w(i+sg*m), f=m/j;
+            if (p.y*(1-f)+(T.y[b]+.58)*f>T.y[a]+1.45) continue;
+            const dx=p.x+(T.px[b]-p.x)*f-T.px[a], dz=p.z+(T.pz[b]-p.z)*f-T.pz[a];
+            if(Math.abs(dx*T.lx[a]+dz*T.lz[a])>WL(a)-.65)return j*T.ds;
+          }
+        }
+        return step*1.6;
+      };
+      trackLenses.push({s:i*T.ds,p,back:reach(-1),past:reach(1)});
+    }
+  }
+  let activeLens=null,lastSubject=null;
+  function broadcastCamera(c,dt) {
+    if(!trackLenses.length)makeTrackLenses();
+    const delta=t=>{const d=t.s-c.s;return d<-T.len/2?d+T.len:d>T.len/2?d-T.len:d;};
+    const tooClose=t=>(t.p.x-c.x)**2+(t.p.z-c.z)**2<6**2;
+    let lens=activeLens, cut=!lens||lastSubject!==c;
+    if(!cut) {
+      const d=delta(lens);
+      cut=tooClose(lens) || d>lens.back || d<-Math.min(lens.past,clamp(Math.abs(c.u)*.7,24,58));
+    }
+    if(cut){
+      let best=Infinity;
+      for(const t of trackLenses) {
+        const d=delta(t), blocked=Math.max(0,d-t.back,-d-t.past);
+        const score=Math.abs(d-54)+blocked*12+(d<-12?70:0)+(tooClose(t)?1000:0);
+        if(score<best){best=score;lens=t;}
+      }
+      activeLens=lens;lastSubject=c;
+    }
+    cam.position.copy(lens.p);
+    const dx=c.x-cam.position.x, dz=c.z-cam.position.z;
+    const span=Math.hypot(dx,dz), sin=Math.sin(c.h), cos=Math.cos(c.h);
+    // Keep looking room in the direction of travel. Widen for a group, let
+    // the car grow in frame on approach and pan through the pass.
+    const cross=Math.abs(dx*cos-dz*sin)/Math.max(1,span);
+    const lead=clamp(c.u*.021,-.45,1.5)*(.45+.55*cross);
+    const ground=T.y[c.idx], distance=Math.hypot(span,cam.position.y-ground-.55);
+    look.set(c.x+sin*lead,ground+.57+Math.min(.29,distance*.002),c.z+cos*lead);
+    cam.lookAt(look);
+    let battle=false;
+    if(race)for(const r of race.cars)if(r!==c&&!r.gone&&!r.out&&(r.x-c.x)**2+(r.z-c.z)**2<9**2){battle=true;break;}
+    const frame=(2.45+.99*cross+(battle?.86:0)+Math.min(2.1,distance*.014))*Math.max(1,1.62/cam.aspect);
+    const target=clamp(2*Math.atan(frame/distance)*180/Math.PI,2.1,83);
+    return cut?target:cam.fov+(target-cam.fov)*(1-Math.exp(-dt*(target>cam.fov?23:9)));
+  }
   function updateCamera(c, dt, mode) {
     if (!c) return;
     const sh = Math.sin(c.h), ch = Math.cos(c.h), cy = T.y[c.idx];
     let fov = 62;
     const local = (f, l, y) => tmpV.set(c.x + sh * f + ch * l, y + cy, c.z + ch * f - sh * l);
-    const pit=c.pit;
-    if (pit?.phase && pit.d>pit.box-11 && pit.d<pit.box+8 && pit.phase!=='queue') {
+    const service=pitShot(c);
+    if(mode!==3 || service)activeLens=null;
+    if(race) {
+      $('hud').classList.toggle('onboard',!KART&&!service&&(mode===1||mode===2));
+      $('hud').classList.toggle('airbox',!KART&&!service&&mode===1);
+    }
+    if (service) {
+      fence.visible=Q.fence;
       const a=T.pit;
       const dolly=noMotion.matches ? 0 : .75*ease(pit.elapsed/Math.max(.1,pit.service));
       cam.position.set(...atS(pit.box+6.6-dolly,a.side*(a.stall-6.5),2.43-.28*dolly));
@@ -2471,20 +2578,24 @@
       cam.position.lerp(tgt, 1 - Math.exp(-dt * 16)); look.set(c.x + sh * (KART ? 3 : 4), (KART ? 0.42 : 0.62) + cy, c.z + ch * (KART ? 3 : 4)); cam.lookAt(look);
       fov = 55 + Math.min(13, Math.abs(c.u) * (KART ? 0.3 : 0.14));
     } else if (mode === 1 || mode === 2) {
-      // karts: a camera on a pole behind the seat, or the driver's helmet
-      if (KART) cam.position.copy(mode === 1 ? local(-1.05, 0, 1.12) : local(-.2, 0, .79)); else cam.position.copy(mode === 1 ? local(-0.293, 0, 1.33) : local(.008, 0, .948));
-      look.copy(local(20, 0, KART ? (mode === 1 ? -.2 : -.45) : mode === 1 ? -.31 : -.62)); cam.lookAt(look); fov = KART ? (mode === 1 ? 70 : 78) : mode === 1 ? 66 : 74; camYaw = c.h;
+      if(KART) {
+        cam.position.copy(mode===1?local(-1.05,0,1.12):local(-.2,0,.79));
+        look.copy(local(20,0,mode===1?-.2:-.45)); cam.lookAt(look); fov=mode===1?70:78;
+      } else fov=onboardCamera(c,mode===2);
+      camYaw=c.h;
+    } else if(!KART) {
+      fov=broadcastCamera(c,dt);camYaw=c.h;
     } else {
       let best = tvCams[0], bd = 1e9;
       for (const t of tvCams) { let d = t.s - c.s; if (d < -T.len / 2) d += T.len; if (d > T.len / 2) d -= T.len; if (d > -55 && d < bd) { bd = d; best = t; } }
       cam.position.copy(best.p); cam.position.y += 0.6; look.set(c.x, (KART ? 0.35 : 0.6) + cy, c.z); cam.lookAt(look);
       fov = clamp(2 * Math.atan((KART ? 2.6 : 5) / cam.position.distanceTo(look)) * 57.3, 4, 55); camYaw = c.h;
     }
-    if (mode < 3) { // a little road feel: kerbs and speed shake the camera
+    if (mode===0 || (KART && mode<3)) { // a little road feel: kerbs and speed shake the camera
       const tt = performance.now() * 0.001, a = (c.surf === 1 ? 0.012 : 0) + (c.surf >= 2 ? 0.02 : 0) + Math.min(0.004, Math.abs(c.u) * 0.00005);
       cam.position.y += Math.sin(tt * 47) * a; cam.rotation.z += Math.sin(tt * 31 + 1) * a * 0.4;
     }
-    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    if (Math.abs(cam.fov - fov) > (mode===3?.002:.05)) { cam.fov = fov; cam.updateProjectionMatrix(); }
     fence.visible = Q.fence && mode !== 3;
     sunFollow(c.x, c.z);
   }
