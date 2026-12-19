@@ -1050,3 +1050,112 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 @media (orientation:portrait){
   #hud.onboard #dash,#hud.onboard #pitHud{transform:scale(.8);transform-origin:bottom right}
 }
+
+/* Career ladder */
+#careerPage:has(.cpPanel,.cpPicker,.cpLeft){gap:clamp(10px,2vh,22px);padding-block:clamp(12px,2.6vh,32px)}
+#cBody:not(.marketMode){grid-template-columns:minmax(0,1fr) minmax(0,1.36fr);gap:clamp(12px,1.6vw,32px)}
+#cBody:not(.marketMode) .rack{padding:clamp(14px,1.4vw,30px);gap:clamp(8px,1.45vh,16px)}
+#cBody:not(.marketMode) .rack>:not(.tableScroll){flex:none}
+#cBody:not(.marketMode) .cTabs{gap:clamp(8px,1.4vw,25px);overflow-x:auto}
+#cBody .cTabs button{padding-block:6px}
+.cpPicker{display:grid;gap:clamp(6px,1vh,12px)}
+.cpPicker label{cursor:pointer;position:relative}
+.cpPicker input{position:absolute;opacity:0;pointer-events:none}
+.cpPicker label>span{
+  display:grid;grid-template-columns:12% 1fr 30% 18px;align-items:center;gap:clamp(8px,1.3vw,24px);
+  background:linear-gradient(110deg,#202c43,#182236);padding:clamp(9px,1.45vh,20px) clamp(10px,1.4vw,26px);
+  border:1px solid #ffffff13;border-left:4px solid #52627c;min-height:clamp(80px,11vh,123px)
+}
+.cpPicker label:hover>span{background:#2a3a55}
+.cpPicker label>span>strong{color:var(--tier);font:italic 900 clamp(22px,2.4vw,46px)/1 var(--wide);letter-spacing:-.06em}
+.cpPicker label>span>i{display:block;width:17px;height:17px;border-radius:50%;border:2px solid #7888a1}
+.cpPicker :checked+span{border-color:var(--tier);background:linear-gradient(106deg,#28354b,#1c283a 45%,color-mix(in srgb,var(--tier) 16%,#141f32))}
+.cpPicker :focus-visible+span{outline:2px solid white;outline-offset:-4px}
+.cpPicker :checked+span>i{border-color:var(--tier);box-shadow:inset 0 0 0 3px #172035;background:var(--tier)}
+.cpPicker b,.cpTeam b,.cpDecisions button b{display:block;font:700 clamp(14px,1.24vw,23px)/1.2 var(--type)}
+.cpPicker small,.cpPicker em,.cpTeam small,.cpDecisions button small{display:block;color:#c6d0e1;font:500 clamp(12px,.97vw,17px)/1.32 var(--body);margin-top:3px}
+.cpPicker em{color:var(--tier)}
+.cpArt{display:block;width:100%;color:var(--tier);filter:drop-shadow(0 5px 4px #0006)}
+.ladderContinue,.cpHeading,.cpTitle,.cpNew{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cBody .ladderContinue{margin-top:auto}
+#cBody .ladderContinue p{color:#ffb979;font-size:13px}
+.cpLeft{border-color:var(--tier);min-height:0}
+.cpLeft .tableScroll{min-height:114px;flex:1}
+.cpLeft .cTable .next{background:#253e54}
+.cpTeam{display:grid;grid-template-columns:11% 1fr 32%;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.cpTeam .crest{width:100%;max-height:50px}
+.cpPanel{display:grid;gap:clamp(9px,1.65vh,20px)}
+.cpRoute{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-inline:5px}
+.cpRoute div{display:grid;gap:7px;transform:skew(-12deg);padding:7px 0 0;overflow:hidden}
+.cpRoute span,.cpTitle,.cpHeading span,.cpStats small,.cpDecisions button strong{
+  font:700 clamp(10px,.86vw,15px)/1.3 var(--type);text-transform:uppercase;letter-spacing:.067em;color:#b2bfd3}
+.cpRoute span{transform:skew(12deg);padding-inline:8px}
+.cpRoute i{height:4px;background:#35435d}
+.cpRoute .active{background:linear-gradient(0deg,color-mix(in srgb,var(--tier) 17%,transparent),transparent)}
+.cpRoute .active span,.cpDecisions button strong{color:var(--tier)}
+.cpRoute .active i,.cpRoute .past i{background:var(--tier)}
+.cpRoute .past i{opacity:.5}
+#careerPage .cpHeading h3{font-size:clamp(18px,1.75vw,34px);letter-spacing:-.025em}
+.cpHeading{margin-top:3px}
+.cpHeading span{white-space:nowrap;border:1px solid currentColor;padding:5px 9px}
+#cBody .pass{color:var(--grn)}#cBody .risk{color:#ff7b8a}#cBody .warn{color:var(--yel)}
+.cpStats{display:grid;grid-template-columns:repeat(3,1fr);background:#0c1524a6;border:1px solid #ffffff0e}
+.cpStats>div{display:grid;padding:clamp(9px,1vw,20px);gap:4px}
+.cpStats>div+div{border-left:1px solid #ffffff16}
+.cpStats b{font:700 clamp(18px,1.68vw,32px)/1.2 var(--type)}
+.cpStats span{font:600 clamp(12px,.95vw,16px) var(--body);color:var(--dim)}
+#cBody :is(.cpLeft,.cpPanel) p,#cBody .cNew p.cNote{font-size:clamp(12px,1vw,17px);line-height:1.42}
+.cpTitle{color:var(--ink)}
+.cpTitle strong{color:var(--ice);text-transform:none;font-size:1.07em;letter-spacing:.02em;text-align:right}
+.cpBacking{display:grid;gap:10px;border-block:1px solid var(--line);padding-block:clamp(10px,1.8vh,24px)}
+.cpBar{height:7px;position:relative;background:linear-gradient(90deg,var(--tone) var(--v),#334159 var(--v))}
+.cpBar i{position:absolute;left:35%;top:-3px;height:13px;width:2px;background:white}
+#cBody summary{font:600 clamp(12px,1vw,16px) var(--body);color:#b1c0d7}
+#cBody details[open] summary{margin-bottom:12px;color:white}
+#cBody details p+p{margin-top:7px}
+#cBody .cpLeft details>b{display:block;margin:8px 0}
+.cpDecisions{display:grid;gap:7px}
+.cpDecisions button{display:grid;grid-template-columns:34px 1fr auto;padding:10px 14px;gap:13px;align-items:center;text-align:left;background:#243149;border-left:4px solid var(--team)}
+.cpDecisions button:is(:hover,:focus-visible){background:#314561}
+.cpDecisions button b{font-size:clamp(14px,1.09vw,21px)}
+.cpDecisions button svg{width:100%}
+.cpNew{justify-content:start;color:var(--grn);cursor:pointer;font-size:14px}
+.cpHistory>div{display:grid;grid-template-columns:3em 2em 1fr auto 4em 4em;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:clamp(12px,1vw,17px)}
+.cpHistory small{grid-column:3/-1;color:#c7d4e8}
+@media(max-height:800px){
+  #cBody .cpPicker label>span{min-height:70px;padding-block:7px}
+  #cBody .cNew .cStat{min-height:14px}
+  #cBody .cNew .cStats{gap:3px}
+  .cpPanel{gap:9px}
+}
+@media(max-width:1100px){
+  #cBody .cpPicker label>span{grid-template-columns:11% 1fr 24% 16px;gap:8px}
+  #cBody .cpRoute span{letter-spacing:0;padding-inline:4px}
+  #cBody .cpLeft .cTable :is(td,th){padding:6px}
+}
+@media(max-width:800px){
+  #cBody .cpPicker label>span{grid-template-columns:11% 1fr 16px}
+  .cpPicker .cpArt,.cpTeam .cpArt{display:none}
+  .cpTeam{grid-template-columns:32px auto}
+  .cpStats>div{padding:8px}
+  .cpStats small,.cpRoute span,.cpTitle,.cpHeading span{font-size:9px}
+  #cBody .cpDecisions button{grid-template-columns:25px 1fr auto;gap:8px;padding:8px}
+}
+@media(orientation:portrait) and (max-width:900px){
+  #careerPage:has(#cBody:not(.marketMode)){overflow-y:auto;display:flex}
+  #cBody:not(.marketMode){display:flex;flex-direction:column;flex:none}
+  #cBody:not(.marketMode)>.rack{overflow:visible;flex:none}
+  #cBody .cForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cBody .tableScroll{max-height:42vh}
+  #cBody .cNew .cStats,#cBody .cNew .cStats+b,#cBody .cNew .cStats+p,#cBody .cNew>b:last-of-type{display:none}
+  #cBody .cpPicker label>span{padding:8px;grid-template-columns:12% 1fr 16px}
+  #cBody .cpPicker label>span small,#cBody .cpPicker label>span em{font-size:11px}
+  #cBody .cpHeading h3{font-size:17px}
+  #cBody .cpHistory>div{font-size:11px;gap:5px}
+  #cBody .cpStats b{font-size:16px}
+  #cBody .cpRoute span{font-size:8px}
+  #cBody .cSteps span{font-size:9px;padding-inline:5px}
+  #cBody .cpLeft .tableScroll{flex:none;height:23vh}
+  #careerPage:has(.cpLeft) #cBody{display:contents}
+  #cBody .cpLeft:has(#cpOffers){order:1}
+}

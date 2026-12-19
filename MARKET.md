@@ -1,12 +1,31 @@
-# Slipstream driver market
+# Slipstream career and driver market
 
-Open **Career → Driver market** after selecting a seat. This is a single-player career simulation with the game's fictional names and teams. Career starts in F1 in 2027. The existing creation flow replaces one driver with your rookie and the displaced driver joins the reserve pool.
+Open **Career** and choose your starting series while creating your driver. Each new career begins in 2027. Pick a driver programme or go independent, then choose a seat. Older saves continue in F1. Quick Race keeps its own starting grids.
 
-## Playing a season
+## Earning the next seat
+
+| Starting series | Starting age | Season | Championship target |
+| --- | --- | --- | --- |
+| Karting | 15 | 3 rolling-start finals | Top 8 for F3 |
+| Formula 3 | 16 | 10 sprint and feature weekends | Top 6 for F2 |
+| Formula 2 | 17 | 12 sprint and feature weekends | Top 4 for F1 consideration |
+| Formula 1 | 19 | 12 Grands Prix | Earn a new contract |
+
+**Progress** tracks your results and next target. Promotion also requires championship points, an average grade of at least 65 out of 100 and finishes in at least two thirds of the races. These are gameplay targets. You choose your next seat at the end of the season. Your age, ratings, team relationships and results follow you.
+
+Each race grade counts finishing position for 55%, qualifying for 15%, results against all team-mates for 20% and finishing for 10%. A penalty costs nine points. One qualifying lap sets both grids in F3 and F2. The sprint reverses the first 12 in F3 or 10 in F2 and uses the finish for the qualifying share of the grade. The feature uses the original order, even after saving and reloading.
+
+Your team sets its own renewal target. Meet it with a grade of at least 45 and retain any existing backing to earn a renewal. If released, you can take an open trial with another team at the same level. An academy starts at 65% confidence. Its patience and the number of repeat seasons determine the grade needed to hold that confidence. A season ending below 35% costs you academy support, partner placements and extra training. Independent drivers can earn a new backer with a grade of 75 or better and a championship position within two places of the promotion target.
+
+F1 teams race and sign drivers in the background throughout your junior career. Even a successful F2 season can leave you with a choice between another year in F2 and an F1 reserve role if no team offers a race seat. Signed contracts stay protected.
+
+## The F1 driver market
+
+Open **Career → Driver market** once in F1. Starting directly in F1 replaces one driver with your rookie and moves the displaced driver into the reserve pool.
 
 - **My offers** shows salary, duration, proposed start, car rank and expiry. For a future deal you can counter once for another season or a 15% raise. A rejected counter leaves the original offer open. Declining or missing the deadline removes that team from your offers for the rest of the season.
 - **F1 seats** shows the current driver, the current contract and who has signed for the following year. Select a driver to see the team's recruitment policy. The loyalty score is a personal tendency. A team bond measures the relationship with one specific employer.
-- **Juniors** shows three simulated competitions. F2 and F3 have annual seats and race weekends. Karts have a single world final. Regional training bridges the gap between karting and F3.
+- **Juniors** shows the three background competitions. F2 and F3 have annual seats and race weekends. The background karting simulation uses a single world final and sends prospects to regional training. The playable karting season uses all three circuits and compresses regional training into the move to F3.
 - **Activity** records approaches, transfers, renewals, releases, promotions and retirements. The latest 160 notices stay in the save.
 
 Teams assess up to six recent starts in the same car, with more weight on newer results. They compare qualifying and race results to the car's expected positions and the other driver in that team. A DNF carries a smaller penalty here than in the player's overall rating. Repeated defeats can trigger action. The lead driver is assessed by pace, relationships and head-to-head results, independently of seat order.
@@ -46,3 +65,5 @@ Junior championships use [F2](https://www.fiaformula2.com/en/latest/article/the-
 The market lives in `SIM.career.market` within `sim.js`. State belongs to the career save. Both qualifying and the race use that save's active roster. Quick Race uses the original database. Older version-one saves initialise the market on load. Historic constructor points stay with the team that earned them. The season rolls over only after the market allocates all seats.
 
 Build with `python build.py` and `python build.py test.html`. The second build includes test hooks. After installing the existing Three.js dependency, run `node tests/market_test.js` and `node tests/career_test.js`. Set `ROUNDS_OF_TESTING=20` for the 400-season synthetic test. With Python Playwright installed, run `python tests/market_ui.py` and `python tests/career_ui.py`. The market UI test seeds race results for repeatability and uses the real market decisions, menus and save system. Screenshots go to the ignored shots directory.
+
+Run `node tests/ladder_test.js` to check scoring, promotion, team renewals, loss and recovery of support, reserve offers, repeat seasons and save compatibility. Run `python tests/ladder_ui.py` to follow one driver from karting into F1 using controlled finishes in the real menus. Set `WEEKEND=kart`, `WEEKEND=f3` or `WEEKEND=f2` to exercise qualifying, race starts, retirements and the saved feature grid where applicable.

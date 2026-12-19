@@ -469,6 +469,9 @@ function createSimulation(snapshot, seriesId) {
     kart('kqas','Zayed Al Qasimi',99,'UAE','2011','independent',49,84,[64,64,62,60,60,62,8,46,70,90,76,70],'A rookie with a winter programme in the Gulf series behind him.',{riccardi:72})];
   // the F1 front-runners' driving level: race pace with a quarter of overall, averaged over the top three
   const top3 = list => list.map(p => p.pace * .75 + p.overall * .25).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b) / 3;
+  // Keep the other grids available even while racing a kart or a junior formula.
+  const profilesF1 = profiles.slice();
+  profilesF1.forEach((p,i)=>{p.team=TEAMS_F1[Math.floor(i/2)].id;p.seat=i%2;});
   const F1TOP = top3(profiles);
   if (KART) profiles.splice(0, profiles.length, ...profilesKart);
   else if (F3) profiles.splice(0, profiles.length, ...profilesF3);
@@ -2256,7 +2259,7 @@ function createSimulation(snapshot, seriesId) {
     }
     return {rows:qualifyingOrder(rows), replay};
   }
-  // ---------- Career: one driver, the twelve-round calendar, then the next season ----------
+  // ---------- Career: a single driver and market across all four championships ----------
   // Plain data in, plain data out (no DOM, no storage) so it runs in Node and can grow later:
   // contracts, R&D and budgets can hang off the same save. v is the save format version.
   const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -2271,13 +2274,36 @@ function createSimulation(snapshot, seriesId) {
   const overallF = p => Object.entries(weights).reduce((n, [key, w]) => n + p[key] * w, 0) / 100;
   // teams from the fastest car to the slowest on the current circuit
   const carOrder = () => TEAMS.slice().sort((a, b) => profFor(a).est - profFor(b).est).map(t => t.id);
+  const roundsF1=TRACKS.filter(t=>!t.kart && t.real).map(t=>t.id);
+  const path=['kart','f3','f2','f1'];
+  const steps={
+    kart:{name:'Karting',start:15,cut:8,rounds:TRACKS.filter(t=>t.kart).map(t=>t.id),offset:17},
+    f3:{name:'Formula 3',start:16,cut:6,rounds:roundsF1.filter(t=>!['montreel','marinabae'].includes(t)),offset:10},
+    f2:{name:'Formula 2',start:17,cut:4,rounds:roundsF1,offset:4},
+    f1:{name:'Formula 1',start:19,rounds:roundsF1,offset:0}
+  };
+  const rules=steps[SID], up=path[path.indexOf(SID)+1];
+  const calendar=JR ? rules.rounds.flatMap(t=>[t,t]) : rules.rounds;
+  const orderFor=s=>LADDER[s].slice().sort((a,b)=>a.last-b.last).map(t=>t.id);
+  const rosterSize=s=>s==='kart'||s==='f3'?3:2;
+  function rookieFor(s) {
+    const p={...ROOKIE};
+    for(const k of PERF) if(k!=='experience')p[k]-=steps[s].offset;
+    p.experience=({kart:3,f3:6,f2:9,f1:10})[s];
+    return p;
+  }
   const career = {
-    POINTS, NATIONS, PERF, ROOKIE, carOrder,
+    POINTS, NATIONS, PERF, ROOKIE:rookieFor(SID), carOrder, steps, path, rookieFor,
+    format: C=>JR?(C.round%2?'feature':'sprint'):null,
+    laps: C=>JR && C.round%2===0?Math.max(2,Math.round(C.laps*.6)):C.laps,
+    progress, choices, takeSeat, academyName:id=>academies[id], backingTarget,
+    numbers:s=>({f1:profilesF1,f2:profilesF2,f3:profilesF3,kart:profilesKart})[s].map(p=>p.num),
     // offers for a new driver: three seats with the lower teams (the weaker driver of each makes way) and three
     // junior programmes plus the independent route; fixed by name and nationality so they cannot be re-rolled
     // Teams a programme places its juniors with: its own team unless that is a top-four car, an engine maker's
     // customer teams outside the top four, and Racing Bulbs for Red Bulb. Independent drivers get open offers only.
     partners(academy) {
+      if(SID!=='f1')return partnersFor(SID,academy);
       const at = academyTeam[academy] || academy, me = TEAMS.find(t => t.id === at); if (!me) return [];
       const order = carOrder(), top = order.slice(0, 4);
       return order.filter(id => !top.includes(id) && (id === at || (me.pu === me.id && TEAMS.find(t => t.id === id).pu === me.pu) || (at === 'redbulb' && id === 'racingbulbs')));
@@ -2286,6 +2312,7 @@ function createSimulation(snapshot, seriesId) {
     // the independent route, then three seats. With a programme, one seat comes through it (a partner team, see
     // partners()); the rest come from the five slowest teams. The weaker driver of each team makes way.
     offers(name, nation, academy) {
+      if(SID!=='f1')return juniorOffers(name,nation,academy);
       const seed = String(name).trim().toLowerCase() + '|' + nation, order = carOrder(), pick = (list, n) => list.slice().sort((a, b) => sh(seed + a) - sh(seed + b)).slice(0, n);
       const progs = pick(Object.keys(academies).filter(k => !['test', 'gazebo', 'hondo', 'independent'].includes(k)), 3).concat('independent')
         .map(id => ({ id, name: academies[id], team: id === 'independent' ? null : academyTeam[id] || id, partners: id === 'independent' ? [] : career.partners(id) }));
@@ -2301,8 +2328,8 @@ function createSimulation(snapshot, seriesId) {
     },
     newDriver({ name, nation, num, team, academy }) {
       const given = {}; given[team] = 72;
-      const p = { id: 'you', name, num, nation, born: null, age: 19, academy: academies[academy] || academies.independent, academyId: academyTeam[academy] || academy || 'independent',
-        series: 'f1', debut: 2027, ...ROOKIE, custom: true, report: 'A rookie with everything to prove.', links: fillLinks('you|' + name, 'f1', academy || 'independent', given),
+      const p = { id: 'you', name, num, nation, born: null, age: rules.start, academy: academies[academy] || academies.independent, academyId: academyTeam[academy] || academy || 'independent',
+        series: SID, debut: 2027, ...rookieFor(SID), custom: true, report: 'A rookie with everything to prove.', links: fillLinks('you|' + name, SID, academy || 'independent', given),
         season: { rank: 0, points: 0, wins: 0, podiums: 0, qWins: 0, qLosses: 0, rWins: 0, rLosses: 0 } };
       p.overall = overall(p); p.potential = 94;
       return p;
@@ -2311,13 +2338,17 @@ function createSimulation(snapshot, seriesId) {
     create(team, seat, laps, me) {
       const ti = Math.max(0, TEAMS.findIndex(t => t.id === team)), s = clamp(seat | 0, 0, SEATS - 1);
       const driver = me ? career.newDriver({ ...me, team: TEAMS[ti].id }) : { ...profiles[ti * SEATS + s], links: { ...profiles[ti * SEATS + s].links } };
-      const C = { v: 1, team: TEAMS[ti].id, seat: s, name: driver.name, laps: clamp(laps | 0 || 3, 1, 99), driver, season: 1, round: 0, results: [], history: [], form: [] };
+      const C = { v: 1, series:SID, team: TEAMS[ti].id, seat: s, name: driver.name, laps: clamp(laps | 0 || 3, 1, 99), driver, season: 1, round: 0, results: [], history: [], form: [] };
       C.base = career.snap(C);
-      return career.market ? career.market.setup(C) : C;
+      C.confidence = driver.academyId==='independent'?0:65;
+      return career.market.setup(C);
     },
     snap: C => Object.fromEntries(PERF.map(k => [k, C.driver[k]]).concat([['overall', overallF(C.driver)]])),
     // the grid as this career sees it: your driver in your seat
-    roster(C) { if (C?.market && career.market) return career.market.grid(C); const r = profiles.slice(); if (C && C.driver) r[TEAMS.findIndex(t => t.id === C.team) * SEATS + C.seat] = C.driver; return r; },
+    roster(C) {
+      if(!C?.market)return profiles.slice();
+      return C.series==='f1'?career.market.grid(C):C.market.juniors[C.series].slice();
+    },
     // Ratings after a round. Each part is scored in rough 'places': qualifying and the race against what the car should
     // manage (its pace rank), against the team-mate, against the drivers around you (beating better drivers in cars at
     // least as quick counts, losing to weaker ones in cars no quicker costs), best lap against the team-mate, and the
@@ -2325,26 +2356,39 @@ function createSimulation(snapshot, seriesId) {
     // gains shrink near your potential and losses shrink at low ratings.
     rate(C, e) {
       const D = C.driver, rows = e.rows, me = rows.find(r => r.player); if (!D || !me) return null;
-      const tm = rows.find(r => !r.player && r.team === C.team), order = carOrder(), myR = order.indexOf(C.team), exp = 2 * myR + 1.5;
-      const w = clamp(.5 + (C.laps || 3) * .08, .6, 1.2), ovr = {}, notes = [];
+      const mates=rows.filter(r=>!r.player && r.team===C.team);
+      const tm=mates[0], order=carOrder(), myR=order.indexOf(C.team);
+      // Spec machinery has no two-car F1 pace target. Compare drivers on the same scale.
+      const exp=SID==='f1'?2*myR+1.5:(rows.length+1)/2;
+      const w = clamp(.5 + (e.laps || C.laps || 3) * .08, .6, 1.2)*(JR?.67:1), ovr = {}, notes = [];
       for (const p of career.roster(C)) ovr[p.name] = p.overall;
       let sQ = 0, sR, sO = 0, sP = 0;
-      if (me.grid) { sQ = clamp((exp - me.grid) / 3, -2.5, 2.5);
-        if (tm && tm.grid) { const b = me.grid < tm.grid; sQ += b ? .9 : -.9; notes.push(b ? 'Out-qualified your team-mate' : 'Out-qualified by your team-mate'); } }
+      if (me.grid && e.format!=='sprint') { sQ = clamp((exp - me.grid) / 3, -2.5, 2.5);
+        if(tm && tm.grid) {
+          const ahead=mates.filter(r=>me.grid<r.grid).length;
+          sQ+=.9*(2*ahead/mates.length-1);
+          notes.push(mates.length>1?'Qualified ahead of '+ahead+' of '+mates.length+' team-mates':ahead?'Out-qualified your team-mate':'Out-qualified by your team-mate');
+        } }
       if (me.out) { sR = -2.5; notes.push('Retired (' + (me.why || 'DNF') + ')'); }
       else {
         sR = clamp((exp - me.pos) / 3, -2.5, 2.5);
-        if (tm) { if (tm.out) sR += .4; else { const b = me.pos < tm.pos; sR += b ? 1 : -1; notes.push(b ? 'Finished ahead of your team-mate' : 'Finished behind your team-mate'); } }
-        for (const o of rows) if (o !== me && o !== tm) {
+        if(tm) {
+          sR+=mates.reduce((n,r)=>n+(r.out?.4:me.pos<r.pos?1:-1),0)/mates.length;
+          if(mates.length>1)notes.push('Beat '+mates.filter(r=>r.out||me.pos<r.pos).length+' of '+mates.length+' team-mates');
+          else if(!tm.out)notes.push(me.pos<tm.pos?'Finished ahead of your team-mate':'Finished behind your team-mate');
+        }
+        for (const o of rows) if (o !== me && !mates.includes(o)) {
           const oR = order.indexOf(o.team), oo = ovr[o.name] || 80, beat = !o.pos || me.pos < o.pos;
-          if (beat && oR <= myR) sO += .12 + (oo > D.overall ? .08 : 0);
-          if (!beat && oR >= myR && oo <= D.overall) sO -= .15;
+          if (beat && (SID==='f1'?oR<=myR:oo>D.overall)) sO += .12 + (oo > D.overall ? .08 : 0);
+          if (!beat && (SID!=='f1'||oR>=myR) && oo <= D.overall) sO -= .15;
         }
         sO = clamp(sO, -1.2, 1.2);
-        if (sO >= .5) notes.push('Beat drivers in quicker cars'); else if (sO <= -.4) notes.push('Beaten by drivers in slower cars');
-        const exceeded = exp - me.pos; if (exceeded >= 3) notes.push('Beat what the car should manage'); else if (exceeded <= -4) notes.push('Below what the car should manage');
+        if(sO>=.5)notes.push(SID==='f1'?'Beat drivers in quicker cars':'Beat higher-rated rivals');
+        else if(sO<=-.4)notes.push(SID==='f1'?'Beaten by drivers in slower cars':'Beaten by lower-rated rivals');
+        if(SID==='f1'){const exceeded = exp - me.pos; if (exceeded >= 3) notes.push('Beat what the car should manage'); else if (exceeded <= -4) notes.push('Below what the car should manage');}
       }
-      if (me.best && tm && tm.best) sP = clamp((tm.best - me.best) / tm.best * 250, -2, 2);
+      const times=mates.map(r=>r.best).filter(Boolean);
+      if(me.best && times.length){const mean=times.reduce((a,b)=>a+b)/times.length;sP=clamp((mean-me.best)/mean*250,-2,2);}
       if (me.best && career.fastest(e) === me.name) { sP += .3; notes.push('Fastest lap'); }
       if (me.pen) notes.push('Penalty (+' + me.pen + ' s)');
       const S = .3 * sQ + .5 * (sR + sO) + .2 * sP, form = C.form || (C.form = []);
@@ -2368,9 +2412,9 @@ function createSimulation(snapshot, seriesId) {
       D.overall = overall(D); d.overall = +(overallF(D) - before).toFixed(2);
       return e.rate = { d, notes, score: +S.toFixed(2) };
     },
-    calendar: () => OWN.filter(t => t.real).map(t => t.id),
+    calendar: () => calendar.slice(),
     // who took pole (grid slot 1, set by qualifying) and the fastest lap in a round
-    pole: e => (e.rows.find(r => r.grid === 1) || {}).name,
+    pole: e => e.format==='sprint'?null:(e.rows.find(r => r.grid === 1) || {}).name,
     fastest: e => { let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
     // final order of a race: finishers by position, then the cars still running, retirements last (no points)
     classify(R) {
@@ -2393,10 +2437,15 @@ function createSimulation(snapshot, seriesId) {
     record(C, R) {
       if (career.done(C)) return null;
       if (C.market?.reserve) return null;
-      const entry = { season: C.season, round: C.round, order: carOrder(), track: career.trackOf(C), rows: career.classify(R) };
+      if(C.series!==SID || (R.series && R.series!==SID) || (JR && R.format!==career.format(C))) return null;
+      const entry = { season:C.season,round:C.round,order:carOrder(),track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps };
+      if(SID!=='f1') scoreJunior(C,entry,R);
       C.results.push(entry); C.round++;
       career.rate(C, entry);
-      if (C.market) career.market.finishRound(C, entry);
+      if(SID!=='f1') {
+        reviewBacking(C,entry);
+        career.market.background(C);
+      } else if(C.market) career.market.finishRound(C, entry);
       return entry;
     },
     standings(C) {
@@ -2409,7 +2458,15 @@ function createSimulation(snapshot, seriesId) {
         if (r.pos && r.pos < d.best) d.best = r.pos;
       }
       for (const e of C.results) for (const [k, n] of [['poles', career.pole(e)], ['fl', career.fastest(e)]]) if (table[n]) table[n][k]++;
-      return Object.values(table).sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || a.name.localeCompare(b.name));
+      return Object.values(table).sort((a,b)=>{
+        if(a.points!==b.points)return b.points-a.points;
+        if(SID==='f1')return b.wins-a.wins || a.best-b.best || a.name.localeCompare(b.name);
+        // Count back every finishing place before falling back to qualifying.
+        const finishes=d=>C.results.map(e=>e.rows.find(r=>r.name===d.name)?.pos||99).sort((x,y)=>x-y);
+        const x=finishes(a),y=finishes(b);
+        for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];
+        return b.poles-a.poles || a.name.localeCompare(b.name);
+      });
     },
     // constructors: every team's drivers' points together; teams yet to score are listed too
     teamStandings(C) {
@@ -2420,27 +2477,30 @@ function createSimulation(snapshot, seriesId) {
         d.points += r.points; if (r.pos === 1) d.wins++; if (r.pos && r.pos < d.best) d.best = r.pos;
         pts[r.team + ':' + r.name] = (pts[r.team + ':' + r.name] || 0) + r.points; if (!d.drivers.includes(r.name)) d.drivers.push(r.name);
       }
-      for (const e of C.results) { const p = e.rows.find(r => r.grid === 1), d = p && table.find(x => x.team === p.team); if (d) d.poles++; }
+      for (const e of C.results) { const p = e.format!=='sprint' && e.rows.find(r => r.grid === 1), d = p && table.find(x => x.team === p.team); if (d) d.poles++; }
       for (const d of table) { if (!d.drivers.length) d.drivers = d.roster; d.drivers.sort((a, b) => (pts[d.team + ':' + b] || 0) - (pts[d.team + ':' + a] || 0)); delete d.roster; }
       return table.sort((a, b) => b.points - a.points || b.wins - a.wins || a.best - b.best || TEAMS.findIndex(t => t.id === a.team) - TEAMS.findIndex(t => t.id === b.team));
     },
     // you against your team-mate this season: qualifying (grid), races (a finish beats a retirement), points, poles, best result
-    teammate(C) {
+    teammate(C, mateIndex=0) {
       const side = () => ({ quali: 0, race: 0, points: 0, poles: 0, best: 0 }), me = side(), tm = side(); let name = null, n = 0;
-      const currentMate = career.roster(C).find(p => p.team === C.team && p.id !== C.driver.id)?.name;
+      const currentMate = career.roster(C).filter(p => p.team === C.team && p.id !== C.driver.id)[mateIndex]?.name;
       for (const e of C.results) {
-        const a = e.rows.find(r => r.player), b = e.rows.find(r => !r.player && r.team === C.team); if (!a || !b || a.team !== C.team || b.name !== currentMate) continue;
+        const a = e.rows.find(r => r.player), b = e.rows.find(r => r.name===currentMate && r.team===C.team); if (!a || !b || a.team !== C.team || b.name !== currentMate) continue;
         name = b.name; n++;
-        for (const [x, y] of [[a, me], [b, tm]]) { y.points += x.points; if (x.grid === 1) y.poles++; if (x.pos && (!y.best || x.pos < y.best)) y.best = x.pos; }
-        if (a.grid && b.grid) (a.grid < b.grid ? me : tm).quali++;
+        for (const [x, y] of [[a, me], [b, tm]]) { y.points += x.points; if (e.format!=='sprint' && x.grid === 1) y.poles++; if (x.pos && (!y.best || x.pos < y.best)) y.best = x.pos; }
+        if (e.format!=='sprint' && a.grid && b.grid) (a.grid < b.grid ? me : tm).quali++;
         const ra = a.pos || 99, rb = b.pos || 99; if (ra !== rb) (ra < rb ? me : tm).race++;
       }
+      if (!name && currentMate)name=currentMate;
       if (!name) { const ti = TEAMS.findIndex(t => t.id === C.team), ros = career.roster(C); for (let k = 0; k < SEATS; k++) if (k !== C.seat) { name = ros[ti * SEATS + k].name; break; } }
       return { name, rounds: n, me, mate: tm };
     },
     nextSeason(C) {
+      if(C.series!==SID || !career.done(C))return null;
+      if(SID!=='f1')return null; // Juniors must choose a real offer via takeSeat.
       const st = career.standings(C), me = st.findIndex(d => d.name === C.name);
-      C.history.push({ season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0,
+      C.history.push({ series:SID,team:C.team,season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0,
         overall: C.driver ? C.driver.overall : 0 });
       if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
@@ -2450,20 +2510,227 @@ function createSimulation(snapshot, seriesId) {
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
       if (!data || data.v !== 1 || !TEAMS.some(t => t.id === data.team) || !Array.isArray(data.results)) return null;
-      const C = Object.assign({ history: [], form: [] }, data);
+      const C = Object.assign({ series:'f1',history: [], form: [] }, data);
+      if(C.series!==SID || !Array.isArray(C.history) || !Number.isInteger(C.round) || C.round<0 || C.round>calendar.length)return null;
+      if(SID!=='f1' && (!C.driver || !C.market || !C.driver.links || C.results.length!==C.round))return null;
       // a career from before custom drivers: the seat's driver becomes yours, ratings start moving from here
       if (!C.driver || typeof C.driver !== 'object') { const p = profiles[TEAMS.findIndex(t => t.id === C.team) * SEATS + clamp(C.seat | 0, 0, SEATS - 1)]; C.driver = { ...p, links: { ...p.links } }; }
       if (!C.base) C.base = career.snap(C);
+      C.confidence??=C.driver.academyId==='independent'?0:65;
       if (C.market && career.market) {
         const m=C.market;
         if (!Array.isArray(m.grid) || m.grid.length!==22 || new Set(m.grid).size!==22 ||
             !m.people || !m.signed || !Array.isArray(m.offers) || !m.juniors || !Array.isArray(m.news) ||
             m.grid.some(id=>id!==C.driver.id && !m.people[id]?.deal) ||
-            (!m.reserve && m.grid[teamIds.indexOf(C.team)*2+C.seat]!==C.driver.id)) return null;
+            (SID==='f1' && !m.reserve && m.grid[teamIds.indexOf(C.team)*2+C.seat]!==C.driver.id)) return null;
+        if(SID!=='f1') {
+          const grid=m.juniors[SID],i=teamIds.indexOf(C.team)*SEATS+C.seat;
+          if(!Array.isArray(grid)||grid.length!==profiles.length||grid[i]?.id!==C.driver.id||
+            new Set(grid.map(p=>p.id)).size!==grid.length||m.grid.includes(C.driver.id))return null;
+          grid[i]=C.driver;
+          if(!Array.isArray(m.results)||!path.slice(0,3).every(s=>Array.isArray(m.juniors[s])&&
+              m.juniors[s].length===LADDER[s].length*rosterSize(s)))return null;
+          if(JR && C.round%2) {
+            const q=C.featureGrid;
+            if(!Array.isArray(q)||q.length!==grid.length||new Set(q).size!==q.length||
+              q.some(x=>!Number.isInteger(x)||x< -1||x>=grid.length||x===i))return null;
+          }else delete C.featureGrid;
+        }
       }
       return career.market ? career.market.setup(C) : C;
     }
   };
+  // In-game placements. These relationships are stable even as junior grids turn over.
+  const routes={
+    mercedeez:['tonnykart','prima3','prima'],ferrarei:['birrel','part3','part'],
+    mclaran:['kartrepublik','mph3','mph'],redbulb:['crj','kampos3','kampos'],
+    alpain:['parolini','rodent3','rodent'],willyams:['sodikarte','hytech3','hytech'],
+    calidac:['expritt','damms3','damms'],haaz:['pragga','trydent3','trydent'],
+    oddi:['enerjee','vanam3','invincta'],faston:['riccardi','ayex3','ayex']
+  };
+  function partnersFor(s,academy) {
+    return (routes[academy]||[]).filter(id=>LADDER[s].some(t=>t.id===id));
+  }
+  function juniorOffers(name,nation,academy) {
+    const seed=SID+'|'+name.trim().toLowerCase()+'|'+nation;
+    const pick=(list,n)=>list.slice().sort((a,b)=>sh(seed+a)-sh(seed+b)).slice(0,n);
+    const progs=pick(Object.keys(routes),3).concat('independent').map(id=>({
+      id,name:academies[id],team:id==='independent'?null:id,partners:partnersFor(SID,id)
+    }));
+    const via=partnersFor(SID,academy), order=orderFor(SID);
+    const ids=via.concat(pick(order.slice(-6).filter(t=>!via.includes(t)),3-via.length));
+    const seats=ids.map(id=>{
+      const team=profiles.filter(p=>p.team===id).sort((a,b)=>a.overall-b.overall);
+      const out=team[0],mate=team.at(-1),rank=order.indexOf(id)+1;
+      return {team:id,seat:out.seat,replaces:out.name,mate:mate.name,mateOvr:mate.overall,
+        via:via.includes(id)?academies[academy]:null,rank,target:'Top '+teamTarget(SID,id)};
+    });
+    return {progs,seats};
+  }
+  function juniorGrid(C,s,team,seat) {
+    const p=C.driver,grid=C.market.juniors[s],n=rosterSize(s),teams=LADDER[s];
+    const slot=teams.findIndex(t=>t.id===team)*n+seat;
+    Object.assign(p,{team,seat,series:s,pts:0,rounds:0,bestResult:0,deal:null});
+    grid[slot]=p;
+    // Give the player's number priority. Generated intakes can share a number.
+    const used=new Set([p.num]);
+    grid.forEach((d,i)=>{
+      d.team=teams[Math.floor(i/n)].id;d.seat=i%n;
+      if(d===p)return;
+      while(used.has(d.num))d.num=d.num>=99?2:d.num+1;
+      used.add(d.num);
+    });
+  }
+  function scoreJunior(C,e,R) {
+    if(e.format==='sprint'){
+      // createRace has already reversed the leading qualifiers. Undo it for
+      // the feature and persist only the roster indices, never a replay.
+      const grid=R.cars.slice().sort((a,b)=>a.id-b.id).map(c=>c.di);
+      C.featureGrid=grid.slice(0,SERIES.reverse).reverse().concat(grid.slice(SERIES.reverse));
+      const points=F2?[10,8,6,5,4,3,2,1]:[10,9,8,7,6,5,4,3,2,1];
+      for(const r of e.rows)r.points=points[r.pos-1]||0;
+    } else if(JR) {
+      delete C.featureGrid;
+      const pole=e.rows.find(r=>r.grid===1);
+      if(pole)pole.points+=2;
+    }
+    if(JR){
+      const name=career.fastest(e),fast=e.rows.find(r=>r.name===name);
+      if(fast && !fast.out && fast.pos>0 && fast.pos<=10)fast.points++;
+    }
+    const results=new Map(e.rows.map(r=>[r.name,r]));
+    for(const d of C.market.juniors[SID]){
+      const row=results.get(d.name);
+      if(!row)continue;
+      d.pts+=row.points;
+      if(row.pos)d.bestResult=Math.max(d.bestResult||0,e.rows.length-row.pos);
+      if(e.format!=='sprint')d.rounds++;
+    }
+  }
+  const teamTarget=(s,id)=>Math.min(LADDER[s].length*rosterSize(s)-3,
+    steps[s].cut+2+Math.round(orderFor(s).indexOf(id)*1.05));
+  // Rate a performance relative to the field and every team-mate. Finishing,
+  // qualifying and discipline count even when no championship points are on offer.
+  function marks(e) {
+    const me=e.rows.find(r=>r.player),size=e.rows.length;
+    const mates=e.rows.filter(r=>!r.player&&r.team===me.team);
+    const beaten=me.out?0:mates.filter(r=>r.out||me.pos<r.pos).length;
+    const result=me.out?0:(size-me.pos)/(size-1);
+    const quali=e.format==='sprint'?result:me.grid?(size-me.grid)/(size-1):.5;
+    const grade=clamp(Math.round(55*result+15*quali+20*beaten/Math.max(1,mates.length)+
+      (me.out?0:10)-(me.pen?9:0)),0,100);
+    return {grade,beaten,duels:mates.length,finish:me.out?0:1};
+  }
+  function backingTarget(id,stints=0) {
+    // The parent team's patience also governs its junior programme.
+    const patience=career.market.policies[id]?.patience??70;
+    return 59+Math.round((70-patience)/15)+Math.min(5,stints*2);
+  }
+  function reviewBacking(C,e) {
+    const p=C.driver, score=marks(e);
+    e.review=score;
+    const target=teamTarget(SID,C.team);
+    const pos=e.rows.find(r=>r.player).pos;
+    p.links[C.team]=clamp((p.links[C.team]||60)+(pos&&pos<=target?2:-2),10,99);
+    if(p.academyId==='independent')return;
+    // Normalise changes over a season so a three-meeting kart season and a
+    // 24-race F2 campaign both give a backer time to assess the whole year.
+    const before=C.confidence;
+    const bar=backingTarget(p.academyId,C.stints);
+    C.confidence=clamp(+(before+(score.grade-bar)*1.52/calendar.length).toFixed(2),0,100);
+    score.change=+(C.confidence-before).toFixed(1);
+    if(before>=45 && C.confidence<45)e.rate.notes.push('Academy review. Finish the season at 35 or above to keep backing.');
+  }
+  function progress(C) {
+    const standings=career.standings(C), rank=standings.findIndex(d=>d.name===C.name)+1;
+    const scores=C.results.filter(e=>e.rows.some(r=>r.player)).map(e=>e.review||marks(e));
+    const sum=k=>scores.reduce((a,b)=>a+b[k],0);
+    const grade=Math.round(sum('grade')/Math.max(1,scores.length)),finishes=sum('finish');
+    const target=teamTarget(SID,C.team), minimum=Math.ceil(calendar.length*2/3);
+    const supported=C.driver.academyId!=='independent', dropped=supported && C.confidence<35;
+    const scored=rank>0 && standings[rank-1].points>0;
+    const onCourse=scored && rank<=rules.cut && grade>=65 && finishes*3>=C.round*2;
+    const eligible=onCourse && career.done(C) && finishes>=minimum;
+    const retained=rank>0 && rank<=target && grade>=45 && !dropped;
+    const scout=!supported && career.done(C) && grade>=75 && rank>0 && rank<=rules.cut+2 ?
+      Object.keys(routes).sort((a,b)=>sh(C.market.seed+C.season+a)-sh(C.market.seed+C.season+b))[0]:null;
+    return {rank,scored,grade,finishes,minimum,target,retained,beaten:sum('beaten'),duels:sum('duels'),
+      supported,dropped,scout,cut:rules.cut,up,onCourse,eligible};
+  }
+  // One annual seat at a time. Results unlock the next level, an academy
+  // or an affiliated team can improve the offer but cannot bypass the cut.
+  function choices(C) {
+    if(C.series!==SID || SID==='f1' || !career.done(C))return [];
+    const r=progress(C),p=C.driver,offers=[],backer=r.dropped?'independent':p.academyId;
+    const junior=(s,keep=false)=>{
+      const moving=s!==SID, order=orderFor(s),team=LADDER[SID].find(t=>t.id===C.team);
+      const via=partnersFor(s,backer);
+      const list=LADDER[s].filter(t=>keep?t.id===C.team:t.id!==C.team).map(t=>{
+        const idx=order.indexOf(t.id), partner=via.includes(t.id), linked=team.org===t.id;
+        const tie=p.links[t.id]||50;
+        const strength=100-idx*4;
+        const quality=r.grade+(partner?14:0)+(linked?7:0)+(tie-50)*.15;
+        return {team:t.id,series:s,seat:keep?C.seat:rosterSize(s)-1,rank:idx+1,target:teamTarget(s,t.id),
+          reason:keep?'Renewal':partner?'Academy placement':linked?'Sister team':moving?'Graduation offer':r.retained?'Transfer':'Open trial',
+          score:quality-strength+sh(C.market.seed+'/'+C.season+'/'+t.id)*7,partner,linked};
+      });
+      const viable=list.filter(o=>keep||o.score>=-4||(moving&&o.partner));
+      if(!viable.length)viable.push(list.sort((a,b)=>b.score-a.score)[0]);
+      viable.sort((a,b)=>Number(b.partner)-Number(a.partner)||Number(b.linked)-Number(a.linked)||a.rank-b.rank);
+      return viable.slice(0,moving && r.grade>=77?2:1);
+    };
+    if(r.eligible) {
+      if(up==='f1') {
+        offers.push(...career.market.graduateSeats(C,r));
+        if(!offers.length)offers.push({series:'f1',team:TEAMS_F1.some(t=>t.id===backer)?backer:'racingbulbs',
+          seat:-1,reserve:true,reason:'Reserve programme'});
+      } else offers.push(...junior(up));
+    }
+    if(r.retained)offers.push(...junior(SID,true));
+    if(!r.retained||!r.eligible)offers.push(...junior(SID));
+    return offers.map(o=>({...o,key:C.season+'-'+o.series+'-'+o.team}));
+  }
+  function takeSeat(C,key,acceptBacking=false) {
+    const offer=choices(C).find(o=>o.key===key);
+    if(!offer)return false;
+    return !!advanceJunior(C,offer,acceptBacking);
+  }
+  function advanceJunior(C,offer,acceptBacking) {
+    const r=progress(C),p=C.driver,s=offer.series,oldTeam=C.team;
+    const st=career.standings(C),mine=st[r.rank-1];
+    const review={series:SID,season:C.season,champion:st[0].name,pos:r.rank,points:mine.points,wins:mine.wins,
+      team:C.team,overall:p.overall,grade:r.grade,academy:p.academy,confidence:Math.floor(C.confidence),
+      lost:r.dropped,joined:!!(r.scout&&acceptBacking),next:s,nextTeam:offer.team,reserve:!!offer.reserve};
+    if(!career.market.rollover(C,offer))return null;
+    C.history.push(review);
+    if(r.dropped || (r.scout&&acceptBacking)){
+      const old=p.academyId;
+      if(r.dropped)p.links[old]=Math.max(10,(p.links[old]||65)-25);
+      p.academyId=r.dropped?'independent':r.scout;
+      p.academy=academies[p.academyId];
+      if(!r.dropped)p.links[p.academyId]=Math.max(84,p.links[p.academyId]||0);
+      C.confidence=r.dropped?0:65;
+    } else if(r.supported)C.confidence=Math.round(65+(C.confidence-65)*.6);
+    // A promotion carries the driver's actual ratings, development and bonds
+    // into the new car. Off-season preparation depends on performance and funding.
+    const developed=developDriver(p,{starts:20,form:r.grade/100,training:p.academyId==='independent'?.3:.8});
+    for(const k of PERF) p[k]=Math.max(p[k],developed[k]);
+    p.age=developed.age;p.feedback=developed.feedback;p.overall=overall(p);
+    if(offer.team===oldTeam)p.loyalty=clamp(p.loyalty+3,1,99);
+    p.links[offer.team]=Math.max(70,p.links[offer.team]||0);
+    p.series=C.series=s;p.team=C.team=offer.team;p.seat=C.seat=offer.seat;
+    C.market.reserve=!!offer.reserve;
+    if(s!=='f1')juniorGrid(C,s,offer.team,offer.seat);
+    else {
+      p.graduate=r.rank;p.debut=2027+C.season;
+      if(offer.reserve){p.deal=null;p.tests=0;p.freeSince=p.debut;}
+    }
+    C.stints=s===SID?(C.stints||0)+1:0;
+    C.season++;C.round=0;C.results=[];C.base=career.snap(C);
+    return C;
+  }
+
+
   // Career driver market. The season owns its grid, contracts, junior fields and decisions.
   // All randomness is keyed to the save, so viewing a screen or reloading never rerolls a bid.
   function makeMarket() {
@@ -2511,12 +2778,11 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.length = Math.min(160,C.market.news.length);
     };
     function setup(C) {
-      if (SID !== 'f1') return C;
       if (C.market) return C;
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
-        news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:carOrder()};
-      const mine = C.driver, slot = teamIds.indexOf(C.team)*2 + C.seat;
-      profiles.forEach((base,i) => {
+        news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
+      const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
+      profilesF1.forEach((base,i) => {
         const p = base.id === mine.id ? mine : copy(base);
         if (p !== mine) m.people[p.id] = p;
         const [end,basis] = terms[p.id];
@@ -2529,7 +2795,12 @@ function createSimulation(snapshot, seriesId) {
       });
       mine.team = C.team; mine.seat = C.seat;
       for (const [s,source] of Object.entries({f2:profilesF2,f3:profilesF3,kart:profilesKart})) {
-        m.juniors[s] = source.map((a,i) => ({...copy(a), team:juniorTeam(s,i).id, pts:0, rounds:0, seasons:0}));
+        m.juniors[s] = source.map((a,i) => ({...copy(a), team:juniorTeam(s,i).id,seat:i%jrCount[s], pts:0, rounds:0, seasons:0}));
+      }
+      if(SID!=='f1') {
+        m.results=[];
+        juniorGrid(C,SID,C.team,C.seat);
+        return C;
       }
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
@@ -2567,7 +2838,16 @@ function createSimulation(snapshot, seriesId) {
     }
     const academyFit=(p,t)=>p.academyId===t || (p.academyId==='redbulb' && t==='racingbulbs') ||
       (p.academyId==='ferrarei' && t==='haaz') || (p.academyId==='mercedeez' && t==='willyams');
-    const standing=(C,s)=>C.market.juniors[s].slice().sort((a,b)=>b.pts-a.pts||(b.bestResult||0)-(a.bestResult||0)||b.overall-a.overall||a.id.localeCompare(b.id));
+    const raceOrder=C=>new Map(career.standings(C).map((d,i)=>[d.name,i]));
+    function standing(C,s) {
+      const grid=C.market.juniors[s].slice();
+      // Scouts must use the same countback as the player's championship.
+      if(s===C.series && (C.activeOrder || C.results.length)) {
+        const order=C.activeOrder || raceOrder(C);
+        return grid.sort((a,b)=>order.get(a.name)-order.get(b.name));
+      }
+      return grid.sort((a,b)=>b.pts-a.pts||(b.bestResult||0)-(a.bestResult||0)||b.overall-a.overall||a.id.localeCompare(b.id));
+    }
     function evidence(C,p) {
       if (!policies[p.team] && p.series!=="f2") return {n:0,form:0,rank:p.graduate};
       if (p.series==='f2') {
@@ -2616,7 +2896,7 @@ function createSimulation(snapshot, seriesId) {
     // Race order, results, offers and signings are saved, never shared with Quick Race.
     function feederRound(C,r) {
       for (const s of ['f2','f3','kart']) {
-        if ((s==='kart' && r!==9) || (s==='f3' && r>10)) continue;
+        if (s===C.series || (s==='kart' && r!==9) || (s==='f3' && r>10)) continue;
         const seed=s+'/'+r+'/';
         const rating=p=>p.overall+(p.consistency-65)*.09+(p.pace-70)*.1;
         const order=C.market.juniors[s].map(p=>({p,q:rating(p)+(p.qualifying-70)*.14+16*dice(C,seed+'q'+p.id)}))
@@ -2646,16 +2926,25 @@ function createSimulation(snapshot, seriesId) {
     }
     const firstNames='Nico Luca Kei Emil Leon Leo Hugo Finn Tom Eli Enzo Maya Bruno Alex Theo Sam Alexei Max Robin Andre David Arlo Jago Rafael Alessio Ben Oscar Mila Seb Samir Jules Louis Carlos Jae Ivo Diego Kaito Daniel Axel Arthur'.split(' ');
     const surnames='Vidal Schmidt Weber Marino Lind Diaz Ito Silva Bernard Olsen Adams Vogel Morgan Campbell West Archer Rossi Romero Larsen Ellis Hoffmann Bailey Martin Durand Laurent Costa Yamane Ward Ramos Hayes Costa Klein Becker Costa Martins Faria Russo Bell Novak Jensen Meyer Park Taylor Franco Cruz Andersson Reed'.split(' ');
-    function intake(C,s) {
+    function intake(C,s,assigned=new Set()) {
       const m=C.market, id='gen'+(++m.serial);
       const rnd=k=>dice(C,id+'/'+k), pick=(a,k)=>a[Math.floor(rnd(k)*a.length)%a.length];
       const academy=rnd('aca')<.5?pick(Object.keys(academies),'backer'):'independent';
       const age={kart:14,f3:17,f2:19}[s]+Math.floor(2*rnd('age'));
       const target={kart:49,f3:57,f2:65}[s]+Math.floor(9*rnd('skill'));
       const skills=[4,3,2,2,1,1].map((v,i)=>target+v+Math.floor(5*rnd(i)));
-      const name=pick(firstNames,'first')+' '+pick(surnames,'last');
-      const used=Object.values(m.people).concat(C.driver,...Object.values(m.juniors),m.bridge).some(p=>p.name===name);
-      const p=junior(s,id,used?name+' '+m.serial:name,2+Math.floor(96*rnd('no')),pick(NATIONS,'nation'),year(C)-age,academy,
+      // The replacement fields are assembled before they become m.juniors.
+      // Reserve every new name immediately, as standings are keyed by name.
+      const used=new Set(Object.values(m.people).concat(C.driver,...Object.values(m.juniors),m.bridge).map(p=>p.name));
+      const given=pick(firstNames,'first'), start=surnames.indexOf(pick(surnames,'last'));
+      let name;
+      for(let j=0;j<surnames.length;j++) {
+        name=given+' '+surnames[(start+j)%surnames.length];
+        if(!assigned.has(name)&&!used.has(name))break;
+      }
+      if(assigned.has(name)||used.has(name))name+=' '+m.serial;
+      assigned.add(name);
+      const p=junior(s,id,name,2+Math.floor(96*rnd('no')),pick(NATIONS,'nation'),year(C)-age,academy,
         target,72+Math.floor(26*rnd('ceiling')),skills.concat([age*2-15,...[54,54,62,45,53].map((x,i)=>x+Math.floor((99-x)*rnd('p'+i)))]),
         'New intake for the '+year(C)+' season.',{});
       return {...p,age,pts:0,rounds:0,seasons:0};
@@ -2674,14 +2963,17 @@ function createSimulation(snapshot, seriesId) {
     // to partner teams, with some places taken by new regional or international entrants.
     function resetJuniors(C) {
       const m=C.market;
-      const rank=s=>standing(C,s), f2=rank('f2'), f3=rank('f3'), kart=rank('kart');
+      // Preserve the real finishing positions when the player occupies a
+      // place in the top four. Their own decision is handled by takeSeat.
+      const f2=standing(C,'f2'), f3=standing(C,'f3'), kart=standing(C,'kart');
       const moving=new Set(Object.values(m.signed).map(d=>d.id));
-      const rise=f3.filter((p,i)=>i<6 && p.age>=16).slice(0,5);
-      const bridge=kart.filter((p,i)=>i<10 && p.age>=15).slice(0,6);
+      const rise=f3.filter((p,i)=>p!==C.driver && i<6 && p.age>=16).slice(0,5);
+      const bridge=kart.filter((p,i)=>p!==C.driver && i<10 && p.age>=15).slice(0,6);
       const graduate=(p,s)=>{
         const a=developJunior(C,p);
         return {...a,series:s,seasons:0,links:fillLinks(a.id,s,a.academyId,a.links)};
       };
+      const assigned=new Set();
       const fill=(s,rows)=>{
         const count=LADDER[s].length*jrCount[s], result=Array(count).fill(null);
         for (const p of rows.slice(0,count)) {
@@ -2696,20 +2988,20 @@ function createSimulation(snapshot, seriesId) {
           result[idx]=p;
         }
         for (let i=0;i<count;i++) if (!result[i]) {
-          const p=intake(C,s); p.team=juniorTeam(s,i).id; p.links[p.team]=78; result[i]=p;
+          const p=intake(C,s,assigned); p.team=juniorTeam(s,i).id; p.links[p.team]=78; result[i]=p;
         }
         return result;
       };
-      const retain2=f2.filter((p,i)=>!moving.has(p.id) && i>0 && p.seasons<2 && p.age<25 && i<19);
-      for (const [i,p] of f2.entries()) if (!moving.has(p.id) && !retain2.includes(p) && i<4) {
+      const retain2=f2.filter((p,i)=>p!==C.driver && !moving.has(p.id) && i>0 && p.seasons<2 && p.age<25 && i<19);
+      for (const [i,p] of f2.entries()) if (p!==C.driver && !moving.has(p.id) && !retain2.includes(p) && i<4) {
         const a=developJunior(C,p);
         m.people[p.id]={...a,series:'f1',deal:null,freeSince:year(C)+1,graduate:i+1,team:p.team};
         log(C,'Academy',null,p.name+' joins the reserve pool','P'+(i+1)+' in Formula 2. Available for a call-up.');
       }
       const newF2=fill('f2',rise.map(p=>graduate(p,'f2')).concat(retain2.map(p=>developJunior(C,p))));
       const newF3=fill('f3',m.bridge.map(p=>({...developDriver(p),series:'f3',seasons:0})).concat(
-        f3.filter((p,i)=>i>0 && !rise.includes(p) && p.seasons<1 && p.age<21).map(p=>developJunior(C,p))));
-      const newKarts=fill('kart',kart.filter(p=>!bridge.includes(p) && p.age<17).map(p=>developJunior(C,p)));
+        f3.filter((p,i)=>p!==C.driver && i>0 && !rise.includes(p) && p.seasons<1 && p.age<21).map(p=>developJunior(C,p))));
+      const newKarts=fill('kart',kart.filter(p=>p!==C.driver && !bridge.includes(p) && p.age<17).map(p=>developJunior(C,p)));
       m.bridge=bridge.map(p=>developJunior(C,p));
       if (rise.length) log(C,'Academy',null,rise[0].name+' steps up to Formula 2',rise.length+' F3 graduates move up. '+bridge.length+' karters enter regional training.');
       m.juniors={f2:newF2,f3:newF3,kart:newKarts};
@@ -2738,6 +3030,7 @@ function createSimulation(snapshot, seriesId) {
     const freeSlot=(C,i)=>!C.market.signed[i] && person(C,C.market.grid[i]).deal.end<=year(C);
     const available=(C,p)=>!next(C,p.id) && !p.retiring && (!p.deal || p.deal.end<=year(C));
     function juniorEligible(C,p,now) {
+      if(p===C.driver || (now && C.series==='f2' && p.series==='f2'))return false;
       if (p.series!=='f2') return true;
       const rank=standing(C,'f2').indexOf(p)+1;
       return p.age>=18 && p.rounds>=(now?6:5) && rank>0 && rank<=(now?3:5) && p.overall>=68;
@@ -2932,7 +3225,7 @@ function createSimulation(snapshot, seriesId) {
         if (dice(C,'review'+i+C.round)>clamp((f.pressure-44-pol.patience*.42)/68,.025,.86)) continue;
         const low=value(C,p,t).score, best=shortlist(C,i,true)[0];
         const player=C.driver;
-        if (p!==player && !m.offers.length && available(C,player) && !m.passed[t.id] &&
+        if (C.series==='f1' && p!==player && !m.offers.length && available(C,player) && !m.passed[t.id] &&
             (m.reserve || (t.id==='redbulb' && player.team==='racingbulbs') || recall(C,i,player))) {
           const v=value(C,player,t,partner(C,i));
           if (v.form>.24 && v.pace>=pol.threshold-4 && v.score>low+3 && (!best || v.score>=best.v.score-2)) {
@@ -2984,7 +3277,7 @@ function createSimulation(snapshot, seriesId) {
         }
       }
       midSeason(C);
-      if ([5,7,9,11,12].includes(C.round)) talks(C);
+      if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
     }
 
@@ -2997,14 +3290,59 @@ function createSimulation(snapshot, seriesId) {
         for (const k of PERF) p[k]=Math.min(99,p[k]+.85);
         p.overall=overall(p);
       }
+      simulate(C);
+      return true;
+    }
+    function simulate(C) {
+      const m=C.market;
       const ability=d=>40-m.order.indexOf(d.team)*2.3+(d.overall-80)*.45;
       const list=grid(C).map(d=>({d,q:ability(d)+dice(C,'q'+C.round+d.id)*8}));
       list.sort((a,b)=>b.q-a.q).forEach((a,i)=>{a.grid=i+1; a.run=a.q*.52+ability(a.d)*.48+dice(C,'g'+C.round+a.d.id)*10;});
       const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
         points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
-      const e={season:C.season,round:C.round,track:career.trackOf(C),rows,simulated:true};
+      const e={season:C.season,round:C.round,track:roundsF1[C.round],rows,simulated:true};
       C.results.push(e); C.round++;
       finishRound(C,e);
+    }
+    // While the player is a junior the F1 paddock has its own race counter
+    // and results. No simulated race can score points in the player's series.
+    const world=C=>({...C,activeOrder:raceOrder(C),results:C.market.results,round:C.market.results.length});
+    function background(C) {
+      const season=world(C);
+      const target=Math.floor(C.round*roundsF1.length/calendar.length);
+      while(season.round<target)simulate(season);
+    }
+    function graduateSeats(C,record) {
+      const m=C.market, p=C.driver, w=world(C), options=[];
+      for(const t of TEAMS_F1) {
+        const pol=policies[t.id];
+        const open=m.grid.map((id,i)=>i).filter(i=>teamAt(i)===t && freeSlot(w,i));
+        if(!open.length)continue;
+        // No graduating rookie jumps straight into a title contender.
+        if(teamPlans[t.id][0]>=90)continue;
+        const keep=i=>{
+          const old=person(w,m.grid[i]);
+          return old.retiring || next(w,old.id)?0:value(w,old,t).score;
+        };
+        const slot=open.sort((a,b)=>keep(a)-keep(b))[0];
+        const v=value(w,p,t,partner(w,slot)),comp=shortlist(w,slot)[0];
+        const bid=v.score+(5-record.rank)*2+record.grade*.045;
+        const opposition=Math.max(pol.threshold,Math.min(94,Math.max(keep(slot),comp?.v.score||0))-6);
+        // An outstanding title campaign attracts at least a development team
+        // if a contract has actually expired. A marginal season needs a fit.
+        if(record.rank!==1 && (bid<opposition || v.pace<pol.threshold-5))continue;
+        const reason=v.tied?'Academy placement':record.rank===1?'F2 champion':pol.title;
+        options.push({series:'f1',team:t.id,slot,seat:slot%2,reason,pay:v.wage,
+          score:bid-opposition+pol.youth*.06+(v.tied?5:0)});
+      }
+      return options.sort((a,b)=>b.score-a.score).slice(0,record.rank===1?2:1);
+    }
+    function rollover(C,offer) {
+      const w=world(C);
+      if(offer.series==='f1' && !offer.reserve &&
+         !sign(w,offer.slot,C.driver,{...offer,end:year(C)+1}))return false;
+      close(w);
+      C.market.results=[];
       return true;
     }
     function close(C) {
@@ -3025,7 +3363,7 @@ function createSimulation(snapshot, seriesId) {
           if (p.retiring || p.age>44 || y-(p.freeSince||y)>=3) departures.push(p.id);
         }
       }
-      if (!incoming.includes(C.driver.id)) {
+      if (C.series==='f1' && !incoming.includes(C.driver.id)) {
         if (!m.reserve) {
           release(C,C.driver);
           log(C,'Release',C.team,'You are a reserve driver','Complete test duties between rounds to rebuild your reputation and earn a new offer.');
@@ -3035,7 +3373,7 @@ function createSimulation(snapshot, seriesId) {
         }
       }
       // Bring graduates into the F1 database before clearing the junior season.
-      for (const id of incoming) if (juniors.has(id)) {
+      for (const id of incoming) if (juniors.has(id) && id!==C.driver.id) {
         const promoted=bringUp(C,id,false);
         Object.assign(promoted,developDriver(promoted,{training:.9,form:.86,starts:20}));
       }
@@ -3053,10 +3391,10 @@ function createSimulation(snapshot, seriesId) {
       numberGrid(C);
       m.changes=0; m.signed={}; m.passed={};
     }
-    const takenName=name=>[profiles,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
-    return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close};
+    const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
+    return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
   }
-  if (SID==='f1') career.market=makeMarket();
+  career.market=makeMarket();
 
 
   if (snapshot) {
