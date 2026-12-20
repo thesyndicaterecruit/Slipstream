@@ -1305,6 +1305,155 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .rdDetail{--pad:12px}
  .rdLegend{font-size:11px}
 }
+/* Career newspaper */
+.pnIcon{display:block;width:1.25em;height:1.25em;flex-shrink:0}
+#newsOpen{display:flex;align-items:center;text-align:left;gap:.95em;border:1px solid #624258;border-left:4px solid #ff3155;padding:.72em 1em;background:linear-gradient(110deg,#40243a,#232e46 82%);color:#fff;font-size:clamp(12px,.96vw,16px)}
+#newsOpen:hover{background:linear-gradient(110deg,#602940,#2a425f)}
+#newsOpen .pnIcon{color:#ff8294;width:1.65em;height:1.65em}
+#newsOpen b{display:block;text-transform:uppercase;letter-spacing:.1em;font:700 .94em var(--type);margin-bottom:4px}
+#newsOpen>span{flex:1;min-width:0}
+#newsOpen>span>span{color:#d7e2f4;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#newsOpen em{font:bold .9em var(--type);background:#ed2243;color:#fff;padding:4px 7px;border-radius:4px}
+#cBody.pnPage{gap:clamp(10px,1.6vh,16px)}
+.pnNav{gap:clamp(18px,2.5vw,42px)}
+#newsBack,.pnAction,#newsFollow,.pnEmpty button{border:1px solid #4a607b;background:#24324a;font-size:.94em;font-weight:bold;padding:.62em 1em;flex:none}
+.pnSearch{margin-left:auto;flex:0 1 23em;display:flex;gap:.75em;align-items:center;color:#9dafca;padding:.62em 1em;background:#131e30;border:1px solid #34425a;margin-bottom:6px}
+.pnSearch:focus-within{border-color:var(--ice)}
+.pnSearch input{flex:1;font:500 1em var(--body);color:var(--ink);background:none;border:none;outline:none;cursor:text}
+.pnSearch input::placeholder{color:#9dafca}
+.pnLayout{display:grid;grid-template-columns:minmax(334px,37fr) minmax(0,63fr);gap:clamp(12px,1.3vw,26px);flex:1;min-height:0}
+.pnLayout:has(#newsArticle:empty){grid-template-columns:1fr}
+.pnRail{display:flex;flex-direction:column;min-height:0;background:#101a2beb}
+.pnTools,.pnBy,.pnBy>div,#newsFollow,.pnLead>div,.pnVerdict,.pnMeter div,.pnDuel,.pnThread button{display:flex;align-items:center;gap:.75em}
+.pnTools{background:#202e44;padding:.67em .94em;flex:none;justify-content:space-between;color:var(--dim);font-size:.93em}
+.pnTools select{border:1px solid #43536c;background:#142033;font-weight:bold;color:white;padding:.48em .83em}
+#newsRead{color:var(--ice);font-weight:700}
+#newsRead:disabled{color:var(--dim);opacity:.59}
+#newsList,#newsArticle{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#53667f transparent}
+#newsList{flex:1}
+.pnItem{width:100%;display:grid;align-items:center;gap:1em;grid-template-columns:2.6em 1fr 1.1em;padding:1.17em .9em 1.17em 1.12em;border-bottom:1px solid #ffffff13;text-align:left;border-left:3px solid transparent}
+.pnItem:hover,.pnThread button:hover,#newsMore:hover,#newsBack:hover,.pnAction:hover,#newsFollow:hover{background-color:#26374f}
+.pnItem[aria-current=true]{background:linear-gradient(105deg,color-mix(in srgb,var(--pn),#223048 84%),#25334b);border-left-color:var(--tone)}
+.pnItem small{font-size:.76em;letter-spacing:.045em;color:#abbcd5}
+.pnItem em{color:var(--tone);font-style:normal}
+.pnBadge{display:flex;justify-content:center;align-items:center;width:100%;color:#aacdf4}
+.pnBadge .crest{width:100%;height:auto}
+.pnBadge .pnIcon{width:1.7em;height:1.7em}
+.pnItem b{display:block;margin-top:.35em;font:700 clamp(14px,1.11vw,22px)/1.29 var(--type);letter-spacing:-.015em;overflow-wrap:anywhere}
+.pnState{display:grid;justify-content:center;gap:.45em}
+.pnItem i{border-radius:50%;background:var(--ice);width:7px;height:7px;justify-self:center}
+.pnState>.pnIcon,#newsFollow[aria-pressed=true] .pnIcon{color:var(--yel)}
+.pnState>.pnIcon path,#newsFollow[aria-pressed=true] .pnIcon path{fill:currentColor}
+#newsMore,.pnEmpty{display:block;text-align:center;padding:1.8em;width:100%;font-weight:700;color:var(--dim)}
+.pnEmpty button{display:block;margin:1.1em auto;color:white}
+#newsArticle{background:#121d30;--pad:clamp(20px,2.2vw,43px)}
+#newsArticle:empty{display:none}
+.pnHero{min-height:clamp(165px,25vh,320px);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:var(--pad);background:linear-gradient(110deg,#0a1323 25%,color-mix(in srgb,var(--pn),#061328 48%) 97%);border-top:3px solid var(--tone)}
+.pnLines,.pnHero:after,.pnArt{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.pnLines{background:repeating-linear-gradient(117deg,transparent 0 26px,#ffffff0d 26px 27px),linear-gradient(117deg,transparent 60%,var(--pn) 60% 63%,transparent 63% 65%,#ffffff14 65% 92%,transparent 92%)}
+.pnHero:after{content:"";background:linear-gradient(90deg,#0a1122 1%,#0a1122db 30%,#0a112283 55%,transparent 78%)}
+.pnLead{width:72%}
+.pnLead h3{overflow-wrap:anywhere;font:700 clamp(25px,2.29vw,47px)/1.075 var(--type);letter-spacing:-.035em;margin:.42em 0;text-wrap:balance;text-shadow:0 3px 20px #03071f88}
+.pnPill,.pnVerdict{background:var(--tone);color:#09162a;text-transform:uppercase;letter-spacing:.085em;padding:.42em .68em;font:bold clamp(10px,.76vw,14px)/1.2 var(--type)}
+.pnVerdict{background:#162539bb;color:#fff;box-shadow:inset 0 0 0 1px #71819a}
+.pnVerdict:disabled{cursor:default;opacity:1}
+.pnVerdict:enabled:hover{background:#354965}
+.pnLead p{font:700 .84em var(--type);letter-spacing:.05em;color:#c5d6ec;text-transform:uppercase}
+.pnArt{overflow:hidden}
+.pnHelmet{height:119%;width:48%;position:absolute;right:-5%;bottom:-10%;filter:drop-shadow(-3px 6px 10px #0005)}
+.pnMachine{position:absolute;right:-10%;bottom:10%;width:59%;--tier:var(--pn);transform:scaleX(-1) rotate(-6deg)}
+.pnEmblem{position:absolute;right:3%;height:100%;width:29%;top:0;display:grid;align-items:center;filter:drop-shadow(2px 8px 8px #0005)}
+.pnEmblem svg{width:100%;max-height:24vh}
+
+.pnText{padding:1.25em var(--pad) 2em}
+.pnBy{justify-content:space-between;padding-bottom:1em;border-bottom:1px solid var(--line)}
+.pnBy .pnBadge{width:2em}
+.pnBy strong{color:#c7d4ea;font:700 .98em var(--type)}
+.pnText p,.pnText blockquote{font:500 clamp(15px,1.15vw,23px)/1.55 var(--body);color:#c9d8ef;margin:1em 0 0;max-width:77ch;overflow-wrap:anywhere}
+.pnText .pnIntro{color:var(--ink);font-weight:600}
+.pnText blockquote{background:#212d44;border-left:3px solid var(--tone);padding:.95em 1.2em;font-style:italic}
+.pnPosts{display:grid;grid-template-columns:1fr 1fr;gap:.75em}
+.pnText blockquote small{display:block;margin-top:.75em;text-transform:none;color:var(--tone);letter-spacing:.02em}
+.pnAction{margin-top:1.2em}
+.pnData{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:1.45em 0 .7em}
+.pnData>div,.pnMeter{background:#202c41;padding:1em;display:grid;gap:.48em}
+.pnData>div{border-top:2px solid #536680;align-content:space-between}
+.pnData>div:first-child{border-top-color:var(--tone)}
+.pnData>div b{overflow-wrap:anywhere}
+.pnData>div strong{font:700 1.22em var(--type);color:var(--tone)}
+.pnDuel,.pnMeter div{justify-content:space-between}
+.pnDuel{padding:1.2em 0 0;font-weight:700}
+.pnDuel b{color:var(--tone);font-size:1.35em;flex:none}
+.pnMeter{margin-top:1.15em}
+.pnMeter strong{color:var(--tone)}
+.pnMeter i{background:#354960;height:6px}
+.pnMeter i span{display:block;height:100%;background:var(--tone)}
+.pnThread{margin-top:1.65em;padding-top:1.3em;border-top:1px solid var(--line)}
+.pnThread>small{color:var(--ink);margin-bottom:.8em;letter-spacing:.14em}
+.pnThread button{justify-content:space-between;padding:.85em .63em;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.pnThread button small{width:11.5em;flex:none;font-size:.8em;letter-spacing:.015em}
+.pnThread button span{flex:1;overflow-wrap:anywhere}
+.pnThread button b{color:var(--ice)}
+@media(max-width:1100px){
+ .pnItem{gap:.75em;padding:1em .8em;grid-template-columns:2.25em 1fr 1em}
+ .pnLead{width:75%}
+ .pnPosts{grid-template-columns:1fr;gap:0}
+ .pnData>div{padding:.75em}
+ .pnNav{gap:1.2em}
+ #newsCount{display:none}
+}
+@media(max-width:860px){
+ #cBody.pnPage{gap:10px}
+ .pnLayout{display:flex;flex-direction:column;gap:0}
+ .pnRail,#newsArticle{flex:1}
+ .pnRail{display:flex}
+ #cBody.pnReading .pnRail,#cBody.pnReading .pnSearch{display:none}
+ .pnNav{flex-wrap:wrap;gap:.62em}
+ .pnNav .tabs{flex:1;gap:1.2em;min-height:36px;overflow-x:auto;scrollbar-width:none}
+ .pnNav .tabs button{flex:none}
+ .pnSearch{flex:1 1 100%;margin:0;padding:.5em .85em}
+ #newsArticle{--pad:17px}
+ #newsCount{display:block}
+ .pnItem{padding:1em;grid-template-columns:2.7em 1fr 1em}
+ .pnHero{min-height:175px}
+ .pnLead h3{font-size:clamp(23px,4.6vw,31px)}
+ .pnText p,.pnText blockquote{font-size:15px}
+ .pnData>div{padding:.65em;font-size:.94em}
+ .pnThread button{align-items:start;flex-direction:column;gap:5px}
+ .pnThread button b{display:none}
+ .pnTools,.pnMeter{font-size:12px}
+ #newsFollow,#newsBack{font-size:11px;padding:.65em .8em}
+ .pnBy>div{gap:.6em}
+ .pnBy strong{font-size:12px}
+ .pnItem small{font-size:10px}
+ .pnItem b{font-size:15px}
+ .pnLead{width:80%}
+ .pnLead>div{flex-wrap:wrap;gap:5px}
+ .pnLead p{font-size:10px}
+ .pnMachine{bottom:3%;width:66%;right:-22%}
+ .pnHelmet{right:-11%;bottom:-17%}
+ .pnEmblem{right:-4%}
+ .pnHero:after{background:linear-gradient(90deg,#0a1122 1%,#0a1122bd 60%,transparent 100%)}
+}
+@media(max-width:520px){
+ #careerPage:has(.pnPage){padding-top:13px;gap:9px;overflow:hidden}
+ #careerPage:has(.pnPage) .gh>span{display:none}
+ .pnNav .tabs{gap:11px}
+ .pnNav .tabs button{font-size:9px;letter-spacing:0}
+ #newsBack{padding-inline:7px}
+ .pnItem{padding:.98em .75em;gap:.75em;grid-template-columns:2.3em 1fr 1em}
+ .pnText{padding-top:1em}
+ .pnNav{gap:6px}
+ #newsCount{font-size:11px}
+ .pnSearch input{font-size:16px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #careerPage:has(.pnPage){gap:6px;padding-block:7px}
+ #careerPage:has(.pnPage) .gh{display:none}
+ .pnSearch{flex:0 1 16em}
+ .pnHero{min-height:135px}
+ .pnNav .tabs{min-height:30px}
+}
 
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -4055,6 +4204,7 @@ function createSimulation(snapshot, seriesId) {
       if(SID!=='f1') {
         reviewBacking(C,entry);
         career.market.background(C);
+        career.market.press.junior(C,entry);
       } else if(C.market) career.market.finishRound(C, entry);
       return entry;
     },
@@ -4115,7 +4265,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
-      return C;
+      return career.market.press.start(C);
     },
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
@@ -4337,7 +4487,7 @@ function createSimulation(snapshot, seriesId) {
     }
     C.stints=s===SID?(C.stints||0)+1:0;
     C.season++;C.round=0;C.results=[];C.base=career.snap(C);
-    return C;
+    return career.market.press.start(C);
   }
 
 
@@ -4788,7 +4938,7 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.length = Math.min(160,C.market.news.length);
     };
     function setup(C,seed) {
-      if (C.market) {development.setup(C,seed);return C;}
+      if (C.market) {development.setup(C,seed);return press.start(C);}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -4811,13 +4961,13 @@ function createSimulation(snapshot, seriesId) {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
         development.setup(C,seed);
-        return C;
+        return press.start(C);
       }
       development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) talks(C);
-      return C;
+      return press.start(C);
     }
 
     // Compare to the car's expected position and the actual team-mate at each event.
@@ -5017,6 +5167,7 @@ function createSimulation(snapshot, seriesId) {
         f3.filter((p,i)=>p!==C.driver && i>0 && !rise.includes(p) && p.seasons<1 && p.age<21).map(p=>developJunior(C,p))));
       const newKarts=fill('kart',kart.filter(p=>p!==C.driver && !bridge.includes(p) && p.age<17).map(p=>developJunior(C,p)));
       m.bridge=bridge.map(p=>developJunior(C,p));
+      if(rise.length)press.graduate(C,rise[0],newF2.find(p=>p.id===rise[0].id).team,rise.length);
       if (rise.length) log(C,'Academy',null,rise[0].name+' steps up to Formula 2',rise.length+' F3 graduates move up. '+bridge.length+' karters enter regional training.');
       m.juniors={f2:newF2,f3:newF3,kart:newKarts};
     }
@@ -5151,6 +5302,8 @@ function createSimulation(snapshot, seriesId) {
       const m=C.market, t=teamAt(i), y=year(C), home=m.grid[i]===p.id;
       if (!freeSlot(C,i) || !available(C,p)) return false;
       m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
+      press.announcement(C,i,p,person(C,m.grid[i]),home?'renew':p.series==='f2'?'promote':'sign',
+        {end:offer.end,reason:offer.reason||'Graduate placement',origin:p.deal?TEAMS_F1.find(t=>t.id===p.team)?.name:null});
       log(C,home?'Renewal':p.series==='f2'?'Academy':'Signing',t.id,
         p.name+(home?' stays at ':' signs for ')+t.name,
         (p.series==='f2'?'Formula 2 promotion. ':home?'':p.deal?'Leaves '+TEAMS_F1.find(a=>a.id===p.team).name+' after this season. ':'')+
@@ -5216,6 +5369,7 @@ function createSimulation(snapshot, seriesId) {
         if (cover) {
           const fill=bringUp(C,cover.id,true);
           fill.newNumber=true;
+          press.announcement(C,from,fill,p,'recall',{destination:t.name});
           place(C,from,fill,contract(y,'Replacement',fill));
           log(C,'Academy',teamAt(from).id,fill.name+' steps in at '+teamAt(from).name,p.name+' has been recalled by '+t.name+'.');
         }
@@ -5223,6 +5377,7 @@ function createSimulation(snapshot, seriesId) {
         log(C,'Dismissal',t.id,t.name+' releases '+old.name,'Repeated results below target. '+p.name+(promoted?' steps up from F2':' takes over')+' from round '+(C.round+1)+'.');
         p.newNumber=true;
       }
+      press.announcement(C,i,p,old,swap?'swap':'sacked',{destination:swap?teamAt(from).name:null,promoted});
       place(C,i,p,{end:y,basis:'Mid-season deal',pay});
       m.changes++; numberGrid(C);
       return true;
@@ -5266,10 +5421,13 @@ function createSimulation(snapshot, seriesId) {
         if (ok && kind==='pay') o.pay=Math.round(o.pay*11.5)/10;
         o.counter=ok?(kind==='term'?'Extra season agreed.':'15% raise agreed.'):'Counter declined. Original terms stand.';
       } else return false;
+      if(kind==='pass'||kind==='sign')press.checkTips(C);
       return true;
     }
     function finishRound(C,e) {
       const m=C.market;
+      const previous=m.dev.log[0];
+      m.press.day++;
       m.order=e.order || m.order;
       feederRound(C,C.round);
       for (const o of m.offers) if (o.expires<C.round) {
@@ -5286,7 +5444,7 @@ function createSimulation(snapshot, seriesId) {
         }
         if (C.round===6 && p!==C.driver && p.age>=36 && available(C,p) &&
             dice(C,'retire'+p.id)<clamp((p.age-35)*.091-f.form*.28,.02,.96)) {
-          p.retiring=true;
+          p.retiring=true;press.farewell(C,p);
           log(C,'Retirement',p.team,p.name+' will retire','A seat opens for '+(year(C)+1)+' at '+teamAt(m.grid.indexOf(p.id)).name+'.');
         }
       }
@@ -5294,6 +5452,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
       development.complete(C);
+      press.weekend(C,e,previous);
     }
 
     // A released player can keep the same career, do reserve work and earn a return.
@@ -5368,7 +5527,9 @@ function createSimulation(snapshot, seriesId) {
     function close(C) {
       const m=C.market, y=year(C);
       m.offers=[];
+      m.press.day++;
       negotiateAI(C,true);
+      press.checkTips(C,true);
       const old=grid(C), incoming=old.map((p,i)=>m.signed[i]?m.signed[i].id:p.id);
       const juniors=new Set(m.juniors.f2.map(p=>p.id));
       const all=Object.values(m.people), departures=[];
@@ -5377,6 +5538,7 @@ function createSimulation(snapshot, seriesId) {
         Object.assign(p,developDriver(p,{form:.5+f.form*.5,starts:(f.starts||0)*1.7,training:p.deal ? .73 : .35}));
         if (!incoming.includes(p.id)) {
           if (p.deal && !p.retiring) {
+            press.released(C,p);
             log(C,'Release',p.team,p.name+' leaves '+TEAMS_F1.find(t=>t.id===p.team).name,'Contract not renewed. Available as a reserve.');
             release(C,p);
           }
@@ -5385,6 +5547,7 @@ function createSimulation(snapshot, seriesId) {
       }
       if (C.series==='f1' && !incoming.includes(C.driver.id)) {
         if (!m.reserve) {
+          press.released(C,C.driver);
           release(C,C.driver);
           log(C,'Release',C.team,'You are a reserve driver','Complete test duties between rounds to rebuild your reputation and earn a new offer.');
         } else {
@@ -5412,8 +5575,461 @@ function createSimulation(snapshot, seriesId) {
       m.changes=0; m.signed={}; m.passed={};
       development.winter(C);
     }
+    // Paddock news runs on career events only. Store snapshots of the evidence
+    // so an article about a rookie doesn't change when that driver changes team.
+    function makePress() {
+      const clubs=new Map(Object.values(LADDER).flat().map(t=>[t.id,t.name]));
+      const club=id=>clubs.get(id)||'The paddock';
+      const circuit=id=>TRACKS.find(t=>t.id===id)?.name||'the circuit';
+      const pick=(C,key)=>hash(Math.floor(sh([C.market.dev.seed,year(C),C.round,'press',key].join('|'))*1e8));
+      const sample=(C,list,key)=>list[Math.floor(pick(C,key)*list.length)];
+      const who=id=>'driver/'+id, garage=id=>'garage/'+id;
+      const distance=(x,y)=>Math.abs(x-y);
+      const tag=s=>s==='kart'?'Karting':s.toUpperCase();
+      const stamp=(C,s)=>s==='f1'||s==='kart'?C.round:Math.ceil(C.round/2);
+      function publish(C,k,section,id,thread,f,priority=5,series='f1',type='Report') {
+        const n=C.market.press;
+        const v=n.uses[k]??Math.floor(pick(C,'copy/'+k)*1000);
+        n.uses[k]=v+1;
+        const mine=id===C.team && !C.market.reserve || thread===who(C.driver.id) ||
+          f.who===C.name || f.other===C.name || f.mine===true;
+        const a={id:++n.serial,day:n.day,year:year(C),round:stamp(C,series),series,k,section,team:id,
+          thread,type,v,priority:priority+(mine?1:0),mine,
+          data:{team:club(id),series:tag(series),year:year(C),...f}};
+        // A driver can feature in someone else's story, including a title
+        // battle or the other side of a transfer. Keep those connections when
+        // the driver changes team or graduates into a different championship.
+        const roster=series==='f1'?grid(C):C.market.juniors[series];
+        const names=[f.who,f.other];
+        const drivers=roster.filter(p=>names.includes(p.name)).map(p=>who(p.id));
+        if(names.includes(C.name))drivers.push(who(C.driver.id));
+        if(f.also)drivers.push(f.also);
+        const also=[...new Set(drivers)].filter(k=>k!==thread);
+        if(also.length)a.also=also;
+        n.items.unshift(a);
+        if(n.items.length>240)n.items.length=240;
+        return a;
+      }
+      const signedGap=x=>(x>0?'+':'')+x.toFixed(1);
+      const topRows=arr=>arr.slice(0,3).map(d=>[d.name,d.points]);
+      const isPlayer=(C,p)=>p.id===C.driver.id;
+      // A forecast is an open question, never an instruction to the market.
+      // The player sees the source and clues, but not the private shortlist.
+      function track(C,a,p,slot,flavour,life) {
+        C.market.press.tips.push({start:a.id,slot,pid:p?.id,flavour,until:C.round+life,echo:false});
+        a.verdict='Open';
+      }
+      function settle(n,q,verdict,final) {
+        for(const a of n.items)if(a.id===q.start||a.origin===q.start) {
+          a.verdict=verdict;a.outcome=final.id;
+          final.related??=[];final.related.push(a.id);
+        }
+        n.tips=n.tips.filter(t=>t!==q);
+      }
+      function announcement(C,i,p,old,kind,info={}) {
+        const n=C.market.press;
+        if(!n)return;
+        const id=teamAt(i).id, immediate=kind==='swap'||kind==='sacked'||kind==='recall';
+        const a=publish(C,kind,'Market',id,who(p.id),{who:p.name,other:old.name,
+          mine:isPlayer(C,p)||isPlayer(C,old),also:who(old.id),start:year(C)+(immediate?0:1),next:C.round+1,...info},
+          immediate?92:kind==='renew'?53:73,'f1','Official');
+        for(const q of n.tips.slice()) {
+          if(q.flavour==='gossip')continue;
+          const same=q.pid===p.id;
+          if(!same&&q.slot!==i)continue;
+          const hit=same && teamAt(q.slot).id===id;
+          const atRisk=q.flavour==='risk';
+          const result=atRisk?(hit?'Retained':same?'Moving on':immediate?'Replaced':'Seat lost'):
+            hit?'Confirmed':same?'Signed elsewhere':'Seat filled';
+          settle(n,q,result,a);
+        }
+        return a;
+      }
+      function checkTips(C,final=false) {
+        const n=C.market.press,m=C.market;
+        for(const q of n.tips.slice()){
+          const first=n.items.find(a=>a.id===q.start);
+          if(!first){n.tips=n.tips.filter(t=>t!==q);continue;}
+          const id=first.team, f=first.data, thread=first.thread, personHere=m.grid[q.slot]===q.pid;
+          const pass=q.flavour==='offer'&&!m.offers.some(o=>o.slot===q.slot);
+          const cooled=q.flavour==='risk'&&personHere&&review(C,person(C,q.pid)).pressure<35;
+          if(final||pass||cooled||C.round>=q.until) {
+            const key=q.flavour==='gossip'?'quiet':cooled?'recover':pass?'withdraw':q.flavour==='risk'?'reprieve':'cold';
+            const done=publish(C,key,first.section,id,thread,{who:f.who,other:f.other,subject:f.subject,index:f.index,from:first.round},
+              pass||cooled?56:21,'f1',q.flavour==='gossip'?'Gossip':'Follow-up');
+            settle(n,q,({quiet:'Unfounded',recover:'Pressure eased',withdraw:'Talks ended',reprieve:'Still racing',cold:'Went cold'})[key],done);
+          }else if(!q.echo && C.round-first.round>=1 && C.round<q.until && q.flavour==='link' &&
+                   m.grid[q.slot]!==q.pid && freeSlot(C,q.slot) && pick(C,'echo'+q.start)<.51){
+            const shortlistNow=shortlist(C,q.slot).slice(0,3);
+            if(!shortlistNow.some(x=>x.p.id===q.pid))continue;
+            const echo=publish(C,'pursuit','Market',id,thread,{who:f.who,other:f.other,from:first.round},
+              51,'f1','Rumour');
+            echo.origin=first.id;echo.verdict='Open';q.echo=true;
+          }
+        }
+      }
+      function risk(C) {
+        const n=C.market.press;
+        const cases=grid(C).map((p,i)=>({p,i})).filter(({p,i})=>freeSlot(C,i)&&!p.retiring&&!next(C,p.id)&&
+          !n.tips.some(q=>q.pid===p.id)&&!n.items.some(a=>a.year===year(C)&&a.k==='risk'&&a.thread===who(p.id)))
+          .map(o=>({...o,r:review(C,o.p)})).filter(o=>o.r.n>=3&&o.r.pressure>=50)
+          .sort((a,b)=>b.r.pressure-a.r.pressure);
+        if(!cases.length)return;
+        const {p,i,r}=cases[0], id=p.team;
+        const a=publish(C,'risk','Market',id,who(p.id),{who:p.name,other:person(C,C.market.grid[i^1]).name,
+          n:r.n,lost:r.losses,pressure:r.pressure,points:r.points,policy:policies[id].text},76,'f1','Analysis');
+        track(C,a,p,i,'risk',3);
+      }
+      function transfer(C) {
+        const n=C.market.press,m=C.market;
+        if(C.round>11)return;
+        const bid=m.offers.find(o=>!n.tips.some(t=>t.slot===o.slot||t.pid===C.driver.id));
+        if(bid && pick(C,'offer')<.75) {
+          const a=publish(C,bid.team===C.team&&!m.reserve?'extension':'offer','Market',bid.team,who(C.driver.id),
+            {who:C.name,start:bid.start,reason:bid.reason},77,'f1','Rumour');
+          track(C,a,C.driver,bid.slot,'offer',3);
+          return;
+        }
+        if(C.round<2 || n.tips.filter(q=>q.flavour==='link').length>=2 ||
+           pick(C,'transfer')>(C.round>=5?.85:.53))return;
+        const seats=m.grid.map((key,i)=>({i,p:person(C,key),id:teamAt(i).id}))
+          .filter(o=>freeSlot(C,o.i)&&!m.offers.some(b=>b.slot===o.i)&&!n.tips.some(q=>q.slot===o.i))
+          .map(o=>({...o,weight:(o.p.retiring||next(C,o.p.id)?1:0)+review(C,o.p).pressure/80+pick(C,'seat'+o.i)}))
+          .sort((a,b)=>b.weight-a.weight);
+        // Check a small number of real market shortlists. A less fancied
+        // candidate can get a mention even when another driver is favourite.
+        for(const {i,p,id} of seats.slice(0,4)){
+          const names=shortlist(C,i).slice(0,3).filter(({p:x})=>x.id!==p.id &&
+            !n.tips.some(t=>t.pid===x.id)&&!n.items.slice(0,55).some(a=>a.thread===who(x.id)&&a.team===id&&a.type==='Rumour'));
+          if(!names.length)continue;
+          const {p:target,v}=names[pick(C,'rank')<.72?0:names.length-1];
+          const a=publish(C,target.series==='f2'?'callup':'link','Market',id,who(target.id),
+            {who:target.name,other:p.name,age:target.age,start:year(C)+1,reason:v.reason,
+              origin:target.series==='f2'?'Formula 2':target.deal?club(target.team):'the reserve pool',
+              rank:target.series==='f2'?v.rank:null},62,'f1','Rumour');
+          track(C,a,target,i,'link',3+Math.floor(pick(C,'duration')*2));
+          return;
+        }
+      }
+      function gossip(C) {
+        const n=C.market.press;
+        if(n.tips.some(q=>q.flavour==='gossip')||C.round>=11)return;
+        const id=sample(C,development.ids,'banter'),t=teamAt(development.ids.indexOf(id)*2);
+        const subjects=['a chrome livery','a new team anthem','an orange helmet','a pit wall chef','a retro race suit','a new team mascot',
+          'a secret kart race','a pink nose cone','a driver documentary','a lucky coffee machine','a sponsor handover','a midnight pit-stop contest'];
+        const index=(n.gossip++ + Math.floor(sh(String(C.market.dev.seed)+'chatter')*subjects.length))%subjects.length;
+        const a=publish(C,'gossip','Paddock',id,'paddock/'+id,{who:t.boss,subject:subjects[index],index},18,'f1','Gossip');
+        track(C,a,null,null,'gossip',2);
+      }
+
+      function longShot(C){
+        const m=C.market,n=m.press;
+        const seats=m.grid.map((pid,i)=>i).filter(i=>freeSlot(C,i)&&!m.offers.some(o=>o.slot===i)&&
+          !n.tips.some(q=>q.slot===i)&&m.grid[i]!==C.driver.id);
+        if(!seats.length)return;
+        const i=sample(C,seats,'idle-seat'),id=teamAt(i).id;
+        const serious=new Set(shortlist(C,i).slice(0,3).map(o=>o.p.id));
+        const p=sample(C,grid(C).filter(p=>p.team!==id&&available(C,p)&&!serious.has(p.id)&&
+          p!==C.driver&&!n.tips.some(q=>q.pid===p.id)&&!p.warned&&!m.passed[p.team]),'idle-name');
+        if(!p)return;
+        const a=publish(C,'longshot','Market',id,who(p.id),{who:p.name,origin:club(p.team),
+          other:person(C,m.grid[i]).name,start:year(C)+1},33,'f1','Gossip');
+        track(C,a,p,i,'longshot',2);
+      }
+      function title(C,e,series) {
+        const n=C.market.press, f1=series==='f1', last=f1?12:calendar.length;
+        const event=C.round, left=last-event;
+        const pointsLeft=f1?25*left:series==='kart'?25*left:
+          calendar.slice(event).reduce((s,k,i)=>s+((i+event)%2?28:11),0);
+        // The same name-based aggregation as the standings, including drivers
+        // who changed seats. A junior player's background world is an F1 table.
+        const st=career.standings(C);
+        if(f1&&SID!=='f1')st.sort((a,b)=>b.points-a.points||b.wins-a.wins||a.best-b.best||a.name.localeCompare(b.name));
+        const [a,b]=st;
+        if(!b)return;
+        function report(a,b,rows,teams,max) {
+          const thread='title/'+series+(teams?'/teams':'/drivers'), prev=n.chases[thread];
+          const margin=a.points-b.points, sealed=margin>max;
+          const change=prev && prev.who!==a.name;
+          const days=event-(prev?.last||0), known=prev?.sealed;
+          const state=n.chases[thread]={who:a.name,margin,last:prev?.last||0,sealed:sealed||known||!left};
+          const data={who:a.name,other:b.name,points:a.points,second:b.points,gap:margin,
+            rows:topRows(rows),left,max,previous:prev?.who,before:prev?.margin,
+            recovered:Math.max(0,(prev?.margin||0)-margin),track:circuit(e.track),teams,
+            mine:teams&&a.team===C.team||!teams&&[a.name,b.name].includes(C.name)};
+          let k;
+          if(!left)k=known?'defend':'champion';
+          else if(!known&&sealed)k='clinch';
+          else if(known||event<2)return;
+          else if(!margin)k='tie';
+          else if(change)k='lead';
+          else if(left===1)k='finale';
+          else if(prev&&prev.margin-margin>=6)k='chase';
+          else if(days>=3&&event>=4)k='leadWatch';
+          if(!k || (teams && !['champion','defend','clinch','finale','lead','tie'].includes(k)))return;
+          state.last=event;
+          publish(C,k,'Titles',a.team,thread,data,(!left||k==='clinch'?98:change||left===1?83:59)-(teams?4:0),series,
+            ['clinch','champion','defend'].includes(k)?'Official':'Analysis');
+        }
+        report(a,b,st,false,pointsLeft);
+        if(!f1)return;
+        const table=TEAMS_F1.map(t=>({name:t.name,team:t.id,points:0,best:99,wins:0}));
+        const map=new Map(table.map(o=>[o.team,o]));
+        for(const race of C.results)for(const row of race.rows) {
+          const v=map.get(row.team);
+          if(!v)continue;
+          v.points+=row.points;
+          if(row.pos===1)v.wins++;
+          if(row.pos)v.best=Math.min(v.best,row.pos);
+        }
+        table.sort((x,y)=>y.points-x.points||y.wins-x.wins||x.best-y.best);
+        report(table[0],table[1],table,true,43*left);
+      }
+      // Tension belongs to the actual pair. Reversals, close fights and a
+      // fight for the win build it. Uneventful weekends let it subside.
+      function garageReport(C,e,series){
+        const n=C.market.press,candidates=[];
+        // F3 and karting have three seats. Score each pairing separately.
+        const duels=[];
+        for(const t of LADDER[series]){
+          const rows=e.rows.filter(a=>a.team===t.id).sort((a,b)=>(a.pos||99)-(b.pos||99));
+          rows.forEach((a,i)=>{for(const b of rows.slice(i+1))duels.push({t,a,b});});
+        }
+        for(const {t,a,b} of duels){
+          const pair=[a.name,b.name].sort(),id=JSON.stringify([series,t.id,...pair]);
+          const h=n.pairs[id]??={count:[0,0],heat:0,seen:0,reported:0};
+          const contested=a.pos&&b.pos, swap=contested&&a.grid>b.grid;
+          const tight=contested&&b.pos-a.pos<=2, reversal=h.won&&h.won!==a.name;
+          const front=tight&&a.pos===1;
+          const time=tight&&!a.est&&!b.est&&a.time!=null&&b.time!=null?Math.abs(b.time-a.time):null;
+          const photo=time!==null&&time>0&&time<1;
+          if(contested){
+            h.count[pair.indexOf(a.name)]++;h.won=a.name;
+          }
+          h.heat=clamp(Math.round(h.heat*.72)+(tight?16:0)+(swap?18:0)+(front?14:0)+
+            (contested&&reversal?10:0)+(photo?14:0),0,100);
+          const cool=h.reported>=48&&h.heat<34;
+          if(!contested||C.round<2||C.round-h.seen<2||(!cool&&h.heat<46))continue;
+          if(series!=='f1'&&!a.player&&!b.player)continue;
+          const f={who:a.name,other:b.name,track:circuit(e.track),pos:a.pos,behind:b.pos,grid:a.grid,alt:b.grid,
+            a:h.count[pair.indexOf(a.name)],b:h.count[pair.indexOf(b.name)],heat:h.heat,photo:photo?time.toFixed(3):null};
+          candidates.push({t,h,f,key:cool?'cool':photo?'photo':swap?'swapOrder':front?'fight':'tension',
+            weight:h.heat+(t.id===C.team?25:0)+(cool?80:0)+pick(C,t.id+'pair')*25});
+        }
+        const best=candidates.sort((a,b)=>b.weight-a.weight)[0];
+        if(!best)return;
+        const {t,h,f,key}=best;
+        h.seen=C.round;h.reported=h.heat;
+        publish(C,key,'Garage',t.id,'duel/'+t.id,f,h.heat>70?70:48,series,'Opinion');
+      }
+      function crowd(C,e,series) {
+        const rows=e.rows.filter(r=>r.pos||r.out);
+        const score=r=>r.out?8:clamp(Math.round(53+(r.grid-r.pos)*4+(r.pos===1?35:r.pos<=3?18:r.pos<=10?5:0)-(r.pen?11:0)),9,97);
+        const n=C.market.press, candidates=[];
+        for(const r of rows){
+          const key=series+'/'+r.name, old=n.mood[key]??50;
+          const now=clamp(Math.round(old*.57+score(r)*.43),4,98);
+          n.mood[key]=now;
+          if(!r.out&&Math.abs(r.grid-r.pos)<3&&r.pos>3&&!r.pen&&!r.player)continue;
+          const recent=n.items.slice(0,26).some(a=>a.section==='Fans'&&a.data.who===r.name);
+          candidates.push({r,old,now,weight:distance(old,now)+pick(C,'crowd'+r.name)*16+(r.player?9:0)-(recent?26:0)});
+        }
+        if(!candidates.length||pick(C,'crowd'+series)<(series==='f1'?.18:.48))return;
+        const {r,old,now}=candidates.sort((a,b)=>b.weight-a.weight)[0];
+        const key=r.out?'fansOut':r.pen?'fansPenalty':old<=43&&now-old>=14?'fansTurn':
+          old>=65&&now-old<=-15?'fansDip':r.pos===1?'fansWin':r.pos<r.grid?'fansGain':
+          r.pos>r.grid?'fansLoss':r.pos<=3?'fansPodium':'fansHold';
+        publish(C,key,'Fans',r.team,'crowd/'+r.team,{who:r.name,track:circuit(e.track),pos:r.pos,
+          grid:r.grid,pen:r.pen,places:Math.abs(r.grid-r.pos),now,old,delta:now-old},23,series,'Fan view');
+      }
+      function race(C,e,series) {
+        const f1=series==='f1',rows=e.rows, first=rows.find(x=>x.pos===1),me=rows.find(x=>x.player);
+        const n=C.market.press,track=circuit(e.track);
+        const winner=first && first.name;
+        const prior=C.results.slice(0,-1).reverse();
+        const streak=first?prior.findIndex(x=>x.rows.find(v=>v.pos===1)?.name!==winner):-1;
+        const run=streak===-1?prior.length+1:streak+1;
+        const format=e.format==='sprint'?'Sprint':e.format==='feature'?'Feature':f1?'Grand Prix':'Final';
+        if(first){
+          const runner=rows.find(x=>x.pos===2), clean=runner&&!first.est&&!runner.est&&runner.time!=null&&first.time!=null;
+          const diff=clean?Math.abs(runner.time-first.time):null;
+          const toppled=prior[0]?.rows.find(v=>v.pos===1)?.name;
+          const ended=toppled&&toppled!==winner?prior.findIndex(x=>x.rows.find(v=>v.pos===1)?.name!==toppled):0;
+          const unbeaten=ended<0?prior.length:ended;
+          const k=diff!==null&&diff>0&&diff<.9?'narrow':unbeaten>=3?'breaker':first.grid>=6?'charge':
+            run>=3?'streak':first.grid===1?(e.format==='sprint'?'reverse':'pole'):'victory';
+          publish(C,k,'Racing',first.team,'race/'+series,{who:winner,other:runner?.name,track,run,grid:first.grid,format,
+            ...(k==='breaker'?{toppled,unbeaten}:{}),
+            margin:diff?.toFixed(3),points:first.points,rows:rows.filter(r=>r.pos&&r.pos<=3).sort((a,b)=>a.pos-b.pos).map(r=>[r.name,'P'+r.pos])},
+            me?.pos===1?90:k==='narrow'||k==='charge'||k==='breaker'?79:54,series,'Result');
+        }
+        if(me&&me!==first) {
+          const team=rows.filter(r=>r.team===me.team&&!r.player);
+          const beaten=team.filter(r=>!me.out&&(r.out||me.pos<r.pos)).length;
+          const starts=prior.map(x=>x.rows.find(v=>v.player)).filter(Boolean);
+          const breakthrough=me.points>0&&starts.length>=3&&!starts.some(x=>x.points);
+          const k=me.out?'out':breakthrough?'breakthrough':me.pos<=3?'podium':me.grid-me.pos>=3?'rally':me.pos-me.grid>3?'fall':me.points?'points':'outside';
+          publish(C,k,'Racing',me.team,who(C.driver.id),{who:me.name,grid:me.grid,num:C.driver.num,pos:me.pos,track,format,points:me.points,
+            beaten,mates:team.length,pen:me.pen,why:me.why,estimate:me.est,wait:starts.length},breakthrough||me.pos&&me.pos<=3?78:me.out?58:39,series,'Result');
+        }
+        if(f1) {
+          const shock=rows.filter(r=>!r.player&&r!==first&&(r.out&&r.grid<=6||r.pos&&r.pos<=10&&r.grid-r.pos>=6))
+            .sort((a,b)=>a.grid-b.grid)[0];
+          if(shock)publish(C,shock.out?'shock':'comeback','Racing',shock.team,'race/'+series,
+            {who:shock.name,grid:shock.grid,pos:shock.pos,places:shock.grid-shock.pos,track,points:shock.points,why:shock.why},51,series,'Result');
+        }
+        garageReport(C,e,series);
+        title(C,e,series);crowd(C,e,series);
+      }
+
+      function junior(C,e) {
+        const n=C.market.press;n.day++;
+        race(C,e,C.series);
+        const r=progress(C),last=career.done(C);
+        const f={who:C.name,rank:r.rank,cut:r.cut,confidence:Math.round(C.confidence),academy:C.driver.academy,
+          grade:r.grade,up:tag(up),track:circuit(e.track)};
+        if(last || (r.supported&&C.confidence<45&&!n.warned)) {
+          n.warned=true;
+          publish(C,last?r.dropped?'lost':r.eligible?'eligible':'hold':'backing','Juniors',C.team,who(C.driver.id),f,86,C.series,'Analysis');
+        }
+      }
+      function prospect(C) {
+        const r=C.round,n=C.market.press;
+        let s=r===9?'kart':r===10?'f3':r===12?'f2':r%2?'f3':'f2';
+        if(s===C.series)s=s==='f2'?'f3':'f2';
+        if(s==='f3'&&r>10)return;
+        const final=r===({kart:9,f2:12,f3:10})[s];
+        if(!final&&pick(C,'youth')<.39)return;
+        const list=standing(C,s),p=final?list[0]:list.slice(0,6).filter(p=>!next(C,p.id)&&
+          !n.items.slice(0,55).some(a=>a.thread===who(p.id))).sort((a,b)=>a.age-b.age||
+          b.pts-a.pts)[0];
+        if(!p?.rounds)return;
+        const entry=publish(C,final?'juniorCrown':p.age<=18?'young':'prospect','Juniors',p.team,who(p.id),
+          {who:p.name,age:p.age,rank:list.indexOf(p)+1,points:p.pts,academy:p.academy,
+            events:p.rounds,leader:list[0].name,gap:list[0].pts-p.pts,
+            rows:list.slice(0,3).map(d=>[d.name,d.pts])},final?64:36,s,final?'Result':'Profile');
+        entry.round=p.rounds;
+      }
+      function regulations(C,preview){
+        const d=C.market.dev,rule=d.change,y=preview?rule.year:d.year;
+        const mode=y===2027?'hybrid':y===2028?'recovery':y===2029?'freeze':y===2030?'reset':
+          rule.major&&preview?'rewrite':preview&&rule.area>=0?'scope':'cycle';
+        publish(C,mode,'Rules',null,'rules',{target:y,stage:preview?'Next season':'This season',
+          rule:preview?rule.title:d.log.find(e=>e.kind==='Winter'&&e.year===y)?.name||'Winter rules',
+          reset:d.reset,area:development.fields[rule.area]||'the chassis'},preview&&rule.major?81:44,'f1','Bulletin');
+      }
+      function workshop(C,previous) {
+        const d=C.market.dev,n=C.market.press;
+        const fresh=[];
+        for(const e of d.log){if(e===previous)break;fresh.push(e);}
+        const weight=e=>(e.id===C.team&&C.series==='f1'&&!C.market.reserve?38:0)+
+          (['Rejected','Delayed','Breakthrough'].includes(e.status)?26:0)+
+          (n.items.slice(0,16).some(a=>a.team===e.id&&a.section==='Tech')?-23:0)+pick(C,'update'+e.id)*20;
+        const greatest=items=>items.sort((a,b)=>weight(b)-weight(a))[0];
+        const chassis=greatest(fresh.filter(e=>e.kind==='Factory'));
+        if(chassis) {
+          const {id,name,detail,status,at}=chassis,t=d.teams[id];
+          const k=({'Below target':'partial',Rejected:'reject',Delayed:'delay',Fitted:'fit'})[status];
+          const order=development.table(d),i=order.findIndex(x=>x.id===id);
+          publish(C,k,'Tech',id,garage(id),{part:name.toLowerCase(),detail,at,track:circuit(roundsF1[at-1]),
+            gain:signedGap(order[i].score-t.start),rank:i+1,spend:t.spent.toFixed(1),budget:t.funds.toFixed(1),
+            mine:C.series==='f1'&&!C.market.reserve&&C.team===id},status==='Fitted'?34:57,'f1','Technical');
+        }
+        const motor=greatest(fresh.filter(e=>e.kind==='ADUO'||e.kind==='Power unit'));
+        if(motor) {
+          const {id,name,detail,status,at}=motor, u=d.units[id], users=development.ids.filter(k=>d.teams[k].pu===id);
+          const key=motor.kind==='ADUO'?'aduo':status==='Breakthrough'?'surge':status==='Rejected'?'dynoFail':
+            development.isFrozen(d.year,at)?'cooling':'engine';
+          publish(C,key,'Tech',users[0],'unit/'+id,{unit:development.names[id],part:name,detail,at,users:users.map(club).join(', '),
+            power:(u.index*development.rules(d.year).ice).toFixed(1),mine:!C.market.reserve&&users.includes(C.team)},
+            key==='surge'?82:54,'f1','Technical');
+        }
+        for(const e of fresh.filter(e=>e.kind==='Supply')) {
+          publish(C,e.status==='Announced'?'programme':e.status==='Renewed'?'supplierStay':'supplier','Tech',e.id,garage(e.id),
+            {part:e.name,detail:e.detail,unit:development.names[d.teams[e.id].pu]},77,'f1','Official');
+        }
+        if(C.round===6) {
+          const t=C.series==='f1'&&!C.market.reserve?d.teams[C.team]:Object.values(d.teams).sort((a,b)=>distance(b.atr,b.early)-distance(a.atr,a.early))[0];
+          publish(C,'testing','Rules',t.id,'rules',{before:t.early,after:t.atr},52,'f1','Bulletin');
+        }
+        if(C.round===8)regulations(C,true);
+        if(C.round===11) {
+          const table=development.table(d);
+          const idx=id=>table.find(a=>a.id===id).score-d.teams[id].start;
+          const id=development.ids.slice().sort((a,b)=>idx(b)-idx(a))[0],t=d.teams[id];
+          publish(C,'gains','Tech',id,garage(id),{gain:signedGap(idx(id)),fitted:t.fitted,failed:t.failed,rank:table.findIndex(a=>a.id===id)+1},61,'f1','Analysis');
+        }
+      }
+      function start(C) {
+        const m=C.market,d=m.dev,prev=m.press,legacy=!prev&&(C.round||C.season>1);
+        if(prev?.v===1&&prev.year===year(C))return C;
+        const n=m.press=prev?.v===1?prev:{v:1,items:[],uses:{},serial:0,day:0,following:[],gossip:0};
+        // Winter softens memories. Retain sentiment for returning drivers and
+        // a little tension for unchanged pairings, but reset the season score.
+        const mood={},pairs={},rosters={f1:grid(C),...m.juniors};
+        for(const [s,drivers] of Object.entries(rosters))for(const p of drivers){
+          const key=s+'/'+p.name,old=n.mood?.[key];
+          if(old!=null)mood[key]=Math.round(50+(old-50)*.55);
+        }
+        for(const [key,h] of Object.entries(n.pairs||{})){
+          const [s,id,...names]=JSON.parse(key);
+          if(names.every(name=>rosters[s].some(p=>p.team===id&&p.name===name)))
+            pairs[key]={count:[0,0],heat:Math.round(h.heat*.35),seen:0,reported:0};
+        }
+        n.day++;n.year=year(C);n.tips=[];n.chases={};n.pairs=pairs;n.mood=mood;n.warned=false;
+        n.last=legacy?d.round:0;
+        const current=C.driver,history=C.history.at(-1),series=C.series,rank=development.table(d);
+        const k=legacy?'welcome':m.reserve?'reserve':history&&(history.series||'f1')!==series?'step':history?'newYear':'first';
+        publish(C,k,series==='f1'?'Market':'Juniors',C.team,who(current.id),{who:C.name,num:current.num,
+          academy:current.academy,age:current.age,prior:history?tag(history.series||'f1'):'',completed:C.round,
+          previous:history?.pos,contract:current.deal?.end},80,series,'Profile');
+        if(!legacy){
+          const leader=rank[0];
+          publish(C,'preview','Tech',leader.id,garage(leader.id),{score:leader.score.toFixed(1),other:club(rank[1].id),
+            margin:(leader.score-rank[1].score).toFixed(2),rows:rank.slice(0,3).map(t=>[club(t.id),t.score.toFixed(1)])},57,'f1','Analysis');
+          for(const t of Object.values(d.teams)){
+            const last=d.history[0]?.units[development.ids.indexOf(t.id)];
+            if(last&&last!==t.pu)publish(C,'debut','Tech',t.id,garage(t.id),{unit:development.names[t.pu],
+              old:development.names[last],output:development.spec(d,t).ice},71,'f1','Technical');
+          }
+        }
+        const context=series==='f1'?C:world(C);
+        regulations(context,false);
+        if(context.round<10){longShot(context);gossip(context);}
+        return C;
+      }
+      function weekend(C,e,prev) {
+        const n=C.market.press;
+        if(n.last>=C.round)return;
+        n.last=C.round;
+        race(C,e,'f1');
+        checkTips(C);
+        if(C.round<12){risk(C);transfer(C);}
+        if([4,8].includes(C.round))longShot(C);
+        if(pick(C,'loose')<.41)gossip(C);
+        prospect(C);
+        workshop(C,prev);
+      }
+      function farewell(C,p) {
+        const n=C.market.press;
+        const a=publish(C,'retire','Market',p.team,who(p.id),{who:p.name,age:p.age,next:year(C)+1},83,'f1','Official');
+        for(const q of n.tips.slice())if(q.pid===p.id)settle(n,q,'Retiring',a);
+      }
+      function released(C,p) {
+        publish(C,'release','Market',p.team,who(p.id),{who:p.name,next:year(C)+1},
+          p===C.driver?90:49,'f1','Official');
+      }
+      function graduate(C,p,team,count) {
+        const a=publish(C,'graduate','Juniors',team,who(p.id),{who:p.name,count,next:year(C)+1,academy:p.academy},44,'f3','Official');
+        a.round=10;
+      }
+      return {start,weekend,junior,announcement,checkTips,farewell,released,graduate};
+    }
+    const press=makePress();
+
+
     const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
-    return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
+    return {press,takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
   }
   career.market=makeMarket();
 
@@ -10777,6 +11393,7 @@ const LIVERIES = (() => {
         `<b>Next race · ${label}</b><h3>${esc(t.name)}</h3>
           <p>${esc(t.country)} · ${car.laps(c)} laps · ${SIM.DRIVERS.length} drivers</p><p>${brief}</p>
           <button class="pri" id="cRace">${feature?'Plan feature race':'Qualify at '+esc(t.name)}</button>`}
+        ${newsroom.entry()}
         <b>Season calendar</b><div class="tableScroll"><table class="cTable"><tr><th>Event</th><th>Circuit</th><th class="n">Pos</th><th class="n">Pts</th></tr>
         ${CAL.map((id,i)=>{
           const e=c.results[i],me=e?.rows.find(x=>x.player);
@@ -10809,7 +11426,7 @@ const LIVERIES = (() => {
       if(next.series!==SER.id){switchCareer(next.series);return;}
       career=next;cView='path';cRound=-1;renderCareer();badge();focusChoice($('cRace'));
     });
-    return {picker,short,schedule,panel,hub};
+    return {picker,short,schedule,panel,hub,carArt};
   })();
 
     // F1 engineering desk. All displayed figures read from the active save.
@@ -11001,8 +11618,577 @@ const LIVERIES = (() => {
     return {entry,back,reset(){tab='';$('cBody').classList.remove('rdPage');}};
   })();
 
+  // Editorial copy lives outside the simulation and its qualifying worker.
+// {tokens} come from the saved issue. The reader escapes the expanded text.
+function createPaddockCopy() {
+  const stories={};
+  function story(key,heads,lead,colour){
+    stories[key]={heads:heads.split('|'),lead:lead.split('|'),colour:colour.split('|')};
+  }
+  story('first','{team} hands {who} a first shot in {series}|Meet {who}, the new name at {team}|A fresh face behind the visor of number {num}|The first chapter for {who} starts at {team}|{who} takes the long way to the front',
+    'At {age}, {who} has a place at {team} and a number on the entry list. The first {series} outing will give us a proper look at the new pairing.',
+    '{background} Qualifying will give the garage its first direct comparison.|{background} The most useful yardstick in the opening rounds will be the other side of the garage.');
+  story('newYear','{who} starts again in {team} colours|Another crack at {series} for {who}|{team} sets the stage for {who} in {year}|New season, familiar number for {who}|Where does {who} go from here?',
+    'Number {num} is back on the {series} grid. {past} {team} will run {who} in {year}.','{background} The standings are back to zero. The team has last year’s results on file.|{background} A winter of changes makes early comparisons particularly interesting.');
+  story('step','From {prior} to {series} for {who}|The next rung for number {num}|{team} brings {who} up from {prior}|Promotion secured as {who} joins {team}',
+    'A place in {series} is the reward for finishing P{previous} in {prior}. {who} will race for {team} in {year}.','{background} A new field means a new reference point for the rookie.');
+  story('reserve','{who} faces a wait for a race seat|Testing duties for {who} as the grid fills up|The comeback route for {who} starts in testing|No place on the starting grid for number {num}',
+    '{who} opens {year} in the F1 reserve pool. For now the job is to make an impression during testing.',
+    'A driver change during the season could put a reserve straight into the race. The other route back is a contract for next year.');
+  story('welcome','The paddock catches up with {who}|All eyes on the next chapter for {who}|Inside the {year} season with {who}',
+    'Coverage begins here, with {completed} race results already recorded in the current {series} season. {who} is on our watchlist.',
+    'Results and contracts carry over. The news archive starts from this edition.');
+  story('preview','{team} sets the winter benchmark|First look at the {year} pecking order|{other} chasing {team} before a wheel turns|The numbers put {team} ahead at launch|Winter honours go to {team}',
+    'The opening car index puts {team} first on {score}, with {other} just {margin} index points away. This comparison uses a balanced circuit and leaves driver ability out.',
+    'A car that looks ordinary here may be a handful to pass at Monzza. The long straights put a premium on drag and engine power.|The first test for the order will be Sakheer. Braking and tyre wear matter more there than the launch table suggests.');
+  story('link','{team} weighs a move for {who}|{who} emerges as an option at {team}|Could {who} take the seat held by {other}?|{team} looks beyond {other} as talks draw closer|A route to {team} opens for {who}|{who} enters the conversation at {team}|{other} faces fresh competition from {who}|The name that keeps coming up at {team}',
+    'Sources in the paddock put {who} on the list for a {start} seat at {team}. The drive in question is currently held by {other}.|{team} is considering {who} for next year, according to people close to the search. {other} has the seat today.',
+    'The case for the {age}-year-old rests on {reasonLower}. An agreement would still need both sides to settle on terms.|The interest reaches as far as {origin}. The case for a move centres on {reasonLower}, but other names remain in play.');
+  story('callup','{team} casts an eye over F2’s {who}|From P{rank} in F2 to a seat at {team}?|A fast track to F1 could open for {who}|The junior making a case for the {team} drive|{other} has competition from the junior ranks',
+    '{who} is P{rank} in Formula 2 and features among the options for {team} in {start}. {other} currently occupies the seat.',
+    'At {age}, the prospect offers a different profile. The question for {team} is how much rookie learning time it can afford.|The scouting case centres on {reasonLower}. A place on the list still leaves a lot of ground to cover.');
+  story('longshot','One photograph, two coffees and a rumour about {team}|Why {who} has been linked with {team} overnight|The seating plan that put {who} in the {team} conversation|A borrowed umbrella fuels talk of a move to {team}|A familiar face at the wrong motorhome?|Is the {who} story as thin as it sounds?|One paddock sighting puts {team} in the spotlight',
+    'The latest theory has {who} leaving {origin} for {team} in {start}. {clue} That is the entire case so far.',
+    'Nobody has produced evidence of a meeting about the seat held by {other}. Take this one with a very large pinch of salt.|It only takes a few steps to get from one hospitality unit to the next. A contract takes rather more work.');
+  story('pursuit','{team} link persists for {who}|Still in the frame after round {from}|{who} remains a possibility for {team}|No answer yet on the seat held by {other}',
+    'We first reported the connection in round {from}. {who} is still among the names being weighed up for the seat at {team}.',
+    'There is still room for talks to go either way. The seat has yet to be committed for next season.');
+  story('offer','{team} makes a play for {who} behind closed doors|Talks pick up between {team} and {who}|Could {who} be on the move to {team}?|{who} has a decision to make as {team} circles|Interest from {team} gathers pace',
+    'An approach from {team} has put {who} into the picture for {start}. The parties have yet to announce an agreement.',
+    'The attraction for the team is {reasonLower}. The next word belongs to the driver.|People around the deal point to {reasonLower}. Terms could still change before a decision.');
+  story('extension','{team} wants another year with {who}|Renewal talks open for {who}|{who} and {team} discuss a longer stay|A familiar face tops the list at {team}',
+    'A continuation into {start} is on the table for {who}. The case for keeping the partnership together rests on {reasonLower}.',
+    'The offer leaves the driver with a choice. News of a signature would settle one of the questions for next year.');
+  story('risk','Pressure mounts on {who} at {team}|How much time will {team} give {who}?|{other} sets the standard as {who} faces scrutiny|The seat at risk inside {team}|A difficult run puts {who} in the spotlight|{team} has a decision to make over {who}|Another uncomfortable debrief for {who}',
+    '{who} has lost {lost} of the last {n} race comparisons against the other car and scored {pts} in that spell. The contract is up for review this season.',
+    '{policy} The next few results could change the picture. No replacement has been announced.|{policy} The surest way to ease the pressure is to beat {other}.');
+  story('recover','{who} takes the heat out of the seat debate|Breathing room for {who} at {team}|The numbers turn back in favour of {who}',
+    'The performance pressure on {who} has eased since our round {from} report. The driver is still racing for {team}.',
+    'The team will keep assessing the latest results as older ones drop out of the review period.');
+  story('reprieve','{who} still in place after a tense spell|The axe stays in the cupboard at {team}|{team} keeps faith with {who} for now|{who} rides out the first wave of speculation',
+    'Our round {from} report flagged a vulnerable seat. {who} remains in the car at {team}.',
+    'A stay of execution says little about next year. The points and the comparison with the other car still matter.');
+  story('cold','Trail goes cold on the {who} story|The {team} move that never caught fire|No breakthrough for {who} at {team}|Silence follows the {who} speculation|The noise around {team} dies down|{who} to {team}? Little to show for it',
+    'The link between {team} and {who} has gone quiet since {when}. No agreement emerged in that time.|We have been following the {who} story since {when}. There is still no deal to report at {team}.',
+    'We are closing this line of reporting unless fresh evidence emerges.|This is where the trail ends for now. A future approach would be a separate development.');
+  story('withdraw','Talks between {team} and {who} end without a deal|The door closes at {team} for {who}|{team} moves on after talks with {who}|No agreement between {who} and {team}',
+    'The approach we reported in round {from} is no longer on the table. {who} has not agreed to those terms with {team}.',
+    'The two sides can now look at other options.');
+  story('sign','{team} signs {who} for {start}|Deal done as {who} joins {team}|{who} commits to {team} through {end}|A new name on the {team} entry for {start}|{team} gets its driver in {who}|{who} secures the {team} seat|{team} names {who} alongside its plans for {start}|The {team} vacancy goes to {who}',
+    '{team} has confirmed {who} for {start}. The deal runs through {end} and covers the seat currently held by {other}.|{who} will take over from {other} at {team} in {start}. The contract ends after the {end} season.',
+    'The team cited {reasonLower}. {departure}|{departure} That gives the new pairing time to plan for winter testing.');
+  story('renew','{who} stays at {team} through {end}|{team} keeps {who} on board|Another season together for {who} and {team}|{who} shuts the door on a winter move|Continuity wins the argument at {team}|{team} locks down the seat of {who}|{who} puts pen to paper for {start}|{team} sticks with a familiar face|{who} agrees fresh terms at {team}|No change of colours for {who}|{team} extends its partnership with {who}|{who} settles the question of next year',
+    'The agreement keeps {who} at {team} for {duration}. It comes into effect in {start}.|{who} will keep the same seat in {start}. The new deal with {team} runs through {end}.|{team} has confirmed a renewal for {who}. The new term covers {duration} from {start}.',
+    'The team’s case for keeping the driver centres on {reasonLower}. Every rival looking for a driver can cross one name off the list.|The decision gives the engineers a familiar voice for winter development. The deciding factor was {reasonLower}.|{team} pointed to {reasonLower} as the reason to continue together.');
+  story('promote','F1 beckons for {who} after {team} deal|{team} picks {who} from Formula 2|{who} graduates to the top flight|The F2 gamble that {team} is willing to take|{team} hands {who} a first F1 contract',
+    'Formula 2 driver {who} will step up to F1 with {team} in {start}. The seat is currently occupied by {other}.',
+    'The agreement runs through {end}. The first benchmark will be the driver in the other car.');
+  story('swap','{team} promotes {who} and sends {other} the other way|{who} gets the call as {other} heads to {destination}|A straight swap changes two garages at once|{team} shuffles the pack before round {next}',
+    '{who} will take over at {team} from round {next}. {other} moves to {destination} as part of the same agreement.',
+    'Both drivers have to learn a different car in the middle of the season. Points already scored stay on the books.');
+  story('sacked','{team} drops {other} mid-season|{who} replaces {other} with immediate effect|{other} loses the {team} seat|{team} runs out of patience with {other}',
+    '{team} has ended its partnership with {other} after a run of results below expectations. {who} takes over for round {next}.',
+    '{arrival} The replacement has the rest of the season to make a case for staying.');
+  story('recall','{team} calls on {who} to fill the vacancy|{who} steps in after the {destination} recall|{team} names a replacement for {other}',
+    'With {other} recalled by {destination}, {team} has turned to {who} for round {next}.',
+    'A move at one team has changed the line-up at two. The new pairing gets to work immediately.');
+  story('retire','{who} to retire at the end of {year}|One last campaign for {who}|{team} prepares for life after {who}|{who} sets a date for the final farewell',
+    'At {age}, {who} has decided to make this the final F1 season. The driver will see out the campaign with {team}.',
+    'The decision puts a {next} seat in play. The timing gives the team the second half of the season to find a successor.');
+  story('release','{team} and {who} part ways|{who} leaves the {team} line-up|No race seat for {who} in the new grid|{who} heads for the reserve pool|{team} opts against a new deal for {who}',
+    '{who} leaves {team} at the end of {year} without a race seat for {next}.',
+    'A return now hinges on an opening elsewhere. A mid-season vacancy can change the picture quickly.');
+
+  const result='The win adds {pts} to the tally for {who}. {runner}|{runner} {who} takes home {pts} from the {format}.';
+  story('victory','{who} takes the flag at {track}|{team} on top as {who} wins in {track}|{track} belongs to {who}|Full marks for {who} at {track}|{who} delivers for {team} in the {track} {format}|{who} wins for {team} at {track}|{who} turns P{grid} into victory|{who} takes the top step in {track}|From the {gridWord} row to the top step for {who}|{team} celebrates a win at {track}',
+    '{who} started from P{grid} and came through to win the {series} {format} at {track}.|A start from P{grid} left work to do. {who} made up the ground to take the {track} {format}.',result);
+  story('pole','Pole to victory for {who} at {track}|{who} converts the best seat on the grid|{team} turns P1 into a win at {track}|The perfect bookends for {who}|{who} starts first and finishes first|{track} pole pays off for {team}|{who} makes the most of clear air at the start|First on the grid, first at the flag',
+    'The front row gave {who} the best possible starting position at {track}. The {team} driver took the flag in first place.|{who} won the {track} {format} after starting at the head of the field.',result);
+  story('reverse','From the front of the reverse grid to victory|{who} capitalises on the sprint start|The {track} sprint goes to {who}|{team} makes the most of the reverse grid',
+    '{who} started at the head of the reversed group in the {track} sprint and took the flag in first place.',result);
+  story('charge','From P{grid} to victory for {who}|{who} cuts through the pack at {track}|A win from the {gridWord} row for {team}|{track} rewards a remarkable climb by {who}',
+    '{who} began the {format} in P{grid}, with {placesWon} cars ahead. By the flag at {track} the {team} entry was first.',result);
+  story('streak','{who} makes it {run} in a row|The winning run rolls on for {who}|Who can stop {who}?|Another win for {who} leaves the field chasing|{track} extends a streak for {who}|{who} keeps a firm grip on the top step',
+    'A start from P{grid} and a win at {track} make it {run} successive victories in {series} for {who}.',result);
+  story('breaker','{who} ends the winning run of {toppled}|A different winner at last as {who} strikes|{track} brings the streak to a halt|The run ends at {unbeaten} for {toppled}|{team} breaks the sequence at {track}',
+    'For {unbeaten} races in a row, {toppled} was the name at the top of the results sheet. That run ended when {who} won the {track} {format} from P{grid}.',result);
+  story('narrow','Just {margin}s separates the top two at {track}|{who} edges {other} at the flag|{team} wins a thriller by {margin}s|{other} misses out by a fraction at {track}|A finish worth replaying at {track}',
+    'The timing screen gave {who} the win over {other} by {margin} seconds in the {track} {format}.',
+    '{who} started P{grid}. The final classification awards the winner {pts}.');
+  story('out','{track} ends early for {who}|No chequered flag for {who} at {track}|{team} loses number {number} before the flag|{who} retires from the {track} {format}|A weekend to put behind {who}',
+    '{who} started P{grid} in the {format} at {track} and failed to finish. {reasonOut}',
+    'The championship tally from this race is {pts}. A single retirement carries less weight in a performance review than a pattern of poor finishes.');
+  const comparison='{garageLine} The team will weigh the result against the original grid positions.|{garageLine} {penalty}';
+  story('breakthrough','First points of the season for {who}|{who} gets off the mark at {track}|At the {attempt} attempt, {who} breaks through|The wait for points ends for {who}|P{pos} changes the season for {who}',
+    'After {wait} starts without a point this season, {who} scored {pts} for {team} at {track}. The {series} driver went from P{grid} to P{pos}.',comparison);
+  story('podium','{who} on the podium in {track}|P{pos} gives {team} something to celebrate|{who} takes home a trophy from {track}|A top-three finish for {who}|A podium and {pts} for {who}',
+    '{who} took P{pos} for {team} from P{grid} on the {track} grid. That finish was worth {pts}.',comparison);
+  story('rally','{who} claws back {placesWon} places in {track}|From P{grid} to P{pos} for {who}|A recovery drive from {who} earns P{pos}|{who} makes up ground in the {track} {format}|An afternoon of progress for {who}',
+    '{who} gained {placesWon} positions from the start at {track}. The result puts {pts} on the board for this race.',comparison);
+  story('fall','{who} slips from P{grid} to P{pos}|{track} leaves {who} counting lost places|A promising grid slot goes begging at {team}|{who} gives up {lostPlaces} places in the {format}|A difficult run to the flag for {who}',
+    'After lining up P{grid}, {who} finished P{pos} at {track}. The result brought in {pts}.',comparison);
+  story('points','{who} pockets {pts} at {track}|P{pos} adds points for {team}|{who} comes away from {track} with {pts}|{team} adds to the tally in {track}|{who} puts P{pos} on the board|Points on the road for {who}|A scoring finish for {who} in the {format}|{track} pays out for {who}',
+    'The {track} {format} yielded {pts} for {who}. The {team} car started P{grid} and finished P{pos}.|From P{grid} on the grid at {track}, {who} brought the {team} entry home in P{pos} for {pts}.',comparison);
+  story('outside','No points for {who} in {track}|{who} takes P{pos} in the {format}|The points stay out of reach for {who}|P{pos} leaves {who} empty-handed|{team} driver {who} finishes outside the points|{who} takes the flag in P{pos}|Inside the numbers behind P{pos} for {who}|{track} offers little reward for {who}|Grid to flag with {who} at {track}|How {who} fared in the {track} {format}|{who} signs off from {track} with P{pos}|{who} searches for a way into the points',
+    'Starting P{grid} at {track}, {who} came home in P{pos}. The result fell outside the points-paying positions.|The final classification at {track} lists {who} in P{pos} after a start from P{grid}.',comparison);
+  story('shock','{who} out after a top-six start|{team} loses a front-runner in {track}|From P{grid} to retirement for {who}|{track} takes a toll on {team}',
+    '{who} started the race in P{grid} and retired at {track}. {reasonOut}','The retirement cost a chance to convert a strong grid position into points.');
+  story('comeback','{who} picks up {places} places at {track}|A charge into the points for {who}|{team} finds an unlikely scorer at {track}|The recovery drive behind the podium battle',
+    '{who} went from P{grid} to P{pos} in the final classification at {track}.','The drive was worth {pts}. A swing that large can do wonders for a driver’s standing in the team.');
+  const standings='After {track}, {who} leads the {series} {contest} on {pts}. {other} is second on {second}.|The latest {series} {contest} table has {who} on {points} and {other} on {second}. The gap is {gapPts}.';
+  story('tie','Nothing between {who} and {other} on points|Countback puts {who} ahead|Level at the top of the {series} {contest}|A dead heat on points after {track}',
+    '{who} and {other} leave {track} tied on {pts} in the {contest}. The current tiebreak places {who} first.','{runIn}');
+  story('lead','{who} takes over at the top|{previous} loses the {series} {contest} lead|A new leader after {track}|{who} turns the {contest} race around|The lead changes hands in {series}|{who} dislodges {previous} at the summit|{track} upends the title order|Advantage {who} in the {contest}',standings,
+    '{previous} held the lead going into the round. {runIn}');
+  story('leadWatch','{who} holds a {gap}-point advantage|What will it take to catch {who}?|The gap to {who} stands at {gapPts}|{other} has work to do in the {contest}|The {series} title picture after {track}|{who} keeps the chasing pack at bay|{other} still in the hunt with {left} to go',standings,
+    '{runIn} A run of strong finishes from {other} could still put pressure on the leader.');
+  story('chase','{other} closes in on {who}|The {contest} gap shrinks to {gapPts}|{who} sees the cushion cut by {recovered}|{track} breathes life into the {contest}|{other} takes a bite out of the lead|A narrower margin for {who} after {track}',standings,
+    'The gap to second stood at {before} before this round. {runIn}');
+  story('finale','One race left to settle the {series} {contest}|{who} or {other}? It comes down to the finale|{gapPts} between the top two with one to go|The {series} {contest} goes to the wire',standings,
+    '{runIn} Matching the challenger’s score would be enough for {who}.');
+  story('clinch','{who} seals the {series} {contest} early|Championship secured for {who} with {left} to spare|{who} ends the title fight at {track}|The {series} {contest} belongs to {who}',standings,
+    'The {gap}-point margin is now bigger than the {max} points still available. Nobody can catch the leader.');
+  story('champion','{who} wins the {year} {series} {contest}|Champion at the flag as {who} takes the crown|{who} seals the title in {track}|The final word in the {contest} goes to {who}|{who} crowned at the end of a long campaign',
+    '{who} finishes the {series} {contest} on {pts}. {other} takes second on {second}.','{finalGap} The full podium in the championship is below.');
+  story('defend','Champion {who} finishes the season on {pts}|How {who} closed out a title-winning season|Final margin settled in the {series} {contest}|{who} signs off with the trophy',
+    '{who} had already secured the {series} {contest} before {track}. The final totals are {points} for the champion and {second} for {other}.','{finalGap}');
+  const duel='At {track}, {who} started P{grid} and finished P{pos}. {other} went from P{alt} to P{behind}. Their race comparison now reads {a}–{b} when both finish.';
+  story('photo','Only {photo}s between the {team} cars|{who} edges {other} in a garage showdown|One team, two cars and {photo}s at the line|The team battle that went to the final metre',duel,
+    'The gap was just {photo} seconds on corrected time. That is little comfort for the driver on the wrong side of it.');
+  story('swapOrder','{who} overturns the starting order at {team}|The team-mate battle swings towards {who}|{other} starts ahead but finishes behind|A change of order inside {team}|Who has the upper hand at {team}?',duel,
+    'Starting ahead used to be the easy part of the argument. The drivers now have very different reasons to want a look at the data.|The next debrief has a ready-made talking point. How hard should team-mates race each other?');
+  story('fight','A fight at the front puts {team} on edge|{who} takes the glory as {other} stays close|No easy way to split the {team} garage|Can {team} keep both drivers happy?',duel,
+    'With a win on the line, the same garage has two good reasons to celebrate and two sets of data to pick apart. Who had the pace to lead?');
+  story('tension','The temperature is rising at {team}|{who} and {other} give the pit wall a headache|A rivalry takes shape inside {team}|How long can {team} let them race?|The hardest opponent is in the next garage|The scrap for status at {team}',duel,
+    'Recent finishes have put the two crews under a microscope. It is easy to read tension into that run. Only the results are public.|The pit wall has two drivers with plenty to prove. Two cars fighting for the same piece of track put the team in a difficult position.');
+  story('cool','A quieter weekend inside {team}|Breathing space for the {team} pit wall|The {team} rivalry eases off|Less heat in the battle between {who} and {other}',duel,
+    'The intensity of their recent battles has eased. The next close finish could bring the debate straight back.');
+
+  const profile='{who} is P{rank} for {team} with {pts} after {events} scored {meetings} in {series}. {academyLine}';
+  story('young','At {age}, {who} is already in the {series} conversation|{team} has a youngster worth watching|A teenager to follow in {series}|The next name to learn is {who}|A strong showing at {age} for {who}',profile,
+    'The next test is consistency. A scouting file gets a lot more interesting when the same name keeps appearing near the front.|{youthGap} There is time on this driver’s side.');
+  story('prospect','{who} makes a case for the next step|Scout report on {team} prospect {who}|The junior catching the eye in P{rank}|Keep an eye on {who} in {series}|Where could {who} go next?|One for the notebook at {team}',profile,
+    '{youthGap} Progress also depends on which seats open up over the winter.|{youthGap} The timing of the next vacancy could make all the difference.');
+  story('juniorCrown','{who} takes the {series} crown|A title for {who} in the junior ranks|{team} celebrates the {series} title|{series} honours go to {who}',
+    '{who} has finished top in {series} for {team} on {pts}. {academyLine}',
+    'At {age}, the champion has given the scouts a performance to remember. The next move depends on the seats available.');
+  story('graduate','An F2 seat awaits {who}|{team} takes a chance on a rising F3 talent|{who} joins the F2 intake for {next}|Moving day for {who} after F3',
+    '{who} is one of {count} drivers making the step from F3 to F2. The destination is {team} for {next}.','{academyLine} A winter of preparation separates the new recruit from the first sprint.');
+  story('backing','{academy} puts {who} under the microscope|Backing in doubt for {who}|A nervous wait inside the {team} garage',
+    'Support for {who} stands at {confidence} out of 100 after {track}. {academy} is keeping a close eye on the season.',
+    'A year-end score below 35 costs the driver that backing. A run of clean finishes against the other cars in the team could still turn it around.');
+  story('lost','{who} loses academy backing|{academy} cuts ties with {who}|A tougher route ahead for {who}',
+    '{academy} has ended its backing for {who} after a P{rank} finish in {series}. The final confidence score was {confidence} out of 100.',
+    'The old programme can no longer help place the driver. Results will carry more weight when teams compare candidates.');
+  story('eligible','{who} earns a shot at {up}|The results are in and {who} clears the promotion bar|A step closer to {up} for {who}',
+    '{who} finished P{rank} in {series} with a performance grade of {grade}. That clears the sporting criteria for {up}.',
+    'The next question is which teams have room. A promotion still depends on the driver securing a seat.');
+  story('hold','Another season of learning ahead for {who}|{up} must wait for {who}|Work left to do after P{rank} in {series}',
+    'P{rank} and a performance grade of {grade} have left {who} short of the full promotion criteria.',
+    'A driver needs points, a top-{cut} finish, a grade of at least 65 and finishes in two thirds of the races.');
+  const workshop='The new part is the {part} for round {at} at {track}. {detail}.';
+  const budget='{team} has committed {spend} million dollars of a {budget} million parts budget.|The car now ranks P{rank} on the balanced circuit index. The change from launch is {gain}.';
+  story('fit','{team} clears the {part} for {track}|Inside the latest {team} upgrade|New hardware for {team} at {track}|The {part} gets the green light|{team} bolts on the latest factory delivery|{track} debut for the new {team} package|What changed on the {team} car?|A fresh specification leaves the {team} factory|The development race reaches {team}|{team} brings a new solution to {track}',workshop,budget);
+  story('partial','{team} misses its target with the {part}|A smaller step than promised for {team}|{team} finds only part of the expected gain|Testing takes the shine off the new {part}',
+    '{team} will run the new {part} at {track}. Testing delivered less than the designers expected. {detail}.',budget);
+  story('reject','{team} shelves the {part}|A costly false start at {team}|Why the latest {team} upgrade will stay in the garage|Back to the old specification for {team}|{team} abandons a planned change for {track}|A failed test dents the {team} budget',
+    'The {part} failed to make the cut for {track}. {detail}.|Engineers at {team} rejected the {part} before round {at}. {detail}.',
+    'The cost still counts against this year’s allowance. The team has committed {spend} million of its {budget} million parts budget.');
+  story('delay','{team} sends the {part} back for another try|A redesign delays the {team} upgrade|The factory misses its {track} deadline|Another week on the bench for the {part}',
+    'The {part} will miss its planned debut in round {at}. {detail}',budget);
+  story('gains','{team} tops the development table|The most improved car on the grid belongs to {team}|Who found the most pace this season?|The biggest step from winter testing to round 12',
+    '{team} has moved {gain} index points since launch. Its car now sits P{rank} on the balanced circuit comparison.',
+    'The factory fitted {fitted} packages and rejected {failed}. Engine revisions also count towards the change in the car index.');
+  story('aduo','{unit} earns extra testing time|How much ground can {unit} recover?|The engine review gives {unit} room to work|{unit} qualifies for development relief|The latest ADUO numbers for {unit}',
+    'The round {at} review measured an {part} for {unit}. {detail}',
+    'The test compares combustion performance. Extra bench hours can improve the chances of passing durability tests. Any gain still has to be earned.');
+  const shared='The same specification goes to every supplied team. The current list includes {users}.';
+  story('engine','{unit} clears a new engine specification|Revised {unit} hardware for round {at}|A step forward on the dyno for {unit}|New parts leave the {unit} engine shop|{unit} finds more combustion power|What the latest {unit} revision delivers',
+    '{unit} has signed off its latest revision. {detail} Combustion output now measures {power} kW.',shared);
+  story('surge','A breakthrough on the dyno for {unit}|Big power gain puts {unit} back in the conversation|{unit} lands a major upgrade|The engine step that could shift the order',
+    'The {unit} test programme delivered one of the bigger gains of the season for round {at}. {detail} Output now stands at {power} kW.',shared);
+  story('dynoFail','Durability stops the latest {unit} engine|{unit} keeps its old specification|A setback in the {unit} test cell|The {unit} revision that failed on the bench',
+    '{unit} could not sign off {part} for round {at}. {detail}',
+    'The test cost time and money. The existing unit stays at {power} kW for {users}.');
+  story('cooling','{unit} works around the freeze with a reliability fix|New cooling seals for {unit}|Keeping the V6 alive at {unit}',
+    'The latest {unit} work focuses on cooling. {detail}',shared);
+  story('programme','{team} backs a new works engine|Factory plans give {team} a route to independence|A new engine project takes shape at {team}',
+    '{team} has announced the {part}. {detail}','The current car still runs on {unit} power. The engineering challenge will be fitting a completely different package into the next design.');
+  story('supplierStay','{team} keeps faith with {unit}|Same engine partner for {team}|{team} extends the {unit} supply agreement|Continuity in the engine bay for {team}',
+    '{team} has confirmed {part}. {detail}','The engineers can carry their existing installation knowledge into the next design.');
+  story('supplier','{team} sets a date to leave {unit}|A change of engine partner for {team}|{team} signs up for {part}|The next {team} car will have a different heartbeat|A supply shake-up at {team}',
+    '{team} has confirmed {part}. {detail}','Until the change, the team will continue racing with {unit}. New cooling and packaging requirements can cost development time over winter.');
+  story('debut','{team} rolls out with {unit} power|The first {unit} installation at {team}|A new engine era begins at {team}|First look at the {team} and {unit} partnership',
+    '{team} has changed from {old} to {unit}. The opening combustion specification delivers {output} kW.',
+    'The first few circuits should reveal how well the chassis and power unit work together.');
+  story('testing','New tunnel allocation for {team}|Aero testing limits reset after round six|What the halfway table means for {team}|Wind tunnel hours follow the standings|The mid-season testing reshuffle explained',
+    '{team} started at {before}% of the standard aero testing allowance. Its share for the second half is {after}%.',
+    'Lower-placed teams have more time for wind tunnel and computational work. The new limits apply to fresh aero projects.');
+  story('hybrid','Hybrid power shifts towards the V6|How the {target} energy rules change a lap|A bigger energy window for the V6 era',
+    'The {target} package allows 4.5 MJ of usable energy. Normal deployment is capped at 300 kW and overtake mode allows 350 kW.',
+    'F1 teams are balancing usable battery charge against the higher combustion contribution. The first pressure point is the end of a long straight.');
+  story('recovery','More V6 power for {target}|What changes when the battery reaches 5 MJ?|A new recovery limit for the {target} grid',
+    'The combustion reference rises to 450 kW for {target}. Recovery reaches 400 kW with a 5 MJ usable window.',
+    'The teams have until halfway through {target} to find extra V6 performance. The freeze starts at round seven.');
+  story('freeze','V6 performance frozen for {target}|One last season for the hybrid V6|Engine builders turn their attention to the V8',
+    'The V6 performance freeze covers all of {target}. Manufacturers can still work on reliability.',
+    'The chassis factories can keep finding performance. A car that gives up power may need a particularly efficient rear wing.');
+  story('reset','The V8 returns in {target}|A new soundtrack and a new order for F1|Inside the 2.1-litre turbo V8 changeover|A clean sheet for the {target} cars',
+    'The {target} formula pairs a turbo V8 with 100 kW of regular electrical deployment and another 100 kW for overtaking.',
+    'This career also resets much of the chassis design. The most useful development work may be the part a team chose to save for winter.');
+  story('scope','{rule} puts {area} in the spotlight|A change of direction for {target}|F1 teams face a partial reset on {area}',
+    'The {target} change targets {area}. The factories will carry less of their advantage in that area into the new car.',
+    'Other departments keep more of this season’s work. The best response depends on where each team is already strong.');
+  story('rewrite','A new chassis formula for {target}|A clean sheet looms for the whole grid|F1’s biggest design change in years is coming',
+    'The {target} package rewrites the chassis rules. All six departments face a substantial loss of carry-over.',
+    'The next car takes a bigger share of the budget. Smaller teams with extra testing time may have a chance to close the gap.');
+  story('cycle','{target} rules in focus as teams plan for {reset}|Inside the {target} rule book|The next big chassis deadline is {reset}|Where the factories will spend testing time',
+    'The entry for {target} on the regulation calendar is “{rule}”. The next full chassis cycle is scheduled for {reset}.',
+    'Designs that survive a regulation change leave more budget for refinements elsewhere.');
+
+  // Fictional voices. Each post refers back to the race that sparked it.
+  const fanReport='Supporters gave {who} a score of {now} out of 100 after {track}, compared with {old} going into the race. {fanFinish}|{fanFinish} After {track}, our fan panel rated {who} at {now} out of 100. The previous score was {old}.';
+  story('fansWin','The {team} end of the grandstand has its say|{who} wins over the crowd in {track}|The view from the stands as {team} wins|What a win means to the {team} faithful',
+    fanReport,'That last lap took years off me and I knew the result when I watched it back.|I kept the timing screen open for ten minutes just to see our name at the top.|Someone tell the podium crew we’ll have the same again next week.|I said we should have gone for a different driver. I have gone back and deleted that post.');
+  story('fansOut','Fans rally round {who} after retirement|Frustration in the {team} grandstand|A long trip home for the {who} fans|The {team} faithful debate another chance',
+    fanReport,'Put the pitchforks down. We need to hear what happened first.|Can we get a race with a finish next time? My Sunday plans depend on it.|Half my row stayed right to the flag. Give us a reason to bring the banner back.|I’ll judge a driver over a season. I’ve seen enough comebacks to know better.');
+  story('fansPenalty','The call that split the {team} fans|Supporters debate the penalty for {who}|The stewards have company in the comments',
+    fanReport,'The rule is the rule until it’s our car, apparently.|I would like to see that one more time from the other car before I make my mind up.|Everyone in my row became a steward at exactly the same moment.');
+  story('fansGain','The {team} fans loved that climb|A recovery worth the price of a ticket|{who} has the grandstand talking|The drive the timing screen could barely follow|Supporters pick out a charge from P{grid}',
+    fanReport,'Imagine what happens if we start a bit further forward next time.|I went to get a drink and spent the next lap asking everyone how we got up there.|I was counting places on my fingers. Best afternoon I’ve had at the track in ages.|That drive deserved more airtime. I watched most of it on the timing screen.');
+  story('fansLoss','From P{grid} to P{pos} and a divided grandstand|Hard questions from the {team} fans|Supporters want answers after {track}|Where did the places go for {who}?|A tough watch for the {team} faithful',
+    fanReport,'Before we blame the driver, can we talk about what that car was like in traffic?|I had the finishing order planned out before the lights went out. That was my first mistake.|Getting it right over one lap is only half the job.|I would trade the early excitement for a quiet race and a decent result.');
+  story('fansTurn','{who} wins back the doubters|The {team} fans change their tune|A good day to dig out old predictions|The grandstand swings back behind {who}|A reason for the {team} faithful to believe again',
+    fanReport,'I owe the driver an apology. I had the reserve in that car by Tuesday.|The banner never went in the bin. I just left it in the boot for a few weekends.|Look who’s back in all the profile pictures.|That was the drive I knew we had in us.');
+  story('fansDip','A reality check for the {team} faithful|A sharp turn in the verdict on {who}|One result at {track} takes the shine off|Doubts creep in after P{pos}',
+    fanReport,'Are we allowed to be disappointed yet?|I still rate the driver. I want to know what went wrong between the grid and the flag.|Suddenly all the people who said we’d struggle have found their passwords.|I think we all got a little carried away.');
+  story('fansPodium','A trophy for {who} and a debate in the stands|Was there more on offer than P{pos}?|P{pos} has the {team} crowd split|The view from the rostrum looks different from the stands|How the {team} fans saw the fight for the podium|How much is P{pos} worth to the {team} faithful?|The argument over a {track} podium|{who} delivers a trophy from the same grid spot',
+    fanReport,'The person next to me wanted the win. I’d take that result every weekend.|I love that we can be fussy about a podium now.|We brought the flags and they gave us a reason to wave them.|At least the trip to the podium was shorter than the queue to get out of the car park.|We finished where we started and I still lost my voice.|I’m saving the photo. We can worry about the top step tomorrow.');
+  story('fansHold','Fans weigh up a steady run for {who}|Same spot at the flag and different views in the stands|Was P{pos} the limit for {team}?|Where could {who} have found a place?|From P{grid} to P{pos} the long way round|The numbers stand still at {track}|Fans take stock after a quiet result for {who}|A case for patience in the {team} stand|The {track} verdict on {who}|A day to stick or twist at {team}?',
+    fanReport,'Some days bringing it home where you started is a result in itself.|All that action and we ended up exactly where we began.|I kept waiting for the big move. Maybe there wasn’t one to make.|One more place would have given us something to sing about.|I could have taken a picture of the grid and gone home a lot earlier.|Does anyone else think we need a better qualifying lap more than anything?|An entire race and my prediction survived. That never happens.');
+  story('gossip','The curious case of {subject} at {team}|Somebody at {team} has been shopping|A curious rumour escapes the {team} motorhome|Did {team} really ask for {subject}?|A quiet morning in the paddock gets out of hand|The rumour doing the rounds at {team}|{team}, {subject} and a very long lunch|A wild theory from the back of the {team} garage',
+    'Today’s whisper involves {team} and {subject}. {sighting}',
+    'Our source is two tables away from the person who says they heard it. Make of that what you will.|No one at the factory has put their name to the story. The queue at the coffee truck remains convinced.|Our correspondent has precisely one witness and a rapidly cooling cup of tea.');
+  story('quiet','The truth behind the {team} whisper|One paddock mystery solved|The {team} story that went nowhere|A correction from the coffee queue|What really happened at {team}|The least surprising denial of the week',
+    'Remember the talk of {subject} at {team}? {answer}',
+    'We are retiring this rumour. The person who passed it on has already moved to the next table.|The garage can get back to work. Our source has volunteered to stick to the weather forecast.');
+  const sightings=[
+    ['Someone spotted a sheet of mirror film going into the paint shop.','The mirror film went on the windows of the team truck.'],
+    ['The crew was heard rehearsing the same four bars behind the garage.','The mechanics were trying to name a song from the radio.'],
+    ['An orange lid was sitting in a box marked for the number one car.','It belonged to a marshal collecting a signed souvenir.'],
+    ['A very serious man in restaurant whites walked the length of the pit lane.','The caterer was looking for a missing tray.'],
+    ['A tailor turned up carrying a photograph from the eighties.','The suit was for a museum display.'],
+    ['A set of enormous furry paws was seen beside the spare front wings.','A local school had booked the garage tour. The paws went home with them.'],
+    ['A booking for eight drivers was traced to a hotel used by the team.','The booking was for eight people who drive the team trucks.'],
+    ['A parcel of fluorescent paint was delivered to the garage.','The engineers were checking the airflow with coloured paint.'],
+    ['Two cameras followed the crew through the paddock gates.','The footage was for a training video on moving equipment safely.'],
+    ['A machine with a hand-written instruction to never switch it off has arrived.','Nobody could remember how to set the clock after a power cut.'],
+    ['Someone spent the morning peeling a logo off a transporter.','The replacement was the same logo, applied the right way up.'],
+    ['Two wheel guns and a stopwatch were signed out just before dinner.','A mechanic was checking the battery life on the wheel guns.']
+  ];
+  const replies={
+    fansWin:['The team deserves some credit too.','Let me enjoy this one before we start talking about the championship.','And suddenly everyone wants a cap.'],
+    fansOut:['I’d settle for seeing the chequered flag.','I’m keeping my ticket for the next one.','Spare a thought for the crew packing the car away.'],
+    fansPenalty:['I’m still waiting for the onboard.','Would you say that if the cars were the other way round?','Half my group chat disagrees with the other half.'],
+    fansGain:['Just once I’d like that pace in qualifying.','The replay is going straight into the season highlights.','More of this from the first lap next time.'],
+    fansLoss:['Being quick on Saturday only gets you so far.','We’ll learn more from the next circuit.','I hope the team has a better explanation than we do.'],
+    fansTurn:['Welcome back. We kept your seat.','Can we give it another race before we change our minds again?','Someone save these comments for the next bad weekend.'],
+    fansDip:['One bad result doesn’t undo all that work.','Go back and read what you wrote last week.','The circuit matters too. Give it a round.'],
+    fansPodium:['I still think there was a win there.','Try telling the teams further back to turn down a trophy.','I’m happy. The people behind me were already talking about next week.'],
+    fansHold:['I’d take a risk next time. What was there to lose?','There are worse things than holding your ground.','I want to see the lap times before I decide.']
+  };
+  const desks={
+    'Result':'Race control','Official':'Team announcements','Bulletin':'Rules desk','Report':'Paddock desk',
+    'Profile':'Nina Vale','Analysis':'Ellis Ward','Technical':'Alex Park','Fan view':'Grandstand',
+    'Rumour':'Rowan Cole','Gossip':'The coffee queue','Follow-up':'Paddock desk','Opinion':'Jo Marchant'
+  };
+  const handles=['TurnOneTom','PurpleSector','TinTopTess','DirtyAirClub','PitBoardPete','KerbWatcher','GrandstandG','OneMoreLap','NoLiftNell','LateApex'];
+  const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
+  const ordinal=n=>n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
+  const initials=s=>s?s[0].toLowerCase()+s.slice(1):'';
+  function write(a) {
+    const d=a.data,t=stories[a.k],v=a.v||0;
+    const f={...d,policy:d.policy?d.team+' '+initials(d.policy):'',pts:count(d.points,'point'),gapPts:count(d.gap,'point'),number:d.num,attempt:ordinal(d.wait+1),
+      contest:d.teams?'constructors’ championship':'drivers’ championship',
+      runIn:count(d.left,'race')+(d.left===1?' remains':' remain')+' with up to '+count(d.max,'point')+' available.',
+      finalGap:d.gap?'The winning margin was '+count(d.gap,'point')+'.':'The title was decided on countback after a tie on points.',
+      duration:count(d.end-d.start+1,'season'),reasonLower:initials(d.reason),
+      placesWon:d.grid-(d.pos||1),lostPlaces:d.pos-d.grid,
+      gridWord:['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth'][Math.ceil(d.grid/2)-1],
+      when:d.from?'round '+d.from:'pre-season',runner:d.other?d.other+' finished second.':'',
+      penalty:d.pen?'The result includes a time penalty.':'',reasonOut:d.why?'The race report lists “'+d.why+'”.':'',
+      garageLine:d.beaten===d.mates?'That was the best finish in the team.':d.beaten?'The result split the team’s cars.':'The other side of the garage came out ahead.',
+      background:d.academy==='Independent route'?'The driver is making the trip without academy backing.':'The driver has backing from '+d.academy+'.',
+      past:d.previous?'Last season ended in P'+d.previous+'.':'',
+      departure:d.origin?'The switch from '+d.origin+' takes effect after this campaign.':'The change takes effect over the winter.',
+      arrival:d.promoted?'It is an immediate step up from Formula 2.':'The change takes effect immediately.',
+      youthGap:d.rank===1?'The points table already has '+d.who+' at the top.':d.gap?'The gap to '+d.leader+' is '+count(d.gap,'point')+'.':'The leader is level on points.',
+      meetings:d.events===1?'round':'rounds',academyLine:d.academy==='Independent route'?'This is an independent campaign.':'The driver is part of '+d.academy+'.',
+      fanFinish:d.pos?'The result was P'+d.pos+' from P'+d.grid+(d.pen?' with a penalty.':'.'):'The driver retired after starting P'+d.grid+'.',
+      clue:['A photograph shows two coffees on the same table.','Someone spotted a shared taxi outside the circuit.','Their names appeared together on a dinner plan.','A team umbrella changed hands outside the motorhome.','One of the crew held a door open for the driver.','They were in the same lift at the hotel.','The driver walked through the team’s garage on the way to scrutineering.'][v%7],
+      sighting:sightings[d.index]?.[0],answer:sightings[d.index]?.[1]};
+    // Preserve the clue in a correction even when the next edition uses
+    // another headline. A byline is fictional, like the grid it covers.
+    const fill=s=>s.replace(/\{(\w+)\}/g,(_,key)=>String(f[key])).trim();
+    const title=fill(t.heads[v%t.heads.length]);
+    const lead=fill(t.lead[Math.floor(v/2)%t.lead.length]);
+    const text=fill(t.colour[v%t.colour.length]);
+    const written={title,lead,text,by:a.section==='Titles'&&a.type==='Official'?'Championship desk':desks[a.type]};
+    if(replies[a.k]){
+      const i=(v+a.id*3)%handles.length;
+      written.handle=handles[i];written.replyTo=handles[(i+1+a.id%9)%handles.length];
+      written.reply=replies[a.k][v%replies[a.k].length];
+    }
+    return written;
+  }
+  return {write,stories};
+}
+
+    const newsroom=(()=>{
+    const desk=createPaddockCopy(), body=$('cBody');
+    const shelves={all:'Latest',mine:'My career',rumours:'Rumours',follow:'Following'};
+    const topics=['Racing','Market','Titles','Garage','Juniors','Tech','Rules','Fans','Paddock'];
+    const tones={Rumour:'#ffce62',Gossip:'#d6a6ff','Fan view':'#ff9fba',Opinion:'#ffad88',Official:'#5beeb2',
+      Result:'#6be4ff',Technical:'#91bcff',Bulletin:'#92ddff','Follow-up':'#dfc7ff'};
+    const icon=(name)=>{
+      const p={news:'M3 5h14v14H5a2 2 0 0 1-2-2ZM17 9h4v8a2 2 0 0 1-2 2h-2M7 9h6M7 12h6M7 15h3',
+        flag:'M5 21V4c5-4 9 4 15 0v10c-7 4-9-4-15 0',star:'m12 2 3 6.3 7 1-5 4.9 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-4.9 7-1Z',
+        search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5'};
+      return `<svg aria-hidden="true" class="pnIcon" viewBox="0 0 24 24"><path d="${p[name]}" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>`;
+    };
+    let view='',section='',selected=0,needle='',history=[],display=[],show=36,scroll=0,issue;
+    const mobile=()=>window.matchMedia('(max-width:860px)').matches;
+    const book=()=>career.market.press;
+    const find=id=>book().items.find(a=>a.id===id);
+    const followed=a=>book().following.includes(a.thread);
+    const inFeed=a=>followed(a)||a.also?.some(t=>book().following.includes(t));
+    const unseen=()=>book().items.filter(a=>!a.read).length;
+    const rank=a=>a.priority+(inFeed(a)?9:0);
+    const sortNews=(a,b)=>b.day-a.day||rank(b)-rank(a)||b.id-a.id;
+    const word=a=>issue.get(a.id);
+    const when=a=>a.year+' · '+a.data.series+' · '+(a.round?'R'+a.round:'Pre-season');
+    const ink=a=>tones[a.type]||'#abc6f5';
+    const colour=a=>{
+      const t=teamById(a.team);
+      return !t?'#728cff':a.team==='calidac'?'#b1becb':a.team==='redbulb'?'#536eff':
+        a.team==='faston'?'#00ac93':a.team==='oddi'?'#ed2045':css(t.col);
+    };
+    const badge=a=>a.team&&teamById(a.team)?LIVERIES.crest(a.team):icon('flag');
+    function entry() {
+      const news=book().items.slice().sort(sortNews),lead=news[0];
+      if(!lead)return '';
+      return `<button id="newsOpen">${icon('news')}<span><b>Paddock news</b><span>${esc(desk.write(lead).title)}</span></span>
+        <em>${unseen()||'›'}</em></button>`;
+    }
+    function art(a) {
+      const team=teamById(a.team),tint=team?css(team.acc??0xffffff):'#ffcc36';
+      // Helmet shell, visor, shields and racing stripes share the game's
+      // livery colours. No textures, downloads or additional render loop.
+      const helmet=`<svg viewBox="0 0 360 240" class="pnHelmet" aria-hidden="true">
+        <defs>
+          <linearGradient id="pnShell" x2=".32" y2="1"><stop stop-color="#fff" stop-opacity=".55"/><stop offset=".46" stop-color="#fff" stop-opacity=".03"/><stop offset=".98" stop-color="#000" stop-opacity=".65"/></linearGradient>
+          <linearGradient id="pnVisor" x2=".12" y2="1"><stop stop-color="#060b13"/><stop offset=".18" stop-color="#2b4257"/><stop offset=".43" stop-color="#6b9db4"/><stop offset=".51" stop-color="#b5e6ee"/><stop offset=".53" stop-color="#244151"/><stop offset=".71" stop-color="#132639"/><stop offset="1" stop-color="#090b10"/></linearGradient>
+          <path id="pnShape" d="M43 170 Q36 141 52 123 L50 104 Q45 71 76 43 C115 3 220 -4 266 60 Q311 114 283 191 L261 215 L62 214 Q25 206 43 170Z"/>
+          <clipPath id="pnClip"><use href="#pnShape"/></clipPath>
+        </defs>
+        <g transform="rotate(-8 180 116)">
+          <path d="M251 91L316 113L313 135L300 142L281 190L250 203Z" fill="${tint}" stroke="#1a2535" stroke-width="3"/>
+          <use href="#pnShape" fill="var(--pn)" stroke="#020b18" stroke-width="6"/>
+          <g clip-path="url(#pnClip)">
+            <path fill="${tint}" d="M39 71Q135 4 321 45L335 11H81ZM18 221L113 191L268 80L188 173L312 134L161 224Z"/>
+            <path d="M44 194L115 172L255 74L193 138L307 73M62 59Q196 -10 298 81" fill="none" stroke="#fff" stroke-width="6"/>
+            <path fill="#0b1019" d="M257 32L214 79L309 29ZM317 131L190 209L244 198L223 221H303ZM6 227L218 161L158 207Z"/>
+            <use href="#pnShape" fill="url(#pnShell)"/>
+            <path d="M107 29Q198 -3 244 50L221 67Q204 32 107 29Z" fill="#fff" opacity=".2"/>
+            <path d="M60 172L97 159M66 180L97 170M77 188L95 182M237 78L262 63" stroke="#10131e" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <path d="M51 78Q92 62 182 75L205 97L184 125Q118 148 48 146Q38 111 51 78" fill="#090c17" stroke="#070912" stroke-width="4"/>
+          <path d="M50 95Q78 87 185 91L196 103L175 120Q87 143 48 138Z" fill="url(#pnVisor)"/>
+          <path d="M121 91L146 91L113 134L88 137ZM157 91L164 91L132 130L125 131Z" fill="white" opacity=".16"/>
+          <path d="M55 79Q109 69 177 79" fill="none" stroke="white" stroke-opacity=".36" stroke-width="2"/>
+          <text x="72" y="87" font-weight="900" font-family="Arial" font-size="11" fill="#f2f8ff" font-style="italic" letter-spacing="1.3">SLIPSTREAM</text>
+          <circle cx="192" cy="97" r="15" fill="#171d29" stroke="#53667a" stroke-width="2"/>
+          <circle cx="192" cy="97" r="9" fill="#303a4a" stroke="#8091a6"/><path d="M186 97H199" stroke="#121820" stroke-width="3"/>
+          <path d="M45 200Q109 217 266 205" fill="none" stroke="#060914" stroke-width="10"/>
+        </g></svg>`;
+      const graphic=a.section==='Tech'||a.section==='Rules'||a.section==='Racing'?
+        `<div class="pnMachine">${ladder.carArt(a.series)}</div>`:
+        a.section==='Titles'?`<div class="pnEmblem">${badge(a)}</div>`:helmet;
+      return `<div class="pnArt">${graphic}</div>`;
+    }
+    function graphic(a) {
+      const d=a.data;
+      if(d.rows?.length)return `<div class="pnData">${d.rows.map(([name,val],i)=>`<div>
+        <small>${a.section==='Racing'?'Finish':a.section==='Tech'?'Index':'P'+(i+1)}</small>
+        <b>${esc(name)}</b><strong>${esc(val)}${['Juniors','Titles'].includes(a.section)?' pts':''}</strong></div>`).join('')}</div>`;
+      const bar=(caption,pct,note)=>`<div class="pnMeter"><div><b>${esc(caption)}</b><strong>${esc(note)}</strong></div>
+        <i><span style="width:${Math.max(0,Math.min(100,pct))}%"></span></i></div>`;
+      if(d.heat!=null)return `<div class="pnDuel"><span>${esc(d.who)}</span><b>${d.a} – ${d.b}</b><span>${esc(d.other)}</span></div>`
+        +bar('Garage tension',d.heat,d.heat>=70?'High':d.heat>=45?'Building':'Easing');
+      if(d.now!=null)return bar('Supporter mood',d.now,d.old+' → '+d.now+' / 100');
+      if(d.pressure!=null)return bar('Seat pressure',d.pressure,d.pressure+' / 100');
+      if(d.spend)return bar('Parts budget committed',100*d.spend/d.budget,'$'+d.spend+'m / $'+d.budget+'m');
+      if(d.confidence!=null&&d.academy!=='Independent route')return bar('Academy confidence',d.confidence,d.confidence+' / 100');
+      return '';
+    }
+
+    function links(a) {
+      const related=[a.outcome,a.origin,...(a.related||[])].map(find).filter(Boolean);
+      for(const b of book().items)if((b.thread===a.thread||b.also?.includes(a.thread))&&b!==a&&!related.includes(b)&&related.length<5)related.push(b);
+      if(!related.length)return '';
+      return `<div class="pnThread"><small>Story timeline</small>${related.sort((x,y)=>y.id-x.id).map(b=>
+        `<button data-jump="${b.id}"><small>${esc(when(b))}</small><span>${esc(word(b).title)}</span><b>›</b></button>`).join('')}</div>`;
+    }
+    function article(a) {
+      const c=word(a),state=followed(a);
+      const action=!NOF1&&a.section==='Market'?'Driver market':!NOF1&&['Tech','Rules'].includes(a.section)?'Car development':'';
+      const mode=`<span class="pnPill">${esc(a.type)}</span>`;
+      const decision=a.verdict?`<button class="pnVerdict" ${a.outcome?'data-jump="'+a.outcome+'"':'disabled'}>${esc(a.verdict)}${a.outcome?' ›':''}</button>`:'';
+      return `<div class="pnHero"><div class="pnLines"></div>${art(a)}<div class="pnLead">
+        <div>${mode} ${decision}</div><h3>${esc(c.title)}</h3>
+        <p>${esc(when(a))} &nbsp; / &nbsp; ${esc(a.section)}</p></div></div>
+        <div class="pnText">
+          <div class="pnBy"><div><span class="pnBadge">${badge(a)}</span><strong>${esc(c.by)}</strong></div>
+          <button id="newsFollow" aria-pressed="${state}">${icon('star')}${state?'Following':'Follow story'}</button></div>
+          <p class="pnIntro">${esc(c.lead)}</p>
+          ${a.section==='Fans'?`<div class="pnPosts"><blockquote>“${esc(c.text)}”<small>@${esc(c.handle)} · Fan post</small></blockquote>
+            <blockquote>“${esc(c.reply)}”<small>@${esc(c.replyTo)} · Reply</small></blockquote></div>`:`<p>${esc(c.text)}</p>`}
+          ${graphic(a)}
+          ${action?`<button class="pnAction" data-route="${a.section==='Market'?'mkOpen':'rdOpen'}">${action} &nbsp; ›</button>`:''}
+          ${links(a)}
+        </div>`;
+    }
+    function matches(a){
+      if(view==='mine'&&!a.mine || view==='follow'&&!inFeed(a) ||
+        view==='rumours'&&!(a.verdict||a.related?.length||a.type==='Rumour'||a.type==='Gossip'))return false;
+      if(section&&a.section!==section)return false;
+      if(!needle)return true;
+      const w=word(a);
+      return [w.title,w.lead,w.text,w.reply,w.handle,w.replyTo,a.data.team,a.data.who,a.data.other,when(a)].join(' ').toLowerCase().includes(needle);
+    }
+    const note=()=>`<p class="pnEmpty">${view==='follow'&&!book().following.length?'Follow a story to collect its updates here.':'No stories match these filters.'}
+      <button data-shelf="all">Show latest news</button></p>`;
+    function preview(a) {
+      const status=a.verdict&&a.verdict!=='Open'?a.verdict:a.type;
+      return `<button class="pnItem" data-story="${a.id}" aria-current="${a.id===selected}" style="--tone:${ink(a)};--pn:${colour(a)}">
+        <span class="pnBadge">${badge(a)}</span><span>
+        <small><em>${esc(status)}</em> &nbsp; ${esc(when(a))}</small>
+        <b>${esc(word(a).title)}</b></span><span class="pnState">${inFeed(a)?icon('star'):''}${!a.read?'<i aria-label="Unread"></i>':''}</span></button>`;
+    }
+    function refresh() {
+      $('cSub').textContent=unseen()+' unread   /   '+book().following.length+' followed';
+      $('newsRead').disabled=!display.some(a=>!a.read);
+      $('newsRead').textContent=view==='all'&&!section&&!needle?'Mark all read':'Mark filtered read';
+      $('newsCount').textContent=display.length+' '+(display.length===1?'story':'stories');
+    }
+    function list() {
+      const pane=$('newsList');
+      pane.innerHTML=display.length?display.slice(0,show).map(preview).join('')+
+        (display.length>show?'<button id="newsMore">Load earlier stories</button>':''):note();
+      pane.scrollTop=scroll;refresh();
+    }
+    function showIssue(id,read=true){
+      const a=find(id);
+      selected=a?.id||0;
+      body.classList.toggle('pnReading',!!a);
+      const panel=$('newsArticle');
+      if(a&&read&&!a.read){a.read=true;saveCareer();}
+      panel.style.setProperty('--pn',a?colour(a):'#ffffff');
+      panel.style.setProperty('--tone',a?ink(a):'#ffffff');
+      panel.innerHTML=a?article(a):'';
+      panel.scrollTop=0;
+      list();
+      $('newsBack').textContent=mobile()&&a||history.length?'‹ Back':'‹ Career';
+    }
+    function filter(read=true) {
+      display=book().items.filter(matches).sort(sortNews);
+      scroll=0;show=36;history=[];
+      showIssue(mobile()?0:display[0]?.id,read);
+    }
+    function layout() {
+      body.classList.add('marketMode','pnPage');
+      $('cEyebrow').textContent='Career   /   '+(2026+career.season)+'   /   '+ladder.short(career.series);
+      $('cTitle').textContent='Paddock news';
+      body.innerHTML=`<div class="mkNav pnNav"><button id="newsBack">‹ Career</button>
+        <div class="tabs" aria-label="News filters">${Object.entries(shelves).map(([k,label])=>
+          `<button data-shelf="${k}" aria-pressed="${k===view}">${label}</button>`).join('')}</div>
+        <label class="pnSearch">${icon('search')}<input type="search" id="newsSearch" aria-label="Search news" placeholder="Driver, team or circuit" maxlength="60"></label></div>
+        <div class="pnLayout"><div class="pnRail">
+          <div class="pnTools"><select id="newsTopic" aria-label="News topic"><option value="">All topics</option>
+            ${topics.map(s=>`<option>${s}</option>`).join('')}</select><span id="newsCount"></span>
+            <button id="newsRead">Mark all read</button></div>
+          <div id="newsList"></div></div>
+          <article id="newsArticle" aria-label="Selected news story" tabindex="-1"></article>
+        </div>`;
+      $('newsTopic').value=section;
+      $('newsSearch').value=needle;
+      filter();
+    }
+    function open(){
+      issue=new Map(book().items.map(a=>[a.id,desk.write(a)]));
+      view='all';needle=section='';layout();
+      $('newsBack').focus({preventScroll:true});
+    }
+    function back(){
+      if(!view)return false;
+      if(history.length){
+        const h=history.pop();showIssue(h.id);$('newsArticle').scrollTop=h.top;
+      }else if(mobile()&&selected){
+        const k=selected;showIssue(0);body.querySelector('[data-story="'+k+'"]')?.focus({preventScroll:true});
+      }else {renderCareer();focusChoice($('newsOpen'));}
+      return true;
+    }
+    body.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!b||!career)return;
+      if(b.id==='newsOpen'){open();return;}
+      if(!view)return;
+      const d=b.dataset;
+      if(b.id==='newsBack'){back();return;}
+      if(d.route){renderCareer();$(d.route)?.click();return;}
+      if(d.shelf){
+        view=d.shelf;section=needle='';layout();
+        body.querySelector('[data-shelf="'+view+'"]')?.focus({preventScroll:true});
+        return;
+      }
+      scroll=$('newsList').scrollTop;
+      if(d.story||d.jump) {
+        if(d.jump)history.push({id:selected,top:$('newsArticle').scrollTop});
+        else history=[];
+        showIssue(+(d.story||d.jump));
+        if(mobile()||d.jump)$('newsArticle').focus({preventScroll:true});
+        else body.querySelector('[data-story="'+selected+'"]')?.focus({preventScroll:true});
+      }else if(b.id==='newsFollow'){
+        const n=book(),a=find(selected),top=$('newsArticle').scrollTop;
+        n.following=followed(a)?n.following.filter(t=>t!==a.thread):[a.thread,...n.following].slice(0,80);
+        saveCareer();
+        if(view==='follow'&&!inFeed(a)){filter();return;}
+        showIssue(selected);$('newsArticle').scrollTop=top;$('newsFollow').focus({preventScroll:true});
+      }else if(b.id==='newsRead'){
+        for(const a of display)a.read=true;
+        saveCareer();list();
+      }else if(b.id==='newsMore'){
+        show+=36;list();
+        body.querySelectorAll('[data-story]')[show-36]?.focus();
+      }
+    });
+    body.addEventListener('input',e=>{
+      if(view&&e.target.id==='newsSearch'){needle=e.target.value.trim().toLowerCase();filter(false);}
+    });
+    body.addEventListener('change',e=>{
+      if(view&&e.target.id==='newsTopic'){section=e.target.value;filter();}
+    });
+    const mq=matchMedia('(max-width:860px)');
+    mq.addEventListener('change',()=>{
+      if(!view)return;
+      scroll=$('newsList').scrollTop;
+      showIssue(selected||(!mobile()&&display[0]?.id));
+    });
+    return {entry,back,reset(){view='';issue=null;history=[];display=[];body.classList.remove('pnPage','pnReading');}};
+  })();
+
   function renderCareer() {
-    marketUI.reset();developmentUI.reset();
+    marketUI.reset();developmentUI.reset();newsroom.reset();
     const body = $('cBody');
     newCareerBack = null;
     if (!career) { renderNewCareer(body); return; }
@@ -11014,7 +12200,7 @@ const LIVERIES = (() => {
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
     $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + marketUI.entry()+developmentUI.entry();
+    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry();
     if (done) {
       left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
         (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
@@ -11125,7 +12311,7 @@ const LIVERIES = (() => {
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(developmentUI.back()||marketUI.back())?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -11165,7 +12351,7 @@ const LIVERIES = (() => {
       }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
       return;
     }
-    if(!h&&!v)return;
+    if(!h&&!v||active.matches('#newsTopic,#newsSearch'))return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
       e.preventDefault();

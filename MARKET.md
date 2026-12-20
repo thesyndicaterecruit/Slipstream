@@ -4,6 +4,8 @@ Open **Career** and choose your starting series while creating your driver. Each
 
 F1 contracts show the current car index, gains since launch and announced engine deals. See [the car development guide](DEVELOPMENT.md) for budgets, upgrade decisions, engine supply and rule changes.
 
+[Paddock News](NEWS.md) follows driver rumours, contracts, results and development through your career. Open it from any career hub.
+
 ## Earning the next seat
 
 | Starting series | Starting age | Season | Championship target |

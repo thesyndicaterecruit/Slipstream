@@ -117,6 +117,7 @@
         `<b>Next race · ${label}</b><h3>${esc(t.name)}</h3>
           <p>${esc(t.country)} · ${car.laps(c)} laps · ${SIM.DRIVERS.length} drivers</p><p>${brief}</p>
           <button class="pri" id="cRace">${feature?'Plan feature race':'Qualify at '+esc(t.name)}</button>`}
+        ${newsroom.entry()}
         <b>Season calendar</b><div class="tableScroll"><table class="cTable"><tr><th>Event</th><th>Circuit</th><th class="n">Pos</th><th class="n">Pts</th></tr>
         ${CAL.map((id,i)=>{
           const e=c.results[i],me=e?.rows.find(x=>x.player);
@@ -149,5 +150,5 @@
       if(next.series!==SER.id){switchCareer(next.series);return;}
       career=next;cView='path';cRound=-1;renderCareer();badge();focusChoice($('cRace'));
     });
-    return {picker,short,schedule,panel,hub};
+    return {picker,short,schedule,panel,hub,carArt};
   })();

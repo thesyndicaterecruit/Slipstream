@@ -2466,6 +2466,7 @@ function createSimulation(snapshot, seriesId) {
       if(SID!=='f1') {
         reviewBacking(C,entry);
         career.market.background(C);
+        career.market.press.junior(C,entry);
       } else if(C.market) career.market.finishRound(C, entry);
       return entry;
     },
@@ -2526,7 +2527,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
-      return C;
+      return career.market.press.start(C);
     },
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
@@ -2748,7 +2749,7 @@ function createSimulation(snapshot, seriesId) {
     }
     C.stints=s===SID?(C.stints||0)+1:0;
     C.season++;C.round=0;C.results=[];C.base=career.snap(C);
-    return C;
+    return career.market.press.start(C);
   }
 
 
@@ -3199,7 +3200,7 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.length = Math.min(160,C.market.news.length);
     };
     function setup(C,seed) {
-      if (C.market) {development.setup(C,seed);return C;}
+      if (C.market) {development.setup(C,seed);return press.start(C);}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -3222,13 +3223,13 @@ function createSimulation(snapshot, seriesId) {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
         development.setup(C,seed);
-        return C;
+        return press.start(C);
       }
       development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) talks(C);
-      return C;
+      return press.start(C);
     }
 
     // Compare to the car's expected position and the actual team-mate at each event.
@@ -3428,6 +3429,7 @@ function createSimulation(snapshot, seriesId) {
         f3.filter((p,i)=>p!==C.driver && i>0 && !rise.includes(p) && p.seasons<1 && p.age<21).map(p=>developJunior(C,p))));
       const newKarts=fill('kart',kart.filter(p=>p!==C.driver && !bridge.includes(p) && p.age<17).map(p=>developJunior(C,p)));
       m.bridge=bridge.map(p=>developJunior(C,p));
+      if(rise.length)press.graduate(C,rise[0],newF2.find(p=>p.id===rise[0].id).team,rise.length);
       if (rise.length) log(C,'Academy',null,rise[0].name+' steps up to Formula 2',rise.length+' F3 graduates move up. '+bridge.length+' karters enter regional training.');
       m.juniors={f2:newF2,f3:newF3,kart:newKarts};
     }
@@ -3562,6 +3564,8 @@ function createSimulation(snapshot, seriesId) {
       const m=C.market, t=teamAt(i), y=year(C), home=m.grid[i]===p.id;
       if (!freeSlot(C,i) || !available(C,p)) return false;
       m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
+      press.announcement(C,i,p,person(C,m.grid[i]),home?'renew':p.series==='f2'?'promote':'sign',
+        {end:offer.end,reason:offer.reason||'Graduate placement',origin:p.deal?TEAMS_F1.find(t=>t.id===p.team)?.name:null});
       log(C,home?'Renewal':p.series==='f2'?'Academy':'Signing',t.id,
         p.name+(home?' stays at ':' signs for ')+t.name,
         (p.series==='f2'?'Formula 2 promotion. ':home?'':p.deal?'Leaves '+TEAMS_F1.find(a=>a.id===p.team).name+' after this season. ':'')+
@@ -3627,6 +3631,7 @@ function createSimulation(snapshot, seriesId) {
         if (cover) {
           const fill=bringUp(C,cover.id,true);
           fill.newNumber=true;
+          press.announcement(C,from,fill,p,'recall',{destination:t.name});
           place(C,from,fill,contract(y,'Replacement',fill));
           log(C,'Academy',teamAt(from).id,fill.name+' steps in at '+teamAt(from).name,p.name+' has been recalled by '+t.name+'.');
         }
@@ -3634,6 +3639,7 @@ function createSimulation(snapshot, seriesId) {
         log(C,'Dismissal',t.id,t.name+' releases '+old.name,'Repeated results below target. '+p.name+(promoted?' steps up from F2':' takes over')+' from round '+(C.round+1)+'.');
         p.newNumber=true;
       }
+      press.announcement(C,i,p,old,swap?'swap':'sacked',{destination:swap?teamAt(from).name:null,promoted});
       place(C,i,p,{end:y,basis:'Mid-season deal',pay});
       m.changes++; numberGrid(C);
       return true;
@@ -3677,10 +3683,13 @@ function createSimulation(snapshot, seriesId) {
         if (ok && kind==='pay') o.pay=Math.round(o.pay*11.5)/10;
         o.counter=ok?(kind==='term'?'Extra season agreed.':'15% raise agreed.'):'Counter declined. Original terms stand.';
       } else return false;
+      if(kind==='pass'||kind==='sign')press.checkTips(C);
       return true;
     }
     function finishRound(C,e) {
       const m=C.market;
+      const previous=m.dev.log[0];
+      m.press.day++;
       m.order=e.order || m.order;
       feederRound(C,C.round);
       for (const o of m.offers) if (o.expires<C.round) {
@@ -3697,7 +3706,7 @@ function createSimulation(snapshot, seriesId) {
         }
         if (C.round===6 && p!==C.driver && p.age>=36 && available(C,p) &&
             dice(C,'retire'+p.id)<clamp((p.age-35)*.091-f.form*.28,.02,.96)) {
-          p.retiring=true;
+          p.retiring=true;press.farewell(C,p);
           log(C,'Retirement',p.team,p.name+' will retire','A seat opens for '+(year(C)+1)+' at '+teamAt(m.grid.indexOf(p.id)).name+'.');
         }
       }
@@ -3705,6 +3714,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
       development.complete(C);
+      press.weekend(C,e,previous);
     }
 
     // A released player can keep the same career, do reserve work and earn a return.
@@ -3779,7 +3789,9 @@ function createSimulation(snapshot, seriesId) {
     function close(C) {
       const m=C.market, y=year(C);
       m.offers=[];
+      m.press.day++;
       negotiateAI(C,true);
+      press.checkTips(C,true);
       const old=grid(C), incoming=old.map((p,i)=>m.signed[i]?m.signed[i].id:p.id);
       const juniors=new Set(m.juniors.f2.map(p=>p.id));
       const all=Object.values(m.people), departures=[];
@@ -3788,6 +3800,7 @@ function createSimulation(snapshot, seriesId) {
         Object.assign(p,developDriver(p,{form:.5+f.form*.5,starts:(f.starts||0)*1.7,training:p.deal ? .73 : .35}));
         if (!incoming.includes(p.id)) {
           if (p.deal && !p.retiring) {
+            press.released(C,p);
             log(C,'Release',p.team,p.name+' leaves '+TEAMS_F1.find(t=>t.id===p.team).name,'Contract not renewed. Available as a reserve.');
             release(C,p);
           }
@@ -3796,6 +3809,7 @@ function createSimulation(snapshot, seriesId) {
       }
       if (C.series==='f1' && !incoming.includes(C.driver.id)) {
         if (!m.reserve) {
+          press.released(C,C.driver);
           release(C,C.driver);
           log(C,'Release',C.team,'You are a reserve driver','Complete test duties between rounds to rebuild your reputation and earn a new offer.');
         } else {
@@ -3823,8 +3837,461 @@ function createSimulation(snapshot, seriesId) {
       m.changes=0; m.signed={}; m.passed={};
       development.winter(C);
     }
+    // Paddock news runs on career events only. Store snapshots of the evidence
+    // so an article about a rookie doesn't change when that driver changes team.
+    function makePress() {
+      const clubs=new Map(Object.values(LADDER).flat().map(t=>[t.id,t.name]));
+      const club=id=>clubs.get(id)||'The paddock';
+      const circuit=id=>TRACKS.find(t=>t.id===id)?.name||'the circuit';
+      const pick=(C,key)=>hash(Math.floor(sh([C.market.dev.seed,year(C),C.round,'press',key].join('|'))*1e8));
+      const sample=(C,list,key)=>list[Math.floor(pick(C,key)*list.length)];
+      const who=id=>'driver/'+id, garage=id=>'garage/'+id;
+      const distance=(x,y)=>Math.abs(x-y);
+      const tag=s=>s==='kart'?'Karting':s.toUpperCase();
+      const stamp=(C,s)=>s==='f1'||s==='kart'?C.round:Math.ceil(C.round/2);
+      function publish(C,k,section,id,thread,f,priority=5,series='f1',type='Report') {
+        const n=C.market.press;
+        const v=n.uses[k]??Math.floor(pick(C,'copy/'+k)*1000);
+        n.uses[k]=v+1;
+        const mine=id===C.team && !C.market.reserve || thread===who(C.driver.id) ||
+          f.who===C.name || f.other===C.name || f.mine===true;
+        const a={id:++n.serial,day:n.day,year:year(C),round:stamp(C,series),series,k,section,team:id,
+          thread,type,v,priority:priority+(mine?1:0),mine,
+          data:{team:club(id),series:tag(series),year:year(C),...f}};
+        // A driver can feature in someone else's story, including a title
+        // battle or the other side of a transfer. Keep those connections when
+        // the driver changes team or graduates into a different championship.
+        const roster=series==='f1'?grid(C):C.market.juniors[series];
+        const names=[f.who,f.other];
+        const drivers=roster.filter(p=>names.includes(p.name)).map(p=>who(p.id));
+        if(names.includes(C.name))drivers.push(who(C.driver.id));
+        if(f.also)drivers.push(f.also);
+        const also=[...new Set(drivers)].filter(k=>k!==thread);
+        if(also.length)a.also=also;
+        n.items.unshift(a);
+        if(n.items.length>240)n.items.length=240;
+        return a;
+      }
+      const signedGap=x=>(x>0?'+':'')+x.toFixed(1);
+      const topRows=arr=>arr.slice(0,3).map(d=>[d.name,d.points]);
+      const isPlayer=(C,p)=>p.id===C.driver.id;
+      // A forecast is an open question, never an instruction to the market.
+      // The player sees the source and clues, but not the private shortlist.
+      function track(C,a,p,slot,flavour,life) {
+        C.market.press.tips.push({start:a.id,slot,pid:p?.id,flavour,until:C.round+life,echo:false});
+        a.verdict='Open';
+      }
+      function settle(n,q,verdict,final) {
+        for(const a of n.items)if(a.id===q.start||a.origin===q.start) {
+          a.verdict=verdict;a.outcome=final.id;
+          final.related??=[];final.related.push(a.id);
+        }
+        n.tips=n.tips.filter(t=>t!==q);
+      }
+      function announcement(C,i,p,old,kind,info={}) {
+        const n=C.market.press;
+        if(!n)return;
+        const id=teamAt(i).id, immediate=kind==='swap'||kind==='sacked'||kind==='recall';
+        const a=publish(C,kind,'Market',id,who(p.id),{who:p.name,other:old.name,
+          mine:isPlayer(C,p)||isPlayer(C,old),also:who(old.id),start:year(C)+(immediate?0:1),next:C.round+1,...info},
+          immediate?92:kind==='renew'?53:73,'f1','Official');
+        for(const q of n.tips.slice()) {
+          if(q.flavour==='gossip')continue;
+          const same=q.pid===p.id;
+          if(!same&&q.slot!==i)continue;
+          const hit=same && teamAt(q.slot).id===id;
+          const atRisk=q.flavour==='risk';
+          const result=atRisk?(hit?'Retained':same?'Moving on':immediate?'Replaced':'Seat lost'):
+            hit?'Confirmed':same?'Signed elsewhere':'Seat filled';
+          settle(n,q,result,a);
+        }
+        return a;
+      }
+      function checkTips(C,final=false) {
+        const n=C.market.press,m=C.market;
+        for(const q of n.tips.slice()){
+          const first=n.items.find(a=>a.id===q.start);
+          if(!first){n.tips=n.tips.filter(t=>t!==q);continue;}
+          const id=first.team, f=first.data, thread=first.thread, personHere=m.grid[q.slot]===q.pid;
+          const pass=q.flavour==='offer'&&!m.offers.some(o=>o.slot===q.slot);
+          const cooled=q.flavour==='risk'&&personHere&&review(C,person(C,q.pid)).pressure<35;
+          if(final||pass||cooled||C.round>=q.until) {
+            const key=q.flavour==='gossip'?'quiet':cooled?'recover':pass?'withdraw':q.flavour==='risk'?'reprieve':'cold';
+            const done=publish(C,key,first.section,id,thread,{who:f.who,other:f.other,subject:f.subject,index:f.index,from:first.round},
+              pass||cooled?56:21,'f1',q.flavour==='gossip'?'Gossip':'Follow-up');
+            settle(n,q,({quiet:'Unfounded',recover:'Pressure eased',withdraw:'Talks ended',reprieve:'Still racing',cold:'Went cold'})[key],done);
+          }else if(!q.echo && C.round-first.round>=1 && C.round<q.until && q.flavour==='link' &&
+                   m.grid[q.slot]!==q.pid && freeSlot(C,q.slot) && pick(C,'echo'+q.start)<.51){
+            const shortlistNow=shortlist(C,q.slot).slice(0,3);
+            if(!shortlistNow.some(x=>x.p.id===q.pid))continue;
+            const echo=publish(C,'pursuit','Market',id,thread,{who:f.who,other:f.other,from:first.round},
+              51,'f1','Rumour');
+            echo.origin=first.id;echo.verdict='Open';q.echo=true;
+          }
+        }
+      }
+      function risk(C) {
+        const n=C.market.press;
+        const cases=grid(C).map((p,i)=>({p,i})).filter(({p,i})=>freeSlot(C,i)&&!p.retiring&&!next(C,p.id)&&
+          !n.tips.some(q=>q.pid===p.id)&&!n.items.some(a=>a.year===year(C)&&a.k==='risk'&&a.thread===who(p.id)))
+          .map(o=>({...o,r:review(C,o.p)})).filter(o=>o.r.n>=3&&o.r.pressure>=50)
+          .sort((a,b)=>b.r.pressure-a.r.pressure);
+        if(!cases.length)return;
+        const {p,i,r}=cases[0], id=p.team;
+        const a=publish(C,'risk','Market',id,who(p.id),{who:p.name,other:person(C,C.market.grid[i^1]).name,
+          n:r.n,lost:r.losses,pressure:r.pressure,points:r.points,policy:policies[id].text},76,'f1','Analysis');
+        track(C,a,p,i,'risk',3);
+      }
+      function transfer(C) {
+        const n=C.market.press,m=C.market;
+        if(C.round>11)return;
+        const bid=m.offers.find(o=>!n.tips.some(t=>t.slot===o.slot||t.pid===C.driver.id));
+        if(bid && pick(C,'offer')<.75) {
+          const a=publish(C,bid.team===C.team&&!m.reserve?'extension':'offer','Market',bid.team,who(C.driver.id),
+            {who:C.name,start:bid.start,reason:bid.reason},77,'f1','Rumour');
+          track(C,a,C.driver,bid.slot,'offer',3);
+          return;
+        }
+        if(C.round<2 || n.tips.filter(q=>q.flavour==='link').length>=2 ||
+           pick(C,'transfer')>(C.round>=5?.85:.53))return;
+        const seats=m.grid.map((key,i)=>({i,p:person(C,key),id:teamAt(i).id}))
+          .filter(o=>freeSlot(C,o.i)&&!m.offers.some(b=>b.slot===o.i)&&!n.tips.some(q=>q.slot===o.i))
+          .map(o=>({...o,weight:(o.p.retiring||next(C,o.p.id)?1:0)+review(C,o.p).pressure/80+pick(C,'seat'+o.i)}))
+          .sort((a,b)=>b.weight-a.weight);
+        // Check a small number of real market shortlists. A less fancied
+        // candidate can get a mention even when another driver is favourite.
+        for(const {i,p,id} of seats.slice(0,4)){
+          const names=shortlist(C,i).slice(0,3).filter(({p:x})=>x.id!==p.id &&
+            !n.tips.some(t=>t.pid===x.id)&&!n.items.slice(0,55).some(a=>a.thread===who(x.id)&&a.team===id&&a.type==='Rumour'));
+          if(!names.length)continue;
+          const {p:target,v}=names[pick(C,'rank')<.72?0:names.length-1];
+          const a=publish(C,target.series==='f2'?'callup':'link','Market',id,who(target.id),
+            {who:target.name,other:p.name,age:target.age,start:year(C)+1,reason:v.reason,
+              origin:target.series==='f2'?'Formula 2':target.deal?club(target.team):'the reserve pool',
+              rank:target.series==='f2'?v.rank:null},62,'f1','Rumour');
+          track(C,a,target,i,'link',3+Math.floor(pick(C,'duration')*2));
+          return;
+        }
+      }
+      function gossip(C) {
+        const n=C.market.press;
+        if(n.tips.some(q=>q.flavour==='gossip')||C.round>=11)return;
+        const id=sample(C,development.ids,'banter'),t=teamAt(development.ids.indexOf(id)*2);
+        const subjects=['a chrome livery','a new team anthem','an orange helmet','a pit wall chef','a retro race suit','a new team mascot',
+          'a secret kart race','a pink nose cone','a driver documentary','a lucky coffee machine','a sponsor handover','a midnight pit-stop contest'];
+        const index=(n.gossip++ + Math.floor(sh(String(C.market.dev.seed)+'chatter')*subjects.length))%subjects.length;
+        const a=publish(C,'gossip','Paddock',id,'paddock/'+id,{who:t.boss,subject:subjects[index],index},18,'f1','Gossip');
+        track(C,a,null,null,'gossip',2);
+      }
+
+      function longShot(C){
+        const m=C.market,n=m.press;
+        const seats=m.grid.map((pid,i)=>i).filter(i=>freeSlot(C,i)&&!m.offers.some(o=>o.slot===i)&&
+          !n.tips.some(q=>q.slot===i)&&m.grid[i]!==C.driver.id);
+        if(!seats.length)return;
+        const i=sample(C,seats,'idle-seat'),id=teamAt(i).id;
+        const serious=new Set(shortlist(C,i).slice(0,3).map(o=>o.p.id));
+        const p=sample(C,grid(C).filter(p=>p.team!==id&&available(C,p)&&!serious.has(p.id)&&
+          p!==C.driver&&!n.tips.some(q=>q.pid===p.id)&&!p.warned&&!m.passed[p.team]),'idle-name');
+        if(!p)return;
+        const a=publish(C,'longshot','Market',id,who(p.id),{who:p.name,origin:club(p.team),
+          other:person(C,m.grid[i]).name,start:year(C)+1},33,'f1','Gossip');
+        track(C,a,p,i,'longshot',2);
+      }
+      function title(C,e,series) {
+        const n=C.market.press, f1=series==='f1', last=f1?12:calendar.length;
+        const event=C.round, left=last-event;
+        const pointsLeft=f1?25*left:series==='kart'?25*left:
+          calendar.slice(event).reduce((s,k,i)=>s+((i+event)%2?28:11),0);
+        // The same name-based aggregation as the standings, including drivers
+        // who changed seats. A junior player's background world is an F1 table.
+        const st=career.standings(C);
+        if(f1&&SID!=='f1')st.sort((a,b)=>b.points-a.points||b.wins-a.wins||a.best-b.best||a.name.localeCompare(b.name));
+        const [a,b]=st;
+        if(!b)return;
+        function report(a,b,rows,teams,max) {
+          const thread='title/'+series+(teams?'/teams':'/drivers'), prev=n.chases[thread];
+          const margin=a.points-b.points, sealed=margin>max;
+          const change=prev && prev.who!==a.name;
+          const days=event-(prev?.last||0), known=prev?.sealed;
+          const state=n.chases[thread]={who:a.name,margin,last:prev?.last||0,sealed:sealed||known||!left};
+          const data={who:a.name,other:b.name,points:a.points,second:b.points,gap:margin,
+            rows:topRows(rows),left,max,previous:prev?.who,before:prev?.margin,
+            recovered:Math.max(0,(prev?.margin||0)-margin),track:circuit(e.track),teams,
+            mine:teams&&a.team===C.team||!teams&&[a.name,b.name].includes(C.name)};
+          let k;
+          if(!left)k=known?'defend':'champion';
+          else if(!known&&sealed)k='clinch';
+          else if(known||event<2)return;
+          else if(!margin)k='tie';
+          else if(change)k='lead';
+          else if(left===1)k='finale';
+          else if(prev&&prev.margin-margin>=6)k='chase';
+          else if(days>=3&&event>=4)k='leadWatch';
+          if(!k || (teams && !['champion','defend','clinch','finale','lead','tie'].includes(k)))return;
+          state.last=event;
+          publish(C,k,'Titles',a.team,thread,data,(!left||k==='clinch'?98:change||left===1?83:59)-(teams?4:0),series,
+            ['clinch','champion','defend'].includes(k)?'Official':'Analysis');
+        }
+        report(a,b,st,false,pointsLeft);
+        if(!f1)return;
+        const table=TEAMS_F1.map(t=>({name:t.name,team:t.id,points:0,best:99,wins:0}));
+        const map=new Map(table.map(o=>[o.team,o]));
+        for(const race of C.results)for(const row of race.rows) {
+          const v=map.get(row.team);
+          if(!v)continue;
+          v.points+=row.points;
+          if(row.pos===1)v.wins++;
+          if(row.pos)v.best=Math.min(v.best,row.pos);
+        }
+        table.sort((x,y)=>y.points-x.points||y.wins-x.wins||x.best-y.best);
+        report(table[0],table[1],table,true,43*left);
+      }
+      // Tension belongs to the actual pair. Reversals, close fights and a
+      // fight for the win build it. Uneventful weekends let it subside.
+      function garageReport(C,e,series){
+        const n=C.market.press,candidates=[];
+        // F3 and karting have three seats. Score each pairing separately.
+        const duels=[];
+        for(const t of LADDER[series]){
+          const rows=e.rows.filter(a=>a.team===t.id).sort((a,b)=>(a.pos||99)-(b.pos||99));
+          rows.forEach((a,i)=>{for(const b of rows.slice(i+1))duels.push({t,a,b});});
+        }
+        for(const {t,a,b} of duels){
+          const pair=[a.name,b.name].sort(),id=JSON.stringify([series,t.id,...pair]);
+          const h=n.pairs[id]??={count:[0,0],heat:0,seen:0,reported:0};
+          const contested=a.pos&&b.pos, swap=contested&&a.grid>b.grid;
+          const tight=contested&&b.pos-a.pos<=2, reversal=h.won&&h.won!==a.name;
+          const front=tight&&a.pos===1;
+          const time=tight&&!a.est&&!b.est&&a.time!=null&&b.time!=null?Math.abs(b.time-a.time):null;
+          const photo=time!==null&&time>0&&time<1;
+          if(contested){
+            h.count[pair.indexOf(a.name)]++;h.won=a.name;
+          }
+          h.heat=clamp(Math.round(h.heat*.72)+(tight?16:0)+(swap?18:0)+(front?14:0)+
+            (contested&&reversal?10:0)+(photo?14:0),0,100);
+          const cool=h.reported>=48&&h.heat<34;
+          if(!contested||C.round<2||C.round-h.seen<2||(!cool&&h.heat<46))continue;
+          if(series!=='f1'&&!a.player&&!b.player)continue;
+          const f={who:a.name,other:b.name,track:circuit(e.track),pos:a.pos,behind:b.pos,grid:a.grid,alt:b.grid,
+            a:h.count[pair.indexOf(a.name)],b:h.count[pair.indexOf(b.name)],heat:h.heat,photo:photo?time.toFixed(3):null};
+          candidates.push({t,h,f,key:cool?'cool':photo?'photo':swap?'swapOrder':front?'fight':'tension',
+            weight:h.heat+(t.id===C.team?25:0)+(cool?80:0)+pick(C,t.id+'pair')*25});
+        }
+        const best=candidates.sort((a,b)=>b.weight-a.weight)[0];
+        if(!best)return;
+        const {t,h,f,key}=best;
+        h.seen=C.round;h.reported=h.heat;
+        publish(C,key,'Garage',t.id,'duel/'+t.id,f,h.heat>70?70:48,series,'Opinion');
+      }
+      function crowd(C,e,series) {
+        const rows=e.rows.filter(r=>r.pos||r.out);
+        const score=r=>r.out?8:clamp(Math.round(53+(r.grid-r.pos)*4+(r.pos===1?35:r.pos<=3?18:r.pos<=10?5:0)-(r.pen?11:0)),9,97);
+        const n=C.market.press, candidates=[];
+        for(const r of rows){
+          const key=series+'/'+r.name, old=n.mood[key]??50;
+          const now=clamp(Math.round(old*.57+score(r)*.43),4,98);
+          n.mood[key]=now;
+          if(!r.out&&Math.abs(r.grid-r.pos)<3&&r.pos>3&&!r.pen&&!r.player)continue;
+          const recent=n.items.slice(0,26).some(a=>a.section==='Fans'&&a.data.who===r.name);
+          candidates.push({r,old,now,weight:distance(old,now)+pick(C,'crowd'+r.name)*16+(r.player?9:0)-(recent?26:0)});
+        }
+        if(!candidates.length||pick(C,'crowd'+series)<(series==='f1'?.18:.48))return;
+        const {r,old,now}=candidates.sort((a,b)=>b.weight-a.weight)[0];
+        const key=r.out?'fansOut':r.pen?'fansPenalty':old<=43&&now-old>=14?'fansTurn':
+          old>=65&&now-old<=-15?'fansDip':r.pos===1?'fansWin':r.pos<r.grid?'fansGain':
+          r.pos>r.grid?'fansLoss':r.pos<=3?'fansPodium':'fansHold';
+        publish(C,key,'Fans',r.team,'crowd/'+r.team,{who:r.name,track:circuit(e.track),pos:r.pos,
+          grid:r.grid,pen:r.pen,places:Math.abs(r.grid-r.pos),now,old,delta:now-old},23,series,'Fan view');
+      }
+      function race(C,e,series) {
+        const f1=series==='f1',rows=e.rows, first=rows.find(x=>x.pos===1),me=rows.find(x=>x.player);
+        const n=C.market.press,track=circuit(e.track);
+        const winner=first && first.name;
+        const prior=C.results.slice(0,-1).reverse();
+        const streak=first?prior.findIndex(x=>x.rows.find(v=>v.pos===1)?.name!==winner):-1;
+        const run=streak===-1?prior.length+1:streak+1;
+        const format=e.format==='sprint'?'Sprint':e.format==='feature'?'Feature':f1?'Grand Prix':'Final';
+        if(first){
+          const runner=rows.find(x=>x.pos===2), clean=runner&&!first.est&&!runner.est&&runner.time!=null&&first.time!=null;
+          const diff=clean?Math.abs(runner.time-first.time):null;
+          const toppled=prior[0]?.rows.find(v=>v.pos===1)?.name;
+          const ended=toppled&&toppled!==winner?prior.findIndex(x=>x.rows.find(v=>v.pos===1)?.name!==toppled):0;
+          const unbeaten=ended<0?prior.length:ended;
+          const k=diff!==null&&diff>0&&diff<.9?'narrow':unbeaten>=3?'breaker':first.grid>=6?'charge':
+            run>=3?'streak':first.grid===1?(e.format==='sprint'?'reverse':'pole'):'victory';
+          publish(C,k,'Racing',first.team,'race/'+series,{who:winner,other:runner?.name,track,run,grid:first.grid,format,
+            ...(k==='breaker'?{toppled,unbeaten}:{}),
+            margin:diff?.toFixed(3),points:first.points,rows:rows.filter(r=>r.pos&&r.pos<=3).sort((a,b)=>a.pos-b.pos).map(r=>[r.name,'P'+r.pos])},
+            me?.pos===1?90:k==='narrow'||k==='charge'||k==='breaker'?79:54,series,'Result');
+        }
+        if(me&&me!==first) {
+          const team=rows.filter(r=>r.team===me.team&&!r.player);
+          const beaten=team.filter(r=>!me.out&&(r.out||me.pos<r.pos)).length;
+          const starts=prior.map(x=>x.rows.find(v=>v.player)).filter(Boolean);
+          const breakthrough=me.points>0&&starts.length>=3&&!starts.some(x=>x.points);
+          const k=me.out?'out':breakthrough?'breakthrough':me.pos<=3?'podium':me.grid-me.pos>=3?'rally':me.pos-me.grid>3?'fall':me.points?'points':'outside';
+          publish(C,k,'Racing',me.team,who(C.driver.id),{who:me.name,grid:me.grid,num:C.driver.num,pos:me.pos,track,format,points:me.points,
+            beaten,mates:team.length,pen:me.pen,why:me.why,estimate:me.est,wait:starts.length},breakthrough||me.pos&&me.pos<=3?78:me.out?58:39,series,'Result');
+        }
+        if(f1) {
+          const shock=rows.filter(r=>!r.player&&r!==first&&(r.out&&r.grid<=6||r.pos&&r.pos<=10&&r.grid-r.pos>=6))
+            .sort((a,b)=>a.grid-b.grid)[0];
+          if(shock)publish(C,shock.out?'shock':'comeback','Racing',shock.team,'race/'+series,
+            {who:shock.name,grid:shock.grid,pos:shock.pos,places:shock.grid-shock.pos,track,points:shock.points,why:shock.why},51,series,'Result');
+        }
+        garageReport(C,e,series);
+        title(C,e,series);crowd(C,e,series);
+      }
+
+      function junior(C,e) {
+        const n=C.market.press;n.day++;
+        race(C,e,C.series);
+        const r=progress(C),last=career.done(C);
+        const f={who:C.name,rank:r.rank,cut:r.cut,confidence:Math.round(C.confidence),academy:C.driver.academy,
+          grade:r.grade,up:tag(up),track:circuit(e.track)};
+        if(last || (r.supported&&C.confidence<45&&!n.warned)) {
+          n.warned=true;
+          publish(C,last?r.dropped?'lost':r.eligible?'eligible':'hold':'backing','Juniors',C.team,who(C.driver.id),f,86,C.series,'Analysis');
+        }
+      }
+      function prospect(C) {
+        const r=C.round,n=C.market.press;
+        let s=r===9?'kart':r===10?'f3':r===12?'f2':r%2?'f3':'f2';
+        if(s===C.series)s=s==='f2'?'f3':'f2';
+        if(s==='f3'&&r>10)return;
+        const final=r===({kart:9,f2:12,f3:10})[s];
+        if(!final&&pick(C,'youth')<.39)return;
+        const list=standing(C,s),p=final?list[0]:list.slice(0,6).filter(p=>!next(C,p.id)&&
+          !n.items.slice(0,55).some(a=>a.thread===who(p.id))).sort((a,b)=>a.age-b.age||
+          b.pts-a.pts)[0];
+        if(!p?.rounds)return;
+        const entry=publish(C,final?'juniorCrown':p.age<=18?'young':'prospect','Juniors',p.team,who(p.id),
+          {who:p.name,age:p.age,rank:list.indexOf(p)+1,points:p.pts,academy:p.academy,
+            events:p.rounds,leader:list[0].name,gap:list[0].pts-p.pts,
+            rows:list.slice(0,3).map(d=>[d.name,d.pts])},final?64:36,s,final?'Result':'Profile');
+        entry.round=p.rounds;
+      }
+      function regulations(C,preview){
+        const d=C.market.dev,rule=d.change,y=preview?rule.year:d.year;
+        const mode=y===2027?'hybrid':y===2028?'recovery':y===2029?'freeze':y===2030?'reset':
+          rule.major&&preview?'rewrite':preview&&rule.area>=0?'scope':'cycle';
+        publish(C,mode,'Rules',null,'rules',{target:y,stage:preview?'Next season':'This season',
+          rule:preview?rule.title:d.log.find(e=>e.kind==='Winter'&&e.year===y)?.name||'Winter rules',
+          reset:d.reset,area:development.fields[rule.area]||'the chassis'},preview&&rule.major?81:44,'f1','Bulletin');
+      }
+      function workshop(C,previous) {
+        const d=C.market.dev,n=C.market.press;
+        const fresh=[];
+        for(const e of d.log){if(e===previous)break;fresh.push(e);}
+        const weight=e=>(e.id===C.team&&C.series==='f1'&&!C.market.reserve?38:0)+
+          (['Rejected','Delayed','Breakthrough'].includes(e.status)?26:0)+
+          (n.items.slice(0,16).some(a=>a.team===e.id&&a.section==='Tech')?-23:0)+pick(C,'update'+e.id)*20;
+        const greatest=items=>items.sort((a,b)=>weight(b)-weight(a))[0];
+        const chassis=greatest(fresh.filter(e=>e.kind==='Factory'));
+        if(chassis) {
+          const {id,name,detail,status,at}=chassis,t=d.teams[id];
+          const k=({'Below target':'partial',Rejected:'reject',Delayed:'delay',Fitted:'fit'})[status];
+          const order=development.table(d),i=order.findIndex(x=>x.id===id);
+          publish(C,k,'Tech',id,garage(id),{part:name.toLowerCase(),detail,at,track:circuit(roundsF1[at-1]),
+            gain:signedGap(order[i].score-t.start),rank:i+1,spend:t.spent.toFixed(1),budget:t.funds.toFixed(1),
+            mine:C.series==='f1'&&!C.market.reserve&&C.team===id},status==='Fitted'?34:57,'f1','Technical');
+        }
+        const motor=greatest(fresh.filter(e=>e.kind==='ADUO'||e.kind==='Power unit'));
+        if(motor) {
+          const {id,name,detail,status,at}=motor, u=d.units[id], users=development.ids.filter(k=>d.teams[k].pu===id);
+          const key=motor.kind==='ADUO'?'aduo':status==='Breakthrough'?'surge':status==='Rejected'?'dynoFail':
+            development.isFrozen(d.year,at)?'cooling':'engine';
+          publish(C,key,'Tech',users[0],'unit/'+id,{unit:development.names[id],part:name,detail,at,users:users.map(club).join(', '),
+            power:(u.index*development.rules(d.year).ice).toFixed(1),mine:!C.market.reserve&&users.includes(C.team)},
+            key==='surge'?82:54,'f1','Technical');
+        }
+        for(const e of fresh.filter(e=>e.kind==='Supply')) {
+          publish(C,e.status==='Announced'?'programme':e.status==='Renewed'?'supplierStay':'supplier','Tech',e.id,garage(e.id),
+            {part:e.name,detail:e.detail,unit:development.names[d.teams[e.id].pu]},77,'f1','Official');
+        }
+        if(C.round===6) {
+          const t=C.series==='f1'&&!C.market.reserve?d.teams[C.team]:Object.values(d.teams).sort((a,b)=>distance(b.atr,b.early)-distance(a.atr,a.early))[0];
+          publish(C,'testing','Rules',t.id,'rules',{before:t.early,after:t.atr},52,'f1','Bulletin');
+        }
+        if(C.round===8)regulations(C,true);
+        if(C.round===11) {
+          const table=development.table(d);
+          const idx=id=>table.find(a=>a.id===id).score-d.teams[id].start;
+          const id=development.ids.slice().sort((a,b)=>idx(b)-idx(a))[0],t=d.teams[id];
+          publish(C,'gains','Tech',id,garage(id),{gain:signedGap(idx(id)),fitted:t.fitted,failed:t.failed,rank:table.findIndex(a=>a.id===id)+1},61,'f1','Analysis');
+        }
+      }
+      function start(C) {
+        const m=C.market,d=m.dev,prev=m.press,legacy=!prev&&(C.round||C.season>1);
+        if(prev?.v===1&&prev.year===year(C))return C;
+        const n=m.press=prev?.v===1?prev:{v:1,items:[],uses:{},serial:0,day:0,following:[],gossip:0};
+        // Winter softens memories. Retain sentiment for returning drivers and
+        // a little tension for unchanged pairings, but reset the season score.
+        const mood={},pairs={},rosters={f1:grid(C),...m.juniors};
+        for(const [s,drivers] of Object.entries(rosters))for(const p of drivers){
+          const key=s+'/'+p.name,old=n.mood?.[key];
+          if(old!=null)mood[key]=Math.round(50+(old-50)*.55);
+        }
+        for(const [key,h] of Object.entries(n.pairs||{})){
+          const [s,id,...names]=JSON.parse(key);
+          if(names.every(name=>rosters[s].some(p=>p.team===id&&p.name===name)))
+            pairs[key]={count:[0,0],heat:Math.round(h.heat*.35),seen:0,reported:0};
+        }
+        n.day++;n.year=year(C);n.tips=[];n.chases={};n.pairs=pairs;n.mood=mood;n.warned=false;
+        n.last=legacy?d.round:0;
+        const current=C.driver,history=C.history.at(-1),series=C.series,rank=development.table(d);
+        const k=legacy?'welcome':m.reserve?'reserve':history&&(history.series||'f1')!==series?'step':history?'newYear':'first';
+        publish(C,k,series==='f1'?'Market':'Juniors',C.team,who(current.id),{who:C.name,num:current.num,
+          academy:current.academy,age:current.age,prior:history?tag(history.series||'f1'):'',completed:C.round,
+          previous:history?.pos,contract:current.deal?.end},80,series,'Profile');
+        if(!legacy){
+          const leader=rank[0];
+          publish(C,'preview','Tech',leader.id,garage(leader.id),{score:leader.score.toFixed(1),other:club(rank[1].id),
+            margin:(leader.score-rank[1].score).toFixed(2),rows:rank.slice(0,3).map(t=>[club(t.id),t.score.toFixed(1)])},57,'f1','Analysis');
+          for(const t of Object.values(d.teams)){
+            const last=d.history[0]?.units[development.ids.indexOf(t.id)];
+            if(last&&last!==t.pu)publish(C,'debut','Tech',t.id,garage(t.id),{unit:development.names[t.pu],
+              old:development.names[last],output:development.spec(d,t).ice},71,'f1','Technical');
+          }
+        }
+        const context=series==='f1'?C:world(C);
+        regulations(context,false);
+        if(context.round<10){longShot(context);gossip(context);}
+        return C;
+      }
+      function weekend(C,e,prev) {
+        const n=C.market.press;
+        if(n.last>=C.round)return;
+        n.last=C.round;
+        race(C,e,'f1');
+        checkTips(C);
+        if(C.round<12){risk(C);transfer(C);}
+        if([4,8].includes(C.round))longShot(C);
+        if(pick(C,'loose')<.41)gossip(C);
+        prospect(C);
+        workshop(C,prev);
+      }
+      function farewell(C,p) {
+        const n=C.market.press;
+        const a=publish(C,'retire','Market',p.team,who(p.id),{who:p.name,age:p.age,next:year(C)+1},83,'f1','Official');
+        for(const q of n.tips.slice())if(q.pid===p.id)settle(n,q,'Retiring',a);
+      }
+      function released(C,p) {
+        publish(C,'release','Market',p.team,who(p.id),{who:p.name,next:year(C)+1},
+          p===C.driver?90:49,'f1','Official');
+      }
+      function graduate(C,p,team,count) {
+        const a=publish(C,'graduate','Juniors',team,who(p.id),{who:p.name,count,next:year(C)+1,academy:p.academy},44,'f3','Official');
+        a.round=10;
+      }
+      return {start,weekend,junior,announcement,checkTips,farewell,released,graduate};
+    }
+    const press=makePress();
+
+
     const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
-    return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
+    return {press,takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
   }
   career.market=makeMarket();
 
