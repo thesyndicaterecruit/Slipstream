@@ -194,7 +194,7 @@
     kit.next=time+.04;kit.gear=c.gear;kit.flag=c.flag;
     const speed=Math.round(Math.abs(c.u)*3.6), rpm=Math.round(c.rpm/10)*10;
     const gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear;
-    const energy=JR?(c.sm?'OPEN':c.drsZone>=0?'ARM':'OFF'):Math.round(c.ers.soc*100/SIM.ERS.store)+'%';
+    const energy=JR?(c.sm?'OPEN':c.drsZone>=0?'ARM':'OFF'):Math.round(c.ers.soc*100/c.ers.store)+'%';
     const status=c.flag==='red'?'RED FLAG':c.flag==='sc'?'SAFETY CAR':c.flag==='dyellow'?'DOUBLE YELLOW':
       c.flag==='yellow'?'YELLOW':c.pit?.phase?'PIT LANE':'';
     const mode=JR?'DRS':c.ers.otOn?'OT':c.ers.boost?'BOOST':'ERS';

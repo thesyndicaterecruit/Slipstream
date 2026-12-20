@@ -2704,8 +2704,8 @@
       h[1].o.detune.value = 8;
       const rbp = filt('bandpass', 800, 1.6, null), rg = gain(0, pre); noise(rbp); rbp.connect(rg);
       return { out, pan, lp, eq, pre, h, rbp, rg, level, rich, d: 0, dop: 1,
-        drive(rpm, thr, dop, vol) {
-          const f = Math.max(30, rpm / 60 * (KART ? 2 : 3)) * dop;
+        drive(rpm, thr, dop, vol, cylinders) {
+          const f = Math.max(30, rpm / 60 * (KART ? 2 : cylinders===8 ? 4 : 3)) * dop;
           for (const k of this.h) set(k.o.frequency, f * k.m, 0.015);
           set(this.rbp.frequency, f * (KART ? 4.5 : 3.2), 0.02); set(this.rg.gain, (KART ? 0.1 : 0.04) + thr * (KART ? 0.4 : 0.28), 0.03);
           set(this.lp.frequency, 380 + thr * 4200 + rpm * 0.28, 0.03); set(this.eq.gain, thr * 7, 0.05); set(this.pre.gain, 0.35 + thr * 0.9, 0.03);
@@ -2788,7 +2788,7 @@
         if (!v.car) { set(v.out.gain, 0, 0.05); continue; }
         const c = v.car, d = place(v.pan, c.x, 0.6, c.z);
         if (v.d >= 0 && dt > 0) { const vr = (d - v.d) / dt; v.dop += (clamp(343 / (343 + vr), 0.7, 1.4) - v.dop) * Math.min(1, dt * 10); } v.d = d;
-        v.drive(c.rpm, c.out ? 0 : c.in.thr, v.dop, c.out ? 0 : menuMode ? 0.8 : 1);
+        v.drive(c.rpm, c.out ? 0 : c.in.thr, v.dop, c.out ? 0 : menuMode ? 0.8 : 1,c.team.cylinders);
       }
       // crowd near the grandstands, swelling when they cheer
       let near2 = 0; for (const p of stands) { near2 = Math.max(near2, clamp(1 - Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z) / 260, 0, 1)); }
@@ -2800,7 +2800,7 @@
       if (pv.d > 0 && dt > 0) { const vr = (d - pv.d) / dt; pv.dop += (clamp(343 / (343 + vr), 0.7, 1.4) - pv.dop) * Math.min(1, dt * 10); } pv.d = d;
       let vol = pc.out ? 0 : 1;
       if (pc.rpm > 11900 * RL && th > 0.5) vol *= frame % 2 ? 0.45 : 1;                     // rev limiter
-      pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol);
+      pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol,pc.team.cylinders);
       if (pc.gear !== lastGear) { if (lastGear && sp > 3) { burst(0.05, 'bandpass', 1300, 1.2, 0.35, pv.out); burst(0.07, 'lowpass', 180, 0.8, 0.5); set(pv.pre.gain, 0.1, 0.008); } lastGear = pc.gear; }
       if (th < 0.08 && pc.rpm > 7500 * RL && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
       set(P.tOsc.frequency, 1800 + pc.boost * 4200 * (0.5 + pc.rpm / 24000), 0.05); set(P.turbo.gain, KART ? 0 : pc.boost * th * 0.022, 0.08);
@@ -2992,7 +2992,7 @@
 
   function ersHud(pc) {
     if (NOF1) return;
-    const E = pc.ers, f = E.soc / SIM.ERS.store, fl = E.flow;
+    const E = pc.ers, f = E.soc / E.store, fl = E.flow;
     $('eFill').style.width = (f * 100).toFixed(1) + '%'; $('eBar').classList.toggle('low', f < 0.15);
     const ot = $('eOt');
     setClass(ot, E.otOn ? 'on' : E.boost ? 'boost' : E.otArm ? 'ready' : '');
@@ -3108,6 +3108,7 @@
         if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
         continue;
       }
+      if (e.type === 'derate') toast('Power unit overheating · Reduced engine output',4400,'var(--yel)','power',3);
       if (e.type === 'go') { toast(KART && e.rolling ? 'Green flag!  ·  Go go go' : JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',NOF1?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
       else if (e.type === 'drs') {
         if (!e.open) { /* DRS not enabled yet */ }
@@ -3695,8 +3696,9 @@
   }
   /*MARKET_UI*/
   /*LADDER_UI*/
+  /*DEVELOPMENT_UI*/
   function renderCareer() {
-    marketUI.reset();
+    marketUI.reset();developmentUI.reset();
     const body = $('cBody');
     newCareerBack = null;
     if (!career) { renderNewCareer(body); return; }
@@ -3708,7 +3710,7 @@
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
     $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + marketUI.entry();
+    let left = '<div class="rack">' + marketUI.entry()+developmentUI.entry();
     if (done) {
       left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
         (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
@@ -3819,7 +3821,7 @@
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&marketUI.back()?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(developmentUI.back()||marketUI.back())?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -4113,6 +4115,7 @@
     return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:LAPS(), diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, format:JR?eventFormat():undefined, seed:1+Math.floor(Math.random()*1000000),
+      designs:careerRace&&career?SIM.career.development.specs(career):undefined,
       roster:careerRace&&career?SIM.career.roster(career):undefined};   // your own driver in your career seat
   }
   function runGridWorker() {
@@ -4197,7 +4200,7 @@
       const worker = q.worker = new Worker(q.url);
       worker.onmessage = e => { if (worker === q.worker) report(e.data); };
       worker.onerror = e => { e.preventDefault(); if (worker === q.worker) fallback(); };
-      worker.postMessage({snapshot:SIM.qualifyingSnapshot(), options:q.options});
+      worker.postMessage({snapshot:SIM.qualifyingSnapshot(q.options), options:q.options});
     } catch { fallback(); }
   }
   function updateGhost(R) {

@@ -11,7 +11,7 @@ SHOTS.mkdir(exist_ok=True)
 # Generate a reproducible save with race results. The game itself makes all decisions.
 SEED = """() => {
     const car = __dbg().SIM.career, m = car.market;
-    const c = car.create('haaz', 1, 5, {name:'Alex Mercer',nation:'Britain',num:78,academy:'ferrarei'});
+    const c = car.create('haaz', 1, 5, {name:'Alex Mercer',nation:'Britain',num:78,academy:'ferrarei',developmentSeed:145});
     let seed=145;
     for (const position of [11,9,7,10,8,7,8]) {
       const order=c.market.order;

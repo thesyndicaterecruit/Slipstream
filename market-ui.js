@@ -45,6 +45,8 @@
     }
     function offerCard(o) {
       const C=career,t=teamById(o.team), m=C.market, open=o.key===offer, mine=o.replaces===C.driver.id;
+      const D=SIM.career.development, design=m.dev.teams[o.team], next=design.next||design.programme;
+      const pace=D.table(m.dev),rank=pace.findIndex(x=>x.id===o.team);
       const version=o.now?'Immediate transfer':mine?'Renewal':'New team';
       const n=o.end-o.start+1, other=m.signed[o.slot^1]?.name || M.grid(C)[o.slot^1].name;
       const due=o.expires===C.round ? (C.round===pageSize()?'Before season change':'Before next race') : 'After round '+o.expires;
@@ -52,10 +54,11 @@
       return `<article class="mkOffer ${open?'expanded':''}" ${tint(t)}>
         <div class="mkOfferHead">${crest(t)}<div><small>${version}</small><h3>${esc(t.name)}</h3></div>
           <div class="mkAmount"><b>${price(o.pay)}</b><small>Per year</small></div></div>
-        <div class="mkTerms">${label('Contract',o.now?'Rest of '+o.start:period(o))}${label('Car rank','P'+(m.order.indexOf(o.team)+1)+' / 11') }${label('Deadline',due)}</div>
+        <div class="mkTerms">${label('Contract',o.now?'Rest of '+o.start:period(o))}${label('Car rank','P'+(rank+1)+' / 11') }${label('Deadline',due)}</div>
         <div class="mkReason"><div><i></i>${esc(o.reason)}</div>${btn('review',open?'Close':'Review offer  ›','mkOutline')}</div>
         ${open?`<div class="mkDetail">
           <p>${esc(t.boss)} offers ${o.now?'an immediate start':n+' season'+(n>1?'s':'')+' starting in '+o.start}. ${mine?'':'You would replace '+esc(M.grid(C)[o.slot].name)+'. '}Other seat${m.signed[o.slot^1]?' confirmed':' currently held'} by ${esc(other)}.</p>
+          <p>Car index ${pace[rank].score.toFixed(1)} · ${signed(pace[rank].score-design.start)} since launch · ${esc(D.names[design.pu])} power${next?' · '+esc(D.names[next.pu||next.id])+' from '+(next.year||m.dev.year+1):''}</p>
           <p>${M.policies[t.id].text}</p>
           ${o.now?'':o.counter?`<p class="mkReply" role="status">${esc(o.counter)}</p>`:`<small>One counteroffer available</small><div class="mkActions">${btn('term','Request extra year') }${btn('pay','Request +15% pay')}</div>`}
           <div class="mkActions">${btn('sign','Sign contract','mkPrimary') }${btn('pass','Decline','mkDecline')}</div>

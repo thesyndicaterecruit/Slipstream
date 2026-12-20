@@ -16,6 +16,7 @@ game = game.replace('/*COCKPIT*/', Path('cockpit.js').read_text(encoding='utf-8'
 game = game.replace('/*KART_MODEL*/', Path('kart.js').read_text(encoding='utf-8'))
 game = game.replace('/*MARKET_UI*/', Path('market-ui.js').read_text(encoding='utf-8'))
 game = game.replace('/*LADDER_UI*/', Path('ladder-ui.js').read_text(encoding='utf-8'))
+game = game.replace('/*DEVELOPMENT_UI*/', Path('development-ui.js').read_text(encoding='utf-8'))
 sim = Path('sim.js').read_text(encoding='utf-8')
 style = Path('ui.css').read_text(encoding='utf-8')
 faces = []

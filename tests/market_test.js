@@ -4,7 +4,7 @@ const THREE = require('three'), fs = require('fs'), assert = require('assert');
 const SIM = new Function('THREE', fs.readFileSync('sim.js', 'utf8') + '; return SIM;')(THREE);
 const car=SIM.career, M=car.market;
 function create(team='haaz',seat=1,name='Alex Mercer',academy='ferrarei') {
-  return car.create(team,seat,5,{name,nation:'Britain',num:78,academy});
+  return car.create(team,seat,5,{name,nation:'Britain',num:78,academy,developmentSeed:145});
 }
 function play(c,special={},rng=draw) {
   if(c.market.reserve)return M.reserveRound(c);

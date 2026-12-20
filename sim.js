@@ -202,6 +202,8 @@ function createSimulation(snapshot, seriesId) {
     const m = t.mass + fuel, L = t.wb, b = L * t.wd, a = L - b;
     const p = Object.assign({}, BASE, { m, a, b, L, h: t.cg, Iz: BASE.Iz * (m / BASE.m) * (L / 3.6), kd: 0.6125 * t.cda, kl: 0.6125 * t.cla, dfF: t.bal / 100,
       mu: BASE.mu * t.mech, brakeT: t.brake, bias: t.bias, lsd: t.diff, shift: t.shift / 1000, turbo: t.turbo, rsdF: t.rsd, ice: t.ice, kEff: t.kEff, team: t, fuel });
+    p.drive=t.drive??ERS.kMax;p.otPower=t.otPower??ERS.kMax;p.regen=t.regen??ERS.kMax;
+    p.wearFactor=t.wearFactor??1;
     p.iceS = t.ice / TQPK; p.WX = [a, a, -b, -b]; p.WY = WY;
     return p;
   }
@@ -676,7 +678,7 @@ function createSimulation(snapshot, seriesId) {
     if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._report = tr.report; }
     T = buildTrack(Object.assign({}, def, { pts: def.pts || def._pts }));
     T.pit = pitLayout(T);
-    for (const k in PROF) delete PROF[k]; STATS = null;
+    for (const k in PROF) delete PROF[k]; STATS = null; developedProfiles=new WeakMap();
     return T;
   }
   // ---------- Track ----------
@@ -730,7 +732,7 @@ function createSimulation(snapshot, seriesId) {
     function profile(P) {
       const vp = A(), vc = A();
       const maxDrive = v => { let best = 0; for (const r of P.gears) { const rpm = v / P.R * r * 9.5493; if (rpm > P.red) continue;
-        const we = Math.max(rpm, P.floor) / 9.5493, tk = SERIES.ers && v > ERS.start ? Math.min(ERS.tMax, 280e3 * taper(v) / we) : 0;
+        const we = Math.max(rpm, P.floor) / 9.5493, tk = SERIES.ers && v > ERS.start ? Math.min(ERS.tMax, (.8 * P.drive) * taper(v) / we) : 0;
         best = Math.max(best, (tq(Math.max(rpm, P.floor)) * P.iceS + tk) * r * P.eff / P.R); } return best; };
       for (let i = 0; i < n; i++) { let lo = 5, hi = 110; for (let it = 0; it < 40; it++) { const v = (lo + hi) / 2; if (v * v * kl[i] < grip(v, P)) lo = v; else hi = v; } vp[i] = vc[i] = lo; }
       const comb = (v, i) => { const aT = grip(v, P), aL = v * v * kl[i]; return Math.sqrt(Math.max(0, aT * aT - aL * aL)); };
@@ -800,11 +802,19 @@ function createSimulation(snapshot, seriesId) {
   // ---------- Cars ----------
   const newDmg = () => ({ fwL: 0, fwR: 0, rw: 0, floor: 0, susp: [0, 0, 0, 0], off: [false, false, false, false], lost: {} });
   const PROF = {};
-  const profFor = t => PROF[t.id] || (PROF[t.id] = T.profile(carP(t)));
-  const newErs = () => ({ soc: ERS.store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
+  // Keep career pace maps separate from the original cars. The worker receives
+  // the maps for its own session, with no track solver or reference to the save.
+  let developedProfiles = new WeakMap();
+  function profFor(t) {
+    if(!t.specKey || snapshot)return PROF[t.id] || (PROF[t.id] = T.profile(carP(t)));
+    if(!developedProfiles.has(t))developedProfiles.set(t,T.profile(carP(t)));
+    return developedProfiles.get(t);
+  }
+  const raceTeams=o=>SID==='f1' && o?.designs ? o.designs : TEAMS;
+  const newErs = (store=ERS.store) => ({ store, soc: store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
   function newCar(id, name, team, fuel) {
     team = team || MID;
-    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? (KART ? 2 : 12), ers: newErs(), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
+    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? (KART ? 2 : 12), ers: newErs(team.store), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
       clutch: 0, boost: 0, holdT: 0, hm: {}, pen: { time: 0, warn: 0, cwarn: 0, list: [] }, hist: [], histT: 0, exc: null, gb: null, paceR: 0.95, lapInv: false, reset: false, w: [0, 0, 0, 0], wa: [0, 0, 0, 0], ab: [1, 1, 1, 1], tcF: 1, Fz: [0, 0, 0, 0], sl: [0, 0, 0, 0], scrape: [false, false, false, false],
       ax: 0, ay: 0, moved: false, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
       finished: false, finishT: 0, out: false, gone: false, outT: 0, in: { steer: 0, steerRad: 0, thr: 0, brk: 0, up: false, dn: false, ot: false }, ai: null, player: false,
@@ -887,12 +897,12 @@ function createSimulation(snapshot, seriesId) {
       else if (!slipping) Te = -(P.eb0 + erpm * P.eb1);
     }
     // ---------- ERS: the MGU-K deploys from the battery or harvests into it ----------
-    const v = Math.max(0, c.u), we = Math.max(erpm, 3000) / 9.5493, frac = E.soc / ERS.store;
+    const v = Math.max(0, c.u), we = Math.max(erpm, 3000) / 9.5493, frac = E.soc / E.store;
     const live = c.gear > 0 && c.shiftT <= 0 && !slipping && !c.hold && !c.out;
     if (E.start && v > ERS.start) E.start = false;
     if (c.player || !c.ai) { E.otOn = E.otArm && I.ot; E.boost = !E.otArm && I.ot; }
     if (E.otOn) E.otLap = true;
-    const cap = (E.otOn || T.acc[c.idx] ? ERS.kMax : ERS.kElse) * taper(v, E.otOn);
+    const cap = (E.otOn ? P.otPower : T.acc[c.idx] || (c.osq && P.team.specKey) ? P.drive : Math.min(P.drive,ERS.kElse)) * taper(v, E.otOn);
     let pk = 0, hv = 0;
     if (SERIES.ers && live && !E.start && thr > 0.6 && erpm < P.lim && E.soc > 0) {
       // the energy manager spends the battery where it buys the most time: at low speed out of corners first,
@@ -901,18 +911,18 @@ function createSimulation(snapshot, seriesId) {
       const want = E.mode === 2 || E.boost || E.otOn ? cap : frac < 0.02 ? 0 : cap * (v < vth ? 1 : clamp(1 - (v - vth) / 8, 0.08, 1));
       pk = Math.min(want * clamp((thr - 0.6) / 0.3, 0, 1), ERS.tMax * we);
     }
-    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = SERIES.ers && E.harv < hCap && E.soc < ERS.store;
+    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = SERIES.ers && E.harv < hCap && E.soc < E.store;
     if (canH && live && v > 15) {
       // superclipping: still flat out, but the MGU-K turns generator at the end of the straight
       if (thr > 0.9 && E.mode < 2 && !E.boost && !E.otOn && E.clipT < ERS.clipT && pk < 60e3 && v > (E.mode === 0 ? 64 : 77) && frac < (E.mode === 0 ? 0.98 : 0.5)) {
-        const g = Math.min(ERS.kMax * (E.mode === 0 ? 1 : 0.7), ERS.tMax * we); pk = -g; hv = g; E.clipT += dt;
+        const g = Math.min(P.regen * (E.mode === 0 ? 1 : 0.7), ERS.tMax * we); pk = -g; hv = g; E.clipT += dt;
       } else if (thr < 0.05 && brk < 0.05) {   // lift and coast: the rear only feels it on a straight at speed, never mid-corner
-        const g = Math.min(E.mode === 0 ? 220e3 : 120e3, ERS.tMax * we) * clamp(1 - Math.abs(c.steer) / 0.03, 0, 1) * clamp((v - 40) / 20, 0, 1); if (g > 1e3) { pk = -g; hv = g; } }
+        const g = Math.min(P.regen, E.mode === 0 ? 220e3 : 120e3, ERS.tMax * we) * clamp(1 - Math.abs(c.steer) / 0.03, 0, 1) * clamp((v - 40) / 20, 0, 1); if (g > 1e3) { pk = -g; hv = g; } }
       else if (thr < 0.6 && brk < 0.05) hv = 90e3 * (1 - thr / 0.6);   // part throttle: the engine charges the battery
     }
     // braking: the rear brakes are blended with the MGU-K (brake-by-wire), so harvesting doesn't change the stop
-    if (canH && brk > 0.05 && v > 8 && !c.out) hv = Math.max(hv, ERS.kMax * clamp(brk * 3, 0, 1) * clamp((v - 8) / 22, 0, 1));
-    if (hv > 0) { const e = Math.min(hv * dt, hCap - E.harv); E.harv += e; E.lapHarv += e; E.soc = Math.min(ERS.store, E.soc + e * P.kEff); }
+    if (canH && brk > 0.05 && v > 8 && !c.out) hv = Math.max(hv, P.regen * clamp(brk * 3, 0, 1) * clamp((v - 8) / 22, 0, 1));
+    if (hv > 0) { const e = Math.min(hv * dt, hCap - E.harv); E.harv += e; E.lapHarv += e; E.soc = Math.min(E.store, E.soc + e * P.kEff); }
     if (pk > 0) { const e = pk / P.kEff * dt; if (e > E.soc) { pk *= E.soc / e; E.soc = 0; } else E.soc -= e; E.dep += pk * dt; E.lapDep += pk * dt; }
     E.flow = pk > 0 ? pk : -hv; E.clip = pk < 0 && thr > 0.9;
     if (pk > 0) Te += pk / we * (slipping ? 0 : 1); else if (pk < 0) Te += pk / we;
@@ -1187,7 +1197,7 @@ function createSimulation(snapshot, seriesId) {
     }
     A.target = ahead; A.ga = ga; A.cornerSoon = cornerSoon; A.attacking = attacking; A.ag = ag; A.pressured = !!(behind && gb < 4 * VL + u * 0.5);
     // energy: save it when low, spend it to attack or defend, and use Overtake on the straights when it is armed
-    const E = c.ers, fr = E.soc / ERS.store, close = ahead && ga < 70;
+    const E = c.ers, fr = E.soc / E.store, close = ahead && ga < 70;
     E.mode = c.osq ? 2 : fr < 0.05 ? 0 : (attacking || (close && straight) || A.pressured) && fr > 0.25 ? 2 : 1;
     E.otOn = E.otArm && !!ahead && ga < 90 && (straight || attacking) && fr > 0.03;
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
@@ -1865,7 +1875,7 @@ function createSimulation(snapshot, seriesId) {
   function setupPit(c,R,plan) {
     c.pit={plan:plan.stops, compound:plan.start, next:plan.stops[0]?.compound || 'S', selected:false,
       wing:plan.wing, assist:plan.assist, wear:0, age:0, grip:1, tick:0, distance:0,
-      box:T.pit.boxes[TEAMS.indexOf(c.team)], phase:'', d:0, call:false, skip:false,
+      box:T.pit.boxes[teamIds.indexOf(c.team.id)], phase:'', d:0, call:false, skip:false,
       history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
   }
   function pitCommand(R,action) {
@@ -1897,8 +1907,12 @@ function createSimulation(snapshot, seriesId) {
     const laps=Math.abs(c.u)*p.tick/T.len, spec=COMPOUNDS[p.compound];
     p.tick=0;
     const stress=clamp(Math.max(c.slipF,c.slipR)-.92,0,2);
+    if(c.derateAt && c.lap>=c.derateAt) {
+      c.derateAt=0;c.P.iceS*=.925;c.P.ice*=.925;
+      if(c.player)R.events.push({type:'derate',car:c});
+    }
     p.age+=laps;
-    p.wear=Math.min(1,p.wear+laps*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+    p.wear=Math.min(1,p.wear+laps*c.P.wearFactor*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
     p.grip=spec.grip-.058*p.wear-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
     if (SERIES.noPits || c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
@@ -2078,14 +2092,15 @@ function createSimulation(snapshot, seriesId) {
     // and the light turns green as the front row reaches the start. Nobody may accelerate before it does.
     R.rolling = !!SERIES.rolling && o.mode === 'race';
     if (R.rolling) R.state = 'rolling';
-    const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = clamp(o.seat | 0, 0, SEATS - 1);
+    const field=raceTeams(o);
+    const seed = o.seed || 1, pTeam = field.find(t => t.id === o.team) || field[TEAMS.indexOf(MID)], pt = field.indexOf(pTeam), seat = clamp(o.seat | 0, 0, SEATS - 1);
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * SEATS + seat, mates = attract ? [] : Array.from({length: SEATS}, (_, k) => pt * SEATS + k).filter(i => i !== out);
     const roster = o.roster || profiles;
     const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => mates.includes(b) - mates.includes(a) || hash(a + seed * 13) - hash(b + seed * 13));
     const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
     const fuel = KART ? 2 : osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
-    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / SEATS)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
+    const entries = pool.slice(0, nAI).map(di => ({ di, team: field[Math.floor(di / SEATS)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
     if (!attract) entries.push({ di: -1, team: pTeam, rating: clamp((rr(roster[out],'qualifying')-60)/40,0,1) });
     const grid = o.mode === 'race' && o.grid;
     const qualified = grid && grid.length === entries.length && entries.every(e => grid.includes(e.di));
@@ -2102,6 +2117,10 @@ function createSimulation(snapshot, seriesId) {
     entries.forEach((e, k) => {
       const isP = e.di < 0, c = newCar(k, roster[isP ? out : e.di].name, e.team, fuel);
       c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
+      // A weak power unit occasionally needs a protective power reduction.
+      // Key it by event and driver so a restart never rerolls the fault.
+      if(o.mode==='race' && e.team.specKey && sh(c.driver.id+'/'+e.team.specKey+'/thermal')>e.team.rel)
+        c.derateAt=1+Math.floor(sh(e.team.specKey+'/'+c.driver.id+'/laps')*R.laps);
       if (osq) {
         place(c, 0, 0);
         c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
@@ -2220,10 +2239,10 @@ function createSimulation(snapshot, seriesId) {
   }
   // Workers receive the already sampled circuit and pace profiles. No network,
   // renderer or Three.js dependency is needed to drive the qualifying laps.
-  function qualifyingSnapshot() {
-    TEAMS.forEach(profFor);
+  function qualifyingSnapshot(options) {
+    const maps=Object.fromEntries(raceTeams(options).map(t=>[t.id,profFor(t)]));
     const {w, profile, ...track} = T;
-    return {track, profiles:PROF, series:SERIES.id};
+    return {track, profiles:maps, series:SERIES.id};
   }
   function qualifyingRow(c) {
     return {di:c.di, name:c.name, team:c.team.id, sectors:c.secT.slice(),
@@ -2341,7 +2360,7 @@ function createSimulation(snapshot, seriesId) {
       const C = { v: 1, series:SID, team: TEAMS[ti].id, seat: s, name: driver.name, laps: clamp(laps | 0 || 3, 1, 99), driver, season: 1, round: 0, results: [], history: [], form: [] };
       C.base = career.snap(C);
       C.confidence = driver.academyId==='independent'?0:65;
-      return career.market.setup(C);
+      return career.market.setup(C,me?.developmentSeed??Math.floor(Math.random()*4294967296));
     },
     snap: C => Object.fromEntries(PERF.map(k => [k, C.driver[k]]).concat([['overall', overallF(C.driver)]])),
     // the grid as this career sees it: your driver in your seat
@@ -2357,7 +2376,7 @@ function createSimulation(snapshot, seriesId) {
     rate(C, e) {
       const D = C.driver, rows = e.rows, me = rows.find(r => r.player); if (!D || !me) return null;
       const mates=rows.filter(r=>!r.player && r.team===C.team);
-      const tm=mates[0], order=carOrder(), myR=order.indexOf(C.team);
+      const tm=mates[0], order=e.order||carOrder(), myR=order.indexOf(C.team);
       // Spec machinery has no two-car F1 pace target. Compare drivers on the same scale.
       const exp=SID==='f1'?2*myR+1.5:(rows.length+1)/2;
       const w = clamp(.5 + (e.laps || C.laps || 3) * .08, .6, 1.2)*(JR?.67:1), ovr = {}, notes = [];
@@ -2438,7 +2457,9 @@ function createSimulation(snapshot, seriesId) {
       if (career.done(C)) return null;
       if (C.market?.reserve) return null;
       if(C.series!==SID || (R.series && R.series!==SID) || (JR && R.format!==career.format(C))) return null;
-      const entry = { season:C.season,round:C.round,order:carOrder(),track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps };
+      const order=SID==='f1' && R.player.team.specKey ?
+        [...new Map(R.cars.map(c=>[c.team.id,c.prof.est])).entries()].sort((a,b)=>a[1]-b[1]).map(row=>row[0]):carOrder();
+      const entry = { season:C.season,round:C.round,order,track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps };
       if(SID!=='f1') scoreJunior(C,entry,R);
       C.results.push(entry); C.round++;
       career.rate(C, entry);
@@ -2731,6 +2752,406 @@ function createSimulation(snapshot, seriesId) {
   }
 
 
+  // Career F1 development. Work runs between rounds, including when the player
+  // is a junior. Only a small, immutable-by-convention spec travels to the grid.
+  function makeDevelopment() {
+    const teams=TEAMS_F1, ids=teams.map(t=>t.id), base=id=>teams.find(t=>t.id===id);
+    const fields=['Downforce','Drag efficiency','Mechanical grip','Braking','Weight saving','Tyre life'];
+    const parts=[['Floor edge','Floor and diffuser'],['Rear wing','Low-drag bodywork'],['Rear suspension','Suspension geometry'],
+      ['Brake ducts','Brake cooling system'],['Lightweight mounts','Chassis weight programme'],['Hub cooling','Tyre temperature control']];
+    // Two preferred departments, appetite for a big package, willingness to
+    // switch to next year's car. These are tendencies, not an upgrade order.
+    const philosophy={
+      mercedeez:[0,2,.41,.43],ferrarei:[3,2,.49,.47],redbulb:[1,0,.67,.39],mclaran:[0,5,.56,.45],
+      racingbulbs:[2,1,.35,.54],alpain:[4,0,.54,.61],haaz:[5,3,.24,.52],oddi:[4,1,.50,.69],
+      willyams:[1,2,.57,.66],faston:[0,4,.72,.64],calidac:[4,2,.44,.74]
+    };
+    const names={...Object.fromEntries(Object.entries(PUS_F1).map(([k,v])=>[k,v.name])),
+      gm:'General Motion',papaya:'McLaran Power',renno:'Renno'};
+    const deals={mclaran:2030,willyams:2030,alpain:2030,calidac:2029,haaz:2028};
+    const rules=y=>y>=2030?
+      {era:'2.1 L turbo V8',ice:610,drive:100,overtake:200,harvest:200,store:4}:
+      {era:'1.6 L turbo V6',ice:y===2027?420:450,drive:300,overtake:350,harvest:y===2027?375:400,store:y===2027?4.5:5};
+    const round=x=>Math.round(x*100)/100;
+    const rnd=(d,...tags)=>hash(Math.floor(sh([d.seed,d.year,...tags].join('/'))*1e8));
+    const noise=(d,id,k)=>rnd(d,id,k,0)+rnd(d,id,k,1)-1;
+    const atr=pos=>Math.min(115,65+5*pos);
+    const rating=x=>round(clamp(x,48,98));
+    const event=(d,at,id,kind,name,detail,status='')=>{
+      d.log.unshift({year:d.year,at,id,kind,name,detail,status});
+      if(d.log.length>220)d.log.length=220;
+    };
+    const isFrozen=(year,at)=>year===2029 || (year===2028 && at>6);
+    const testBand=gap=>Math.min(5,Math.floor((gap+1e-8)/2));
+    const allowance=gap=>{
+      const b=testBand(gap);
+      return {slots:Math.min(2,b),hours:[0,70,110,150,190,230][b],cash:[0,3,4.65,6.35,8,11][b]};
+    };
+    function initial(t) {
+      return [75+(t.cla-3.6)*55,76+(1.15-t.cda)*220,75+(t.mech-1)*1100,
+        75+(t.brake-15000)/56,75+(776-t.mass)*2,76+(t.mech-1)*500+(t.id==='haaz'?6:0)].map(rating);
+    }
+    // The comparison index is a fast proxy for a balanced circuit. Live
+    // sessions use the track solver with physical coefficients, never a rank bonus.
+    const weights=[.26,.13,.205,.06,.105,.07,.17];
+    const tracks={
+      monzza:[.12,.28,.10,.09,.07,.04,.30],montreel:[.16,.19,.14,.14,.08,.05,.24],
+      monoco:[.21,.035,.34,.105,.12,.11,.08],marinabae:[.20,.06,.28,.11,.12,.12,.11],
+      silverstown:[.38,.13,.14,.035,.08,.08,.155],suzooka:[.36,.10,.18,.04,.09,.09,.14],
+      spa:[.28,.19,.13,.045,.075,.06,.22],sakheer:[.19,.12,.21,.10,.08,.12,.18],
+      sandfoort:[.335,.07,.24,.06,.08,.09,.125],melbun:[.26,.14,.18,.085,.075,.07,.19],
+      interlagoon:[.24,.115,.18,.075,.09,.11,.19],yasmarinaa:[.19,.175,.18,.095,.075,.10,.185]
+    };
+    const puScore=p=>clamp(90+(p.index-1)*305+(p.eff-.94)*94+(p.rel-.98)*50+(p.turbo-2.8)*2,42,99);
+    function score(d,t,track) {
+      const w=tracks[track]||weights;
+      return round(t.car.reduce((s,v,i)=>s+v*w[i],puScore(d.units[t.pu])*w[6]));
+    }
+    function table(d,track) {
+      return ids.map(id=>({id,score:score(d,d.teams[id],track)})).sort((a,b)=>b.score-a.score);
+    }
+    function spec(d,t) {
+      const [a,b,c,e,f,g]=t.car, u=d.units[t.pu], r=rules(d.year), v8=d.year>=2030;
+      return {pu:t.pu,puName:names[t.pu],works:!t.end&&t.id!=='racingbulbs',ice:round(r.ice*u.index),kEff:u.eff,turbo:u.turbo,rel:u.rel,
+        cylinders:v8?8:6,store:r.store*1e6,drive:r.drive*1000,otPower:r.overtake*1000,regen:r.harvest*1000,
+        cla:3.6+(a-75)/55,cda:1.15-(b-76)/220,mech:1+(c-75)/1100,brake:Math.round(15000+(e-75)*56),
+        mass:Math.max(765,round(776-(f-75)/2))-(v8?24:0),wearFactor:1-(g-76)*.0038,
+        shift:round(28-(f-75)*.28),budget:t.budget,last:t.last};
+    }
+    function specs(C) {
+      if(C.series!=='f1')return;
+      const d=C.market.dev;
+      return teams.map(t=>({...t,...spec(d,d.teams[t.id]),specKey:[d.seed,d.year,d.round,t.id].join('/')}));
+    }
+    function order(C,track) {
+      return table(C.market.dev,track).map(o=>o.id);
+    }
+    function recordPace(d,at) {
+      const line=ids.map(id=>score(d,d.teams[id]));
+      d.trend[at-1]=line;
+      if(at===1)for(const [i,id] of ids.entries())d.teams[id].start=line[i];
+    }
+    function classification(C) {
+      const d=C.market.dev, pts=Object.fromEntries(ids.map(id=>[id,Array(24).fill(0)]));
+      for (const e of C.results)for(const r of e.rows) {
+        const v=pts[r.team]; if(!v)continue;
+        v[0]+=r.points;if(r.pos)v[r.pos]++;
+      }
+      return ids.slice().sort((a,b)=>{
+        for(let i=0;i<24;i++)if(pts[a][i]!==pts[b][i])return pts[b][i]-pts[a][i];
+        return d.teams[a].last-d.teams[b].last;
+      });
+    }
+    function feedback(C,id) {
+      const i=ids.indexOf(id)*2, m=C.market;
+      const skill=i=>(m.grid[i]===C.driver.id?C.driver:m.people[m.grid[i]])?.feedback??65;
+      return (skill(i)+skill(i+1))/2;
+    }
+    // A funded project occupies an engineering slot. Scope, lead time and
+    // predicted improvement are committed before its outcome is resolved.
+    function commission(d,t,at) {
+      if(t.queue.length>=2 || at>=t.stop || t.funds-t.spent<3.1)return;
+      const seq=t.serial++, profile=philosophy[t.id], pick=tag=>rnd(d,t.id,'project',seq,tag);
+      let field=0, high=-Infinity;
+      for(let i=0;i<fields.length;i++) {
+        const repeat=t.queue.some(p=>p.field===i)||t.lastPart===i;
+        const value=pick(i)*1.4+(82-t.car[i])*.036+(i===profile[0]?.56:i===profile[1]?.34:0)
+          +(t.request===i?.88:0)-(repeat?1.2:0);
+        if(value>high){high=value;field=i;}
+      }
+      const available=round(t.funds-t.spent), big=available>=6.8 && pick('size')<profile[2]+(t.funds-28)*.008;
+      const cost=round(Math.min(available,(big?6.8:3.1)+pick('cost')*(big?2.3:1.5)));
+      const previous=t.queue.at(-1)?.due||at;
+      const due=Math.max(previous+1,at+(big?3:2)+(pick('lead')<.30?1:0));
+      if(due>12)return;
+      const load=field<2?t.atr/100:1, headroom=clamp((101-t.car[field])/25,.26,1.45);
+      const planned=round((big?4.9:2.45)*(.82+.36*pick('gain'))*headroom*load*(.79+t.tech*.3));
+      const risk=clamp(.25+(big?.113:0)-t.tech*.16-(t.feedback-70)*.0016-(load-1)*.18,.06,.36);
+      t.queue.push({seq,field,cost,due,big,planned,risk:round(risk),name:parts[field][+big],start:at});
+      t.spent=round(t.spent+cost);
+    }
+    function deliver(d,t,at) {
+      const p=t.queue[0];
+      if(!p || p.due>at)return;
+      const roll=k=>rnd(d,t.id,'outcome',p.seq,k), i=p.field;
+      const fail=roll('test')<p.risk;
+      if(fail && !p.retest && at<11 && t.funds-t.spent>=1 && roll('repair')<.48) {
+        p.retest=true;p.due++;p.cost=round(p.cost+1);t.spent=round(t.spent+1);
+        if(t.queue[1])t.queue[1].due=Math.min(12,Math.max(t.queue[1].due,p.due+1));
+        event(d,at,t.id,'Factory',p.name,'Bench test failed. A $1m redesign moves the track test to R'+p.due+'.','Delayed');
+        return;
+      }
+      t.queue.shift();t.lastPart=i;
+      const tax=' · $'+p.cost.toFixed(1)+'m';
+      if(fail && (!p.retest || roll('retest')<.38)) {
+        t.failed++;
+        const reason=['Load fell away in yaw','Straight-line drag rose in traffic','Rear instability over kerbs',
+          'Brake temperatures ran high','Fatigue test failed','Excessive rear tyre temperatures'][i];
+        event(d,at,t.id,'Factory',p.name,reason+'. Previous specification retained'+tax,'Rejected');
+        return;
+      }
+      const actual=p.planned*(p.retest?.7:roll('track')<.2?.32:.82+roll('spread')*.42);
+      const before=t.car[i]; t.car[i]=rating(before+actual);
+      let detail=fields[i]+' +'+(t.car[i]-before).toFixed(1)+' / +'+p.planned.toFixed(1)+' planned';
+      if(p.big && i<3 && roll('cost')<.55) {
+        const j=[1,0,5][i],loss=round(actual*(.10+.14*roll('trade')));
+        t.car[j]=rating(t.car[j]-loss);
+        detail+=' · '+fields[j]+' −'+loss.toFixed(1);
+      }
+      t.fitted++;
+      event(d,at,t.id,'Factory',p.name,detail+tax,actual<p.planned*.62?'Below target':'Fitted');
+    }
+    function prefer(C,field) {
+      if(C.series!=='f1'||C.market.reserve||!Number.isInteger(field)||field< -1||field>=fields.length)return false;
+      const t=C.market.dev.teams[C.team];
+      if(C.round+1>=t.stop || t.funds-t.spent<3.1)return false;
+      t.request=field;return true;
+    }
+    function teamPlan(C,t) {
+      const d=C.market.dev,b=base(t.id),ph=philosophy[t.id],reset=d.change.major;
+      t.atr=atr(t.last);t.early=t.atr;t.feedback=feedback(C,t.id);
+      t.budget=Math.round(clamp(b.budget+(b.last-t.last)*4+noise(d,t.id,'sponsor')*18,180,480));
+      // These are modelled relevant costs, not the team's total turnover.
+      t.cap=215;t.limit=Math.min(t.cap,Math.round(137+t.budget*.216));
+      t.running=Math.round(138+Math.min(b.staff,1300)*.0105+(t.end?4:0)+(t.programme?3:0));
+      const budget=Math.max(0,t.limit-t.running);
+      t.winter=round(budget*(.20+.24*ph[3]+(reset?.19:0)+noise(d,t.id,'share')*.07));
+      t.funds=round(budget-t.winter);t.spent=0;
+      t.stop=clamp(Math.round(10-ph[3]*2-(reset?2:0)+noise(d,t.id,'stop')*2),5,10);
+      t.startCar=t.car.slice();t.queue=[];t.serial=0;t.request=-1;t.failed=0;t.fitted=0;
+      commission(d,t,0);commission(d,t,0);
+    }
+
+    // ADUO is measured on the combustion engine over a window. Teams sharing
+    // a supplier get one specification and cannot spend its relief themselves.
+    const unitList=d=>Object.values(d.units);
+    function factory(d,id) {
+      const p=PUS_F1[id], v8=d.year>=2030;
+      const index=v8?.953+noise(d,id,'launch')*.019:
+        ({mercedeez:.988,ferrarei:.978,bulbfjord:1,oddi:.956,hondo:.936}[id]??.95);
+      return {id,index,eff:p?.kEff??.927,turbo:p?.turbo??2.6,rel:p?.rel??.948,
+        next:d.year===2027?({mercedeez:1,ferrarei:2,oddi:2,hondo:2}[id]||0):0};
+    }
+    function schedule(d,p,at) {
+      if(p.job || p.left<=0 || isFrozen(d.year,at))return;
+      const due=at+(at===0?2:1)+Math.floor(rnd(d,p.id,'wait',p.used)*2);
+      const cost=round(4.8+rnd(d,p.id,'cost',p.used)*2.4);
+      if(due>12 || isFrozen(d.year,due) || p.spent+cost>p.budget+p.relief)return;
+      p.job={due,cost};p.spent=round(p.spent+cost);
+    }
+    function openUnit(d,p) {
+      p.left=d.year>=2030?1:isFrozen(d.year,1)?0:p.next;
+      p.carry=p.left;p.next=0;p.used=0;p.job=null;p.award=0;p.reviews=[];p.samples=0;p.total=0;
+      p.spent=0;p.relief=0;p.hours=0;p.base=p.index;
+      p.budget=round(11+rnd(d,p.id,'funding')*5);
+      schedule(d,p,0);
+    }
+    function assess(d,at) {
+      const list=unitList(d);
+      for(const p of list){p.total+=p.index;p.samples++;}
+      if(d.year>=2030 || isFrozen(d.year,at) || ![3,6,9].includes(at))return;
+      const high=Math.max(...list.map(p=>p.total/p.samples));
+      for(const p of list) {
+        const gap=100*(1-p.total/(high*p.samples)), a=allowance(gap);
+        // Only the first eligible window grants homologations. The third
+        // assessment can add bench time and headroom, not a fresh slot.
+        const slots=!p.award && at<9 && !isFrozen(d.year,at+1)?a.slots:0;
+        const eligible=(at<9 || p.award>0) && !isFrozen(d.year,at+1);
+        const cash=eligible?a.cash:0, hours=eligible?a.hours:0;
+        if(slots){p.left+=slots;p.award=slots;p.next=d.year===2027?slots:0;}
+        p.relief=round(p.relief+cash);p.hours+=hours;
+        p.reviews.push({at,gap:round(gap),slots,cash,hours});
+        p.samples=p.total=0;
+        if(cash)event(d,at,p.id,'ADUO','ICE deficit '+gap.toFixed(2)+'%',
+          (slots?'+'+slots+' approval'+(slots===1?'':'s')+(p.next?' this year and next':' before the freeze'):'No new approvals')+
+          ' · +'+hours+' dyno hours · $'+cash+'m extra headroom.','Review');
+        schedule(d,p,at);
+      }
+    }
+    function supplyParts(d,p,at) {
+      if(isFrozen(d.year,at)){
+        if(at===7 && d.year===2028){p.job=null;p.left=0;}
+        if(at===8 && p.rel<.988 && p.spent+1<=p.budget+p.relief) {
+          p.rel=Math.min(.99,p.rel+.007);p.spent=round(p.spent+1);
+          event(d,at,p.id,'Power unit','Cooling seals','Reliability update only. V6 performance is frozen.','Fitted');
+        }
+        return;
+      }
+      const job=p.job;
+      if(job && job.due===at){
+        const roll=k=>rnd(d,p.id,'dyno',p.used,k),v8=d.year>=2030;
+        const header=v8?'V8 revision':'ADUO revision '+(p.used+1);
+        p.left--;p.used++;p.job=null;
+        if(roll('life')<.18-(Math.min(300,p.hours)/3500)) {
+          event(d,at,p.id,'Power unit',header,'Durability target missed. Previous unit retained across the supply pool.','Rejected');
+        }else {
+          const prior=p.index, gap=Math.max(0,Math.max(...unitList(d).map(u=>u.base))-prior);
+          const burst=roll('breakthrough')<.19;
+          const gain=(.0025+gap*(burst?.52:.28))*(.65+roll('power')*.62)*(v8?.66:1);
+          p.index=Math.min(1.024,prior+gain);
+          p.eff=Math.min(.965,p.eff+.0015+roll('motor')*.003);
+          p.turbo=Math.min(3.15,p.turbo+.045);p.rel=clamp(p.rel+(burst?-.006:.003),.925,.994);
+          const delta=(p.index-prior)*rules(d.year).ice;
+          event(d,at,p.id,'Power unit',header,'+'+delta.toFixed(1)+' kW ICE · revised hybrid cooling · all supplied teams.',delta>9?'Breakthrough':'Fitted');
+        }
+      }
+      schedule(d,p,at);
+    }
+    // Works engines and the sister team stay paired. Customers honour their
+    // through-years. A new factory needs a funded lead time, then an integration year.
+    function suppliers(d,at) {
+      if(at===5)for(const [id,unit] of [['mclaran','papaya'],['alpain','renno']]) {
+        const t=d.teams[id];
+        if(!t.end || t.programme || t.end-d.year!==2 || t.budget<245)continue;
+        const chance=(id==='mclaran'?.055:.165)+(t.last>5?.055:0)+(t.budget-300)*.00045;
+        if(rnd(d,id,'board')>=chance)continue;
+        t.programme={id:unit,year:d.year+3};
+        event(d,at,id,'Supply',names[unit]+' works programme','A new factory targets '+(d.year+3)+'. Three seasons of preparation approved.','Announced');
+      }
+      if(at!==8)return;
+      const customers=Object.values(d.teams).filter(t=>t.end===d.year && !t.next);
+      const loads={};
+      for(const t of Object.values(d.teams))if(!customers.includes(t)) {
+        // A known works launch frees the old supplier's capacity. Calidac
+        // therefore need not displace Haaz while its final V6 deal runs out.
+        const unit=t.programme?.year<=2030?t.programme.id:t.pu;
+        loads[unit]=(loads[unit]||0)+1;
+      }
+      for(const t of customers.sort((a,b)=>a.last-b.last)) {
+        let choice=t.programme?.id;
+        if(!choice) {
+          // Two supplies per maker is a planning assumption from 2031, with
+          // existing contracts protected. Price sensitivity rises for small teams.
+          const room=2; // New deals already run into the V8 era.
+          const list=unitList(d).filter(p=>(loads[p.id]||0)<room).map(p=>{
+            const tie=p.id===t.pu?(t.id==='haaz'?5.5:7):0;
+            const price=(puScore(p)-65)*clamp((340-t.budget)/660,0,.26);
+            return {id:p.id,bid:puScore(p)*.50+tie-price+rnd(d,t.id,p.id,'supplier')*11};
+          }).sort((a,b)=>b.bid-a.bid);
+          choice=list[0]?.id||t.pu;
+        }
+        loads[choice]=(loads[choice]||0)+1;
+        const end=t.programme?0:d.year+3+Math.floor(3*rnd(d,t.id,'term'));
+        t.next={pu:choice,end};
+        event(d,at,t.id,'Supply',names[choice]+' from '+(d.year+1),
+          end?'Supply agreed through '+end+'.':'The new works programme enters service next year.',choice===t.pu?'Renewed':'Signed');
+      }
+    }
+    function regulation(d) {
+      const target=d.year+1;
+      if(target===2028)return {year:target,title:'V6 power rebalance',area:-1,major:false};
+      if(target===2029)return {year:target,title:'Full V6 performance freeze',area:-1,major:false};
+      if(target===2030)return {year:target,title:'2.1 L turbo V8 reset',area:0,major:true};
+      if(target===d.reset)return {year:target,title:'New chassis formula',area:0,major:true};
+      const area=rnd(d,'rules')<.46?Math.floor(rnd(d,'scope')*fields.length):-1;
+      return {year:target,title:area<0?'Stable regulations':['Floor geometry','Rear wing limits','Suspension rules',
+        'Brake cooling restrictions','Minimum mass review','New tyre construction'][area],major:false,area};
+    }
+    function open(C,d) {
+      d.round=0;d.trend=[];d.change=regulation(d);
+      for(const p of unitList(d))openUnit(d,p);
+      for(const t of Object.values(d.teams))teamPlan(C,t);
+      recordPace(d,1);
+      C.market.order=order(C,roundsF1[0]);
+    }
+    function setup(C,seed) {
+      const m=C.market;
+      if(m.dev?.v===1)return;
+      // Older saves get a reproducible baseline for their current season.
+      const year=2026+C.season, d=m.dev={v:1,year,seed:seed??('legacy/'+m.seed),teams:{},units:{},log:[],history:[],reset:2030};
+      if(year>=2030)d.reset=year+4+Math.floor(rnd(d,'era')*3);
+      for(const t of teams) {
+        const id=t.id,pu=id==='calidac' && year>=2030?'gm':t.pu;
+        const end=pu==='gm'?0:deals[id]?Math.max(year,deals[id]):0;
+        const tech=clamp(.45+(t.staff-400)*.00027+(t.budget-200)*.00071+noise(d,id,'base')*.085,.43,.93);
+        // Winter testing leaves a small amount of uncertainty in the opening grid.
+        const launch=noise(d,id,'preseason')*2.6+(t.last===1?-.68:0);
+        const car=initial(t).map((x,i)=>rating(x+launch+noise(d,id,'detail'+i)*1.5));
+        d.teams[id]={id,pu,end,tech,car,last:t.last,prestige:teamPlans[id][0],
+          programme:id==='calidac' && year<2030?{id:'gm',year:2030}:null};
+        if(!d.units[pu])d.units[pu]=factory(d,pu);
+      }
+      open(C,d);
+      const results=C.series==='f1'?C.results:m.results||[];
+      for(let i=1;i<=results.length;i++)complete({...C,round:i,results:results.slice(0,i)});
+    }
+    function complete(C) {
+      const d=C.market.dev, at=C.round;
+      if(at!==d.round+1 || at>12 || d.year!==2026+C.season)return;
+      d.round=at;
+      assess(d,at);
+      suppliers(d,at);
+      if(at===6) {
+        const rank=classification(C);
+        for(const t of Object.values(d.teams))t.atr=atr(rank.indexOf(t.id)+1);
+        event(d,at,'all','Rules','Testing limits revised','The next three aero periods use the mid-season constructors’ order.');
+      }
+      if(at===12)return;
+      for(const p of unitList(d))supplyParts(d,p,at+1);
+      for(const t of Object.values(d.teams)) {
+        while(t.queue[0]?.due<=at+1)deliver(d,t,at+1);
+        t.feedback=feedback(C,t.id);
+        commission(d,t,at);
+      }
+      recordPace(d,at+1);
+      C.market.order=order(C,roundsF1[at]);
+    }
+
+    function winter(C) {
+      const d=C.market.dev, rule=d.change, rank=classification(C), major=rule.major;
+      const last=table(d), mean=fields.map((_,k)=>ids.reduce((s,id)=>s+d.teams[id].car[k],0)/ids.length);
+      d.history.unshift({year:d.year,rank,scores:d.trend.at(-1),units:ids.map(id=>d.teams[id].pu)});
+      if(d.history.length>12)d.history.length=12;
+      d.year++;
+      if(major)d.reset=d.year+4+Math.floor(rnd(d,'era')*3);
+      const v8=d.year===2030;
+      for(const p of unitList(d)) {
+        if(d.year===2029)continue;
+        const move=noise(d,p.id,'architecture');
+        p.index=clamp(v8?.974+(p.index-.98)*.28+move*.034:
+          p.index+.28*(.99-p.index)+move*.016,.922,1.023);
+        p.rel=clamp((v8?.957:p.rel*.7+.294)+noise(d,p.id,'testing')*.011,.93,.994);
+        p.eff=clamp(p.eff*.77+.217+noise(d,p.id,'inverter')*.009,.905,.968);
+        p.turbo=clamp(p.turbo+noise(d,p.id,'turbo')*.10,2.35,3.15);
+      }
+      for(const t of Object.values(d.teams)) {
+        const id=t.id, b=base(id), pos=rank.indexOf(id)+1;
+        const switched=t.next && t.next.pu!==t.pu;
+        if(t.next) {
+          t.pu=t.next.pu;t.end=t.next.end;t.next=null;t.programme=null;
+          if(!d.units[t.pu])d.units[t.pu]=factory(d,t.pu);
+        }
+        // Winter work benefits from unspent parts money, additional testing
+        // and sustained investment. A rules change discounts old knowledge.
+        const funding=t.winter+(t.funds-t.spent)*.65;
+        const prep=(funding-(major?29:18))*.11+((t.early+t.atr)/2-92)*.037+
+          (t.tech-.71)*4.5+(t.feedback-72)*.023;
+        const concept=noise(d,id,'concept')*(major?9.3:6.6)+prep*(major?1.25:.78)-(switched?1.35:0);
+        t.car=t.car.map((v,i)=>{
+          const rewrite=major || i===rule.area;
+          const reuse=major?.44:rewrite?.55:.84;
+          const centre=mean[i]*.4+48.6;
+          const gain=concept+noise(d,id,'research'+i)*(rewrite?7:3.6)+(i===philosophy[id][0]?.55:0);
+          const diff=(centre-v)*(1-reuse)+gain-(major?.55:1.17);
+          return rating(v+clamp(diff,rewrite?-16:-6,rewrite?16:6));
+        });
+        t.last=pos;
+        const perfRank=last.findIndex(o=>o.id===id)+1;
+        t.prestige=round(clamp(.55*t.prestige+.45*(101-3.9*(.6*pos+.4*perfRank)),58,99));
+        t.tech=clamp(t.tech*.85+.15*(.61+(b.budget-220)*.00115)+
+          noise(d,id,'personnel')*.068+(pos<=5?.013:0),.44,.95);
+      }
+      open(C,d);
+      for(const t of Object.values(d.teams)) {
+        const delta=t.start-d.history[0].scores[ids.indexOf(t.id)];
+        event(d,1,t.id,'Winter',rule.title,(delta>=0?'+':'')+delta.toFixed(2)+' car index · '+names[t.pu]+
+          (d.history[0].units[ids.indexOf(t.id)]!==t.pu?' integration.':' power.'),major?'Reset':'Launch');
+      }
+    }
+    return {setup,complete,winter,table,order,specs,spec,prefer,rules,allowance,fields,names,ids,puScore,isFrozen};
+  }
+  const development=career.development=makeDevelopment();
+
   // Career driver market. The season owns its grid, contracts, junior fields and decisions.
   // All randomness is keyed to the save, so viewing a screen or reloading never rerolls a bid.
   function makeMarket() {
@@ -2777,8 +3198,8 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.unshift({year:year(C), round:C.round, type, team, title, detail});
       C.market.news.length = Math.min(160,C.market.news.length);
     };
-    function setup(C) {
-      if (C.market) return C;
+    function setup(C,seed) {
+      if (C.market) {development.setup(C,seed);return C;}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -2800,8 +3221,10 @@ function createSimulation(snapshot, seriesId) {
       if(SID!=='f1') {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
+        development.setup(C,seed);
         return C;
       }
+      development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) talks(C);
@@ -2863,18 +3286,20 @@ function createSimulation(snapshot, seriesId) {
     }
     // Separate the team's appraisal from a driver's willingness to leave. Values are
     // game scouting grades, not percentages. Loyalty influences both sides of renewals.
+    const prestige=(C,id)=>C.market.dev.teams[id]?.prestige??teamPlans[id][0];
     function value(C,p,t,partner=null) {
       const pol=policies[t.id], m=C.market, f=evidence(C,p), junior=p.series==='f2', home=p.team===t.id && !!p.deal;
       const young=clamp((32-p.age)/10,0,1), upside=young*Math.min(16,Math.max(0,p.potential-p.overall));
       const tied=academyFit(p,t.id), link=p.links[t.id]??50;
-      const base=driverMarket(p,t,{currentReputation:p.deal?teamPlans[p.team][0]:36});
+      const budget=m.dev.teams[t.id].budget;
+      const base=driverMarket(p,t,{currentReputation:p.deal?prestige(C,p.team):36,reputation:prestige(C,t.id),budget});
       const form=f.form*Math.min(1,f.n/4), ageTax=Math.max(0,p.age-33)*(.37+pol.youth*.009);
       const pace=p.overall + form*(p.custom?19:10);
       const worth=pace + young*1.8 + upside*(.12+pol.youth*.0035) - ageTax;
       // Wealth, fit and competition for a prospect affect the actual offer.
-      const bidFactor=.76+t.budget/1500+(home ? .025 : 0)+(tied ? .05 : 0)+clamp((pace-pol.threshold)*.009,-.07,.14);
+      const bidFactor=.76+budget/1500+(home ? .025 : 0)+(tied ? .05 : 0)+clamp((pace-pol.threshold)*.009,-.07,.14);
       const wage=Math.round(10*price(p,p.overall+form*4)*bidFactor)/10;
-      const expense=Math.max(0,wage-t.budget*.085)*.64;
+      const expense=Math.max(0,wage-budget*.085)*.64;
       const veteran=(p.experience-60)*.078 + (p.feedback-70)*.062;
       const balance=partner && (partner.experience<50 ? (p.experience>=70?2:-3) : (young>.65?pol.youth*.024:0));
       const backing=tied?pol.academy*.049:0;
@@ -2885,7 +3310,7 @@ function createSimulation(snapshot, seriesId) {
       const score=worth + veteran*pol.experience*.012 + (balance||0) + backing + continuity + role +
         (link-55)*.056 + (base.teamWants-50)*.045 - expense - (junior?2:0) - (f.pressure||0)*.083;
       const desire=base.driverWants + (home?5:0) + (p.deal?0:24) + (tied?5:0) +
-        (!home && p.deal ? (teamPlans[t.id][0]-teamPlans[p.team][0])*(p.ambition-50)*.006-(p.loyalty-65)*.21:0);
+        (!home && p.deal ? (prestige(C,t.id)-prestige(C,p.team))*(p.ambition-50)*.006-(p.loyalty-65)*.21:0);
       const reason=home && form>.25?'Strong recent results':tied?'Academy connection':
         form>.3?'Beating car expectations':pol.experience>=70 && p.experience>80?'Technical experience':
         upside>7?'Long-term potential':home?'Continuity':base.teamReason;
@@ -3050,8 +3475,8 @@ function createSimulation(snapshot, seriesId) {
     function recall(C,i,p) {
       const t=teamAt(i), m=C.market;
       if (!p.deal || p.team===t.id || p.academyId!==t.id || p.loyalty>90 ||
-          p.team==='racingbulbs' || teamPlans[t.id][0]-teamPlans[p.team][0]<12 ||
-          t.budget<price(p)*6 || !available(C,p) || evidence(C,p).form<.3) return null;
+          p.team==='racingbulbs' || prestige(C,t.id)-prestige(C,p.team)<12 ||
+          C.market.dev.teams[t.id].budget<price(p)*6 || !available(C,p) || evidence(C,p).form<.3) return null;
       const origin=m.grid.indexOf(p.id);
       if (origin<0 || m.offers.some(o=>o.slot===origin)) return null;
       const home=teamAt(origin);
@@ -3073,7 +3498,7 @@ function createSimulation(snapshot, seriesId) {
         if (p.deal && !home && v.desire<42 && !now) continue;
         if (!p.deal && p.age>=40 && !home) continue;
         if (!home && !final && v.pace<pol.threshold-5 && !v.tied) continue;
-        if ((p.series==='f2' || (!p.deal && !policies[p.team])) && teamPlans[t.id][0]>=90 && (v.rank!==1 || p.overall<80)) continue;
+        if ((p.series==='f2' || (!p.deal && !policies[p.team])) && prestige(C,t.id)>=90 && (v.rank!==1 || p.overall<80)) continue;
         if (p.series==='f2' && t.id==='racingbulbs' && v.tied) v.score+=4;
         if (p.series==='f2' && !v.tied) v.score-=3;
         if (p.series==='f2' && other.experience<46) v.score-=6;
@@ -3120,7 +3545,7 @@ function createSimulation(snapshot, seriesId) {
           if (v.score<pol.threshold-3 && v.form<.05) continue;
           if (opposition && opposition.v.score>v.score+7+pol.patience*.08 && v.form<.2) continue;
         } else {
-          const elite=teamPlans[t.id][0]>=90;
+          const elite=prestige(C,t.id)>=90;
           if (m.reserve && (elite || (m.order.indexOf(t.id)<5 && !v.tied))) continue;
           if (v.form<(elite ? .32 : .10) || (elite && (v.pace<pol.threshold-1 || f.n<6 || (p.overall<81 && f.best>5)))) continue;
           if (v.score<pol.threshold || v.pace<pol.threshold-5 || (t.id==='racingbulbs' && p.age>26)) continue;
@@ -3129,7 +3554,7 @@ function createSimulation(snapshot, seriesId) {
           if (opposition && v.score+(reserveTrial?7:3)<opposition.v.score) continue;
           if (p.deal && v.desire<32) continue;
         }
-        options.push({i,v,priority:home?200:teamPlans[t.id][0]+(v.tied?12:0)+dice(C,t.id+y)*4});
+        options.push({i,v,priority:home?200:prestige(C,t.id)+(v.tied?12:0)+dice(C,t.id+y)*4});
       }
       for (const o of options.sort((a,b)=>b.priority-a.priority).slice(0,Math.max(0,3-m.offers.length))) propose(C,o.i,o.v);
     }
@@ -3147,7 +3572,7 @@ function createSimulation(snapshot, seriesId) {
     // A multi-year contract or accepted offer reserves exactly one seat until its end.
     function negotiateAI(C,final=false) {
       const m=C.market,y=year(C);
-      const slots=m.grid.map((_,i)=>i).sort((a,b)=>teamPlans[teamAt(b).id][0]-teamPlans[teamAt(a).id][0] || a-b);
+      const slots=m.grid.map((_,i)=>i).sort((a,b)=>prestige(C,teamAt(b).id)-prestige(C,teamAt(a).id) || a-b);
       for (const i of slots) {
         if (!freeSlot(C,i) || m.offers.some(o=>o.slot===i)) continue;
         const incumbent=person(C,m.grid[i]), t=teamAt(i), pol=policies[t.id];
@@ -3279,6 +3704,7 @@ function createSimulation(snapshot, seriesId) {
       midSeason(C);
       if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
+      development.complete(C);
     }
 
     // A released player can keep the same career, do reserve work and earn a return.
@@ -3295,12 +3721,17 @@ function createSimulation(snapshot, seriesId) {
     }
     function simulate(C) {
       const m=C.market;
-      const ability=d=>40-m.order.indexOf(d.team)*2.3+(d.overall-80)*.45;
+      // Keep the distance between cars, including near ties, in simulated
+      // races. Driver skill and weekend variance still matter in a tight field.
+      const pace=development.table(m.dev,roundsF1[C.round]);
+      const index=Object.fromEntries(pace.map(x=>[x.id,x.score]));
+      m.order=pace.map(x=>x.id);
+      const ability=d=>index[d.team]*1.07+(d.overall-80)*.39;
       const list=grid(C).map(d=>({d,q:ability(d)+dice(C,'q'+C.round+d.id)*8}));
       list.sort((a,b)=>b.q-a.q).forEach((a,i)=>{a.grid=i+1; a.run=a.q*.52+ability(a.d)*.48+dice(C,'g'+C.round+a.d.id)*10;});
       const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
         points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
-      const e={season:C.season,round:C.round,track:roundsF1[C.round],rows,simulated:true};
+      const e={season:C.season,round:C.round,track:roundsF1[C.round],order:m.order,rows,simulated:true};
       C.results.push(e); C.round++;
       finishRound(C,e);
     }
@@ -3319,7 +3750,7 @@ function createSimulation(snapshot, seriesId) {
         const open=m.grid.map((id,i)=>i).filter(i=>teamAt(i)===t && freeSlot(w,i));
         if(!open.length)continue;
         // No graduating rookie jumps straight into a title contender.
-        if(teamPlans[t.id][0]>=90)continue;
+        if(prestige(C,t.id)>=90)continue;
         const keep=i=>{
           const old=person(w,m.grid[i]);
           return old.retiring || next(w,old.id)?0:value(w,old,t).score;
@@ -3390,6 +3821,7 @@ function createSimulation(snapshot, seriesId) {
       for (const id of departures) delete m.people[id];
       numberGrid(C);
       m.changes=0; m.signed={}; m.passed={};
+      development.winter(C);
     }
     const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
     return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};

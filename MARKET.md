@@ -2,6 +2,8 @@
 
 Open **Career** and choose your starting series while creating your driver. Each new career begins in 2027. Pick a driver programme or go independent, then choose a seat. Older saves continue in F1. Quick Race keeps its own starting grids.
 
+F1 contracts show the current car index, gains since launch and announced engine deals. See [the car development guide](DEVELOPMENT.md) for budgets, upgrade decisions, engine supply and rule changes.
+
 ## Earning the next seat
 
 | Starting series | Starting age | Season | Championship target |

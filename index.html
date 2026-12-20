@@ -1173,6 +1173,139 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
   #cBody .cpLeft:has(#cpOffers){order:1}
 }
 
+/* Career engineering. Compact on a laptop, one selectable team on a phone. */
+#rdOpen,#rdBack{background:#1c2b3b;border:1px solid #445675;font-size:13px;font-weight:700}
+#rdOpen{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 16px;border-left:4px solid var(--grn);text-align:left}
+#rdOpen b{letter-spacing:.08em;text-transform:uppercase;font-family:var(--type)}
+#rdOpen span{color:#88f1c1;text-align:right}
+#rdBack{padding:6px 14px}
+#rdOpen:hover,#rdBack:hover,.rdSwitch button:hover,.rdFoot button:hover{background:#344965}
+.rdLayout{display:grid;grid-template-columns:minmax(318px,32fr) minmax(0,68fr);gap:clamp(12px,1.5vw,32px);min-height:0;flex:1}
+.rdBoard,.rdDetail{min-height:0;overflow:auto;overscroll-behavior:contain;background:#101a2bee;scrollbar-color:#4e6077 transparent}
+.rdBoard{display:flex;flex-direction:column}
+.rdBoard button,.rdColumn{display:grid;align-items:center;gap:.75em;padding:3px 1em;grid-template-columns:1.5em 2em 1fr 3em 3em;font:bold 1em var(--type);border-left:4px solid var(--bar);border-bottom:1px solid #ffffff10;text-align:right;flex:1;min-height:35px}
+.rdColumn{flex:none;height:36px;background:#243149;border-left-color:transparent;position:sticky;top:0;z-index:1}
+.rdColumn small:first-child{grid-column:span 3;text-align:left}
+.rdBoard button>div{display:flex;align-items:center;gap:6px;text-align:left}
+.rdBoard button>div i{font:700 9px var(--type);color:var(--ice)}
+.rdBoard button>span:first-child,.rdBoard button>b,.rdBoard p,.rdTitle span,.rdInfo,.rdLegend,.rdVote span span,.rdFeed p,.rdRules p,.rdEngines span,.rdSelected>span:last-child{color:#abbcd4}
+.rdBoard button .mkLogo{width:100%;height:auto}
+.rdBoard button:hover{background:#233754}
+.rdBoard button[aria-pressed=true]{background:linear-gradient(100deg,color-mix(in srgb,var(--bar),#24324a 74%),#283854);box-shadow:0 1px #ffffff35 inset}
+.rdBoard p{text-align:center;padding:9px;font-size:.85em}
+.rdMobile{display:none}
+.rdDetail{--pad:clamp(14px,1.5vw,32px);padding:0 var(--pad) var(--pad);border-top:3px solid var(--bar)}
+.rdHero,.rdSelected,.rdTitle,.rdFoot,.rdLegend,.rdVote,.rdFeed article,.rdEngines article,.rdRules article{display:flex;align-items:center;gap:1em}
+.rdHero,.rdSelected{margin-inline:calc(-1 * var(--pad));padding:1em var(--pad);background:repeating-linear-gradient(115deg,transparent 0 22px,#ffffff07 22px 23px),linear-gradient(105deg,#192740 28%,color-mix(in srgb,var(--bar),#111d32 65%))}
+.rdHero .mkLogo,.rdSelected .mkLogo{height:auto;width:2.9em}
+.rdSelected{padding-block:.8em}
+.rdSelected .mkLogo{width:2.1em}
+.rdSelected h3{font-size:1.35em}
+.rdHero small{color:#cfdbed;margin-bottom:4px}
+.rdIndex,.rdSelected>span:last-child{margin-left:auto;text-align:right}
+.rdIndex strong{font:italic bold 2em/1 var(--type)}
+.rdTitle,.rdFoot,.rdVote,.rdFeed article{justify-content:space-between}
+.rdTitle{margin:1em 0 .8em;gap:.5em}
+.rdTitle small{color:#dce8fb;letter-spacing:.1em}
+.rdTitle>span{font-size:.9em}
+.rdSwitch{display:flex;border:1px solid #39485e;flex-shrink:0}
+.rdSwitch button,.rdFoot button{font-weight:bold;font-size:.9em;color:#acbdd4;padding:.45em .9em}
+.rdSwitch button[aria-pressed=true],.rdFoot button{background:#2b405e;color:#f3f8ff}
+.rdSwitch button:disabled{opacity:.45}
+.rdGraph{width:100%;max-height:21vh;background:#0b1424;padding:5px}
+.rdGraph text{fill:#a7b9d1;font:600 13px var(--type)}
+.rdBar{display:grid;grid-template-columns:10em 1fr 7.4em 3.8em 3.4em;align-items:center;gap:.6em;font-weight:bold;text-align:right;padding:.38em 0;border-top:1px solid #ffffff0c}
+.rdBar span{text-align:left}
+.rdBar i,.rdBudget{height:7px;background:#34435b;display:flex}
+.rdBar i b{background:linear-gradient(90deg,color-mix(in srgb,var(--bar),#34435b 56%),var(--bar))}
+.rdBar em,.rdBar>b{font:500 .9em var(--body);color:#b2c3d9}
+.rdFoot,.rdVote{border-top:1px solid var(--line);margin-top:1em;padding:1em 0 0}
+.rdFoot p{font-weight:bold}
+.rdFoot button{flex-shrink:0}
+.rdInfo{margin-top:.8em;font-size:.94em;line-height:1.45}
+.rdMetrics,.rdJobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rdMetrics>div,.rdJobs>div{background:#1c2a40;padding:.9em}
+.rdMetrics small,.rdJobs small,.rdFeed small{font-size:clamp(9px,.74vw,13px);letter-spacing:.06em}
+.rdMetrics strong{display:block;margin-top:4px;font:700 1.33em/1.15 var(--type)}
+.rdBudget{margin:1em 0 .65em;height:9px}
+.rdBudget i,.rdLegend span:before{background:#748db6}
+.rdBudget i:nth-child(2),.rdLegend span:nth-child(2):before{background:#b59aff}
+.rdBudget i:nth-child(3),.rdLegend span:nth-child(3):before{background:var(--grn)}
+.rdLegend{font-size:.9em;flex-wrap:wrap;row-gap:3px}
+.rdLegend span:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px}
+.rdJobs{grid-template-columns:1fr 1fr;gap:10px}
+.rdJobs>div{border-left:3px solid var(--bar)}
+.rdJobs>p{grid-column:1/-1;margin:0}
+.rdJobs>div>div{font-weight:bold;color:var(--ice);margin-top:.4em}
+.rdJobs h4{font-size:1.14em}
+.rdVote span span,.rdEngines span{display:block;font-size:.9em}
+.rdPage select{font-weight:bold;font-size:.96em;background:#203149;color:white;padding:.63em .9em;border:1px solid #465d79}
+.rdFeed article,.rdEngines article,.rdRules article{border-top:1px solid var(--line);padding:.8em .2em;align-items:flex-start}
+.rdFeed .mkTag{flex-shrink:0}
+.rdFeed strong{display:block;margin:.2em 0}
+.rdEngines article{align-items:center;padding:.65em .9em;border-left:3px solid transparent}
+.rdEngines article div{flex:1}
+.rdEngines article>span{width:6em;text-align:right}
+.rdEngines .chosen,.rdRules .current{background:#223249;border-left-color:var(--bar)}
+.rdRules article{border-left:3px solid transparent;padding:1em}
+.rdRules strong{font:italic 700 1.4em/1.2 var(--type);color:var(--ice)}
+.rdRules article h4{margin:0 0 .32em;font-size:1.1em}
+@media(max-width:1150px){
+ .rdBoard button,.rdColumn{font-size:12px;gap:.45em;padding-inline:.66em}
+ .rdMetrics strong{font-size:1.15em}
+ #rdOpen{padding:8px;font-size:11px}
+ .rdBar{grid-template-columns:9em 1fr 6.3em 2.8em 2.8em}
+}
+@media(min-width:931px) and (max-height:1000px){
+ .rdGraph{max-height:19vh}
+ .rdHero{padding-block:.74em}
+ .rdBar{padding-block:.29em}
+ .rdTitle{margin:.83em 0 .67em}
+}
+@media(max-height:740px) and (orientation:landscape){
+ .rdHero,.rdSelected{padding-block:.55em}
+ .rdTitle{margin:.6em 0}
+ .rdBoard button{min-height:32px}
+ .rdBar{padding:.25em 0}
+ .rdGraph{max-height:18vh}
+ #careerPage:has(.rdPage){gap:8px;padding-block:10px}
+ #cBody.rdPage{gap:9px}
+}
+@media(max-width:930px){
+ .rdLayout{display:flex;flex-direction:column;gap:9px}
+ .rdBoard{display:none}
+ .rdMobile{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:bold}
+ .rdMobile select{flex:1}
+ .rdDetail{flex:1}
+ .rdIndex strong{font-size:1.6em}
+ #rdBack{padding:6px;font-size:11px;flex-shrink:0}
+ .rdPage .mkNav .tabs{overflow-x:auto;gap:14px}
+ .rdPage .mkNav .tabs button{flex-shrink:0}
+}
+@media(max-width:620px){
+ .rdPage .mkNav{gap:8px}
+ .rdPage .mkNav .tabs{gap:10px;min-height:30px;scrollbar-width:none}
+ .rdPage .mkNav button{font-size:9px;letter-spacing:.02em}
+ .rdHero{gap:8px}
+ .rdHero .mkLogo{width:2.1em}
+ .rdHero small,.rdTitle small{font-size:9px;letter-spacing:.03em}
+ .rdHero h3{font-size:1.25em}
+ .rdIndex{min-width:4.8em}
+ .rdBar{font-size:12px;grid-template-columns:8.8em 1fr 2.4em 2.2em}
+ .rdBar em{display:none}
+ .rdSwitch button{font-size:10px;padding:.6em}
+ .rdMetrics{grid-template-columns:1fr 1fr}
+ .rdJobs{grid-template-columns:1fr}
+ .rdVote,.rdFoot{flex-direction:column;align-items:stretch}
+ .rdFeed article,.rdEngines article{gap:.5em}
+ .rdRules article{gap:.7em;padding:.8em}
+ .rdGraph text{font-size:19px}
+ .rdTitle>span{font-size:10px;text-align:right}
+ .rdPage .mkTag{font-size:9px}
+ .rdDetail{--pad:12px}
+ .rdLegend{font-size:11px}
+}
+
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="vig"></div>
@@ -1658,6 +1791,8 @@ function createSimulation(snapshot, seriesId) {
     const m = t.mass + fuel, L = t.wb, b = L * t.wd, a = L - b;
     const p = Object.assign({}, BASE, { m, a, b, L, h: t.cg, Iz: BASE.Iz * (m / BASE.m) * (L / 3.6), kd: 0.6125 * t.cda, kl: 0.6125 * t.cla, dfF: t.bal / 100,
       mu: BASE.mu * t.mech, brakeT: t.brake, bias: t.bias, lsd: t.diff, shift: t.shift / 1000, turbo: t.turbo, rsdF: t.rsd, ice: t.ice, kEff: t.kEff, team: t, fuel });
+    p.drive=t.drive??ERS.kMax;p.otPower=t.otPower??ERS.kMax;p.regen=t.regen??ERS.kMax;
+    p.wearFactor=t.wearFactor??1;
     p.iceS = t.ice / TQPK; p.WX = [a, a, -b, -b]; p.WY = WY;
     return p;
   }
@@ -2132,7 +2267,7 @@ function createSimulation(snapshot, seriesId) {
     if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._report = tr.report; }
     T = buildTrack(Object.assign({}, def, { pts: def.pts || def._pts }));
     T.pit = pitLayout(T);
-    for (const k in PROF) delete PROF[k]; STATS = null;
+    for (const k in PROF) delete PROF[k]; STATS = null; developedProfiles=new WeakMap();
     return T;
   }
   // ---------- Track ----------
@@ -2186,7 +2321,7 @@ function createSimulation(snapshot, seriesId) {
     function profile(P) {
       const vp = A(), vc = A();
       const maxDrive = v => { let best = 0; for (const r of P.gears) { const rpm = v / P.R * r * 9.5493; if (rpm > P.red) continue;
-        const we = Math.max(rpm, P.floor) / 9.5493, tk = SERIES.ers && v > ERS.start ? Math.min(ERS.tMax, 280e3 * taper(v) / we) : 0;
+        const we = Math.max(rpm, P.floor) / 9.5493, tk = SERIES.ers && v > ERS.start ? Math.min(ERS.tMax, (.8 * P.drive) * taper(v) / we) : 0;
         best = Math.max(best, (tq(Math.max(rpm, P.floor)) * P.iceS + tk) * r * P.eff / P.R); } return best; };
       for (let i = 0; i < n; i++) { let lo = 5, hi = 110; for (let it = 0; it < 40; it++) { const v = (lo + hi) / 2; if (v * v * kl[i] < grip(v, P)) lo = v; else hi = v; } vp[i] = vc[i] = lo; }
       const comb = (v, i) => { const aT = grip(v, P), aL = v * v * kl[i]; return Math.sqrt(Math.max(0, aT * aT - aL * aL)); };
@@ -2256,11 +2391,19 @@ function createSimulation(snapshot, seriesId) {
   // ---------- Cars ----------
   const newDmg = () => ({ fwL: 0, fwR: 0, rw: 0, floor: 0, susp: [0, 0, 0, 0], off: [false, false, false, false], lost: {} });
   const PROF = {};
-  const profFor = t => PROF[t.id] || (PROF[t.id] = T.profile(carP(t)));
-  const newErs = () => ({ soc: ERS.store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
+  // Keep career pace maps separate from the original cars. The worker receives
+  // the maps for its own session, with no track solver or reference to the save.
+  let developedProfiles = new WeakMap();
+  function profFor(t) {
+    if(!t.specKey || snapshot)return PROF[t.id] || (PROF[t.id] = T.profile(carP(t)));
+    if(!developedProfiles.has(t))developedProfiles.set(t,T.profile(carP(t)));
+    return developedProfiles.get(t);
+  }
+  const raceTeams=o=>SID==='f1' && o?.designs ? o.designs : TEAMS;
+  const newErs = (store=ERS.store) => ({ store, soc: store, harv: 0, dep: 0, mode: 1, boost: false, otArm: false, otOn: false, otLap: false, clipT: 0, flow: 0, start: false, lapDep: 0, lapHarv: 0 });
   function newCar(id, name, team, fuel) {
     team = team || MID;
-    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? (KART ? 2 : 12), ers: newErs(), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
+    return { id, name, team, color: team.col, acc: team.acc, P: carP(team, fuel), prof: profFor(team), fuel: fuel ?? (KART ? 2 : 12), ers: newErs(team.store), sm: false, smA: 0, drsZone: -1, x: 0, z: 0, h: 0, u: 0, v: 0, r: 0, vx: 0, vz: 0, steer: 0, gear: 1, rpm: 4000, shiftT: 0, revT: 0,
       clutch: 0, boost: 0, holdT: 0, hm: {}, pen: { time: 0, warn: 0, cwarn: 0, list: [] }, hist: [], histT: 0, exc: null, gb: null, paceR: 0.95, lapInv: false, reset: false, w: [0, 0, 0, 0], wa: [0, 0, 0, 0], ab: [1, 1, 1, 1], tcF: 1, Fz: [0, 0, 0, 0], sl: [0, 0, 0, 0], scrape: [false, false, false, false],
       ax: 0, ay: 0, moved: false, idx: 0, s: 0, prevS: 0, lat: 0, lap: 0, maxLap: 0, lapStart: 0, lastLap: 0, bestLap: 0, sec: 2, secStart: 0, secT: [0, 0, 0],
       finished: false, finishT: 0, out: false, gone: false, outT: 0, in: { steer: 0, steerRad: 0, thr: 0, brk: 0, up: false, dn: false, ot: false }, ai: null, player: false,
@@ -2343,12 +2486,12 @@ function createSimulation(snapshot, seriesId) {
       else if (!slipping) Te = -(P.eb0 + erpm * P.eb1);
     }
     // ---------- ERS: the MGU-K deploys from the battery or harvests into it ----------
-    const v = Math.max(0, c.u), we = Math.max(erpm, 3000) / 9.5493, frac = E.soc / ERS.store;
+    const v = Math.max(0, c.u), we = Math.max(erpm, 3000) / 9.5493, frac = E.soc / E.store;
     const live = c.gear > 0 && c.shiftT <= 0 && !slipping && !c.hold && !c.out;
     if (E.start && v > ERS.start) E.start = false;
     if (c.player || !c.ai) { E.otOn = E.otArm && I.ot; E.boost = !E.otArm && I.ot; }
     if (E.otOn) E.otLap = true;
-    const cap = (E.otOn || T.acc[c.idx] ? ERS.kMax : ERS.kElse) * taper(v, E.otOn);
+    const cap = (E.otOn ? P.otPower : T.acc[c.idx] || (c.osq && P.team.specKey) ? P.drive : Math.min(P.drive,ERS.kElse)) * taper(v, E.otOn);
     let pk = 0, hv = 0;
     if (SERIES.ers && live && !E.start && thr > 0.6 && erpm < P.lim && E.soc > 0) {
       // the energy manager spends the battery where it buys the most time: at low speed out of corners first,
@@ -2357,18 +2500,18 @@ function createSimulation(snapshot, seriesId) {
       const want = E.mode === 2 || E.boost || E.otOn ? cap : frac < 0.02 ? 0 : cap * (v < vth ? 1 : clamp(1 - (v - vth) / 8, 0.08, 1));
       pk = Math.min(want * clamp((thr - 0.6) / 0.3, 0, 1), ERS.tMax * we);
     }
-    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = SERIES.ers && E.harv < hCap && E.soc < ERS.store;
+    const hCap = ERS.harvest + (E.otLap ? ERS.otBonus : 0), canH = SERIES.ers && E.harv < hCap && E.soc < E.store;
     if (canH && live && v > 15) {
       // superclipping: still flat out, but the MGU-K turns generator at the end of the straight
       if (thr > 0.9 && E.mode < 2 && !E.boost && !E.otOn && E.clipT < ERS.clipT && pk < 60e3 && v > (E.mode === 0 ? 64 : 77) && frac < (E.mode === 0 ? 0.98 : 0.5)) {
-        const g = Math.min(ERS.kMax * (E.mode === 0 ? 1 : 0.7), ERS.tMax * we); pk = -g; hv = g; E.clipT += dt;
+        const g = Math.min(P.regen * (E.mode === 0 ? 1 : 0.7), ERS.tMax * we); pk = -g; hv = g; E.clipT += dt;
       } else if (thr < 0.05 && brk < 0.05) {   // lift and coast: the rear only feels it on a straight at speed, never mid-corner
-        const g = Math.min(E.mode === 0 ? 220e3 : 120e3, ERS.tMax * we) * clamp(1 - Math.abs(c.steer) / 0.03, 0, 1) * clamp((v - 40) / 20, 0, 1); if (g > 1e3) { pk = -g; hv = g; } }
+        const g = Math.min(P.regen, E.mode === 0 ? 220e3 : 120e3, ERS.tMax * we) * clamp(1 - Math.abs(c.steer) / 0.03, 0, 1) * clamp((v - 40) / 20, 0, 1); if (g > 1e3) { pk = -g; hv = g; } }
       else if (thr < 0.6 && brk < 0.05) hv = 90e3 * (1 - thr / 0.6);   // part throttle: the engine charges the battery
     }
     // braking: the rear brakes are blended with the MGU-K (brake-by-wire), so harvesting doesn't change the stop
-    if (canH && brk > 0.05 && v > 8 && !c.out) hv = Math.max(hv, ERS.kMax * clamp(brk * 3, 0, 1) * clamp((v - 8) / 22, 0, 1));
-    if (hv > 0) { const e = Math.min(hv * dt, hCap - E.harv); E.harv += e; E.lapHarv += e; E.soc = Math.min(ERS.store, E.soc + e * P.kEff); }
+    if (canH && brk > 0.05 && v > 8 && !c.out) hv = Math.max(hv, P.regen * clamp(brk * 3, 0, 1) * clamp((v - 8) / 22, 0, 1));
+    if (hv > 0) { const e = Math.min(hv * dt, hCap - E.harv); E.harv += e; E.lapHarv += e; E.soc = Math.min(E.store, E.soc + e * P.kEff); }
     if (pk > 0) { const e = pk / P.kEff * dt; if (e > E.soc) { pk *= E.soc / e; E.soc = 0; } else E.soc -= e; E.dep += pk * dt; E.lapDep += pk * dt; }
     E.flow = pk > 0 ? pk : -hv; E.clip = pk < 0 && thr > 0.9;
     if (pk > 0) Te += pk / we * (slipping ? 0 : 1); else if (pk < 0) Te += pk / we;
@@ -2643,7 +2786,7 @@ function createSimulation(snapshot, seriesId) {
     }
     A.target = ahead; A.ga = ga; A.cornerSoon = cornerSoon; A.attacking = attacking; A.ag = ag; A.pressured = !!(behind && gb < 4 * VL + u * 0.5);
     // energy: save it when low, spend it to attack or defend, and use Overtake on the straights when it is armed
-    const E = c.ers, fr = E.soc / ERS.store, close = ahead && ga < 70;
+    const E = c.ers, fr = E.soc / E.store, close = ahead && ga < 70;
     E.mode = c.osq ? 2 : fr < 0.05 ? 0 : (attacking || (close && straight) || A.pressured) && fr > 0.25 ? 2 : 1;
     E.otOn = E.otArm && !!ahead && ga < 90 && (straight || attacking) && fr > 0.03;
     E.boost = !E.otArm && A.pressured && straight && fr > 0.4 && A.def > 0.5;
@@ -3321,7 +3464,7 @@ function createSimulation(snapshot, seriesId) {
   function setupPit(c,R,plan) {
     c.pit={plan:plan.stops, compound:plan.start, next:plan.stops[0]?.compound || 'S', selected:false,
       wing:plan.wing, assist:plan.assist, wear:0, age:0, grip:1, tick:0, distance:0,
-      box:T.pit.boxes[TEAMS.indexOf(c.team)], phase:'', d:0, call:false, skip:false,
+      box:T.pit.boxes[teamIds.indexOf(c.team.id)], phase:'', d:0, call:false, skip:false,
       history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
   }
   function pitCommand(R,action) {
@@ -3353,8 +3496,12 @@ function createSimulation(snapshot, seriesId) {
     const laps=Math.abs(c.u)*p.tick/T.len, spec=COMPOUNDS[p.compound];
     p.tick=0;
     const stress=clamp(Math.max(c.slipF,c.slipR)-.92,0,2);
+    if(c.derateAt && c.lap>=c.derateAt) {
+      c.derateAt=0;c.P.iceS*=.925;c.P.ice*=.925;
+      if(c.player)R.events.push({type:'derate',car:c});
+    }
     p.age+=laps;
-    p.wear=Math.min(1,p.wear+laps*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+    p.wear=Math.min(1,p.wear+laps*c.P.wearFactor*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
     p.grip=spec.grip-.058*p.wear-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
     if (SERIES.noPits || c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
@@ -3534,14 +3681,15 @@ function createSimulation(snapshot, seriesId) {
     // and the light turns green as the front row reaches the start. Nobody may accelerate before it does.
     R.rolling = !!SERIES.rolling && o.mode === 'race';
     if (R.rolling) R.state = 'rolling';
-    const seed = o.seed || 1, pTeam = TEAMS.find(t => t.id === o.team) || MID, pt = TEAMS.indexOf(pTeam), seat = clamp(o.seat | 0, 0, SEATS - 1);
+    const field=raceTeams(o);
+    const seed = o.seed || 1, pTeam = field.find(t => t.id === o.team) || field[TEAMS.indexOf(MID)], pt = field.indexOf(pTeam), seat = clamp(o.seat | 0, 0, SEATS - 1);
     // drivers keep their real seats; the player takes one seat in the chosen team and the teammate is always on the grid
     const out = attract ? -1 : pt * SEATS + seat, mates = attract ? [] : Array.from({length: SEATS}, (_, k) => pt * SEATS + k).filter(i => i !== out);
     const roster = o.roster || profiles;
     const pool = roster.map((d, i) => i).filter(i => i !== out).sort((a, b) => mates.includes(b) - mates.includes(a) || hash(a + seed * 13) - hash(b + seed * 13));
     const nAI = race && (!osq || qualifyingRivals) ? Math.min(o.opp, pool.length) : 0;
     const fuel = KART ? 2 : osq ? 3 : o.mode === 'race' ? Math.min(70, 2 + 0.75 * o.laps) : 10;
-    const entries = pool.slice(0, nAI).map(di => ({ di, team: TEAMS[Math.floor(di / SEATS)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
+    const entries = pool.slice(0, nAI).map(di => ({ di, team: field[Math.floor(di / SEATS)], rating:clamp((rr(roster[di],'pace')*.75+(roster[di].overall+LIFT)*.25-60)/40,0,1) }));
     if (!attract) entries.push({ di: -1, team: pTeam, rating: clamp((rr(roster[out],'qualifying')-60)/40,0,1) });
     const grid = o.mode === 'race' && o.grid;
     const qualified = grid && grid.length === entries.length && entries.every(e => grid.includes(e.di));
@@ -3558,6 +3706,10 @@ function createSimulation(snapshot, seriesId) {
     entries.forEach((e, k) => {
       const isP = e.di < 0, c = newCar(k, roster[isP ? out : e.di].name, e.team, fuel);
       c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
+      // A weak power unit occasionally needs a protective power reduction.
+      // Key it by event and driver so a restart never rerolls the fault.
+      if(o.mode==='race' && e.team.specKey && sh(c.driver.id+'/'+e.team.specKey+'/thermal')>e.team.rel)
+        c.derateAt=1+Math.floor(sh(e.team.specKey+'/'+c.driver.id+'/laps')*R.laps);
       if (osq) {
         place(c, 0, 0);
         c.osq = true; c.lap = c.maxLap = 1; c.sec = 0; c.ers.mode = 2;
@@ -3676,10 +3828,10 @@ function createSimulation(snapshot, seriesId) {
   }
   // Workers receive the already sampled circuit and pace profiles. No network,
   // renderer or Three.js dependency is needed to drive the qualifying laps.
-  function qualifyingSnapshot() {
-    TEAMS.forEach(profFor);
+  function qualifyingSnapshot(options) {
+    const maps=Object.fromEntries(raceTeams(options).map(t=>[t.id,profFor(t)]));
     const {w, profile, ...track} = T;
-    return {track, profiles:PROF, series:SERIES.id};
+    return {track, profiles:maps, series:SERIES.id};
   }
   function qualifyingRow(c) {
     return {di:c.di, name:c.name, team:c.team.id, sectors:c.secT.slice(),
@@ -3797,7 +3949,7 @@ function createSimulation(snapshot, seriesId) {
       const C = { v: 1, series:SID, team: TEAMS[ti].id, seat: s, name: driver.name, laps: clamp(laps | 0 || 3, 1, 99), driver, season: 1, round: 0, results: [], history: [], form: [] };
       C.base = career.snap(C);
       C.confidence = driver.academyId==='independent'?0:65;
-      return career.market.setup(C);
+      return career.market.setup(C,me?.developmentSeed??Math.floor(Math.random()*4294967296));
     },
     snap: C => Object.fromEntries(PERF.map(k => [k, C.driver[k]]).concat([['overall', overallF(C.driver)]])),
     // the grid as this career sees it: your driver in your seat
@@ -3813,7 +3965,7 @@ function createSimulation(snapshot, seriesId) {
     rate(C, e) {
       const D = C.driver, rows = e.rows, me = rows.find(r => r.player); if (!D || !me) return null;
       const mates=rows.filter(r=>!r.player && r.team===C.team);
-      const tm=mates[0], order=carOrder(), myR=order.indexOf(C.team);
+      const tm=mates[0], order=e.order||carOrder(), myR=order.indexOf(C.team);
       // Spec machinery has no two-car F1 pace target. Compare drivers on the same scale.
       const exp=SID==='f1'?2*myR+1.5:(rows.length+1)/2;
       const w = clamp(.5 + (e.laps || C.laps || 3) * .08, .6, 1.2)*(JR?.67:1), ovr = {}, notes = [];
@@ -3894,7 +4046,9 @@ function createSimulation(snapshot, seriesId) {
       if (career.done(C)) return null;
       if (C.market?.reserve) return null;
       if(C.series!==SID || (R.series && R.series!==SID) || (JR && R.format!==career.format(C))) return null;
-      const entry = { season:C.season,round:C.round,order:carOrder(),track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps };
+      const order=SID==='f1' && R.player.team.specKey ?
+        [...new Map(R.cars.map(c=>[c.team.id,c.prof.est])).entries()].sort((a,b)=>a[1]-b[1]).map(row=>row[0]):carOrder();
+      const entry = { season:C.season,round:C.round,order,track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps };
       if(SID!=='f1') scoreJunior(C,entry,R);
       C.results.push(entry); C.round++;
       career.rate(C, entry);
@@ -4187,6 +4341,406 @@ function createSimulation(snapshot, seriesId) {
   }
 
 
+  // Career F1 development. Work runs between rounds, including when the player
+  // is a junior. Only a small, immutable-by-convention spec travels to the grid.
+  function makeDevelopment() {
+    const teams=TEAMS_F1, ids=teams.map(t=>t.id), base=id=>teams.find(t=>t.id===id);
+    const fields=['Downforce','Drag efficiency','Mechanical grip','Braking','Weight saving','Tyre life'];
+    const parts=[['Floor edge','Floor and diffuser'],['Rear wing','Low-drag bodywork'],['Rear suspension','Suspension geometry'],
+      ['Brake ducts','Brake cooling system'],['Lightweight mounts','Chassis weight programme'],['Hub cooling','Tyre temperature control']];
+    // Two preferred departments, appetite for a big package, willingness to
+    // switch to next year's car. These are tendencies, not an upgrade order.
+    const philosophy={
+      mercedeez:[0,2,.41,.43],ferrarei:[3,2,.49,.47],redbulb:[1,0,.67,.39],mclaran:[0,5,.56,.45],
+      racingbulbs:[2,1,.35,.54],alpain:[4,0,.54,.61],haaz:[5,3,.24,.52],oddi:[4,1,.50,.69],
+      willyams:[1,2,.57,.66],faston:[0,4,.72,.64],calidac:[4,2,.44,.74]
+    };
+    const names={...Object.fromEntries(Object.entries(PUS_F1).map(([k,v])=>[k,v.name])),
+      gm:'General Motion',papaya:'McLaran Power',renno:'Renno'};
+    const deals={mclaran:2030,willyams:2030,alpain:2030,calidac:2029,haaz:2028};
+    const rules=y=>y>=2030?
+      {era:'2.1 L turbo V8',ice:610,drive:100,overtake:200,harvest:200,store:4}:
+      {era:'1.6 L turbo V6',ice:y===2027?420:450,drive:300,overtake:350,harvest:y===2027?375:400,store:y===2027?4.5:5};
+    const round=x=>Math.round(x*100)/100;
+    const rnd=(d,...tags)=>hash(Math.floor(sh([d.seed,d.year,...tags].join('/'))*1e8));
+    const noise=(d,id,k)=>rnd(d,id,k,0)+rnd(d,id,k,1)-1;
+    const atr=pos=>Math.min(115,65+5*pos);
+    const rating=x=>round(clamp(x,48,98));
+    const event=(d,at,id,kind,name,detail,status='')=>{
+      d.log.unshift({year:d.year,at,id,kind,name,detail,status});
+      if(d.log.length>220)d.log.length=220;
+    };
+    const isFrozen=(year,at)=>year===2029 || (year===2028 && at>6);
+    const testBand=gap=>Math.min(5,Math.floor((gap+1e-8)/2));
+    const allowance=gap=>{
+      const b=testBand(gap);
+      return {slots:Math.min(2,b),hours:[0,70,110,150,190,230][b],cash:[0,3,4.65,6.35,8,11][b]};
+    };
+    function initial(t) {
+      return [75+(t.cla-3.6)*55,76+(1.15-t.cda)*220,75+(t.mech-1)*1100,
+        75+(t.brake-15000)/56,75+(776-t.mass)*2,76+(t.mech-1)*500+(t.id==='haaz'?6:0)].map(rating);
+    }
+    // The comparison index is a fast proxy for a balanced circuit. Live
+    // sessions use the track solver with physical coefficients, never a rank bonus.
+    const weights=[.26,.13,.205,.06,.105,.07,.17];
+    const tracks={
+      monzza:[.12,.28,.10,.09,.07,.04,.30],montreel:[.16,.19,.14,.14,.08,.05,.24],
+      monoco:[.21,.035,.34,.105,.12,.11,.08],marinabae:[.20,.06,.28,.11,.12,.12,.11],
+      silverstown:[.38,.13,.14,.035,.08,.08,.155],suzooka:[.36,.10,.18,.04,.09,.09,.14],
+      spa:[.28,.19,.13,.045,.075,.06,.22],sakheer:[.19,.12,.21,.10,.08,.12,.18],
+      sandfoort:[.335,.07,.24,.06,.08,.09,.125],melbun:[.26,.14,.18,.085,.075,.07,.19],
+      interlagoon:[.24,.115,.18,.075,.09,.11,.19],yasmarinaa:[.19,.175,.18,.095,.075,.10,.185]
+    };
+    const puScore=p=>clamp(90+(p.index-1)*305+(p.eff-.94)*94+(p.rel-.98)*50+(p.turbo-2.8)*2,42,99);
+    function score(d,t,track) {
+      const w=tracks[track]||weights;
+      return round(t.car.reduce((s,v,i)=>s+v*w[i],puScore(d.units[t.pu])*w[6]));
+    }
+    function table(d,track) {
+      return ids.map(id=>({id,score:score(d,d.teams[id],track)})).sort((a,b)=>b.score-a.score);
+    }
+    function spec(d,t) {
+      const [a,b,c,e,f,g]=t.car, u=d.units[t.pu], r=rules(d.year), v8=d.year>=2030;
+      return {pu:t.pu,puName:names[t.pu],works:!t.end&&t.id!=='racingbulbs',ice:round(r.ice*u.index),kEff:u.eff,turbo:u.turbo,rel:u.rel,
+        cylinders:v8?8:6,store:r.store*1e6,drive:r.drive*1000,otPower:r.overtake*1000,regen:r.harvest*1000,
+        cla:3.6+(a-75)/55,cda:1.15-(b-76)/220,mech:1+(c-75)/1100,brake:Math.round(15000+(e-75)*56),
+        mass:Math.max(765,round(776-(f-75)/2))-(v8?24:0),wearFactor:1-(g-76)*.0038,
+        shift:round(28-(f-75)*.28),budget:t.budget,last:t.last};
+    }
+    function specs(C) {
+      if(C.series!=='f1')return;
+      const d=C.market.dev;
+      return teams.map(t=>({...t,...spec(d,d.teams[t.id]),specKey:[d.seed,d.year,d.round,t.id].join('/')}));
+    }
+    function order(C,track) {
+      return table(C.market.dev,track).map(o=>o.id);
+    }
+    function recordPace(d,at) {
+      const line=ids.map(id=>score(d,d.teams[id]));
+      d.trend[at-1]=line;
+      if(at===1)for(const [i,id] of ids.entries())d.teams[id].start=line[i];
+    }
+    function classification(C) {
+      const d=C.market.dev, pts=Object.fromEntries(ids.map(id=>[id,Array(24).fill(0)]));
+      for (const e of C.results)for(const r of e.rows) {
+        const v=pts[r.team]; if(!v)continue;
+        v[0]+=r.points;if(r.pos)v[r.pos]++;
+      }
+      return ids.slice().sort((a,b)=>{
+        for(let i=0;i<24;i++)if(pts[a][i]!==pts[b][i])return pts[b][i]-pts[a][i];
+        return d.teams[a].last-d.teams[b].last;
+      });
+    }
+    function feedback(C,id) {
+      const i=ids.indexOf(id)*2, m=C.market;
+      const skill=i=>(m.grid[i]===C.driver.id?C.driver:m.people[m.grid[i]])?.feedback??65;
+      return (skill(i)+skill(i+1))/2;
+    }
+    // A funded project occupies an engineering slot. Scope, lead time and
+    // predicted improvement are committed before its outcome is resolved.
+    function commission(d,t,at) {
+      if(t.queue.length>=2 || at>=t.stop || t.funds-t.spent<3.1)return;
+      const seq=t.serial++, profile=philosophy[t.id], pick=tag=>rnd(d,t.id,'project',seq,tag);
+      let field=0, high=-Infinity;
+      for(let i=0;i<fields.length;i++) {
+        const repeat=t.queue.some(p=>p.field===i)||t.lastPart===i;
+        const value=pick(i)*1.4+(82-t.car[i])*.036+(i===profile[0]?.56:i===profile[1]?.34:0)
+          +(t.request===i?.88:0)-(repeat?1.2:0);
+        if(value>high){high=value;field=i;}
+      }
+      const available=round(t.funds-t.spent), big=available>=6.8 && pick('size')<profile[2]+(t.funds-28)*.008;
+      const cost=round(Math.min(available,(big?6.8:3.1)+pick('cost')*(big?2.3:1.5)));
+      const previous=t.queue.at(-1)?.due||at;
+      const due=Math.max(previous+1,at+(big?3:2)+(pick('lead')<.30?1:0));
+      if(due>12)return;
+      const load=field<2?t.atr/100:1, headroom=clamp((101-t.car[field])/25,.26,1.45);
+      const planned=round((big?4.9:2.45)*(.82+.36*pick('gain'))*headroom*load*(.79+t.tech*.3));
+      const risk=clamp(.25+(big?.113:0)-t.tech*.16-(t.feedback-70)*.0016-(load-1)*.18,.06,.36);
+      t.queue.push({seq,field,cost,due,big,planned,risk:round(risk),name:parts[field][+big],start:at});
+      t.spent=round(t.spent+cost);
+    }
+    function deliver(d,t,at) {
+      const p=t.queue[0];
+      if(!p || p.due>at)return;
+      const roll=k=>rnd(d,t.id,'outcome',p.seq,k), i=p.field;
+      const fail=roll('test')<p.risk;
+      if(fail && !p.retest && at<11 && t.funds-t.spent>=1 && roll('repair')<.48) {
+        p.retest=true;p.due++;p.cost=round(p.cost+1);t.spent=round(t.spent+1);
+        if(t.queue[1])t.queue[1].due=Math.min(12,Math.max(t.queue[1].due,p.due+1));
+        event(d,at,t.id,'Factory',p.name,'Bench test failed. A $1m redesign moves the track test to R'+p.due+'.','Delayed');
+        return;
+      }
+      t.queue.shift();t.lastPart=i;
+      const tax=' · $'+p.cost.toFixed(1)+'m';
+      if(fail && (!p.retest || roll('retest')<.38)) {
+        t.failed++;
+        const reason=['Load fell away in yaw','Straight-line drag rose in traffic','Rear instability over kerbs',
+          'Brake temperatures ran high','Fatigue test failed','Excessive rear tyre temperatures'][i];
+        event(d,at,t.id,'Factory',p.name,reason+'. Previous specification retained'+tax,'Rejected');
+        return;
+      }
+      const actual=p.planned*(p.retest?.7:roll('track')<.2?.32:.82+roll('spread')*.42);
+      const before=t.car[i]; t.car[i]=rating(before+actual);
+      let detail=fields[i]+' +'+(t.car[i]-before).toFixed(1)+' / +'+p.planned.toFixed(1)+' planned';
+      if(p.big && i<3 && roll('cost')<.55) {
+        const j=[1,0,5][i],loss=round(actual*(.10+.14*roll('trade')));
+        t.car[j]=rating(t.car[j]-loss);
+        detail+=' · '+fields[j]+' −'+loss.toFixed(1);
+      }
+      t.fitted++;
+      event(d,at,t.id,'Factory',p.name,detail+tax,actual<p.planned*.62?'Below target':'Fitted');
+    }
+    function prefer(C,field) {
+      if(C.series!=='f1'||C.market.reserve||!Number.isInteger(field)||field< -1||field>=fields.length)return false;
+      const t=C.market.dev.teams[C.team];
+      if(C.round+1>=t.stop || t.funds-t.spent<3.1)return false;
+      t.request=field;return true;
+    }
+    function teamPlan(C,t) {
+      const d=C.market.dev,b=base(t.id),ph=philosophy[t.id],reset=d.change.major;
+      t.atr=atr(t.last);t.early=t.atr;t.feedback=feedback(C,t.id);
+      t.budget=Math.round(clamp(b.budget+(b.last-t.last)*4+noise(d,t.id,'sponsor')*18,180,480));
+      // These are modelled relevant costs, not the team's total turnover.
+      t.cap=215;t.limit=Math.min(t.cap,Math.round(137+t.budget*.216));
+      t.running=Math.round(138+Math.min(b.staff,1300)*.0105+(t.end?4:0)+(t.programme?3:0));
+      const budget=Math.max(0,t.limit-t.running);
+      t.winter=round(budget*(.20+.24*ph[3]+(reset?.19:0)+noise(d,t.id,'share')*.07));
+      t.funds=round(budget-t.winter);t.spent=0;
+      t.stop=clamp(Math.round(10-ph[3]*2-(reset?2:0)+noise(d,t.id,'stop')*2),5,10);
+      t.startCar=t.car.slice();t.queue=[];t.serial=0;t.request=-1;t.failed=0;t.fitted=0;
+      commission(d,t,0);commission(d,t,0);
+    }
+
+    // ADUO is measured on the combustion engine over a window. Teams sharing
+    // a supplier get one specification and cannot spend its relief themselves.
+    const unitList=d=>Object.values(d.units);
+    function factory(d,id) {
+      const p=PUS_F1[id], v8=d.year>=2030;
+      const index=v8?.953+noise(d,id,'launch')*.019:
+        ({mercedeez:.988,ferrarei:.978,bulbfjord:1,oddi:.956,hondo:.936}[id]??.95);
+      return {id,index,eff:p?.kEff??.927,turbo:p?.turbo??2.6,rel:p?.rel??.948,
+        next:d.year===2027?({mercedeez:1,ferrarei:2,oddi:2,hondo:2}[id]||0):0};
+    }
+    function schedule(d,p,at) {
+      if(p.job || p.left<=0 || isFrozen(d.year,at))return;
+      const due=at+(at===0?2:1)+Math.floor(rnd(d,p.id,'wait',p.used)*2);
+      const cost=round(4.8+rnd(d,p.id,'cost',p.used)*2.4);
+      if(due>12 || isFrozen(d.year,due) || p.spent+cost>p.budget+p.relief)return;
+      p.job={due,cost};p.spent=round(p.spent+cost);
+    }
+    function openUnit(d,p) {
+      p.left=d.year>=2030?1:isFrozen(d.year,1)?0:p.next;
+      p.carry=p.left;p.next=0;p.used=0;p.job=null;p.award=0;p.reviews=[];p.samples=0;p.total=0;
+      p.spent=0;p.relief=0;p.hours=0;p.base=p.index;
+      p.budget=round(11+rnd(d,p.id,'funding')*5);
+      schedule(d,p,0);
+    }
+    function assess(d,at) {
+      const list=unitList(d);
+      for(const p of list){p.total+=p.index;p.samples++;}
+      if(d.year>=2030 || isFrozen(d.year,at) || ![3,6,9].includes(at))return;
+      const high=Math.max(...list.map(p=>p.total/p.samples));
+      for(const p of list) {
+        const gap=100*(1-p.total/(high*p.samples)), a=allowance(gap);
+        // Only the first eligible window grants homologations. The third
+        // assessment can add bench time and headroom, not a fresh slot.
+        const slots=!p.award && at<9 && !isFrozen(d.year,at+1)?a.slots:0;
+        const eligible=(at<9 || p.award>0) && !isFrozen(d.year,at+1);
+        const cash=eligible?a.cash:0, hours=eligible?a.hours:0;
+        if(slots){p.left+=slots;p.award=slots;p.next=d.year===2027?slots:0;}
+        p.relief=round(p.relief+cash);p.hours+=hours;
+        p.reviews.push({at,gap:round(gap),slots,cash,hours});
+        p.samples=p.total=0;
+        if(cash)event(d,at,p.id,'ADUO','ICE deficit '+gap.toFixed(2)+'%',
+          (slots?'+'+slots+' approval'+(slots===1?'':'s')+(p.next?' this year and next':' before the freeze'):'No new approvals')+
+          ' · +'+hours+' dyno hours · $'+cash+'m extra headroom.','Review');
+        schedule(d,p,at);
+      }
+    }
+    function supplyParts(d,p,at) {
+      if(isFrozen(d.year,at)){
+        if(at===7 && d.year===2028){p.job=null;p.left=0;}
+        if(at===8 && p.rel<.988 && p.spent+1<=p.budget+p.relief) {
+          p.rel=Math.min(.99,p.rel+.007);p.spent=round(p.spent+1);
+          event(d,at,p.id,'Power unit','Cooling seals','Reliability update only. V6 performance is frozen.','Fitted');
+        }
+        return;
+      }
+      const job=p.job;
+      if(job && job.due===at){
+        const roll=k=>rnd(d,p.id,'dyno',p.used,k),v8=d.year>=2030;
+        const header=v8?'V8 revision':'ADUO revision '+(p.used+1);
+        p.left--;p.used++;p.job=null;
+        if(roll('life')<.18-(Math.min(300,p.hours)/3500)) {
+          event(d,at,p.id,'Power unit',header,'Durability target missed. Previous unit retained across the supply pool.','Rejected');
+        }else {
+          const prior=p.index, gap=Math.max(0,Math.max(...unitList(d).map(u=>u.base))-prior);
+          const burst=roll('breakthrough')<.19;
+          const gain=(.0025+gap*(burst?.52:.28))*(.65+roll('power')*.62)*(v8?.66:1);
+          p.index=Math.min(1.024,prior+gain);
+          p.eff=Math.min(.965,p.eff+.0015+roll('motor')*.003);
+          p.turbo=Math.min(3.15,p.turbo+.045);p.rel=clamp(p.rel+(burst?-.006:.003),.925,.994);
+          const delta=(p.index-prior)*rules(d.year).ice;
+          event(d,at,p.id,'Power unit',header,'+'+delta.toFixed(1)+' kW ICE · revised hybrid cooling · all supplied teams.',delta>9?'Breakthrough':'Fitted');
+        }
+      }
+      schedule(d,p,at);
+    }
+    // Works engines and the sister team stay paired. Customers honour their
+    // through-years. A new factory needs a funded lead time, then an integration year.
+    function suppliers(d,at) {
+      if(at===5)for(const [id,unit] of [['mclaran','papaya'],['alpain','renno']]) {
+        const t=d.teams[id];
+        if(!t.end || t.programme || t.end-d.year!==2 || t.budget<245)continue;
+        const chance=(id==='mclaran'?.055:.165)+(t.last>5?.055:0)+(t.budget-300)*.00045;
+        if(rnd(d,id,'board')>=chance)continue;
+        t.programme={id:unit,year:d.year+3};
+        event(d,at,id,'Supply',names[unit]+' works programme','A new factory targets '+(d.year+3)+'. Three seasons of preparation approved.','Announced');
+      }
+      if(at!==8)return;
+      const customers=Object.values(d.teams).filter(t=>t.end===d.year && !t.next);
+      const loads={};
+      for(const t of Object.values(d.teams))if(!customers.includes(t)) {
+        // A known works launch frees the old supplier's capacity. Calidac
+        // therefore need not displace Haaz while its final V6 deal runs out.
+        const unit=t.programme?.year<=2030?t.programme.id:t.pu;
+        loads[unit]=(loads[unit]||0)+1;
+      }
+      for(const t of customers.sort((a,b)=>a.last-b.last)) {
+        let choice=t.programme?.id;
+        if(!choice) {
+          // Two supplies per maker is a planning assumption from 2031, with
+          // existing contracts protected. Price sensitivity rises for small teams.
+          const room=2; // New deals already run into the V8 era.
+          const list=unitList(d).filter(p=>(loads[p.id]||0)<room).map(p=>{
+            const tie=p.id===t.pu?(t.id==='haaz'?5.5:7):0;
+            const price=(puScore(p)-65)*clamp((340-t.budget)/660,0,.26);
+            return {id:p.id,bid:puScore(p)*.50+tie-price+rnd(d,t.id,p.id,'supplier')*11};
+          }).sort((a,b)=>b.bid-a.bid);
+          choice=list[0]?.id||t.pu;
+        }
+        loads[choice]=(loads[choice]||0)+1;
+        const end=t.programme?0:d.year+3+Math.floor(3*rnd(d,t.id,'term'));
+        t.next={pu:choice,end};
+        event(d,at,t.id,'Supply',names[choice]+' from '+(d.year+1),
+          end?'Supply agreed through '+end+'.':'The new works programme enters service next year.',choice===t.pu?'Renewed':'Signed');
+      }
+    }
+    function regulation(d) {
+      const target=d.year+1;
+      if(target===2028)return {year:target,title:'V6 power rebalance',area:-1,major:false};
+      if(target===2029)return {year:target,title:'Full V6 performance freeze',area:-1,major:false};
+      if(target===2030)return {year:target,title:'2.1 L turbo V8 reset',area:0,major:true};
+      if(target===d.reset)return {year:target,title:'New chassis formula',area:0,major:true};
+      const area=rnd(d,'rules')<.46?Math.floor(rnd(d,'scope')*fields.length):-1;
+      return {year:target,title:area<0?'Stable regulations':['Floor geometry','Rear wing limits','Suspension rules',
+        'Brake cooling restrictions','Minimum mass review','New tyre construction'][area],major:false,area};
+    }
+    function open(C,d) {
+      d.round=0;d.trend=[];d.change=regulation(d);
+      for(const p of unitList(d))openUnit(d,p);
+      for(const t of Object.values(d.teams))teamPlan(C,t);
+      recordPace(d,1);
+      C.market.order=order(C,roundsF1[0]);
+    }
+    function setup(C,seed) {
+      const m=C.market;
+      if(m.dev?.v===1)return;
+      // Older saves get a reproducible baseline for their current season.
+      const year=2026+C.season, d=m.dev={v:1,year,seed:seed??('legacy/'+m.seed),teams:{},units:{},log:[],history:[],reset:2030};
+      if(year>=2030)d.reset=year+4+Math.floor(rnd(d,'era')*3);
+      for(const t of teams) {
+        const id=t.id,pu=id==='calidac' && year>=2030?'gm':t.pu;
+        const end=pu==='gm'?0:deals[id]?Math.max(year,deals[id]):0;
+        const tech=clamp(.45+(t.staff-400)*.00027+(t.budget-200)*.00071+noise(d,id,'base')*.085,.43,.93);
+        // Winter testing leaves a small amount of uncertainty in the opening grid.
+        const launch=noise(d,id,'preseason')*2.6+(t.last===1?-.68:0);
+        const car=initial(t).map((x,i)=>rating(x+launch+noise(d,id,'detail'+i)*1.5));
+        d.teams[id]={id,pu,end,tech,car,last:t.last,prestige:teamPlans[id][0],
+          programme:id==='calidac' && year<2030?{id:'gm',year:2030}:null};
+        if(!d.units[pu])d.units[pu]=factory(d,pu);
+      }
+      open(C,d);
+      const results=C.series==='f1'?C.results:m.results||[];
+      for(let i=1;i<=results.length;i++)complete({...C,round:i,results:results.slice(0,i)});
+    }
+    function complete(C) {
+      const d=C.market.dev, at=C.round;
+      if(at!==d.round+1 || at>12 || d.year!==2026+C.season)return;
+      d.round=at;
+      assess(d,at);
+      suppliers(d,at);
+      if(at===6) {
+        const rank=classification(C);
+        for(const t of Object.values(d.teams))t.atr=atr(rank.indexOf(t.id)+1);
+        event(d,at,'all','Rules','Testing limits revised','The next three aero periods use the mid-season constructors’ order.');
+      }
+      if(at===12)return;
+      for(const p of unitList(d))supplyParts(d,p,at+1);
+      for(const t of Object.values(d.teams)) {
+        while(t.queue[0]?.due<=at+1)deliver(d,t,at+1);
+        t.feedback=feedback(C,t.id);
+        commission(d,t,at);
+      }
+      recordPace(d,at+1);
+      C.market.order=order(C,roundsF1[at]);
+    }
+
+    function winter(C) {
+      const d=C.market.dev, rule=d.change, rank=classification(C), major=rule.major;
+      const last=table(d), mean=fields.map((_,k)=>ids.reduce((s,id)=>s+d.teams[id].car[k],0)/ids.length);
+      d.history.unshift({year:d.year,rank,scores:d.trend.at(-1),units:ids.map(id=>d.teams[id].pu)});
+      if(d.history.length>12)d.history.length=12;
+      d.year++;
+      if(major)d.reset=d.year+4+Math.floor(rnd(d,'era')*3);
+      const v8=d.year===2030;
+      for(const p of unitList(d)) {
+        if(d.year===2029)continue;
+        const move=noise(d,p.id,'architecture');
+        p.index=clamp(v8?.974+(p.index-.98)*.28+move*.034:
+          p.index+.28*(.99-p.index)+move*.016,.922,1.023);
+        p.rel=clamp((v8?.957:p.rel*.7+.294)+noise(d,p.id,'testing')*.011,.93,.994);
+        p.eff=clamp(p.eff*.77+.217+noise(d,p.id,'inverter')*.009,.905,.968);
+        p.turbo=clamp(p.turbo+noise(d,p.id,'turbo')*.10,2.35,3.15);
+      }
+      for(const t of Object.values(d.teams)) {
+        const id=t.id, b=base(id), pos=rank.indexOf(id)+1;
+        const switched=t.next && t.next.pu!==t.pu;
+        if(t.next) {
+          t.pu=t.next.pu;t.end=t.next.end;t.next=null;t.programme=null;
+          if(!d.units[t.pu])d.units[t.pu]=factory(d,t.pu);
+        }
+        // Winter work benefits from unspent parts money, additional testing
+        // and sustained investment. A rules change discounts old knowledge.
+        const funding=t.winter+(t.funds-t.spent)*.65;
+        const prep=(funding-(major?29:18))*.11+((t.early+t.atr)/2-92)*.037+
+          (t.tech-.71)*4.5+(t.feedback-72)*.023;
+        const concept=noise(d,id,'concept')*(major?9.3:6.6)+prep*(major?1.25:.78)-(switched?1.35:0);
+        t.car=t.car.map((v,i)=>{
+          const rewrite=major || i===rule.area;
+          const reuse=major?.44:rewrite?.55:.84;
+          const centre=mean[i]*.4+48.6;
+          const gain=concept+noise(d,id,'research'+i)*(rewrite?7:3.6)+(i===philosophy[id][0]?.55:0);
+          const diff=(centre-v)*(1-reuse)+gain-(major?.55:1.17);
+          return rating(v+clamp(diff,rewrite?-16:-6,rewrite?16:6));
+        });
+        t.last=pos;
+        const perfRank=last.findIndex(o=>o.id===id)+1;
+        t.prestige=round(clamp(.55*t.prestige+.45*(101-3.9*(.6*pos+.4*perfRank)),58,99));
+        t.tech=clamp(t.tech*.85+.15*(.61+(b.budget-220)*.00115)+
+          noise(d,id,'personnel')*.068+(pos<=5?.013:0),.44,.95);
+      }
+      open(C,d);
+      for(const t of Object.values(d.teams)) {
+        const delta=t.start-d.history[0].scores[ids.indexOf(t.id)];
+        event(d,1,t.id,'Winter',rule.title,(delta>=0?'+':'')+delta.toFixed(2)+' car index · '+names[t.pu]+
+          (d.history[0].units[ids.indexOf(t.id)]!==t.pu?' integration.':' power.'),major?'Reset':'Launch');
+      }
+    }
+    return {setup,complete,winter,table,order,specs,spec,prefer,rules,allowance,fields,names,ids,puScore,isFrozen};
+  }
+  const development=career.development=makeDevelopment();
+
   // Career driver market. The season owns its grid, contracts, junior fields and decisions.
   // All randomness is keyed to the save, so viewing a screen or reloading never rerolls a bid.
   function makeMarket() {
@@ -4233,8 +4787,8 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.unshift({year:year(C), round:C.round, type, team, title, detail});
       C.market.news.length = Math.min(160,C.market.news.length);
     };
-    function setup(C) {
-      if (C.market) return C;
+    function setup(C,seed) {
+      if (C.market) {development.setup(C,seed);return C;}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -4256,8 +4810,10 @@ function createSimulation(snapshot, seriesId) {
       if(SID!=='f1') {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
+        development.setup(C,seed);
         return C;
       }
+      development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) talks(C);
@@ -4319,18 +4875,20 @@ function createSimulation(snapshot, seriesId) {
     }
     // Separate the team's appraisal from a driver's willingness to leave. Values are
     // game scouting grades, not percentages. Loyalty influences both sides of renewals.
+    const prestige=(C,id)=>C.market.dev.teams[id]?.prestige??teamPlans[id][0];
     function value(C,p,t,partner=null) {
       const pol=policies[t.id], m=C.market, f=evidence(C,p), junior=p.series==='f2', home=p.team===t.id && !!p.deal;
       const young=clamp((32-p.age)/10,0,1), upside=young*Math.min(16,Math.max(0,p.potential-p.overall));
       const tied=academyFit(p,t.id), link=p.links[t.id]??50;
-      const base=driverMarket(p,t,{currentReputation:p.deal?teamPlans[p.team][0]:36});
+      const budget=m.dev.teams[t.id].budget;
+      const base=driverMarket(p,t,{currentReputation:p.deal?prestige(C,p.team):36,reputation:prestige(C,t.id),budget});
       const form=f.form*Math.min(1,f.n/4), ageTax=Math.max(0,p.age-33)*(.37+pol.youth*.009);
       const pace=p.overall + form*(p.custom?19:10);
       const worth=pace + young*1.8 + upside*(.12+pol.youth*.0035) - ageTax;
       // Wealth, fit and competition for a prospect affect the actual offer.
-      const bidFactor=.76+t.budget/1500+(home ? .025 : 0)+(tied ? .05 : 0)+clamp((pace-pol.threshold)*.009,-.07,.14);
+      const bidFactor=.76+budget/1500+(home ? .025 : 0)+(tied ? .05 : 0)+clamp((pace-pol.threshold)*.009,-.07,.14);
       const wage=Math.round(10*price(p,p.overall+form*4)*bidFactor)/10;
-      const expense=Math.max(0,wage-t.budget*.085)*.64;
+      const expense=Math.max(0,wage-budget*.085)*.64;
       const veteran=(p.experience-60)*.078 + (p.feedback-70)*.062;
       const balance=partner && (partner.experience<50 ? (p.experience>=70?2:-3) : (young>.65?pol.youth*.024:0));
       const backing=tied?pol.academy*.049:0;
@@ -4341,7 +4899,7 @@ function createSimulation(snapshot, seriesId) {
       const score=worth + veteran*pol.experience*.012 + (balance||0) + backing + continuity + role +
         (link-55)*.056 + (base.teamWants-50)*.045 - expense - (junior?2:0) - (f.pressure||0)*.083;
       const desire=base.driverWants + (home?5:0) + (p.deal?0:24) + (tied?5:0) +
-        (!home && p.deal ? (teamPlans[t.id][0]-teamPlans[p.team][0])*(p.ambition-50)*.006-(p.loyalty-65)*.21:0);
+        (!home && p.deal ? (prestige(C,t.id)-prestige(C,p.team))*(p.ambition-50)*.006-(p.loyalty-65)*.21:0);
       const reason=home && form>.25?'Strong recent results':tied?'Academy connection':
         form>.3?'Beating car expectations':pol.experience>=70 && p.experience>80?'Technical experience':
         upside>7?'Long-term potential':home?'Continuity':base.teamReason;
@@ -4506,8 +5064,8 @@ function createSimulation(snapshot, seriesId) {
     function recall(C,i,p) {
       const t=teamAt(i), m=C.market;
       if (!p.deal || p.team===t.id || p.academyId!==t.id || p.loyalty>90 ||
-          p.team==='racingbulbs' || teamPlans[t.id][0]-teamPlans[p.team][0]<12 ||
-          t.budget<price(p)*6 || !available(C,p) || evidence(C,p).form<.3) return null;
+          p.team==='racingbulbs' || prestige(C,t.id)-prestige(C,p.team)<12 ||
+          C.market.dev.teams[t.id].budget<price(p)*6 || !available(C,p) || evidence(C,p).form<.3) return null;
       const origin=m.grid.indexOf(p.id);
       if (origin<0 || m.offers.some(o=>o.slot===origin)) return null;
       const home=teamAt(origin);
@@ -4529,7 +5087,7 @@ function createSimulation(snapshot, seriesId) {
         if (p.deal && !home && v.desire<42 && !now) continue;
         if (!p.deal && p.age>=40 && !home) continue;
         if (!home && !final && v.pace<pol.threshold-5 && !v.tied) continue;
-        if ((p.series==='f2' || (!p.deal && !policies[p.team])) && teamPlans[t.id][0]>=90 && (v.rank!==1 || p.overall<80)) continue;
+        if ((p.series==='f2' || (!p.deal && !policies[p.team])) && prestige(C,t.id)>=90 && (v.rank!==1 || p.overall<80)) continue;
         if (p.series==='f2' && t.id==='racingbulbs' && v.tied) v.score+=4;
         if (p.series==='f2' && !v.tied) v.score-=3;
         if (p.series==='f2' && other.experience<46) v.score-=6;
@@ -4576,7 +5134,7 @@ function createSimulation(snapshot, seriesId) {
           if (v.score<pol.threshold-3 && v.form<.05) continue;
           if (opposition && opposition.v.score>v.score+7+pol.patience*.08 && v.form<.2) continue;
         } else {
-          const elite=teamPlans[t.id][0]>=90;
+          const elite=prestige(C,t.id)>=90;
           if (m.reserve && (elite || (m.order.indexOf(t.id)<5 && !v.tied))) continue;
           if (v.form<(elite ? .32 : .10) || (elite && (v.pace<pol.threshold-1 || f.n<6 || (p.overall<81 && f.best>5)))) continue;
           if (v.score<pol.threshold || v.pace<pol.threshold-5 || (t.id==='racingbulbs' && p.age>26)) continue;
@@ -4585,7 +5143,7 @@ function createSimulation(snapshot, seriesId) {
           if (opposition && v.score+(reserveTrial?7:3)<opposition.v.score) continue;
           if (p.deal && v.desire<32) continue;
         }
-        options.push({i,v,priority:home?200:teamPlans[t.id][0]+(v.tied?12:0)+dice(C,t.id+y)*4});
+        options.push({i,v,priority:home?200:prestige(C,t.id)+(v.tied?12:0)+dice(C,t.id+y)*4});
       }
       for (const o of options.sort((a,b)=>b.priority-a.priority).slice(0,Math.max(0,3-m.offers.length))) propose(C,o.i,o.v);
     }
@@ -4603,7 +5161,7 @@ function createSimulation(snapshot, seriesId) {
     // A multi-year contract or accepted offer reserves exactly one seat until its end.
     function negotiateAI(C,final=false) {
       const m=C.market,y=year(C);
-      const slots=m.grid.map((_,i)=>i).sort((a,b)=>teamPlans[teamAt(b).id][0]-teamPlans[teamAt(a).id][0] || a-b);
+      const slots=m.grid.map((_,i)=>i).sort((a,b)=>prestige(C,teamAt(b).id)-prestige(C,teamAt(a).id) || a-b);
       for (const i of slots) {
         if (!freeSlot(C,i) || m.offers.some(o=>o.slot===i)) continue;
         const incumbent=person(C,m.grid[i]), t=teamAt(i), pol=policies[t.id];
@@ -4735,6 +5293,7 @@ function createSimulation(snapshot, seriesId) {
       midSeason(C);
       if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
+      development.complete(C);
     }
 
     // A released player can keep the same career, do reserve work and earn a return.
@@ -4751,12 +5310,17 @@ function createSimulation(snapshot, seriesId) {
     }
     function simulate(C) {
       const m=C.market;
-      const ability=d=>40-m.order.indexOf(d.team)*2.3+(d.overall-80)*.45;
+      // Keep the distance between cars, including near ties, in simulated
+      // races. Driver skill and weekend variance still matter in a tight field.
+      const pace=development.table(m.dev,roundsF1[C.round]);
+      const index=Object.fromEntries(pace.map(x=>[x.id,x.score]));
+      m.order=pace.map(x=>x.id);
+      const ability=d=>index[d.team]*1.07+(d.overall-80)*.39;
       const list=grid(C).map(d=>({d,q:ability(d)+dice(C,'q'+C.round+d.id)*8}));
       list.sort((a,b)=>b.q-a.q).forEach((a,i)=>{a.grid=i+1; a.run=a.q*.52+ability(a.d)*.48+dice(C,'g'+C.round+a.d.id)*10;});
       const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
         points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
-      const e={season:C.season,round:C.round,track:roundsF1[C.round],rows,simulated:true};
+      const e={season:C.season,round:C.round,track:roundsF1[C.round],order:m.order,rows,simulated:true};
       C.results.push(e); C.round++;
       finishRound(C,e);
     }
@@ -4775,7 +5339,7 @@ function createSimulation(snapshot, seriesId) {
         const open=m.grid.map((id,i)=>i).filter(i=>teamAt(i)===t && freeSlot(w,i));
         if(!open.length)continue;
         // No graduating rookie jumps straight into a title contender.
-        if(teamPlans[t.id][0]>=90)continue;
+        if(prestige(C,t.id)>=90)continue;
         const keep=i=>{
           const old=person(w,m.grid[i]);
           return old.retiring || next(w,old.id)?0:value(w,old,t).score;
@@ -4846,6 +5410,7 @@ function createSimulation(snapshot, seriesId) {
       for (const id of departures) delete m.people[id];
       numberGrid(C);
       m.changes=0; m.signed={}; m.passed={};
+      development.winter(C);
     }
     const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
     return {takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
@@ -7448,7 +8013,7 @@ const LIVERIES = (() => {
     kit.next=time+.04;kit.gear=c.gear;kit.flag=c.flag;
     const speed=Math.round(Math.abs(c.u)*3.6), rpm=Math.round(c.rpm/10)*10;
     const gear=c.gear===-1?'R':c.hold&&!c.in.thr?'N':c.gear;
-    const energy=JR?(c.sm?'OPEN':c.drsZone>=0?'ARM':'OFF'):Math.round(c.ers.soc*100/SIM.ERS.store)+'%';
+    const energy=JR?(c.sm?'OPEN':c.drsZone>=0?'ARM':'OFF'):Math.round(c.ers.soc*100/c.ers.store)+'%';
     const status=c.flag==='red'?'RED FLAG':c.flag==='sc'?'SAFETY CAR':c.flag==='dyellow'?'DOUBLE YELLOW':
       c.flag==='yellow'?'YELLOW':c.pit?.phase?'PIT LANE':'';
     const mode=JR?'DRS':c.ers.otOn?'OT':c.ers.boost?'BOOST':'ERS';
@@ -8895,8 +9460,8 @@ const LIVERIES = (() => {
       h[1].o.detune.value = 8;
       const rbp = filt('bandpass', 800, 1.6, null), rg = gain(0, pre); noise(rbp); rbp.connect(rg);
       return { out, pan, lp, eq, pre, h, rbp, rg, level, rich, d: 0, dop: 1,
-        drive(rpm, thr, dop, vol) {
-          const f = Math.max(30, rpm / 60 * (KART ? 2 : 3)) * dop;
+        drive(rpm, thr, dop, vol, cylinders) {
+          const f = Math.max(30, rpm / 60 * (KART ? 2 : cylinders===8 ? 4 : 3)) * dop;
           for (const k of this.h) set(k.o.frequency, f * k.m, 0.015);
           set(this.rbp.frequency, f * (KART ? 4.5 : 3.2), 0.02); set(this.rg.gain, (KART ? 0.1 : 0.04) + thr * (KART ? 0.4 : 0.28), 0.03);
           set(this.lp.frequency, 380 + thr * 4200 + rpm * 0.28, 0.03); set(this.eq.gain, thr * 7, 0.05); set(this.pre.gain, 0.35 + thr * 0.9, 0.03);
@@ -8979,7 +9544,7 @@ const LIVERIES = (() => {
         if (!v.car) { set(v.out.gain, 0, 0.05); continue; }
         const c = v.car, d = place(v.pan, c.x, 0.6, c.z);
         if (v.d >= 0 && dt > 0) { const vr = (d - v.d) / dt; v.dop += (clamp(343 / (343 + vr), 0.7, 1.4) - v.dop) * Math.min(1, dt * 10); } v.d = d;
-        v.drive(c.rpm, c.out ? 0 : c.in.thr, v.dop, c.out ? 0 : menuMode ? 0.8 : 1);
+        v.drive(c.rpm, c.out ? 0 : c.in.thr, v.dop, c.out ? 0 : menuMode ? 0.8 : 1,c.team.cylinders);
       }
       // crowd near the grandstands, swelling when they cheer
       let near2 = 0; for (const p of stands) { near2 = Math.max(near2, clamp(1 - Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z) / 260, 0, 1)); }
@@ -8991,7 +9556,7 @@ const LIVERIES = (() => {
       if (pv.d > 0 && dt > 0) { const vr = (d - pv.d) / dt; pv.dop += (clamp(343 / (343 + vr), 0.7, 1.4) - pv.dop) * Math.min(1, dt * 10); } pv.d = d;
       let vol = pc.out ? 0 : 1;
       if (pc.rpm > 11900 * RL && th > 0.5) vol *= frame % 2 ? 0.45 : 1;                     // rev limiter
-      pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol);
+      pv.drive(pc.rpm, th, camMode === 3 ? pv.dop : 1, vol,pc.team.cylinders);
       if (pc.gear !== lastGear) { if (lastGear && sp > 3) { burst(0.05, 'bandpass', 1300, 1.2, 0.35, pv.out); burst(0.07, 'lowpass', 180, 0.8, 0.5); set(pv.pre.gain, 0.1, 0.008); } lastGear = pc.gear; }
       if (th < 0.08 && pc.rpm > 7500 * RL && sp > 15 && Math.random() < 0.22) burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 900, 2, 0.2 + Math.random() * 0.25, pv.out);  // overrun pops
       set(P.tOsc.frequency, 1800 + pc.boost * 4200 * (0.5 + pc.rpm / 24000), 0.05); set(P.turbo.gain, KART ? 0 : pc.boost * th * 0.022, 0.08);
@@ -9183,7 +9748,7 @@ const LIVERIES = (() => {
 
   function ersHud(pc) {
     if (NOF1) return;
-    const E = pc.ers, f = E.soc / SIM.ERS.store, fl = E.flow;
+    const E = pc.ers, f = E.soc / E.store, fl = E.flow;
     $('eFill').style.width = (f * 100).toFixed(1) + '%'; $('eBar').classList.toggle('low', f < 0.15);
     const ot = $('eOt');
     setClass(ot, E.otOn ? 'on' : E.boost ? 'boost' : E.otArm ? 'ready' : '');
@@ -9299,6 +9864,7 @@ const LIVERIES = (() => {
         if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
         continue;
       }
+      if (e.type === 'derate') toast('Power unit overheating · Reduced engine output',4400,'var(--yel)','power',3);
       if (e.type === 'go') { toast(KART && e.rolling ? 'Green flag!  ·  Go go go' : JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',NOF1?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
       else if (e.type === 'drs') {
         if (!e.open) { /* DRS not enabled yet */ }
@@ -9931,6 +10497,8 @@ const LIVERIES = (() => {
     }
     function offerCard(o) {
       const C=career,t=teamById(o.team), m=C.market, open=o.key===offer, mine=o.replaces===C.driver.id;
+      const D=SIM.career.development, design=m.dev.teams[o.team], next=design.next||design.programme;
+      const pace=D.table(m.dev),rank=pace.findIndex(x=>x.id===o.team);
       const version=o.now?'Immediate transfer':mine?'Renewal':'New team';
       const n=o.end-o.start+1, other=m.signed[o.slot^1]?.name || M.grid(C)[o.slot^1].name;
       const due=o.expires===C.round ? (C.round===pageSize()?'Before season change':'Before next race') : 'After round '+o.expires;
@@ -9938,10 +10506,11 @@ const LIVERIES = (() => {
       return `<article class="mkOffer ${open?'expanded':''}" ${tint(t)}>
         <div class="mkOfferHead">${crest(t)}<div><small>${version}</small><h3>${esc(t.name)}</h3></div>
           <div class="mkAmount"><b>${price(o.pay)}</b><small>Per year</small></div></div>
-        <div class="mkTerms">${label('Contract',o.now?'Rest of '+o.start:period(o))}${label('Car rank','P'+(m.order.indexOf(o.team)+1)+' / 11') }${label('Deadline',due)}</div>
+        <div class="mkTerms">${label('Contract',o.now?'Rest of '+o.start:period(o))}${label('Car rank','P'+(rank+1)+' / 11') }${label('Deadline',due)}</div>
         <div class="mkReason"><div><i></i>${esc(o.reason)}</div>${btn('review',open?'Close':'Review offer  ›','mkOutline')}</div>
         ${open?`<div class="mkDetail">
           <p>${esc(t.boss)} offers ${o.now?'an immediate start':n+' season'+(n>1?'s':'')+' starting in '+o.start}. ${mine?'':'You would replace '+esc(M.grid(C)[o.slot].name)+'. '}Other seat${m.signed[o.slot^1]?' confirmed':' currently held'} by ${esc(other)}.</p>
+          <p>Car index ${pace[rank].score.toFixed(1)} · ${signed(pace[rank].score-design.start)} since launch · ${esc(D.names[design.pu])} power${next?' · '+esc(D.names[next.pu||next.id])+' from '+(next.year||m.dev.year+1):''}</p>
           <p>${M.policies[t.id].text}</p>
           ${o.now?'':o.counter?`<p class="mkReply" role="status">${esc(o.counter)}</p>`:`<small>One counteroffer available</small><div class="mkActions">${btn('term','Request extra year') }${btn('pay','Request +15% pay')}</div>`}
           <div class="mkActions">${btn('sign','Sign contract','mkPrimary') }${btn('pass','Decline','mkDecline')}</div>
@@ -10243,8 +10812,197 @@ const LIVERIES = (() => {
     return {picker,short,schedule,panel,hub};
   })();
 
+    // F1 engineering desk. All displayed figures read from the active save.
+  const developmentUI=(()=>{
+    const D=SIM.career.development, tabs={car:'Performance',parts:'Upgrades',pu:'Power units',rules:'Regulations'};
+    let tab='',id='',annual=false,all=false;
+    const team=id=>teamById(id), name=id=>esc(team(id).name);
+    const money=x=>'$'+x.toFixed(1)+'m', tag=(s,c='')=>`<span class="mkTag ${c}">${esc(s)}</span>`;
+    const colour=id=>id==='faston'?'#28c4a2':id==='calidac'?'#d2d2d5':id==='redbulb'?'#6692ff':css(team(id).col);
+    const delta=x=>`<b class="${x>.049?'pass':x<-.049?'risk':''}">${Math.abs(x)<.05?'–':signed(x)}</b>`;
+    const metric=(k,v)=>`<div><small>${k}</small><strong>${v}</strong></div>`;
+    const title=(s,n='')=>`<div class="rdTitle"><small>${s}</small><span>${n}</span></div>`;
+    const unitName=k=>esc(D.names[k]);
+    const logo=id=>`<span class="mkLogo">${LIVERIES.crest(id)}</span>`;
+    const select=(d,rows)=>`<div class="rdBoard">
+      <div class="rdColumn"><small>Car index</small><small>Now</small><small>Gain</small></div>
+      ${rows.map(({id:k,score},i)=>`<button data-constructor-id="${k}" aria-pressed="${id===k}" style="--bar:${colour(k)}">
+        <span>${i+1}</span>${logo(k)}<div>${name(k)}${k===career.team&&!career.market.reserve?'<i>YOU</i>':''}</div>
+        <strong>${score.toFixed(1)}</strong>${delta(score-d.teams[k].start)}
+      </button>`).join('')}
+      <p>Gain since launch · Select any team</p></div>
+      <label class="rdMobile">Constructor<select id="rdTeam">${rows.map(({id:k,score},i)=>`<option value="${k}" ${k===id?'selected':''}>P${i+1} · ${name(k)} · ${score.toFixed(1)}</option>`).join('')}</select></label>`;
+    function chart(d) {
+      const years=d.history.slice().reverse(), points=annual?years.map(h=>h.scores).concat([d.trend.at(-1)]):d.trend;
+      const values=points.flat(),lo=Math.floor(Math.min(...values)/4)*4,hi=Math.ceil(Math.max(...values)/4)*4;
+      const x=i=>42+694*i/Math.max(1,(annual?points.length:12)-1), y=n=>148-(n-lo)*134/(hi-lo);
+      const j=D.ids.indexOf(id), last=points.length-1;
+      const path=k=>points.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p[k]).toFixed(1)).join('');
+      const label=(s,i)=>`<text x="${x(i)}" y="172" text-anchor="middle">${s}</text>`;
+      const header=`<div class="rdTitle"><small>${points.length===1?'Launch rank by circuit':annual?'Season comparisons':'Car development'}</small>
+        <div class="rdSwitch"><button data-year="0" aria-pressed="${!annual}">By round</button>
+          <button data-year="1" aria-pressed="${annual}" ${years.length?'':'disabled'}>By season</button></div></div>`;
+      // At launch there is no time series yet. Compare the current design on
+      // each circuit without projecting changes still in the factory.
+      if(points.length===1) {
+        const ranks=CAL.map(k=>D.table(d,k).findIndex(x=>x.id===id)+1);
+        return header+`<svg class="rdGraph" viewBox="0 0 760 180" role="img"
+          aria-label="Estimated launch car rank by round. ${ranks.join(', ')}">
+          ${ranks.map((rank,i)=>{
+            const cx=x(i),h=10*(12-rank);
+            return `<g><title>${esc(trackInfo(CAL[i]).name)} · P${rank}</title>
+              <rect x="${cx-18}" y="38" width="36" height="110" fill="#ffffff0a"/>
+              <rect x="${cx-18}" y="${148-h}" width="36" height="${h}" fill="var(--bar)" opacity=".82"/>
+              <text x="${cx}" y="${138-h}" text-anchor="middle">P${rank}</text>${label('R'+(i+1),i)}</g>`;
+          }).join('')}</svg>`;
+      }
+      return header+`
+        <svg class="rdGraph" viewBox="0 0 760 180" role="img" aria-label="${name(id)} car index over time. ${points.map(v=>v[j].toFixed(1)).join(', ')}">
+        ${Array.from({length:5},(_,i)=>{const val=lo+(hi-lo)*i/4;
+          return `<path d="M42 ${y(val)}H736" stroke="#ffffff19"/><text x="2" y="${y(val)+4}">${val}</text>`;}).join('')}
+        ${(annual?years.map(h=>h.year).concat([d.year]):CAL.map((_,i)=>'R'+(i+1))).map(label).join('')}
+        <path d="M${x(last)} 12 V150" stroke="#d1e4ff66" stroke-dasharray="4 5"/>
+        ${D.ids.map((k,i)=>i===j?'':`<path d="${path(i)}" fill="none" stroke="${colour(k)}" stroke-width="2" opacity=".42"/><circle cx="${x(last)}" cy="${y(points[last][i])}" r="3" fill="${colour(k)}"/>`).join('')}
+        <path d="${path(j)}" fill="none" stroke="var(--bar)" stroke-width="3.5" stroke-linejoin="round"/>
+        ${points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p[j])}" r="${i===last?5:3}" stroke="white" fill="var(--bar)"><title>${p[j].toFixed(2)}</title></circle>`).join('')}</svg>`;
+    }
+    function performance(d,t,rows) {
+      const j=rows.findIndex(o=>o.id===id), spec=D.spec(d,t), index=rows[j].score;
+      const physical=[spec.cla.toFixed(2)+' m²',spec.cda.toFixed(2)+' m²',spec.mech.toFixed(3)+'×',
+        spec.brake.toLocaleString('en-GB')+' Nm',spec.mass.toFixed(1)+' kg',(spec.wearFactor*100).toFixed(1)+'% wear'];
+      const k=Math.min(CAL.length-1,d.round), venue=trackInfo(CAL[k]);
+      const forecast=D.table(d,CAL[k]).findIndex(x=>x.id===id)+1;
+      return `<header class="rdHero">${logo(id)}<div><small>${unitName(t.pu)} · ${spec.works?'Works':id==='racingbulbs'?'Sister team':'Customer'}</small>
+        <h3>${name(id)}</h3></div><div class="rdIndex"><small>Car index</small><strong>${index.toFixed(1)}</strong> ${delta(index-t.start)}</div></header>
+        ${chart(d)}
+        ${title('Car specification','Grade &nbsp; / &nbsp; Change')}
+        <div class="rdBars">${D.fields.map((n,i)=>`<div class="rdBar"><span>${n}</span><i><b style="width:${t.car[i]}%"></b></i>
+          <em>${physical[i]}</em><strong>${t.car[i].toFixed(1)}</strong>${delta(t.car[i]-t.startCar[i])}</div>`).join('')}</div>
+        <div class="rdFoot"><p>${d.round===12?'Season complete':esc(venue.name)+' estimate · P'+forecast} &nbsp; / &nbsp; ${spec.ice.toFixed(1)} kW ICE &nbsp; / &nbsp; ${spec.drive/1000} kW deployment</p>
+          <button data-rd="parts">View packages ›</button></div>
+        <p class="rdInfo">The index compares all cars on a balanced circuit, independently of drivers. Actual pace varies with the circuit. Gains are measured from the opening specification.</p>`;
+    }
+    function stories(d,filter) {
+      const events=d.log.filter(filter);
+      return `<div class="rdFeed">${events.length?events.map(e=>{
+        const who=e.id==='all'?'F1':e.kind==='Power unit'||e.kind==='ADUO'?unitName(e.id):name(e.id);
+        const tone=['Rejected'].includes(e.status)?'hot':['Delayed','Below target','Review'].includes(e.status)?'warm':'ok';
+        return `<article><div><small>${e.year} · R${e.at} &nbsp; / &nbsp; ${who}</small><strong>${esc(e.name)}</strong>
+        <p>${esc(e.detail)}</p></div>${e.status?tag(e.status,tone):''}</article>`;
+      }).join(''):'<p class="rdInfo">Track tests and engineering decisions will appear here.</p>'}</div>`;
+    }
+    function packages(d,t) {
+      const can=t.stop>d.round+1 && t.funds-t.spent>=3.1;
+      const committed=t.running+t.spent+t.winter;
+      return `${title('Development budget',tag('Aero testing '+t.atr+'%','ok'))}
+        <div class="rdMetrics">${metric('Team budget','$'+t.budget+'m')+metric('Cost cap','$'+t.cap+'m')+metric('Allocated',money(committed))+metric('Parts left',money(t.funds-t.spent))}</div>
+        <div class="rdBudget">${[t.running,t.winter,t.spent].map(v=>`<i style="width:${100*v/t.limit}%"></i>`).join('')}</div>
+        <div class="rdLegend"><span>Operations ${money(t.running)}</span><span>Next car ${money(t.winter)}</span><span>Parts ${money(t.spent)}</span></div>
+        <p class="rdInfo">${money(t.limit)} available under the cap. Testing allocation ${t.early}% at launch, ${d.round>=6?t.atr+'% after the review':'review after R6'}. New projects focus on ${d.year+1} from R${t.stop}.</p>
+        ${title('In production',t.fitted+' fitted · '+t.failed+' rejected')}
+        <div class="rdJobs">${t.queue.length?t.queue.map(p=>`<div><small>R${p.due} / ${esc(trackInfo(CAL[p.due-1]).name)}</small>
+          <h4>${p.name}</h4><p>${D.fields[p.field]} +${p.planned.toFixed(1)} planned</p>
+          <div>${money(p.cost)} &nbsp; · &nbsp; ${p.retest?'Redesign':Math.round(p.risk*100)+'% test risk'}</div></div>`).join(''):'<p class="rdInfo">This year’s production run is finished. Work continues on the next car.</p>'}</div>
+        ${id===career.team&&!career.market.reserve&&can?`<label class="rdVote"><span><b>Driver feedback</b><span>Influence the next project. The factory makes the final call.</span></span>
+        <select id="rdFocus"><option value="-1">Team choice</option>${D.fields.map((n,i)=>`<option value="${i}" ${t.request===i?'selected':''}>Prioritise ${n.toLowerCase()}</option>`).join('')}</select></label>`:''}
+        <div class="rdTitle"><small>Development log</small><div class="rdSwitch"><button data-log="0" aria-pressed="${!all}">This team</button><button data-log="1" aria-pressed="${all}">All teams</button></div></div>
+        ${stories(d,e=>all||e.id===id||e.id==='all'||e.id===t.pu)}`;
+    }
+
+    function engines(d,t) {
+      const p=d.units[t.pu], r=D.rules(d.year), frozen=D.isFrozen(d.year,d.round+1), v8=d.year>=2030;
+      const signed=t.next||t.programme;
+      const who=k=>D.ids.filter(a=>d.teams[a].pu===k).map(a=>name(a)).join(' · ');
+      const last=p.reviews.at(-1);
+      const due=p.job?'Next test at R'+p.job.due:frozen?'Reliability work only':p.left?'Awaiting a funded test slot':'No pending engine tests';
+      return `${title('Power unit partners',tag(t.end?'Through '+t.end:id==='racingbulbs'?'Sister team':'Works team','ok'))}
+        <div class="rdMetrics">${metric('Supplier',unitName(t.pu))+metric('ICE output',(p.index*r.ice).toFixed(1)+' kW')+metric('Hybrid efficiency',(p.eff*100).toFixed(1)+'%')+metric('Reliability',(p.rel*100).toFixed(1)+'%')}</div>
+        <p class="rdInfo">${r.era} · ${r.drive} kW deployment · ${r.overtake} kW with overtake · ${r.harvest} kW recovery · ${r.store.toFixed(1)} MJ usable. ${due}.
+        ${signed?'Planned for '+(signed.year||d.year+1)+' – '+unitName(signed.id||signed.pu)+'.':''}</p>
+        ${title(v8?'V8 engine development':'Additional development and upgrade opportunities',tag(frozen?'Freeze':v8?'Simulation':'ADUO',frozen?'warm':''))}
+        ${v8?'<p class="rdInfo">Each manufacturer has one in-season V8 revision in this simulation. The new formula replaces the V6 upgrade mechanism.</p>':
+        `<div class="rdMetrics">${metric('Approvals left',p.left)+metric('Bench allowance','+'+p.hours+' h')+metric('Cap relief','+$'+p.relief+'m')+metric('Last ICE gap',last?last.gap.toFixed(2)+'%':'Pending')}</div>
+        <p class="rdInfo">${frozen?'Combustion performance is locked until 2030. Cooling and reliability work can continue.':
+          p.carry+' prior-year approvals and '+p.award+' earned this season. A 2% ICE deficit can unlock one approval, 4% unlocks two. A test can still fail.'}</p>`}
+        ${title('Manufacturer comparison','Shared hardware')}
+        <div class="rdEngines">${Object.values(d.units).sort((a,b)=>b.index-a.index).map(u=>`<article class="${u===p?'chosen':''}"><div><b>${unitName(u.id)}</b>
+          <span>${who(u.id)}</span></div><strong>${(u.index*r.ice).toFixed(1)} kW</strong><span>${u.job?'Test R'+u.job.due:frozen?'Frozen':u.left?'Pending':'Complete'}</span></article>`).join('')}</div>
+        <p class="rdInfo">Power unit projects use a separate manufacturer budget. ${money(p.spent)} of ${money(p.budget+p.relief)} allocated to revisions.</p>
+        ${title('Supply and test reports')+stories(d,e=>e.kind==='Supply'||((e.kind==='Power unit'||e.kind==='ADUO')&&e.id===p.id))}`;
+    }
+    function regulations(d,t) {
+      const items=[
+        [2027,'V6 power rebalance','300 kW deployment, 350 kW on overtake and 4.5 MJ usable energy. Aero testing uses the previous constructors’ order until the R6 review.'],
+        [2028,'More combustion power','450 kW reference ICE, 400 kW recovery and 5 MJ usable. V6 performance freezes at R7 on this calendar. V8 dyno testing can begin.'],
+        [2029,'V6 performance freeze','Manufacturers can address reliability. Constructors continue developing their own cars while preparing for the new engine era.'],
+        [2030,'New turbo V8 formula','A 2.1 L turbo V8 with 100 kW of electric deployment and a further 100 kW for overtaking. Calidac targets General Motion power. The game also resets chassis development.']
+      ];
+      if(d.year>=2030){
+        items.push([d.year+1,d.change.title,d.change.major?'Less of the previous design carries over to the next car.':d.change.area<0?'No major rewrite. More of this season’s gains carry over.':'Development in '+D.fields[d.change.area].toLowerCase()+' faces a partial reset.']);
+        if(!d.change.major)items.push([d.reset,'Next chassis formula','A larger rewrite gives new concepts a chance to catch the established cars.']);
+      }
+      return `${title('Regulation calendar',tag(d.year+' season','ok'))}
+        <div class="rdRules">${items.map(([y,n,desc])=>`<article class="${y===d.year?'current':''}"><strong>${y}</strong><div><h4>${n}</h4><p>${desc}</p></div></article>`).join('')}</div>
+        ${title('Next season',d.change.title)}
+        <p class="rdInfo">${name(id)} reserved ${money(t.winter)} for the next car. Unused development funds can help winter research. New suppliers carry integration risk.</p>
+        <p class="rdInfo">The 2027–30 engine calendar reflects published rules and announced plans. The freeze timing is compressed. V8 performance, supply limits, future chassis rules and factory projects are game assumptions.</p>`;
+    }
+    function entry() {
+      const d=career.market.dev, t=d.teams[career.team], mine=!career.market.reserve;
+      const note=mine&&t?d.log.find(e=>e.year===d.year&&e.at===d.round+1&&(e.id===t.id||e.id===t.pu)):null;
+      const desc=note?note.name+' · '+note.status:mine&&t&&t.queue.length?'R'+t.queue[0].due+' · '+t.queue[0].name:D.rules(d.year).era;
+      return `<button id="rdOpen"><b>Car development</b><span>${esc(desc)} &nbsp; ›</span></button>`;
+    }
+    function draw() {
+      const d=career.market.dev, body=$('cBody'),rows=D.table(d),t=d.teams[id];
+      body.classList.add('marketMode','rdPage');
+      $('cTitle').textContent='Car development';
+      $('cEyebrow').textContent='Career   /   '+d.year+'   /   '+(d.round===12?'Season review':'Round '+(d.round+1)+' of 12');
+      $('cSub').textContent=D.rules(d.year).era+'   /   '+(d.year>=2030?'V8 era':D.isFrozen(d.year,d.round+1)?'Engine freeze':'Hybrid era');
+      body.innerHTML=`<div class="mkNav"><button id="rdBack">‹ Career</button><div class="tabs" aria-label="Car development">
+        ${Object.entries(tabs).map(([k,v])=>`<button data-rd="${k}" aria-pressed="${tab===k}">${v}</button>`).join('')}</div></div>
+        <div class="rdLayout" style="--bar:${colour(id)}">${select(d,rows)}<section class="rdDetail">
+        ${tab!=='car'?`<div class="rdSelected">${logo(id)}<h3>${name(id)}</h3><span>${d.year}</span></div>`:''}
+        ${{car:performance,parts:packages,pu:engines,rules:regulations}[tab](d,t,rows)}</section></div>`;
+    }
+    function back() {
+      if(!tab)return false;
+      renderCareer();focusChoice($('rdOpen'));return true;
+    }
+    $('cBody').addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b||!career||NOF1)return;
+      if(b.id==='rdOpen'){id=career.team;tab='car';annual=false;all=false;draw();focusChoice(document.querySelector('[data-rd=car]'));return;}
+      if(!tab)return;
+      if(b.id==='rdBack'){back();return;}
+      const data=b.dataset;
+      if(data.rd)tab=data.rd;
+      else if(data.constructorId)id=data.constructorId;
+      else if(data.year!=null)annual=data.year==='1';
+      else if(data.log!=null)all=data.log==='1';
+      else return;
+      const left=$('cBody').querySelector('.rdBoard').scrollTop;
+      const top=$('cBody').querySelector('.rdDetail').scrollTop;
+      const key=b.getAttributeNames().find(n=>n.startsWith('data-'));
+      draw();
+      $('cBody').querySelector('.rdBoard').scrollTop=left;
+      if(data.log!=null||data.year!=null)$('cBody').querySelector('.rdDetail').scrollTop=top;
+      $('cBody').querySelector('['+key+'="'+b.getAttribute(key)+'"]')?.focus({preventScroll:true});
+    });
+    $('cBody').addEventListener('change',e=>{
+      if(!tab)return;
+      if(e.target.id==='rdTeam'){id=e.target.value;draw();$('rdTeam').focus({preventScroll:true});}
+      if(e.target.id==='rdFocus'){
+        const t=career.market.dev.teams[career.team],old=t.request;
+        if(!D.prefer(career,Number(e.target.value))||!saveCareer()){
+          t.request=old;e.target.value=String(old);alert('Could not save the development request.');
+        }
+      }
+    });
+    return {entry,back,reset(){tab='';$('cBody').classList.remove('rdPage');}};
+  })();
+
   function renderCareer() {
-    marketUI.reset();
+    marketUI.reset();developmentUI.reset();
     const body = $('cBody');
     newCareerBack = null;
     if (!career) { renderNewCareer(body); return; }
@@ -10256,7 +11014,7 @@ const LIVERIES = (() => {
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
     $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + marketUI.entry();
+    let left = '<div class="rack">' + marketUI.entry()+developmentUI.entry();
     if (done) {
       left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
         (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
@@ -10367,7 +11125,7 @@ const LIVERIES = (() => {
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&marketUI.back()?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(developmentUI.back()||marketUI.back())?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -10661,6 +11419,7 @@ const LIVERIES = (() => {
     return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:LAPS(), diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, format:JR?eventFormat():undefined, seed:1+Math.floor(Math.random()*1000000),
+      designs:careerRace&&career?SIM.career.development.specs(career):undefined,
       roster:careerRace&&career?SIM.career.roster(career):undefined};   // your own driver in your career seat
   }
   function runGridWorker() {
@@ -10745,7 +11504,7 @@ const LIVERIES = (() => {
       const worker = q.worker = new Worker(q.url);
       worker.onmessage = e => { if (worker === q.worker) report(e.data); };
       worker.onerror = e => { e.preventDefault(); if (worker === q.worker) fallback(); };
-      worker.postMessage({snapshot:SIM.qualifyingSnapshot(), options:q.options});
+      worker.postMessage({snapshot:SIM.qualifyingSnapshot(q.options), options:q.options});
     } catch { fallback(); }
   }
   function updateGhost(R) {
