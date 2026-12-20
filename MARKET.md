@@ -6,6 +6,8 @@ F1 contracts show the current car index, gains since launch and announced engine
 
 [Paddock News](NEWS.md) follows driver rumours, contracts, results and development through your career. Open it from any career hub.
 
+[Career history](HISTORY.md) tracks each championship, race, driver rating, teammate pairing and seat change. It also includes constructor graphs, a Hall of Fame and Excel, CSV and JSON exports.
+
 ## Earning the next seat
 
 | Starting series | Starting age | Season | Championship target |

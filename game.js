@@ -3699,8 +3699,9 @@
   /*DEVELOPMENT_UI*/
   /*NEWS_COPY*/
   /*NEWS_UI*/
+  /*HISTORY*/
   function renderCareer() {
-    marketUI.reset();developmentUI.reset();newsroom.reset();
+    marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();
     const body = $('cBody');
     newCareerBack = null;
     if (!career) { renderNewCareer(body); return; }
@@ -3712,7 +3713,7 @@
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
     $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry();
+    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry()+historyBook.entry();
     if (done) {
       left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
         (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
@@ -3823,7 +3824,7 @@
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -3863,7 +3864,7 @@
       }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
       return;
     }
-    if(!h&&!v||active.matches('#newsTopic,#newsSearch'))return;
+    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,[data-hkey]'))return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
       e.preventDefault();

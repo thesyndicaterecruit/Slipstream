@@ -2434,7 +2434,7 @@ function createSimulation(snapshot, seriesId) {
     calendar: () => calendar.slice(),
     // who took pole (grid slot 1, set by qualifying) and the fastest lap in a round
     pole: e => e.format==='sprint'?null:(e.rows.find(r => r.grid === 1) || {}).name,
-    fastest: e => { let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
+    fastest: e => { if(e.simulated&&e.fastest)return e.fastest; let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
     // final order of a race: finishers by position, then the cars still running, retirements last (no points)
     classify(R) {
       let pos = 0;
@@ -2464,6 +2464,7 @@ function createSimulation(snapshot, seriesId) {
       C.results.push(entry); C.round++;
       career.rate(C, entry);
       if(SID!=='f1') {
+        archive.capture(C,C.series,entry,C.round-1);
         reviewBacking(C,entry);
         career.market.background(C);
         career.market.press.junior(C,entry);
@@ -2527,7 +2528,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
-      return career.market.press.start(C);
+      return archive.start(career.market.press.start(C));
     },
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
@@ -2749,7 +2750,7 @@ function createSimulation(snapshot, seriesId) {
     }
     C.stints=s===SID?(C.stints||0)+1:0;
     C.season++;C.round=0;C.results=[];C.base=career.snap(C);
-    return career.market.press.start(C);
+    return archive.start(career.market.press.start(C));
   }
 
 
@@ -3153,6 +3154,128 @@ function createSimulation(snapshot, seriesId) {
   }
   const development=career.development=makeDevelopment();
 
+  // The archive lives in the shared market so that the player's series and
+  // the background championships commit to the same year. No per-frame work.
+  function makeArchive() {
+    const now=C=>C.market.archive.years.at(-1);
+    const ratings=p=>[p.overall,...PERF.map(k=>Math.round(p[k]))];
+    const labels=Object.fromEntries(TRACKS.map(t=>[t.id,t.name]));
+    const category=Object.fromEntries(path.flatMap(s=>LADDER[s].map(t=>[t.id,s])));
+    const rosters=C=>({f1:career.market.grid(C),...C.market.juniors});
+    function enter(g,p,team=p.team) {
+      let i=g.drivers.findIndex(x=>x.id===p.id&&x.team===team);
+      if(i<0){
+        i=g.drivers.length;
+        g.drivers.push({id:p.id,team,age:p.age,values:ratings(p)});
+      }else g.drivers[i].values=ratings(p);
+      return i;
+    }
+    // Compare the actual seats after a swap or a winter. A signed future
+    // deal never changes a driver's team on a result already recorded.
+    function seats(C,round=0) {
+      const m=C.market,book=m.archive,y=now(C),next={},pool={};
+      const grids=rosters(C);
+      for(const [s,drivers] of Object.entries(grids))for(const p of drivers){
+        book.names[p.id]=p.name;next[p.id]=p.team;
+        enter(y.groups[s],p);
+      }
+      for(const p of [...Object.values(m.people),...m.bridge,C.driver]){
+        if(next[p.id])continue;
+        book.names[p.id]=p.name;
+        const team=next[p.id]=m.bridge.includes(p)?'regional':'reserve';
+        pool[p.id]={id:p.id,team,age:p.age,values:ratings(p)};
+      }
+      y.pool=pool;
+      const was=book.seats,last=book.years.at(-2);
+      if(was)for(const id of new Set([...Object.keys(was),...Object.keys(next)])){
+        const from=was[id]||null,to=next[id]||null;
+        const deal=!round&&last?.deals[id];
+        if(from===to&&!deal)continue;
+        const a=category[from],b=category[to];
+        const kind=from===to?'Renewal':!to?last?.retiring.includes(id)?'Retirement':'Left the grid':
+          to==='reserve'?'Reserve':to==='regional'?'Regional training':!from?'Debut':
+          from==='reserve'?'Call-up':from==='regional'||a!==b?'Promotion':'Transfer';
+        y.moves.push({id,round,from,to,kind,...(deal?{signed:deal.round,end:deal.end}:{})});
+      }
+      book.seats=next;
+    }
+    // Each result stores four small integers: local driver/team index, grid
+    // (negative for projected results), finish (zero for a DNF), and points.
+    // A driver who changes team keeps one id and two independent entries.
+    function capture(C,s,e,index,lap) {
+      const book=C.market.archive;
+      if(!book)return;
+      const y=now(C),g=y.groups[s];
+      if(g.races[index])return;
+      if(s==='f1'&&C.market.reserve&&y.pool[C.driver.id])y.pool[C.driver.id].values=ratings(C.driver);
+      const grid=s==='f1'?career.market.grid(C):C.market.juniors[s];
+      const drivers=new Map(grid.map(p=>[p.name,p]));
+      const race={track:e.track,format:e.format||(s==='kart'?'final':'gp'),rows:[],fast:-1};
+      if(e.simulated)race.simulated=true;
+      const fastest=lap||career.fastest(e);
+      for(const r of e.rows){
+        const p=drivers.get(r.name)||Object.values(C.market.people).find(p=>p.name===r.name);
+        let i;
+        if(p){
+          book.names[p.id]=p.name;
+          i=enter(g,p,r.team);
+        } else {
+          // A missing driver in an older save has results but no known ratings.
+          const id='old/'+r.name;
+          book.names[id]=r.name;
+          i=g.drivers.findIndex(d=>d.id===id&&d.team===r.team);
+          if(i<0)i=g.drivers.push({id,team:r.team,age:null,values:null})-1;
+        }
+        if(r.name===fastest){
+          race.fast=i;
+          if(!e.simulated&&r.best>0)race.fastTime=r.best;
+        }
+        race.rows.push(i,(r.est?-1:1)*(r.grid||0),r.out?0:r.pos||0,r.points||0);
+      }
+      g.races[index]=race;
+    }
+    function start(C) {
+      const m=C.market, year=2026+C.season;
+      if(m.archive?.v===1&&m.archive.years.at(-1)?.year===year)return C;
+      const book=m.archive??={v:1,years:[],names:{},seats:null};
+      const groups={};
+      for(const s of path){
+        const rounds=s==='kart'&&C.series!=='kart'?['worldfinal']:steps[s].rounds.slice();
+        groups[s]={rounds,races:[],drivers:[]};
+      }
+      const y={year,active:C.series,groups,deals:{},moves:[],retiring:[]};
+      book.years.push(y);
+      seats(C);
+      // Rebuild just the evidence available at migration. Retain aggregate
+      // points for feeder series whose previous grids were never saved.
+      const f1=C.series==='f1'?C.results:m.results;
+      for(const s of path){
+        const rows=s===C.series?C.results:s==='f1'?f1:null;
+        if(rows)rows.forEach((e,i)=>capture(C,s,e,i));
+        else if(f1.length){
+          const g=groups[s],roster=m.juniors[s];
+          if(roster.some(p=>p.rounds)){
+            g.prior=roster.map(p=>[p.id,p.pts,p.bestResult||0]);
+            g.offset=Math.max(...roster.map(p=>p.rounds))*(s==='kart'?1:2);
+          }
+        }
+      }
+      for(const d of Object.values(m.signed))y.deals[d.id]={team:d.team,end:d.end,round:null};
+      return C;
+    }
+    function sign(C,p,deal) {
+      now(C).deals[p.id]={round:C.round,team:deal.team,end:deal.end};
+    }
+    function finish(C) {
+      const y=now(C);
+      y.retiring=career.market.grid(C).filter(p=>p.retiring).map(p=>p.id);
+      y.trend=C.market.dev.trend.map(v=>v.slice());
+      y.units=development.ids.map(id=>C.market.dev.teams[id].pu);
+    }
+    return {start,seats,capture,sign,finish,labels:{...labels,worldfinal:'World final'},category};
+  }
+  const archive=career.archive=makeArchive();
+
   // Career driver market. The season owns its grid, contracts, junior fields and decisions.
   // All randomness is keyed to the save, so viewing a screen or reloading never rerolls a bid.
   function makeMarket() {
@@ -3200,7 +3323,7 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.length = Math.min(160,C.market.news.length);
     };
     function setup(C,seed) {
-      if (C.market) {development.setup(C,seed);return press.start(C);}
+      if (C.market) {development.setup(C,seed);return archive.start(press.start(C));}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -3223,13 +3346,13 @@ function createSimulation(snapshot, seriesId) {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
         development.setup(C,seed);
-        return press.start(C);
+        return archive.start(press.start(C));
       }
       development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) talks(C);
-      return press.start(C);
+      return archive.start(press.start(C));
     }
 
     // Compare to the car's expected position and the actual team-mate at each event.
@@ -3330,17 +3453,23 @@ function createSimulation(snapshot, seriesId) {
         const run=(kind,points,reverse)=>{
           const field=order.map(({p},i)=>{
             const grid=i<reverse ? reverse-i-1 : i;
-            return {p,score:rating(p)+15*dice(C,seed+kind+p.id)-grid*.49};
+            return {p,grid:grid+1,score:rating(p)+15*dice(C,seed+kind+p.id)-grid*.49};
           }).sort((a,b)=>b.score-a.score);
+          let fastest;
           if (s!=='kart') {
             const lap=p=>p.pace+22*dice(C,seed+kind+'lap'+p.id);
-            const fastest=field.reduce((a,b)=>lap(b.p)>lap(a.p)?b:a);
+            fastest=field.reduce((a,b)=>lap(b.p)>lap(a.p)?b:a);
             if (field.indexOf(fastest)<10) fastest.p.pts++;
           }
           field.forEach(({p},i)=>{
             p.pts+=points[i]||0;
             p.bestResult=Math.max(p.bestResult||0,field.length-i);
           });
+          const rows=field.map(({p,grid},i)=>({name:p.name,team:p.team,grid,pos:i+1,
+            points:(points[i]||0)+(s!=='kart'&&kind==='feature'&&grid===1?2:0)+(i<10&&p===fastest?.p?1:0)}));
+          const kart=s==='kart';
+          archive.capture(C,s,{rows,simulated:true,format:kart?'final':kind,track:kart?'worldfinal':steps[s].rounds[r-1]},
+            kart?0:(r-1)*2+(kind==='feature'?1:0),fastest?.p.name);
         };
         if (s!=='kart') {
           order[0].p.pts+=2;
@@ -3564,6 +3693,7 @@ function createSimulation(snapshot, seriesId) {
       const m=C.market, t=teamAt(i), y=year(C), home=m.grid[i]===p.id;
       if (!freeSlot(C,i) || !available(C,p)) return false;
       m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
+      archive.sign(C,p,m.signed[i]);
       press.announcement(C,i,p,person(C,m.grid[i]),home?'renew':p.series==='f2'?'promote':'sign',
         {end:offer.end,reason:offer.reason||'Graduate placement',origin:p.deal?TEAMS_F1.find(t=>t.id===p.team)?.name:null});
       log(C,home?'Renewal':p.series==='f2'?'Academy':'Signing',t.id,
@@ -3642,6 +3772,7 @@ function createSimulation(snapshot, seriesId) {
       press.announcement(C,i,p,old,swap?'swap':'sacked',{destination:swap?teamAt(from).name:null,promoted});
       place(C,i,p,{end:y,basis:'Mid-season deal',pay});
       m.changes++; numberGrid(C);
+      archive.seats(C,C.round+1);
       return true;
     }
     function midSeason(C) {
@@ -3688,6 +3819,7 @@ function createSimulation(snapshot, seriesId) {
     }
     function finishRound(C,e) {
       const m=C.market;
+      archive.capture(C,'f1',e,C.round-1);
       const previous=m.dev.log[0];
       m.press.day++;
       m.order=e.order || m.order;
@@ -3742,6 +3874,10 @@ function createSimulation(snapshot, seriesId) {
       const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
         points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
       const e={season:C.season,round:C.round,track:roundsF1[C.round],order:m.order,rows,simulated:true};
+      // Background races have no timed laps. Select a simulated fastest
+      // driver from race pace without inventing a lap time or awarding points.
+      const lap=d=>ability(d)+dice(C,'fastest/'+C.round+'/'+d.id)*12;
+      e.fastest=list.reduce((a,b)=>lap(a.d)>=lap(b.d)?a:b).d.name;
       C.results.push(e); C.round++;
       finishRound(C,e);
     }
@@ -3792,6 +3928,7 @@ function createSimulation(snapshot, seriesId) {
       m.press.day++;
       negotiateAI(C,true);
       press.checkTips(C,true);
+      archive.finish(C);
       const old=grid(C), incoming=old.map((p,i)=>m.signed[i]?m.signed[i].id:p.id);
       const juniors=new Set(m.juniors.f2.map(p=>p.id));
       const all=Object.values(m.people), departures=[];

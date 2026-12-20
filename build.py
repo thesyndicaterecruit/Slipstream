@@ -16,6 +16,8 @@ game = game.replace('/*COCKPIT*/', Path('cockpit.js').read_text(encoding='utf-8'
 game = game.replace('/*KART_MODEL*/', Path('kart.js').read_text(encoding='utf-8'))
 game = game.replace('/*NEWS_COPY*/', Path('news-copy.js').read_text(encoding='utf-8'))
 game = game.replace('/*NEWS_UI*/', Path('news-ui.js').read_text(encoding='utf-8'))
+game = game.replace('/*HISTORY*/', '\n'.join(Path(name).read_text(encoding='utf-8') for name in
+    ('history-data.js', 'history-export.js', 'history-ui.js')))
 game = game.replace('/*MARKET_UI*/', Path('market-ui.js').read_text(encoding='utf-8'))
 game = game.replace('/*LADDER_UI*/', Path('ladder-ui.js').read_text(encoding='utf-8'))
 game = game.replace('/*DEVELOPMENT_UI*/', Path('development-ui.js').read_text(encoding='utf-8'))

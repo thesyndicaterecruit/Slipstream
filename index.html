@@ -1455,6 +1455,171 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .pnNav .tabs{min-height:30px}
 }
 
+/* Career history */
+#hbOpen{display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #55547d;border-left:4px solid #c087ff;background:linear-gradient(110deg,#32294b,#202e46);text-align:left;font:700 13px var(--type)}
+#hbOpen b{text-transform:uppercase;letter-spacing:.08em}
+#hbOpen svg,#hbOpen span{color:#dfbaff}
+#hbOpen span{margin-left:auto;text-align:right}
+#hbOpen:hover,#hbBack:hover,.hbSwitch button:hover,.hbYear button:hover{background:#393c5d}
+#cBody.hbPage{gap:clamp(8px,1.4vh,18px)}
+.hbNav{gap:clamp(12px,2vw,33px)}
+#hbJump{display:none}
+.hbProfiles,.hbSpells{display:flex;gap:.6em;flex-wrap:wrap;margin-bottom:.7em}
+.hbProfiles button,.hbSpells>div{background:#1b2b45;padding:.65em 1em;color:#e2edf9;font-weight:700}
+.hbProfiles button:hover{background:#344f73}
+.hbSpells small{color:#aabbcf;display:block;margin-bottom:.5em}
+.hbSpells .hbTeam{font-size:.96em}
+.hbNav .tabs{flex:1;overflow-x:auto;scrollbar-width:thin;gap:clamp(13px,1.7vw,27px)}
+.hbNav .tabs button{flex:none;font-size:clamp(10px,.88vw,16px)}
+.hbNav .tabs button:last-child{color:var(--ice);margin-left:auto}
+#hbBack,.hbTools button,.hbSelect{border:1px solid #405472;background:#172338;padding:8px 13px;font-weight:700;color:#dbe6fb}
+#hbBack{flex:none;font-size:.93em}
+.hbTools,.hbSelect,.hbYear,.hbSwitch,.hbLegend,.hbLegend span,.hbHeading,.hbLead,.hbNumbers,.hbTeam,.hbGraph>div:first-child{display:flex;align-items:center}
+.hbTools{flex:none;flex-wrap:wrap;gap:8px;font-size:.96em}
+.hbSelect{gap:9px;padding:0 11px;max-width:100%}
+.hbSelect span,.hbLegend,.hbHeading span{color:#aabbcf;font-weight:500;font-size:.95em}
+.hbSelect select{padding:.6em 3px;color:white;max-width:250px;min-height:34px;background:#172338}
+.hbSelect option{color:white;background:#172338}
+.hbYear,.hbSwitch{align-items:stretch}
+.hbYear button{font-size:1.4em;padding:0 .7em}
+.hbYear .hbSelect{border-inline:none}
+.hbYear button:disabled{opacity:.4}
+.hbSwitch button+button{margin-left:-1px}
+.hbSwitch button[aria-pressed=true]{color:white;background:#324562;box-shadow:inset 0 -3px var(--red)}
+.hbTools>.hbSwitch:last-child{margin-left:auto}
+#hbBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.hbLead{gap:1.2em;padding:1.2em 1.7em;border-left:5px solid var(--accent);background:repeating-linear-gradient(116deg,transparent 0 31px,#ffffff09 31px 32px),linear-gradient(116deg,color-mix(in srgb,var(--accent),#141e33 76%) 0%,#1b273e 44%,#293550 44%,#192438 47%)}
+.hbLead>.crest{width:4.2em;flex:none}
+.hbLead strong{font:700 clamp(19px,1.95vw,34px)/1.17 var(--type);display:block;margin-top:.18em;letter-spacing:-.03em}
+.hbNumbers{justify-content:space-evenly;gap:.8em;flex:1;margin:0;background:#19263c;padding:1em}
+.hbNumbers div{flex:1;padding-inline:1em;border-left:1px solid #ffffff2e}
+.hbNumbers b{font:bold clamp(18px,1.7vw,32px) var(--type);display:block;margin-top:.2em}
+.hbLead .hbNumbers{max-width:55%;margin-left:auto;background:none;padding:0}
+.hbLead small,.hbNumbers small,.hbHall small{color:#ccd7e9}
+.hbHeading{justify-content:space-between;gap:.8em;padding:.82em .25em}
+.hbHeading b{font:700 1.08em var(--type)}
+.hbGrid,.hbPlot{overflow:auto;max-width:100%;overscroll-behavior-x:contain}
+.hbGrid{max-height:100%;background:#111b2e}
+.hbTable{border-collapse:separate;border-spacing:0;white-space:nowrap;width:100%;font:500 1em var(--body);text-align:right}
+.hbTable tr{--row:#131f32}
+.hbTable tr:nth-child(2n){--row:#192539}
+.hbTable tr.hbMine{--row:#243c54}
+.hbTable tr:hover{--row:#2a3d56}
+.hbTable :is(th,td){padding:.65em .95em;border-bottom:1px solid #ffffff0e;background:var(--row)}
+.hbTable th{position:sticky;top:0;z-index:2;color:#bbcee8;background:#283851;text-transform:uppercase;letter-spacing:.05em;font:700 .8em var(--type);padding-block:1.05em}
+.hbTable :is(th,td):first-child,.hbTable :is(th,td):nth-child(2),.hbTable td:has(.hbName,.hbTeam){text-align:left}
+.hbTable td:first-child,.hbTable th:first-child{position:sticky;left:0;z-index:1}
+.hbTable th:first-child{z-index:3}
+.hbTable button{font-weight:700}
+.hbTable button:hover,.hbTable button[aria-pressed=true]{color:var(--ice)}
+.hbTable strong{font:700 1.09em var(--type)}
+.hbTable tbody tr:first-child .hbRank{color:var(--yel);font-weight:800}
+.hbName i{font:700 .66em var(--type);letter-spacing:.06em;margin-left:.75em;color:#071224;background:var(--ice);padding:3px 5px;vertical-align:middle}
+.hbTeam{display:inline-flex;gap:.65em;color:#d5e1f2;vertical-align:middle}
+.hbTeam .crest{width:1.7em;height:1.7em}
+.hbLegend{gap:.7em 1.35em;flex-wrap:wrap;font-size:.88em;padding:.72em 0}
+.hbLegend span{gap:.5em}
+.hbLegend i{height:11px;width:11px;display:inline-block}
+.hbTable.hbMatrix{text-align:center;font-weight:650}
+.hbMatrix :is(th,td):nth-child(2){text-align:center}
+.hbMatrix :is(th,td){padding:.23em .14em}
+.hbMatrix :is(th,td):first-child{padding-left:1em;padding-right:1.5em}
+.hbMatrix th{padding-block:1em}
+.hbMatrix abbr{text-decoration:none}
+.hbMatrix td:last-child,.hbMatrix td:nth-last-child(2){padding-inline:.85em}
+.hbMatrix td:last-child{color:var(--ice)}
+.hbCell{position:relative;width:100%;min-width:3.15em;min-height:2.2em;background:#273348;color:#c5d1e4;font:700 .97em var(--type)}
+.hbCell:disabled{background:#1b293e;color:#718299}
+.hbCell i{font-size:.55em;position:absolute;top:2px;right:3px}
+.hbTable .hbCell:enabled:hover{color:inherit;outline:2px solid white;outline-offset:-2px}
+.hbPoint{background:#21483f;color:#a9ffe0}
+.hbP1{background:#ffcc54;color:#2f1e00}
+.hbP2{background:#c8d5e5;color:#182033}
+.hbP3{background:#cb8c65;color:#221509}
+.hbFL,.hbFast{background:#8d39cf;color:white}
+.hbFast{padding:.25em .55em;font-weight:700}
+.hbDNF{background:#532535;color:#ff9aae}
+.hbNote,.hbEmpty,#hbStatus{font-size:.93em;line-height:1.5;color:#b6c7e0;padding:1em .2em}
+.hbEmpty{padding:3.7em 2em;text-align:center;background:#172337}
+.hbPair b{min-width:1.55em;display:inline-block;text-align:center}
+.hbGraph{background:linear-gradient(121deg,#142339,#131e30);padding:1em .9em .55em;margin-bottom:1em;border-top:2px solid #5f83a8}
+.hbGraph>div:first-child{gap:.72em 1.6em;padding-inline:.55em;flex-wrap:wrap}
+.hbGraph b{margin-right:auto;font-size:1.1em}
+.hbGraph span{font-size:.94em;color:#cedced}
+.hbGraph span:before{content:'';display:inline-block;width:1.5em;height:3px;background:var(--accent);margin-right:.5em;vertical-align:middle}
+.hbGraph span+span:before{background:repeating-linear-gradient(to right,var(--accent) 0 6px,transparent 6px 10px)}
+.hbPlot svg{margin-top:9px;width:100%;max-height:270px}
+.hbPlot text{fill:#bdcde4;font:12px var(--body)}
+.hbPlot line{stroke:#c8d7ec2e}
+.hbPlot circle{stroke:#101929;stroke-width:1.3}
+.hbRecords,.hbHall,.hbDownloads{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.hbRecords>div,.hbDownloads button,.hbHall>div{background:linear-gradient(135deg,#202d46,#151f32);border-top:2px solid #60779b;padding:1.35em}
+.hbRecords strong,.hbRecords b,.hbDownloads b,.hbHall strong{display:block;font-family:var(--type)}
+.hbRecords strong{font-size:2.25em;color:var(--ice);margin-block:.18em}
+.hbRecords span,.hbRecords p,.hbHall span,.hbDownloads p{display:block;margin-top:.45em;color:#bdcbe1}
+.hbHall>div{--cup:#ffcd57;display:flex;align-items:center;gap:1em;border-top-color:var(--cup);background:repeating-linear-gradient(120deg,transparent 0 35px,#ffffff09 36px 37px),linear-gradient(125deg,color-mix(in srgb,var(--cup),#172035 81%),#182236 80%)}
+.hbHall>div:nth-child(2){--cup:#c4d3df}
+.hbHall>div:nth-child(3){--cup:#e9a074}
+.hbHall svg{flex:none;width:20%;color:var(--cup)}
+.hbHall strong{font-size:clamp(15px,1.45vw,29px);font-weight:bold;margin:.17em 0;letter-spacing:-.03em}
+.hbHall button{text-align:left;font-weight:inherit}
+.hbHall button:hover{color:var(--cup)}
+.hbHall span{font-size:.93em}
+.hbDownloads button{text-align:left;border-top-color:var(--ice);display:flex;flex-direction:column;gap:.7em}
+.hbDownloads button:hover{background:#263752}
+.hbDownloads b{font-size:1.5em}
+.hbDownloads p{line-height:1.55;margin-bottom:1em}
+.hbDownloads strong{color:var(--ice);margin-top:auto}
+@media(max-width:980px){
+ .hbLead{padding:1em;gap:1em}
+ .hbLead .hbNumbers div{padding:0 .55em}
+ .hbTable{font-size:12px}
+ .hbTable :is(th,td){padding:.6em .7em}
+ .hbNav .tabs{gap:17px}
+ .hbNav .tabs button{font-size:11px}
+ .hbHall>div{padding:.9em}
+ .hbTools{font-size:12px}
+ .hbSelect select{max-width:190px}
+}
+@media(max-width:700px){
+ #careerPage:has(.hbPage){gap:7px;padding-top:12px}
+ #careerPage:has(.hbPage) .gh>span{display:none}
+ .hbTools{gap:5px}
+ .hbTools>.hbSwitch:last-child{margin-left:0}
+ .hbNav .tabs{display:none}
+ #hbJump{display:block;flex:1;min-width:0;font:bold 13px var(--body);border:1px solid #435a78;background:#1d2e48;color:#fff;padding:7px}
+ .hbProfiles button{padding:.7em .8em}
+ .hbTools button,.hbSelect,#hbBack{padding:7px 8px;font-size:11px}
+ .hbSelect{padding-block:0;gap:5px}
+ .hbSelect select{min-height:29px}
+ .hbSelect span{display:none}
+ .hbLead{flex-wrap:wrap;background:#1c2c43}
+ .hbLead .hbNumbers{max-width:none;flex-basis:100%}
+ .hbNumbers{display:grid;grid-template-columns:repeat(3,1fr);padding:.7em;gap:.65em .3em}
+ .hbLead .hbNumbers{grid-template-columns:repeat(4,1fr)}
+ .hbNumbers small,.hbLead small{font-size:9px}
+ .hbNumbers div{padding-inline:.55em}
+ .hbName{max-width:113px;white-space:normal;text-align:left}
+ .hbLead>.crest{width:3.2em}
+ .hbRecords,.hbHall{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .hbRecords>div{padding:1em}
+ .hbHall,.hbDownloads{grid-template-columns:1fr}
+ .hbHall svg{width:3em}
+ .hbLegend{padding:.35em 0;gap:.5em 1em}
+ .hbHeading{padding:.6em .25em}
+ .hbMatrix :is(th,td):first-child{padding-inline:.7em}
+ .hbTable.hbMatrix td{padding-block:3px}
+ .hbMatrix .hbName{min-width:83px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #careerPage:has(.hbPage) .gh{display:none}
+ #careerPage:has(.hbPage){padding-block:5px}
+ #cBody.hbPage{gap:4px}
+ .hbTools .hbSelect{padding:0 4px}
+ .hbSelect span{display:none}
+ .hbLead{display:none}
+}
+
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="vig"></div>
@@ -4172,7 +4337,7 @@ function createSimulation(snapshot, seriesId) {
     calendar: () => calendar.slice(),
     // who took pole (grid slot 1, set by qualifying) and the fastest lap in a round
     pole: e => e.format==='sprint'?null:(e.rows.find(r => r.grid === 1) || {}).name,
-    fastest: e => { let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
+    fastest: e => { if(e.simulated&&e.fastest)return e.fastest; let b = null; for (const r of e.rows) if (r.best > 0 && (!b || r.best < b.best)) b = r; return b && b.name; },
     // final order of a race: finishers by position, then the cars still running, retirements last (no points)
     classify(R) {
       let pos = 0;
@@ -4202,6 +4367,7 @@ function createSimulation(snapshot, seriesId) {
       C.results.push(entry); C.round++;
       career.rate(C, entry);
       if(SID!=='f1') {
+        archive.capture(C,C.series,entry,C.round-1);
         reviewBacking(C,entry);
         career.market.background(C);
         career.market.press.junior(C,entry);
@@ -4265,7 +4431,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
-      return career.market.press.start(C);
+      return archive.start(career.market.press.start(C));
     },
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
@@ -4487,7 +4653,7 @@ function createSimulation(snapshot, seriesId) {
     }
     C.stints=s===SID?(C.stints||0)+1:0;
     C.season++;C.round=0;C.results=[];C.base=career.snap(C);
-    return career.market.press.start(C);
+    return archive.start(career.market.press.start(C));
   }
 
 
@@ -4891,6 +5057,128 @@ function createSimulation(snapshot, seriesId) {
   }
   const development=career.development=makeDevelopment();
 
+  // The archive lives in the shared market so that the player's series and
+  // the background championships commit to the same year. No per-frame work.
+  function makeArchive() {
+    const now=C=>C.market.archive.years.at(-1);
+    const ratings=p=>[p.overall,...PERF.map(k=>Math.round(p[k]))];
+    const labels=Object.fromEntries(TRACKS.map(t=>[t.id,t.name]));
+    const category=Object.fromEntries(path.flatMap(s=>LADDER[s].map(t=>[t.id,s])));
+    const rosters=C=>({f1:career.market.grid(C),...C.market.juniors});
+    function enter(g,p,team=p.team) {
+      let i=g.drivers.findIndex(x=>x.id===p.id&&x.team===team);
+      if(i<0){
+        i=g.drivers.length;
+        g.drivers.push({id:p.id,team,age:p.age,values:ratings(p)});
+      }else g.drivers[i].values=ratings(p);
+      return i;
+    }
+    // Compare the actual seats after a swap or a winter. A signed future
+    // deal never changes a driver's team on a result already recorded.
+    function seats(C,round=0) {
+      const m=C.market,book=m.archive,y=now(C),next={},pool={};
+      const grids=rosters(C);
+      for(const [s,drivers] of Object.entries(grids))for(const p of drivers){
+        book.names[p.id]=p.name;next[p.id]=p.team;
+        enter(y.groups[s],p);
+      }
+      for(const p of [...Object.values(m.people),...m.bridge,C.driver]){
+        if(next[p.id])continue;
+        book.names[p.id]=p.name;
+        const team=next[p.id]=m.bridge.includes(p)?'regional':'reserve';
+        pool[p.id]={id:p.id,team,age:p.age,values:ratings(p)};
+      }
+      y.pool=pool;
+      const was=book.seats,last=book.years.at(-2);
+      if(was)for(const id of new Set([...Object.keys(was),...Object.keys(next)])){
+        const from=was[id]||null,to=next[id]||null;
+        const deal=!round&&last?.deals[id];
+        if(from===to&&!deal)continue;
+        const a=category[from],b=category[to];
+        const kind=from===to?'Renewal':!to?last?.retiring.includes(id)?'Retirement':'Left the grid':
+          to==='reserve'?'Reserve':to==='regional'?'Regional training':!from?'Debut':
+          from==='reserve'?'Call-up':from==='regional'||a!==b?'Promotion':'Transfer';
+        y.moves.push({id,round,from,to,kind,...(deal?{signed:deal.round,end:deal.end}:{})});
+      }
+      book.seats=next;
+    }
+    // Each result stores four small integers: local driver/team index, grid
+    // (negative for projected results), finish (zero for a DNF), and points.
+    // A driver who changes team keeps one id and two independent entries.
+    function capture(C,s,e,index,lap) {
+      const book=C.market.archive;
+      if(!book)return;
+      const y=now(C),g=y.groups[s];
+      if(g.races[index])return;
+      if(s==='f1'&&C.market.reserve&&y.pool[C.driver.id])y.pool[C.driver.id].values=ratings(C.driver);
+      const grid=s==='f1'?career.market.grid(C):C.market.juniors[s];
+      const drivers=new Map(grid.map(p=>[p.name,p]));
+      const race={track:e.track,format:e.format||(s==='kart'?'final':'gp'),rows:[],fast:-1};
+      if(e.simulated)race.simulated=true;
+      const fastest=lap||career.fastest(e);
+      for(const r of e.rows){
+        const p=drivers.get(r.name)||Object.values(C.market.people).find(p=>p.name===r.name);
+        let i;
+        if(p){
+          book.names[p.id]=p.name;
+          i=enter(g,p,r.team);
+        } else {
+          // A missing driver in an older save has results but no known ratings.
+          const id='old/'+r.name;
+          book.names[id]=r.name;
+          i=g.drivers.findIndex(d=>d.id===id&&d.team===r.team);
+          if(i<0)i=g.drivers.push({id,team:r.team,age:null,values:null})-1;
+        }
+        if(r.name===fastest){
+          race.fast=i;
+          if(!e.simulated&&r.best>0)race.fastTime=r.best;
+        }
+        race.rows.push(i,(r.est?-1:1)*(r.grid||0),r.out?0:r.pos||0,r.points||0);
+      }
+      g.races[index]=race;
+    }
+    function start(C) {
+      const m=C.market, year=2026+C.season;
+      if(m.archive?.v===1&&m.archive.years.at(-1)?.year===year)return C;
+      const book=m.archive??={v:1,years:[],names:{},seats:null};
+      const groups={};
+      for(const s of path){
+        const rounds=s==='kart'&&C.series!=='kart'?['worldfinal']:steps[s].rounds.slice();
+        groups[s]={rounds,races:[],drivers:[]};
+      }
+      const y={year,active:C.series,groups,deals:{},moves:[],retiring:[]};
+      book.years.push(y);
+      seats(C);
+      // Rebuild just the evidence available at migration. Retain aggregate
+      // points for feeder series whose previous grids were never saved.
+      const f1=C.series==='f1'?C.results:m.results;
+      for(const s of path){
+        const rows=s===C.series?C.results:s==='f1'?f1:null;
+        if(rows)rows.forEach((e,i)=>capture(C,s,e,i));
+        else if(f1.length){
+          const g=groups[s],roster=m.juniors[s];
+          if(roster.some(p=>p.rounds)){
+            g.prior=roster.map(p=>[p.id,p.pts,p.bestResult||0]);
+            g.offset=Math.max(...roster.map(p=>p.rounds))*(s==='kart'?1:2);
+          }
+        }
+      }
+      for(const d of Object.values(m.signed))y.deals[d.id]={team:d.team,end:d.end,round:null};
+      return C;
+    }
+    function sign(C,p,deal) {
+      now(C).deals[p.id]={round:C.round,team:deal.team,end:deal.end};
+    }
+    function finish(C) {
+      const y=now(C);
+      y.retiring=career.market.grid(C).filter(p=>p.retiring).map(p=>p.id);
+      y.trend=C.market.dev.trend.map(v=>v.slice());
+      y.units=development.ids.map(id=>C.market.dev.teams[id].pu);
+    }
+    return {start,seats,capture,sign,finish,labels:{...labels,worldfinal:'World final'},category};
+  }
+  const archive=career.archive=makeArchive();
+
   // Career driver market. The season owns its grid, contracts, junior fields and decisions.
   // All randomness is keyed to the save, so viewing a screen or reloading never rerolls a bid.
   function makeMarket() {
@@ -4938,7 +5226,7 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.length = Math.min(160,C.market.news.length);
     };
     function setup(C,seed) {
-      if (C.market) {development.setup(C,seed);return press.start(C);}
+      if (C.market) {development.setup(C,seed);return archive.start(press.start(C));}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -4961,13 +5249,13 @@ function createSimulation(snapshot, seriesId) {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
         development.setup(C,seed);
-        return press.start(C);
+        return archive.start(press.start(C));
       }
       development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) talks(C);
-      return press.start(C);
+      return archive.start(press.start(C));
     }
 
     // Compare to the car's expected position and the actual team-mate at each event.
@@ -5068,17 +5356,23 @@ function createSimulation(snapshot, seriesId) {
         const run=(kind,points,reverse)=>{
           const field=order.map(({p},i)=>{
             const grid=i<reverse ? reverse-i-1 : i;
-            return {p,score:rating(p)+15*dice(C,seed+kind+p.id)-grid*.49};
+            return {p,grid:grid+1,score:rating(p)+15*dice(C,seed+kind+p.id)-grid*.49};
           }).sort((a,b)=>b.score-a.score);
+          let fastest;
           if (s!=='kart') {
             const lap=p=>p.pace+22*dice(C,seed+kind+'lap'+p.id);
-            const fastest=field.reduce((a,b)=>lap(b.p)>lap(a.p)?b:a);
+            fastest=field.reduce((a,b)=>lap(b.p)>lap(a.p)?b:a);
             if (field.indexOf(fastest)<10) fastest.p.pts++;
           }
           field.forEach(({p},i)=>{
             p.pts+=points[i]||0;
             p.bestResult=Math.max(p.bestResult||0,field.length-i);
           });
+          const rows=field.map(({p,grid},i)=>({name:p.name,team:p.team,grid,pos:i+1,
+            points:(points[i]||0)+(s!=='kart'&&kind==='feature'&&grid===1?2:0)+(i<10&&p===fastest?.p?1:0)}));
+          const kart=s==='kart';
+          archive.capture(C,s,{rows,simulated:true,format:kart?'final':kind,track:kart?'worldfinal':steps[s].rounds[r-1]},
+            kart?0:(r-1)*2+(kind==='feature'?1:0),fastest?.p.name);
         };
         if (s!=='kart') {
           order[0].p.pts+=2;
@@ -5302,6 +5596,7 @@ function createSimulation(snapshot, seriesId) {
       const m=C.market, t=teamAt(i), y=year(C), home=m.grid[i]===p.id;
       if (!freeSlot(C,i) || !available(C,p)) return false;
       m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
+      archive.sign(C,p,m.signed[i]);
       press.announcement(C,i,p,person(C,m.grid[i]),home?'renew':p.series==='f2'?'promote':'sign',
         {end:offer.end,reason:offer.reason||'Graduate placement',origin:p.deal?TEAMS_F1.find(t=>t.id===p.team)?.name:null});
       log(C,home?'Renewal':p.series==='f2'?'Academy':'Signing',t.id,
@@ -5380,6 +5675,7 @@ function createSimulation(snapshot, seriesId) {
       press.announcement(C,i,p,old,swap?'swap':'sacked',{destination:swap?teamAt(from).name:null,promoted});
       place(C,i,p,{end:y,basis:'Mid-season deal',pay});
       m.changes++; numberGrid(C);
+      archive.seats(C,C.round+1);
       return true;
     }
     function midSeason(C) {
@@ -5426,6 +5722,7 @@ function createSimulation(snapshot, seriesId) {
     }
     function finishRound(C,e) {
       const m=C.market;
+      archive.capture(C,'f1',e,C.round-1);
       const previous=m.dev.log[0];
       m.press.day++;
       m.order=e.order || m.order;
@@ -5480,6 +5777,10 @@ function createSimulation(snapshot, seriesId) {
       const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
         points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
       const e={season:C.season,round:C.round,track:roundsF1[C.round],order:m.order,rows,simulated:true};
+      // Background races have no timed laps. Select a simulated fastest
+      // driver from race pace without inventing a lap time or awarding points.
+      const lap=d=>ability(d)+dice(C,'fastest/'+C.round+'/'+d.id)*12;
+      e.fastest=list.reduce((a,b)=>lap(a.d)>=lap(b.d)?a:b).d.name;
       C.results.push(e); C.round++;
       finishRound(C,e);
     }
@@ -5530,6 +5831,7 @@ function createSimulation(snapshot, seriesId) {
       m.press.day++;
       negotiateAI(C,true);
       press.checkTips(C,true);
+      archive.finish(C);
       const old=grid(C), incoming=old.map((p,i)=>m.signed[i]?m.signed[i].id:p.id);
       const juniors=new Set(m.juniors.f2.map(p=>p.id));
       const all=Object.values(m.people), departures=[];
@@ -11393,7 +11695,7 @@ const LIVERIES = (() => {
         `<b>Next race · ${label}</b><h3>${esc(t.name)}</h3>
           <p>${esc(t.country)} · ${car.laps(c)} laps · ${SIM.DRIVERS.length} drivers</p><p>${brief}</p>
           <button class="pri" id="cRace">${feature?'Plan feature race':'Qualify at '+esc(t.name)}</button>`}
-        ${newsroom.entry()}
+        ${newsroom.entry()}${historyBook.entry()}
         <b>Season calendar</b><div class="tableScroll"><table class="cTable"><tr><th>Event</th><th>Circuit</th><th class="n">Pos</th><th class="n">Pts</th></tr>
         ${CAL.map((id,i)=>{
           const e=c.results[i],me=e?.rows.find(x=>x.player);
@@ -12187,8 +12489,777 @@ function createPaddockCopy() {
     return {entry,back,reset(){view='';issue=null;history=[];display=[];body.classList.remove('pnPage','pnReading');}};
   })();
 
+  // Expand the compact archive only when reading or exporting it. Never read
+// mutable team assignments when attributing results from an earlier round.
+function readCareerHistory(SIM,C) {
+  const car=SIM.career,book=C.market.archive,{category,labels}=car.archive;
+  const teams=Object.fromEntries(Object.values(SIM.LADDER).flat().map(t=>[t.id,t.name]));
+  const names={...book.names},player=C.driver.id,latest=2026+C.season;
+  const series=['f1','f2','f3','kart'],seasons=[],moves=[],ratings=[];
+  const team=id=>teams[id]||({reserve:'Reserve pool',regional:'Regional training'})[id]||'—';
+  const seriesName=s=>s==='kart'?'Karting':s==='all'?'All series':s.toUpperCase();
+  const fields=['starts','wins','podiums','poles','fl','points','dnf','sprintWins','titles'];
+  const totals=()=>Object.fromEntries(fields.map(k=>[k,0]));
+  const line=(id,name)=>({id,name,...totals(),best:null,rank:null});
+  const add=(a,b)=>{
+    for(const k of fields)a[k]+=b[k]||0;
+    if(b.best&&(!a.best||b.best<a.best))a.best=b.best;
+  };
+  const medalOrder=(a,b)=>b.titles-a.titles||b.wins-a.wins||b.podiums-a.podiums||b.points-a.points||a.name.localeCompare(b.name);
+  const resultOrder=(a,b)=>b.points-a.points||b.wins-a.wins||(a.best||99)-(b.best||99);
+  function score(d,r) {
+    d.starts++;d.points+=r.points;
+    if(r.pos===1){d.wins++;if(r.format==='sprint')d.sprintWins++;}
+    if(r.pos&&r.pos<=3)d.podiums++;
+    if(r.pole)d.poles++;
+    if(r.fast)d.fl++;
+    if(!r.pos)d.dnf++;
+    if(r.pos&&(!d.best||r.pos<d.best))d.best=r.pos;
+  }
+  function decode(y,s,g) {
+    const year=y.year,active=y.active===s,jr=s==='f2'||s==='f3';
+    const table=new Map(),byTeam=new Map(SIM.LADDER[s].map(t=>[t.id,{...line(t.id,t.name),team:t.id}]));
+    const season={year,series:s,active,rounds:g.rounds,partial:!!g.prior,offset:g.offset||0};
+    // Only issue a title after every session, including the last feature.
+    const count=g.rounds.length*(jr?2:1);
+    season.held=season.offset+g.races.filter(Boolean).length;
+    season.final=season.held===count;
+    for(const p of g.drivers){
+      let d=table.get(p.id);
+      if(!d){
+        d={...line(p.id,names[p.id]),teams:[],finishes:[]};
+        table.set(p.id,d);
+      }
+      d.team=p.team;d.teams.push(p.team);d.age=p.age;d.values=p.values;
+    }
+    for(const [id,pts,bestResult] of g.prior||[]){
+      const d=table.get(id);
+      d.points=pts;d.prior=true;
+      if(bestResult)d.best=SIM.LADDER[s].length*(s==='f3'||s==='kart'?3:2)-bestResult;
+      byTeam.get(d.team).points+=pts;
+    }
+    season.races=Array.from({length:count},(_,i)=>{
+      const e=g.races[i],round=jr?Math.floor(i/2)+1:i+1;
+      const track=e?.track||g.rounds[round-1],format=e?.format||(jr?(i%2?'feature':'sprint'):s==='kart'?'final':'gp');
+      const event={year,series:s,i,round,format,track,circuit:labels[track]||track,simulated:!!e?.simulated,
+        state:e?'Held':i<season.offset?'Unavailable':'Upcoming',rows:[]};
+      if(!e)return event;
+      if(e.fastTime)event.fastTime=e.fastTime;
+      const seen=new Set();
+      for(let k=0;k<e.rows.length;k+=4){
+        const ix=e.rows[k],p=g.drivers[ix],grid=Math.abs(e.rows[k+1]),pos=e.rows[k+2];
+        const r={id:p.id,name:names[p.id],team:p.team,grid,pos,points:e.rows[k+3],estimated:e.rows[k+1]<0,
+          fast:ix===e.fast,pole:grid===1&&format!=='sprint',format};
+        event.rows.push(r);
+        const d=table.get(p.id),t=byTeam.get(p.team);
+        d.team=p.team;d.finishes.push(pos||99);
+        score(d,r);score(t,r);
+        if(seen.has(t.id))t.starts--;
+        seen.add(t.id);
+      }
+      event.rows.sort((a,b)=>(a.pos||99)-(b.pos||99));
+      return event;
+    });
+    const all=Array.from(table.values());
+    for(const d of all){
+      d.finishes.sort((x,y)=>x-y);
+      if(d.values)ratings.push({year,series:s,id:d.id,name:d.name,teams:d.teams,age:d.age,values:d.values});
+    }
+    // The feeder simulation uses best result and overall. The playable
+    // junior ladder counts back every finishing position, then pole count.
+    function order(a,b) {
+      if(s==='f1')return resultOrder(a,b)||a.name.localeCompare(b.name);
+      if(a.points!==b.points)return b.points-a.points;
+      if(!active)return (a.best||99)-(b.best||99)||(b.values?.[0]||0)-(a.values?.[0]||0)||a.id.localeCompare(b.id);
+      for(let i=0;i<a.finishes.length;i++)if(a.finishes[i]!==b.finishes[i])return a.finishes[i]-b.finishes[i];
+      return b.poles-a.poles||a.name.localeCompare(b.name);
+    }
+    season.drivers=all.filter(d=>d.starts||d.prior||!season.held);
+    season.teams=[...byTeam.values()];
+    if(season.held){
+      season.drivers.sort(order);season.teams.sort(resultOrder);
+      for(const rows of [season.drivers,season.teams])rows.forEach((d,i)=>{
+        d.rank=i+1;
+        if(!i&&season.final)d.titles=1;
+      });
+    }
+    if(s==='f1'){
+      const dev=C.market.dev;
+      for(const d of season.teams){
+        const i=car.development.ids.indexOf(d.id);
+        d.pace=(y.trend||dev.trend).map(row=>row[i]);
+        d.engine=car.development.names[y.units?.[i]||dev.teams[d.id].pu];
+      }
+    }
+    return season;
+  }
+
+  for(const y of book.years){
+    const start=ratings.length;
+    for(const s of series)seasons.push(decode(y,s,y.groups[s]));
+    const racing=new Set(ratings.slice(start).map(r=>r.id));
+    for(const p of Object.values(y.pool))if(!racing.has(p.id))
+      ratings.push({year:y.year,series:p.team==='reserve'?'f1':'regional',teams:[p.team],name:names[p.id],id:p.id,age:p.age,values:p.values});
+    for(const move of y.moves)moves.push({...move,year:y.year,name:names[move.id]});
+  }
+  const current=book.years.at(-1);
+  for(const [id,deal] of Object.entries(current.deals)){
+    const from=book.seats[id],to=deal.team;
+    moves.push({id,name:names[id],year:latest+1,round:0,signed:deal.round,end:deal.end,from,to,pending:true,
+      kind:from===to?'Renewal':category[from]==='f2'?'Promotion':'Signing'});
+  }
+  // Pre-archive careers kept just a personal summary plus a champion's name.
+  // Keep that evidence separate from complete tables. Never infer lost rounds.
+  const legacy=C.history.filter(h=>2026+h.season<book.years[0].year).map(h=>({...h,series:h.series||'f1',year:2026+h.season}));
+  // The development office retained a limited set of year-end engine
+  // suppliers and car scores. They don't include a full points table.
+  const legacyCars=(C.market.dev.history||[]).filter(h=>h.year<book.years[0].year).map(h=>({
+    year:h.year,summary:true,teams:car.development.ids.map((id,i)=>({
+      id,engine:car.development.names[h.units[i]],pace:[h.scores[i]]
+    }))
+  })).sort((a,b)=>a.year-b.year);
+  for(const h of legacy)if(h.overall)ratings.push({year:h.year,series:h.series,id:player,name:C.name,teams:h.pos?[h.team]:['reserve'],age:null,values:[h.overall]});
+  ratings.sort((a,b)=>a.year-b.year||series.indexOf(b.series)-series.indexOf(a.series)||a.name.localeCompare(b.name));
+  const last=new Map();
+  for(const r of ratings){
+    const p=last.get(r.id);
+    if(p&&p.year<r.year)r.change=r.values[0]-p.values[0];
+    last.set(r.id,r);
+  }
+  // Two drivers in different generations can have the same display name.
+  // Use the first year on file to distinguish them in historical lookups.
+  const counts=new Map(),firstYear=new Map();
+  for(const n of Object.values(names))counts.set(n,(counts.get(n)||0)+1);
+  for(const r of ratings)if(!firstYear.has(r.id))firstYear.set(r.id,r.year);
+  const identify=id=>counts.get(names[id])>1?names[id]+' ('+(firstYear.get(id)||id)+')':names[id];
+  const matches=(f,s)=>f==='all'||f===s;
+  function allTime(f='all',clubs=false){
+    const list=new Map();
+    function get(id,name,year) {
+      if(!list.has(id))list.set(id,{...line(id,name),first:year,last:year,years:new Set()});
+      const d=list.get(id);d.years.add(year);d.first=Math.min(year,d.first);d.last=Math.max(year,d.last);
+      return d;
+    }
+    for(const g of seasons)if(matches(f,g.series)&&g.held){
+      for(const row of clubs?g.teams:g.drivers){
+        const d=get(row.id,row.name,g.year);
+        add(d,row);d.partial=!!(g.partial||d.partial);
+        d.team=clubs?d.id:row.team;
+      }
+    }
+    // Only totals explicitly present in an old summary can be credited.
+    if(!clubs)for(const h of legacy)if(matches(f,h.series)){
+      if(h.pos){
+        const d=get(player,C.name,h.year);
+        d.partial=true;d.points+=h.points||0;d.wins+=h.wins||0;
+        // Wins are the only guaranteed starts and podiums in a legacy summary.
+        d.starts+=h.wins||0;d.podiums+=h.wins||0;
+        d.best=d.wins?1:d.best;
+        if(!d.team)d.team=h.team;
+      }
+      if(h.champion){
+        const ids=Object.keys(names).filter(k=>names[k]===h.champion);
+        const id=h.champion===C.name?player:ids.length===1?ids[0]:'legacy/'+h.champion;
+        const d=get(id,h.champion,h.year);d.titles++;d.partial=true;
+      }
+    }
+    return Array.from(list.values(),v=>({...v,years:v.years.size})).sort(medalOrder);
+  }
+  function duels(id,f='all') {
+    const rows=new Map(),summary=new Map();
+    const init=other=>({id:other.id,name:other.name,shared:0,q:0,oq:0,w:0,ow:0,points:0,against:0,podiums:0,otherPodiums:0});
+    for(const g of seasons)if(matches(f,g.series))for(const e of g.races){
+      const me=e.rows.find(r=>r.id===id);
+      if(!me)continue;
+      for(const p of e.rows)if(p.team===me.team&&p.id!==id){
+        const key=[g.year,g.series,me.team,p.id].join('/');
+        if(!rows.has(key))rows.set(key,{...init(p),year:g.year,series:g.series,team:p.team});
+        if(!summary.has(p.id))summary.set(p.id,init(p));
+        for(const d of [rows.get(key),summary.get(p.id)]){
+          d.shared++;d.points+=me.points;d.against+=p.points;
+          if(me.pos&&me.pos<=3)d.podiums++;
+          if(p.pos&&p.pos<=3)d.otherPodiums++;
+          if(e.format!=='sprint'&&me.grid&&p.grid&&me.grid!==p.grid)d[me.grid<p.grid?'q':'oq']++;
+          if(me.pos!==p.pos)d[(me.pos||99)<(p.pos||99)?'w':'ow']++;
+        }
+      }
+    }
+    return {overall:[...summary.values()].sort((a,b)=>b.shared-a.shared),byYear:[...rows.values()]};
+  }
+  function records(f='all') {
+    const lines=allTime(f),stats=[];
+    const update=(label,value,name,where)=>{
+      if(!value)return;
+      let d=stats.find(x=>x.label===label);
+      if(!d){d={label,value:0,holders:[]};stats.push(d);}
+      if(value>d.value){d.value=value;d.holders=[];}
+      if(value===d.value)d.holders.push({name,where});
+    };
+    for(const [k,title] of Object.entries({titles:'Championships',wins:'Race wins',podiums:'Podiums',poles:'Pole positions',fl:'Fastest laps',starts:'Starts',points:'Points'})){
+      for(const d of lines)update(title,d[k],identify(d.id)||d.name,'');
+    }
+    const streaks=new Map(),laps=new Map();
+    for(const g of seasons)if(matches(f,g.series)){
+      const where=seriesName(g.series)+' '+g.year;
+      if(g.final)for(const d of g.drivers){
+        update('Wins in a season',d.wins,identify(d.id),where);
+        update('Points in a season',d.points,identify(d.id),where);
+      }
+      for(const e of g.races)for(const r of e.rows){
+        const key=g.series+'/'+r.id;
+        const run=r.pos===1?(streaks.get(key)||0)+1:0;
+        streaks.set(key,run);
+        const name=identify(r.id);
+        update('Consecutive wins',run,name,where);
+        if(r.pos&&r.grid>r.pos)update('Places gained',r.grid-r.pos,name,where+' · '+e.circuit);
+        if(r.pos===1)update('Win from deepest grid slot',r.grid,name,where+' · '+e.circuit);
+        if(r.fast&&e.fastTime){
+          const id=g.series+'/'+e.track,record=laps.get(id);
+          if(!record||e.fastTime<record.value)laps.set(id,{label:seriesName(g.series)+' lap record · '+e.circuit,value:e.fastTime,unit:'s',holders:[]});
+          if(e.fastTime===laps.get(id).value)laps.get(id).holders.push({name,where:g.year+' · '+team(r.team)});
+        }
+      }
+    }
+    return stats.concat([...laps.values()]);
+  }
+  return {player,latest,series,teams,names,identify,team,category,seriesName,labels,legacy,legacyCars,seasons,ratings,moves,allTime,duels,records,fields};
+}
+
+// Offline exports. Generate the workbook on demand, with inline strings
+// (driver names must always be treated as data) and no external libraries.
+function historyExport(b,kind) {
+  const tags=['Series','Year'],cols=['Starts','Wins','Podiums','Poles','Fastest laps','Points','DNFs','Sprint wins','Titles'];
+  const {team,seriesName:sn}=b;
+  const key=g=>[sn(g.series),g.year],values=d=>b.fields.map(k=>d[k]);
+  const result=['Series','Year','Round','Circuit','Format','Driver ID','Driver','Team','Grid','Finish','Points','Pole','Fastest lap','Projected','Simulated','Fastest lap (s)'];
+  const results=[result];
+  for(const g of b.seasons)for(const e of g.races)for(const r of e.rows)
+    results.push([...key(g),e.round,e.circuit,e.format,r.id,r.name,team(r.team),r.grid||null,r.pos||'DNF',r.points,+r.pole,+r.fast,+r.estimated,+e.simulated,r.fast?e.fastTime:null]);
+  if(kind==='csv'){
+    const field=v=>{
+      const s=String(v??'');
+      return '"'+(typeof v==='string'&&/^\s*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
+    };
+    return new Blob(['\ufeff',results.map(row=>row.map(field).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  }
+  const scopes=['all',...b.series];
+  const all=scopes.map(s=>({series:s,drivers:b.allTime(s),constructors:b.allTime(s,true),records:b.records(s)}));
+  // Iterate only over actual pairings, once per shared race. A three-car
+  // team produces three pairings. Each pair has a stable left-hand driver.
+  const pairs=new Map();
+  for(const g of b.seasons)for(const e of g.races){
+    for(const a of e.rows)for(const d of e.rows)if(a.id<d.id&&a.team===d.team){
+      const k=[g.series,g.year,a.team,a.id,d.id].join('/');
+      if(!pairs.has(k))pairs.set(k,{series:g.series,year:g.year,team:a.team,a:a.id,b:d.id,shared:0,qa:0,qb:0,wa:0,wb:0,pa:0,pb:0});
+      const p=pairs.get(k);
+      p.shared++;p.pa+=a.points;p.pb+=d.points;
+      if(e.format!=='sprint'&&a.grid&&d.grid&&a.grid!==d.grid)p[a.grid<d.grid?'qa':'qb']++;
+      if(a.pos!==d.pos)p[(a.pos||99)<(d.pos||99)?'wa':'wb']++;
+    }
+  }
+  const honours=b.seasons.filter(g=>g.final).map(g=>({series:g.series,year:g.year,champion:g.drivers[0].id,constructor:g.teams[0].id}));
+  const skills=['Overall','Pace','Qualifying','Racecraft','Consistency','Tyres','Starts skill','Experience'];
+  if(kind==='json')return new Blob([JSON.stringify({schema:1,player:b.player,names:b.names,teams:b.teams,skills,seasons:b.seasons,
+    legacy:b.legacy,legacyCars:b.legacyCars,ratings:b.ratings,moves:b.moves,teammates:[...pairs.values()],allTime:all,honours})],{type:'application/json'});
+  const tracks=Array.from(new Set(b.seasons.flatMap(g=>g.rounds)));
+  const sheets={
+    Overview:[['Slipstream career',b.names[b.player]],['Current season',b.latest],['Driver ID',b.player],
+      ['Championships','Includes the four series and the current season. Titles only count at the end of a championship.'],
+      ['Matrix','Purple marks fastest lap. Gold, silver and bronze mark podiums. Rank and points repeat for each race format.'],
+      ['Points','Team totals belong to the team at the race. Sprint wins are included in wins. Sprint grids do not count as poles.'],
+      ['Teammates','Only shared starts. A double retirement gives neither driver a race win.'],
+      ['Older careers','Summary rows and partial series can have missing results. Totals use the facts available.']],
+    Championships:[[...tags,'Status','Rank','Driver ID','Driver','Teams',...cols,'Best']],
+    Constructors:[[...tags,'Status','Rank','Constructor',...cols,'Best','Engine','Launch index','Latest index']],
+    Matrix:[[...tags,'Driver','Format','Teams','Rank','Points',...tracks.map(t=>b.labels[t])]],
+    Results:results,
+    Ratings:[[...tags,'Driver ID','Driver','Teams','Age',...skills,'Overall change']],
+    Transfers:[['Effective year','Round','Driver ID','Driver','From','To','Move','Signed in round','Through','Status']],
+    Teammates:[[...tags,'Team','Driver A','Driver B','Shared','Quali A','Quali B','Races A','Races B','Points A','Points B']],
+    'All-time drivers':[['Series','Driver ID','Name','Seasons',...cols,'Best','Partial']],
+    'All-time teams':[['Series','Team ID','Name','Seasons',...cols,'Best','Partial']],
+    Records:[['Series','Record','Value','Holder','Detail','Unit']],
+    'Hall of Fame':[[...tags,'Drivers champion','Constructors champion']],
+    'Car development':[['Year','Constructor','Engine',...Array.from({length:12},(_,i)=>'Round '+(i+1))]],
+    'Player history':[[...tags,'Team','Rank','Points','Wins','Champion','Overall','Coverage']]
+  };
+  for(const g of b.seasons){
+    const row=[...key(g),g.partial?'Partial':g.final?'Final':g.held?'Live':'Pre-season'];
+    for(const d of g.drivers){
+      const teams=d.teams.map(team).join(' / ');
+      sheets.Championships.push([...row,d.rank,d.id,d.name,teams,...values(d),d.best]);
+      for(const format of new Set(g.races.map(e=>e.format))){
+        const cells=new Map();
+        for(const e of g.races)if(e.format===format){
+          const r=e.rows.find(x=>x.id===d.id);
+          if(r)cells.set(e.track,{value:r.pos||'DNF',style:r.fast?2:r.pos&&r.pos<=3?r.pos+2:0});
+        }
+        sheets.Matrix.push([...key(g),b.identify(d.id),format,teams,d.rank,d.points,...tracks.map(t=>cells.get(t))]);
+      }
+    }
+    for(const t of g.teams){
+      sheets.Constructors.push([...row,t.rank,t.name,...values(t),t.best,t.engine,t.pace?.[0],t.pace?.at(-1)]);
+      if(t.pace)sheets['Car development'].push([g.year,t.name,t.engine,...t.pace]);
+    }
+    if(g.active){
+      const d=g.drivers.find(x=>x.id===b.player);
+      sheets['Player history'].push([...key(g),d?d.teams.map(team).join(' / '):'Reserve',d?.rank,d?.points,d?.wins,
+        g.final?g.drivers[0].name:null,d?.values?.[0],row[2]]);
+    }
+  }
+  for(const g of b.legacyCars)for(const t of g.teams)
+    sheets['Car development'].push([g.year,team(t.id),t.engine,...Array(11).fill(null),t.pace[0]]);
+  for(const h of b.legacy)sheets['Player history'].push([...key(h),h.pos?team(h.team):'Reserve',h.pos||null,h.points,h.wins,h.champion,h.overall,'Summary']);
+  for(const r of b.ratings)sheets.Ratings.push([...key(r),r.id,r.name,r.teams.map(team).join(' / '),r.age,...skills.map((_,i)=>r.values[i]),r.change]);
+  for(const r of b.moves)sheets.Transfers.push([r.year,r.round||'Winter',r.id,r.name,team(r.from),team(r.to),r.kind,r.signed,r.end,r.pending?'Future':'Effective']);
+  for(const d of pairs.values())sheets.Teammates.push([...key(d),team(d.team),b.identify(d.a),b.identify(d.b),d.shared,d.qa,d.qb,d.wa,d.wb,d.pa,d.pb]);
+  for(const v of all){
+    for(const k of ['drivers','constructors'])for(const d of v[k])
+      sheets[k==='drivers'?'All-time drivers':'All-time teams'].push([sn(v.series),d.id,d.name,d.years,...values(d),d.best,d.partial?'Yes':'No']);
+    for(const r of v.records)for(const h of r.holders)sheets.Records.push([sn(v.series),r.label,r.value,h.name,h.where,r.unit]);
+  }
+  for(const h of honours)sheets['Hall of Fame'].push([...key(h),b.identify(h.champion),team(h.constructor)]);
+  for(const h of b.legacy)sheets['Hall of Fame'].push([...key(h),h.champion,null]);
+  return careerWorkbook(sheets);
+}
+
+function careerWorkbook(sheets) {
+  const enc=new TextEncoder(),parts=[],directory=[];
+  let offset=0;
+  // Store-only ZIP. Write each XML part once and keep a small directory.
+  const crcTable=Uint32Array.from({length:256},(_,x)=>{
+    for(let i=0;i<8;i++)x=(x>>>1)^((x&1)?0xedb88320:0);
+    return x;
+  });
+  const u16=x=>[x&255,(x>>>8)&255],u32=x=>[...u16(x),...u16(x>>>16)];
+  function part(path,xml){
+    const name=enc.encode(path),bytes=enc.encode('<?xml version="1.0" encoding="UTF-8"?>'+xml);
+    let crc=-1;
+    for(const v of bytes)crc=crcTable[(crc^v)&255]^(crc>>>8);
+    const info=[20,0,0,0,0,0,0,0,33,0,...u32(crc^-1),...u32(bytes.length),...u32(bytes.length),...u16(name.length),0,0];
+    const header=Uint8Array.from([80,75,3,4,...info,...name]);
+    directory.push(Uint8Array.from([80,75,1,2,20,0,...info,...Array(10).fill(0),...u32(offset),...name]));
+    parts.push(header,bytes);offset+=header.length+bytes.length;
+  }
+  const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rels=items=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    items.map(([kind,file],i)=>`<Relationship Id="r${i+1}" Type="${rel}/${kind}" Target="${file}"/>`).join('')+'</Relationships>';
+  const titles=Object.keys(sheets),sheet=i=>'worksheets/sheet'+(i+1)+'.xml';
+  const type=(file,what)=>`<Override PartName="/xl/${file}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${what}+xml"/>`;
+  part('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+    type('workbook.xml','sheet.main')+type('styles.xml','styles')+titles.map((_,i)=>type(sheet(i),'worksheet')).join('')+'</Types>');
+  part('_rels/.rels',rels([['officeDocument','xl/workbook.xml']]));
+  part('xl/_rels/workbook.xml.rels',rels([...titles.map((_,i)=>['worksheet',sheet(i)]),['styles','styles.xml']]));
+  part('xl/workbook.xml',`<workbook xmlns="${main}" xmlns:r="${rel}"><sheets>${titles.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="r${i+1}"/>`).join('')}</sheets></workbook>`);
+  const colours=['142139','8237C0','FFDC78','D7E0ED','EBA876'];
+  part('xl/styles.xml',`<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${colours.map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`).join('')}</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/>${colours.map((_,i)=>`<xf fontId="${i<2?1:0}" fillId="${i+2}" borderId="0" numFmtId="0" xfId="0" applyFill="1" applyFont="1"/>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  const xml=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const column=i=>(i>=26?column(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
+  titles.forEach((name,i)=>{
+    const rows=sheets[name],cols=rows[0].map((h,k)=>{
+      let width=String(h).length+4;
+      for(const row of rows.slice(1,100))if(typeof row[k]==='string')width=Math.max(width,row[k].length+2);
+      return `<col min="${k+1}" max="${k+1}" width="${Math.min(name==='Overview'?118:52,Math.max(width,9))}" customWidth="1"/>`;
+    }).join('');
+    const data=rows.map((row,j)=>`<row r="${j+1}">${row.map((cell,k)=>{
+      if(cell==null)return '';
+      const v=cell.value??cell,style=j?cell.style||0:1;
+      const tag=`<c r="${column(k)}${j+1}" s="${style}"`;
+      return tag+(typeof v==='number'?`><v>${v}</v></c>`:` t="inlineStr"><is><t>${xml(v)}</t></is></c>`);
+    }).join('')}</row>`).join('');
+    const pane=name==='Matrix'?'xSplit="3" ySplit="1" topLeftCell="D2" activePane="bottomRight"':'ySplit="1" topLeftCell="A2" activePane="bottomLeft"';
+    const filter=name==='Overview'?'':`<autoFilter ref="A1:${column(rows[0].length-1)}${rows.length}"/>`;
+    part('xl/'+sheet(i),`<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ${pane} state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${data}</sheetData>${filter}</worksheet>`);
+  });
+  const n=directory.length,end=Uint8Array.from([80,75,5,6,0,0,0,0,...u16(n),...u16(n),...u32(directory.reduce((a,x)=>a+x.length,0)),...u32(offset),0,0]);
+  return new Blob([...parts,...directory,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+  const historyBook=(()=>{
+    const body=$('cBody');
+    const tabs={seasons:'Seasons',results:'Results',ratings:'Ratings',records:'Records',mates:'Teammates',
+      moves:'Transfers',teams:'Teams',hall:'Hall of Fame',export:'Export'};
+    const formats={gp:'GP',feature:'Feature',sprint:'Sprint',final:'Final'};
+    let b,state,stack=[];
+    const entry=()=>`<button id="hbOpen"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z"/></svg><b>Career history</b><span>Stats &amp; records &nbsp;›</span></button>`;
+    const series=s=>b.seriesName(s);
+    const club=t=>b.team(t);
+    const crest=t=>teamById(t)?LIVERIES.crest(t):'';
+    const colour=t=>({calidac:'#c0cde1',redbulb:'#5976ff',faston:'#00c9a8',oddi:'#ff465c'}[t]|| (teamById(t)?css(teamById(t).col):'#6c8ab7'));
+    const pos=n=>n?'P'+n:'—';
+    const racePos=r=>r.pos||'DNF';
+    const player=d=>d===b.player?' class="hbMine"':'';
+    const name=(id,n=b.identify(id))=>`<button data-hdriver="${esc(id)}" class="hbName">${esc(n)}${id===b.player?'<i>YOU</i>':''}</button>`;
+    const team=(t,link=true)=>`<${link?'button':'span'} class="hbTeam" ${link?'data-hteam="'+esc(t||'')+'"':''}>${crest(t)}${esc(club(t))}</${link?'button':'span'}>`;
+    const options=(pairs,chosen)=>pairs.map(([v,k])=>`<option value="${esc(v)}" ${String(chosen)===String(v)?'selected':''}>${esc(k)}</option>`).join('');
+    const select=(key,label,pairs)=>`<label class="hbSelect"><span>${esc(label)}</span><select data-hkey="${key}" aria-label="${esc(label)}">${options(pairs,state[key])}</select></label>`;
+    const group=(key,choices)=>`<div class="hbSwitch">${Object.entries(choices).map(([v,t])=>
+      `<button data-hswitch="${key}" data-value="${v}" aria-pressed="${state[key]===v}">${t}</button>`).join('')}</div>`;
+    const header=(title,subtitle='')=>`<div class="hbHeading"><b>${esc(title)}</b><span>${esc(subtitle)}</span></div>`;
+    const note=t=>`<p class="hbNote">${esc(t)}</p>`;
+    const empty=t=>`<div class="hbEmpty">${esc(t)}</div>`;
+    const stats=items=>`<div class="hbNumbers">${items.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v??'—')}</b></div>`).join('')}</div>`;
+    const table=(heads,rows,extra='')=>`<div class="hbGrid"><table class="hbTable ${extra}"><thead><tr>${heads.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    const cells=values=>values.map(v=>`<td>${v??'—'}</td>`).join('');
+    const current=()=>b.seasons.find(g=>g.year===state.year&&g.series===state.s);
+    const old=()=>b.legacy.find(g=>g.year===state.year&&g.series===state.s);
+    const scope=()=>b.seasons.filter(g=>state.s==='all'||g.series===state.s);
+    const years=()=>[...new Set([...scope(),...b.legacy.filter(g=>(state.s==='all'||g.series===state.s)&&state.page!=='teams')].map(g=>g.year))].sort((a,b)=>b-a);
+    function yearPicker(){
+      const list=years();
+      if(!list.includes(state.year))state.year=list[0];
+      const i=list.indexOf(state.year);
+      return `<div class="hbYear"><button data-hyear="-1" aria-label="Previous year" ${i===list.length-1?'disabled':''}>‹</button>
+        ${select('year','Season',list.map(y=>[y,y]))}<button data-hyear="1" aria-label="Next year" ${i===0?'disabled':''}>›</button></div>`;
+    }
+    function drivers(any=false){
+      const list=Object.keys(b.names).filter(id=>id!==b.player).map(id=>[id,b.identify(id)]).sort((a,d)=>a[1].localeCompare(d[1]));
+      list.unshift([b.player,b.names[b.player]+' · You']);
+      if(any)list.unshift(['any','All drivers']);
+      return select('driver','Driver',list);
+    }
+    const seasonLabel=g=>g.final?'Final standings':g.held?g.held+' of '+g.races.length+' races':'Pre-season';
+    const status=g=>g.partial?note('Earlier rounds only have points totals. Race statistics cover the saved results.'):'';
+    function legacy(h){
+      return header(h.year+' · '+series(h.series),'Season summary')+
+        stats([['Your finish',pos(h.pos)],['Points',h.points],['Wins',h.wins],['Overall',h.overall]])+
+        note('Champion · '+(h.champion||'Unknown')+'   /   Your team · '+(h.pos?club(h.team):'Reserve'))+
+        empty('This season ended before detailed archiving began. The old save kept the summary above.');
+    }
+    const sortHead=(key,text)=>`<button data-hsort="${key}" aria-pressed="${state.order===key}">${text}${state.order===key?state.up?' ↑':' ↓':''}</button>`;
+    function sorted(arr){
+      if(!state.order)return arr;
+      const k=state.order;
+      return arr.slice().sort((a,d)=>((d[k]??-1)-(a[k]??-1))*(state.up?-1:1));
+    }
+    function standings(){
+      const g=current(),clubs=state.group==='teams';
+      if(!g)return legacy(old());
+      const list=clubs?g.teams:g.drivers,lead=list[0],id=lead?.team;
+      const hero=!g.held?note('Opening grid · The championship starts with the first classified race.'):
+        `<div class="hbLead" style="--accent:${colour(id)}">${crest(id)}<div><small>${series(g.series)} · ${clubs?'Constructors':'Drivers'}${g.final?' champion':' leader'}</small>
+          <strong>${esc(lead.name)}</strong></div>
+          ${stats([['Points',lead.points],['Wins',lead.wins],['Podiums',lead.podiums],['Margin',list[1]?'+'+(lead.points-list[1].points):'—']])}</div>`;
+      return hero+status(g)+header(seasonLabel(g),g.year+' · '+series(g.series))+
+        table(['Pos',clubs?'Constructor':'Driver',clubs?'Line-up':'Team','Starts','Wins','Podiums','Poles','FL','DNFs','Best','Pts'],
+          list.map(d=>{
+            const teams=clubs?g.drivers.filter(p=>p.teams.includes(d.id)).map(p=>p.name.split(' ').at(-1)).join(' / '):
+              d.teams.map(t=>team(t)).join(' ');
+            return `<tr${player(d.id)}><td class="hbRank">${d.rank||'—'}</td><td>${clubs?team(d.id):name(d.id)}</td>
+              <td>${clubs?esc(teams):teams}</td>${cells([d.starts,d.wins,d.podiums,d.poles,d.fl,d.dnf,pos(d.best),`<strong>${d.points}</strong>`])}</tr>`;
+          })) + note('Select a driver to open their results across seasons, or a team for its performance chart. FL counts fastest laps.');
+    }
+    const trackCode={sakheer:'BAH',melbun:'AUS',suzooka:'JPN',monoco:'MON',montreel:'CAN',silverstown:'GBR',spa:'BEL',sandfoort:'NED',
+      monzza:'ITA',marinabae:'SGP',interlagoon:'BRA',yasmarinaa:'UAE',lonnato:'LON',ghenk:'GHE',brandum:'BRD',worldfinal:'OK'};
+    const legend=()=>`<div class="hbLegend"><span><i class="hbFL"></i>Fastest lap</span><span><i class="hbP1"></i>Win</span><span><i class="hbP2"></i>Second</span><span><i class="hbP3"></i>Third</span><span>◆ Pole</span><span>DNF · Retired</span></div>`;
+    function box(e,id){
+      if(!e)return '<td></td>';
+      const r=e.rows.find(p=>p.id===id);
+      const detail=e.circuit+' · '+formats[e.format]+' · '+(r?club(r.team)+' · Grid '+pos(r.grid)+' · '+(r.pos?pos(r.pos):'DNF')+
+        ' · '+r.points+' pts'+(r.fast?' · Fastest lap'+(e.fastTime?' '+fmt(e.fastTime):''):'')+(r.pole?' · Pole':''):e.state==='Held'?'No start':e.state);
+      const style=!r?'':r.fast?'hbFL':!r.pos?'hbDNF':r.pos<=3?'hbP'+r.pos:r.points?'hbPoint':'';
+      return `<td><button class="hbCell ${style}" title="${esc(detail)}" aria-label="${esc(detail)}" data-hrace="${e.year}/${e.series}/${e.i}" ${!e.rows.length?'disabled':''}>
+        ${r?racePos(r):e.state==='Upcoming'?'·':'—'}${r?.pole?'<i>◆</i>':''}</button></td>`;
+    }
+    const circuit=t=>`<abbr title="${esc(b.labels[t])}">${trackCode[t]||esc(t.toUpperCase().slice(0,3))}</abbr>`;
+    function matrix(){
+      if(state.matrix==='field'){
+        const g=current();
+        if(!g)return legacy(old());
+        const events=g.races.filter(e=>state.format==='sprint'?e.format==='sprint':e.format!=='sprint');
+        return legend()+status(g)+header(g.year+' · '+series(g.series),seasonLabel(g))+
+          table(['Driver',...events.map(e=>circuit(e.track)),'Pts','Pos'],g.drivers.map(d=>
+            `<tr${player(d.id)}><td>${name(d.id)}</td>${events.map(e=>box(e,d.id)).join('')}${cells([d.points,pos(d.rank)])}</tr>`),'hbMatrix')+
+          note('Points and rank cover the full championship. Select a round to see its grid, team, result and fastest lap.');
+      }
+      const id=state.driver;
+      const seasons=scope().filter(g=>g.drivers.some(d=>d.id===id));
+      const tracks=Array.from(new Set(seasons.flatMap(g=>g.rounds)));
+      const rows=seasons.flatMap(g=>{
+        const d=g.drivers.find(p=>p.id===id);
+        return [...new Set(g.races.map(e=>e.format))].map(f=>
+          `<tr><td><button data-hseason="${g.year}/${g.series}">${g.year} · ${series(g.series)}</button></td><td>${formats[f]}</td>
+            ${tracks.map(t=>box(g.races.find(e=>e.track===t&&e.format===f),id)).join('')}${cells([d.points,pos(d.rank)])}</tr>`);
+      });
+      const d=b.allTime(state.s).find(a=>a.id===id);
+      return (d?stats([['Starts',d.starts],['Wins',d.wins],['Podiums',d.podiums],['Poles',d.poles],['Fastest laps',d.fl],['Titles',d.titles]]):'')+
+        header(b.identify(id),series(state.s))+
+        `<div class="hbProfiles">${['ratings','mates','moves'].map(p=>`<button data-hprofile="${p}">${tabs[p]} ›</button>`).join('')}</div>`+legend()+
+        (rows.length?table(['Season','Race',...tracks.map(circuit),'Pts','Pos'],rows,'hbMatrix hbByYear'):empty('No race entries for this driver in this series.'))+
+        note('Each row shows the season total. Select a cell for the race classification or a year for its championship.');
+    }
+    function race(){
+      const g=current(),e=g.races[state.event];
+      return header(e.circuit+' · '+formats[e.format],series(g.series)+' · R'+e.round+' · '+e.year+(e.simulated?' · Simulated':''))+
+        table(['Pos','Driver','Team','Grid','Change','Pole','Fastest lap','Points'],e.rows.map(r=>
+          `<tr${player(r.id)}><td class="hbRank">${racePos(r)}${r.estimated?'*':''}</td><td>${name(r.id)}</td><td>${team(r.team)}</td>
+            ${cells([pos(r.grid),r.pos&&r.grid?(r.grid>r.pos?'+':'')+(r.grid-r.pos):'—',r.pole?'◆':'',r.fast?'<span class="hbFast">'+(e.fastTime?fmt(e.fastTime):'Fastest lap')+'</span>':'',r.points])}</tr>`))+
+        (e.rows.some(r=>r.estimated)?note('* Projected finish when the player left the race.'):'')+
+        (!e.rows.some(r=>r.fast)?note('No fastest lap was recorded for this race.'):e.simulated?
+          note('The simulation awards fastest lap by pace. Only timed laps can set a circuit record.'):'');
+    }
+    // The chart and its table use the same samples. Gaps are breaks in
+    // the line. A missing season or unrun round is never plotted as zero.
+    function graph(title,xLabels,lines,{rank=false,zero=false}={}){
+      const data=lines.flatMap(l=>l.values).filter(Number.isFinite);
+      if(!data.length)return '';
+      const lo=rank?1:zero?0:Math.max(0,Math.floor(Math.min(...data))-1);
+      const hi=rank?SIM.LADDER[state.s].length:Math.max(lo+4,Math.ceil(Math.max(...data))+(zero?0:1));
+      const narrow=window.innerWidth<760;
+      const width=narrow?Math.max(280,window.innerWidth-80,(xLabels.length-1)*(xLabels[0]?.[0]==='R'?34:43)+83):Math.max(710,xLabels.length*57),height=192;
+      const x=i=>56+(xLabels.length===1?.5:i/(xLabels.length-1))*(width-94);
+      const y=v=>14+141*(rank?v-lo:hi-v)/(hi-lo);
+      const ticks=[...new Set([0,1,2,3,4].map(i=>Math.round(lo+(hi-lo)*i/4)))];
+      const scale=ticks.map(t=>`<line x1="52" y1="${y(t)}" x2="${width-24}" y2="${y(t)}"/><text x="42" text-anchor="end" y="${y(t)+4}">${rank?pos(t):t}</text>`).join('');
+      const axis=xLabels.map((t,i)=>`<text x="${x(i)}" y="183" text-anchor="middle">${esc(t)}</text>`).join('');
+      const paths=lines.map((l,j)=>{
+        let line='',dots='',draw=false;
+        l.values.forEach((v,i)=>{
+          if(v==null){draw=false;return;}
+          line+=(draw?'L':'M')+x(i)+' '+y(v);draw=true;
+          dots+=`<circle cx="${x(i)}" cy="${y(v)}" r="4.7" fill="${l.colour}"><title>${esc(l.name)} · ${xLabels[i]} · ${rank?pos(v):v}</title></circle>`;
+        });
+        return `<path d="${line}" stroke="${l.colour}" stroke-width="3" fill="none" stroke-linejoin="round" ${j?'stroke-dasharray="8 4"':''}/>${dots}`;
+      }).join('');
+      return `<div class="hbGraph"><div><b>${esc(title)}</b>${lines.map(l=>`<span style="--accent:${l.colour}">${esc(l.name)}</span>`).join('')}</div>
+        <div class="hbPlot"><svg style="min-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">
+        ${scale}${axis}${paths}</svg></div></div>`;
+    }
+    function ratingTable(){
+      const chosen=state.driver!=='any';
+      const rows=b.ratings.filter(r=>(state.s==='all'||r.series===state.s)&&(chosen?r.id===state.driver:r.year===state.year));
+      if(!rows.length)return empty('No recorded ratings for this selection.');
+      const ordered=chosen?rows.slice().reverse():rows.slice().sort((a,d)=>d.values[0]-a.values[0]);
+      const byYear=new Map(rows.map(r=>[r.year,r.values[0]]));
+      const axis=chosen?Array.from({length:rows.at(-1).year-rows[0].year+1},(_,i)=>rows[0].year+i):[];
+      const chart=chosen?graph('Overall rating',axis,[{name:b.identify(state.driver),values:axis.map(y=>byYear.get(y)),colour:'#79e4ff'}]):'';
+      return chart+table([chosen?'Year':'Driver','Team','Series','Age','OVR','Change','Pace','Quali','Racecraft','Consistency','Tyres','Starts','Exp.'],
+        ordered.map(r=>`<tr${player(r.id)}><td>${chosen?r.year:name(r.id)}</td><td>${r.teams.map(t=>team(t,!!teamById(t))).join(' ')}</td>
+        ${cells([series(r.series),r.age,`<strong>${r.values[0]}</strong>`,r.change==null?'—':`<b class="${r.change>0?'pass':r.change<0?'risk':''}">${r.change>0?'+':''}${r.change}</b>`,
+          ...Array.from({length:7},(_,i)=>r.values[i+1])])}</tr>`))+
+        note('Ratings are season-end snapshots or the latest values this year. Change compares with the previous recorded season. Select a driver to see their full progression.');
+    }
+    function records(){
+      if(state.group==='records'){
+        const rows=b.records(state.s);
+        return rows.length?`<div class="hbRecords">${rows.map(r=>`<div><small>${esc(r.label)}</small><strong>${r.unit==='s'?fmt(r.value):r.value}</strong>
+          <b>${esc(r.holders[0].name)}</b><span>${esc(r.holders[0].where)}</span>${r.holders.length>1?
+          `<details><summary>${r.holders.length-1} more tied</summary>${r.holders.slice(1).map(h=>`<p>${esc(h.name+' '+h.where)}</p>`).join('')}</details>`:''}</div>`).join('')}</div>`:empty('The first race will set the first records.');
+      }
+      const clubs=state.group==='teams',list=sorted(b.allTime(state.s,clubs));
+      const keys={titles:'Titles',starts:'Starts',wins:'Wins',podiums:'Podiums',poles:'Poles',fl:'FL',points:'Points',dnf:'DNFs',sprintWins:'Sprint wins'};
+      return !list.length?empty('All-time standings begin after the first race.'):
+        table(['#',clubs?'Constructor':'Driver','Years',...Object.entries(keys).map(([k,v])=>sortHead(k,v))],
+          list.map((d,i)=>`<tr${player(d.id)}><td>${i+1}</td><td>${clubs?team(d.id):b.names[d.id]?name(d.id):esc(d.name)}${d.partial?' *':''}</td>
+            <td>${d.first===d.last?d.first:d.first+'–'+String(d.last).slice(-2)}</td>${cells(Object.keys(keys).map(k=>`<b>${d[k]}</b>`))}</tr>`))+
+        note('Select a statistic to sort. Wins include sprint victories. Constructor starts count races entered by the team. An asterisk marks partial history.');
+    }
+    function mates(){
+      const d=b.duels(state.driver,state.s),split=state.duel==='year',rows=split?d.byYear.slice().reverse():d.overall;
+      if(!rows.length)return empty('No shared race starts for this driver and series.');
+      const pair=(a,d)=>`<span class="hbPair"><b class="${a>d?'pass':''}">${a}</b> – <b class="${d>a?'risk':''}">${d}</b></span>`;
+      return header(b.identify(state.driver)+' vs teammates','Selected driver shown first')+
+        table(['Teammate',...(split?['Year','Series','Team']:[]),'Shared starts','Qualifying','Races','Points','Podiums'],
+          rows.map(r=>`<tr><td>${name(r.id)}</td>${cells([...(split?[r.year,series(r.series),team(r.team)]:[]),r.shared,pair(r.q,r.oq),pair(r.w,r.ow),pair(r.points,r.against),pair(r.podiums,r.otherPodiums)])}</tr>`))+
+        note('Only shared starts at the same team count. Reverse sprint grids are excluded from qualifying. A finish beats a retirement and two retirements count as a draw. Each teammate is compared separately.');
+    }
+    function transfers(){
+      const ids=state.driver==='any'?null:state.driver;
+      const rows=b.moves.filter(m=>(!ids||m.id===ids)&&(state.s==='all'||[b.category[m.from],b.category[m.to]].includes(state.s)||
+        state.s==='f1'&&[m.from,m.to].includes('reserve'))).slice().reverse();
+      const side=id=>team(id,!!teamById(id));
+      let timeline='';
+      if(ids){
+        const spells=[];
+        for(const r of b.ratings)if(r.id===ids&&(state.s==='all'||r.series===state.s))for(const t of r.teams){
+          const last=spells.at(-1);
+          if(last&&last.t===t&&r.year<=last.end+1)last.end=r.year;
+          else spells.push({t,start:r.year,end:r.year});
+        }
+        if(spells.length)timeline=header(b.identify(ids),'Teams by season')+
+          `<div class="hbSpells">${spells.map(v=>`<div><small>${v.start}${v.start===v.end?'':'–'+v.end}</small>${side(v.t)}</div>`).join('')}</div>`;
+      }
+      if(!rows.length)return timeline+empty('No changes recorded for this selection.');
+      return timeline+table(['Effective','Driver','From','To','Move','Signed','Through'],rows.map(m=>
+        `<tr${player(m.id)}><td>${m.year} · ${m.round?'R'+m.round:'Winter'}</td><td>${name(m.id)}</td><td>${side(m.from)}</td><td>${side(m.to)}</td>
+          <td><b class="${m.pending?'warn':m.kind==='Promotion'?'pass':''}">${m.pending?'Future · ':''}${esc(m.kind)}</b></td>
+          <td>${m.signed?m.year-1+' R'+m.signed:'—'}</td><td>${m.end||'—'}</td></tr>`))+
+        note('Future deals take effect next season. Mid-season changes show the first round with the new team. The starting grid of a new archive is its baseline.');
+    }
+    function constructors(){
+      const metric=state.metric,byRound=metric==='pace',index=metric==='index';
+      const gs=index?[...b.legacyCars,...scope()]:scope();
+      const focus=[state.team,state.compare].filter(Boolean),g=current();
+      const value=d=>index?d.pace?.at(-1):d.starts?d[metric]:null;
+      const lines=focus.map((id,i)=>({name:club(id),colour:i?'#ffbc62':'#65e0ff',
+        values:byRound?g.teams.find(t=>t.id===id).pace:gs.map(o=>value(o.teams.find(t=>t.id===id)))}));
+      const title={points:'Championship points',rank:'Championship position',wins:'Race wins',podiums:'Podiums',index:'Car index by season',pace:'Car index by round'}[metric];
+      const axis=byRound?lines[0].values.map((_,i)=>'R'+(i+1)):gs.map(o=>o.year);
+      const chart=graph(title,axis,lines,{rank:metric==='rank',zero:!byRound&&!index});
+      if(byRound)return chart+table(['Round','Circuit',...focus.map(t=>esc(club(t)))],axis.map((k,i)=>
+        `<tr>${cells([k,esc(g.races[i].circuit),...lines.map(l=>l.values[i]?.toFixed(2))])}</tr>`))+note('The balanced car index includes parts fitted for the next race.');
+      const rows=gs.slice().reverse().flatMap(g=>focus.map(id=>{
+        const t=g.teams.find(t=>t.id===id);
+        const year=g.summary?g.year+' · Summary':`<button data-hseason="${g.year}/${state.s}">${g.year}${g.final?'':' · Live'}</button>`;
+        return `<tr><td>${year}</td><td>${team(id,false)}</td>
+          ${cells([pos(t.rank),t.points,t.wins,t.podiums,t.poles,t.fl,...(state.s==='f1'?[esc(t.engine),t.pace.at(-1).toFixed(2)]:[])])}</tr>`;
+      }));
+      return (chart||note('Championship trends begin with the first race.'))+
+        table(['Year','Team','Pos','Points','Wins','Podiums','Poles','FL',...(state.s==='f1'?['Engine','Index']:[])],rows);
+    }
+    function hall(){
+      const legends=b.allTime(state.s).filter(d=>d.titles).slice(0,3);
+      const trophy=`<svg viewBox="0 0 76 84" aria-hidden="true"><path d="M20 11H5Q3 38 27 40M56 11H71Q73 38 49 40" stroke="currentColor" stroke-width="5" fill="none"/>
+        <path fill="currentColor" d="M17 5H59Q59 43 42 48V60L54 67H22L34 60V48Q17 43 17 5ZM18 70H58V79H18Z"/>
+        <path fill="#fff" opacity=".52" d="M21 8H29Q27 32 35 43Q22 36 21 8Z"/><path fill="#091428" opacity=".25" d="M50 8H56Q56 32 43 44Q50 32 50 8Z"/></svg>`;
+      const roll=scope().filter(g=>g.final).map(g=>({year:g.year,series:g.series,champ:g.drivers[0],team:g.teams[0]}));
+      for(const h of b.legacy)if(state.s==='all'||state.s===h.series)roll.push({year:h.year,series:h.series,champ:{name:h.champion}});
+      if(!roll.length)return empty('Champions enter the Hall of Fame after the final race of their series.');
+      return `<div class="hbHall">${legends.map(d=>`<div>${trophy}<div><small>${d.titles} ${d.titles===1?'championship':'championships'}</small><strong>
+        ${b.names[d.id]?name(d.id):esc(d.name)}</strong><span>${d.wins} wins · ${d.podiums} podiums${d.partial?' · Partial':''}</span></div></div>`).join('')}</div>`+
+        header('Roll of honour','Completed championships only')+
+        table(['Year','Series','Champion','Wins','Points','Constructor','Points'],roll.sort((a,d)=>d.year-a.year).map(r=>
+          `<tr><td><button data-hseason="${r.year}/${r.series}">${r.year} ›</button></td><td>${series(r.series)}</td><td>${r.champ.id?name(r.champ.id):esc(r.champ.name)}</td>
+            ${cells([r.champ.wins,r.champ.points,r.team?team(r.team.id):'Summary only',r.team?.points])}</tr>`));
+    }
+    function exports(){
+      return header('Download career data','Includes every tracked year and series')+`<div class="hbDownloads">${[
+        ['xlsx','Excel workbook','14 sheets including the colour-coded results matrix, standings, moves and career records.'],
+        ['csv','Race results','One row per driver and race, with grid, position, points, poles and fastest laps.'],
+        ['json','Complete statistics','Structured results, ratings, transfers, teammates, records and champions.']
+      ].map(([ext,n,d])=>`<button data-hdownload="${ext}"><small>.${ext}</small><b>${n}</b><p>${d}</p><strong>↓ &nbsp; Download</strong></button>`).join('')}</div>
+        <p role="status" id="hbStatus">Files are created on this device. Exports contain statistics and cannot restore a saved game.</p>`;
+    }
+    const pages={seasons:standings,results:matrix,race,ratings:ratingTable,records,mates,moves:transfers,teams:constructors,hall,export:exports};
+    function tools(){
+      const p=state.page;
+      if(p==='export'||p==='race')return '';
+      const multi=['records','moves','mates','hall','ratings'].includes(p)||p==='results'&&state.matrix==='driver';
+      if(state.s==='all'&&!multi)state.s=career.series;
+      const choice=select('s','Series',(multi?['all',...b.series]:b.series).map(s=>[s,series(s)]));
+      let rest='';
+      if(p==='seasons')rest=yearPicker()+group('group',{drivers:'Drivers',teams:'Constructors'});
+      if(p==='results'){
+        const individual=state.matrix==='driver';
+        rest=group('matrix',{field:'Season grid',driver:'Driver career'})+(individual?drivers():yearPicker());
+        if(!individual&&['f2','f3'].includes(state.s))rest+=group('format',{main:'Feature',sprint:'Sprint'});
+        else state.format='main';
+      }
+      if(p==='ratings')rest=(state.driver==='any'?yearPicker():'')+drivers(true);
+      if(p==='records')rest=group('group',{drivers:'Drivers',teams:'Constructors',records:'Records'});
+      if(p==='moves')rest=drivers(true);
+      if(p==='mates')rest=drivers()+group('duel',{total:'Career',year:'By season'});
+      if(p==='teams'){
+        const list=SIM.LADDER[state.s].map(t=>[t.id,t.name]);
+        if(!list.some(([id])=>id===state.team)){
+          state.team=list[0][0];state.compare=list[1][0];
+        }
+        if(state.compare===state.team)state.compare='';
+        const metrics={points:'Points',rank:'Position',wins:'Wins',podiums:'Podiums'};
+        if(state.s==='f1')Object.assign(metrics,{index:'Car index',pace:'By round'});
+        if(!metrics[state.metric])state.metric='points';
+        rest=select('team','Team',list)+select('compare','Compare',[['','None'],...list.filter(([id])=>id!==state.team)])+
+          select('metric','Measure',Object.entries(metrics))+(state.metric==='pace'?yearPicker():'');
+      }
+      return `<div class="hbTools">${choice}${rest}</div>`;
+    }
+    function render(){
+      const page=state.page;
+      $('cEyebrow').textContent='Career   /   '+career.name+'   /   '+b.latest;
+      $('cTitle').textContent=page==='race'?'Race classification':'Career history';
+      $('cSub').textContent=career.season+(career.season===1?' season':' seasons')+'   /   '+b.seasons.reduce((n,g)=>n+g.races.filter(e=>e.rows.length).length,0)+' races on file';
+      body.classList.add('marketMode','hbPage');
+      body.innerHTML=`<div class="mkNav hbNav"><button id="hbBack">‹ ${stack.length?'Back':'Career'}</button>
+        <select id="hbJump" aria-label="Career history section">${options(Object.entries(tabs),page==='race'?'results':page)}</select>
+        <div class="tabs" aria-label="Career history">${Object.entries(tabs).map(([id,n])=>
+          `<button data-hpage="${id}" aria-pressed="${id===page||id==='results'&&page==='race'}">${n}</button>`).join('')}</div></div>
+        ${tools()}<section id="hbBody">${pages[page]()}${b.legacy.length&&['ratings','records','mates','moves','results','hall','teams'].includes(page)?
+          note('Older seasons have summaries only. Partial totals are minimums. Earlier wins count as known starts and podiums.'):''}</section>`;
+      body.querySelector('[data-hpage][aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    function navigate(p,changes={},save=true){
+      const table=body.querySelector('.hbGrid');
+      if(save)stack.push({state:{...state},top:$('hbBody').scrollTop,left:table?.scrollLeft||0,gridTop:table?.scrollTop||0});
+      else stack=[];
+      state={...state,page:p,order:'',up:false,group:'drivers',...changes};
+      if(!changes.driver&&['ratings','moves'].includes(p))state.driver='any';
+      if(state.driver==='any'&&['mates','results'].includes(p))state.driver=b.player;
+      render();
+      (save?$('hbBack'):$('hbJump').offsetWidth?$('hbJump'):body.querySelector('[data-hpage="'+p+'"]')).focus({preventScroll:true});
+    }
+    function open(){
+      b=readCareerHistory(SIM,career);stack=[];
+      state={page:'seasons',s:career.series,year:b.latest,group:'drivers',driver:b.player,team:career.team,
+        compare:SIM.LADDER[career.series].find(t=>t.id!==career.team).id,matrix:'field',format:'main',metric:'points',duel:'total'};
+      render();$('hbBack').focus({preventScroll:true});
+    }
+    function back(){
+      if(!state)return false;
+      if(stack.length){
+        const h=stack.pop();state=h.state;render();
+        $('hbBody').scrollTop=h.top;
+        const table=body.querySelector('.hbGrid');
+        if(table){table.scrollLeft=h.left;table.scrollTop=h.gridTop;}
+        $('hbBack').focus({preventScroll:true});
+      }else{renderCareer();focusChoice($('hbOpen'));}
+      return true;
+    }
+    function download(kind){
+      const node=$('hbStatus');
+      try {
+        const url=URL.createObjectURL(historyExport(b,kind)),link=document.createElement('a');
+        link.download='Slipstream-'+career.name.replace(/[^a-zA-Z0-9]+/g,'-')+'-'+b.latest+'.'+kind;
+        link.href=url;document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        node.textContent='Prepared '+link.download+' for download.';
+      }catch{node.textContent='Unable to prepare this file. Try another format.';}
+    }
+    body.addEventListener('click',e=>{
+      const btn=e.target.closest('button');
+      if(!btn||!career)return;
+      if(btn.id==='hbOpen'){open();return;}
+      if(!state)return;
+      const d=btn.dataset;
+      if(btn.id==='hbBack'){back();return;}
+      if(d.hpage){navigate(d.hpage,{},false);return;}
+      if(d.hdownload){download(d.hdownload);return;}
+      if(d.hprofile){navigate(d.hprofile,{driver:state.driver,s:'all'});return;}
+      if(d.hdriver){
+        const driver=d.hdriver;
+        if(state.page==='ratings')navigate('ratings',{driver,s:'all'});
+        else navigate('results',{matrix:'driver',driver,s:'all'});
+        return;
+      }
+      if(d.hteam){navigate('teams',{team:d.hteam,s:b.category[d.hteam]});return;}
+      if(d.hrace||d.hseason){
+        const [year,s,event]=(d.hrace||d.hseason).split('/');
+        navigate(d.hrace?'race':'seasons',{s,year:+year,event:+event});return;
+      }
+      if(d.hswitch){
+        state[d.hswitch]=d.value;state.up=false;state.order='';
+      }else if(d.hyear)state.year=years()[years().indexOf(state.year)-Number(d.hyear)];
+      else if(d.hsort){state.up=d.hsort===state.order&&!state.up;state.order=d.hsort;}
+      else return;
+      const left=body.querySelector('.hbGrid')?.scrollLeft||0;
+      render();
+      if(d.hsort)body.querySelector('.hbGrid').scrollLeft=left;
+      const attr=d.hswitch?'hswitch':d.hyear?'hyear':'hsort';
+      body.querySelector('[data-'+attr+'="'+d[attr]+'"]'+(d.hswitch?'[aria-pressed=true]':''))?.focus({preventScroll:true});
+    });
+    body.addEventListener('change',e=>{
+      if(state&&e.target.id==='hbJump'){navigate(e.target.value,{},false);return;}
+      const k=e.target.dataset.hkey;
+      if(!state||!k)return;
+      state[k]=k==='year'?+e.target.value:e.target.value;
+      render();body.querySelector('[data-hkey="'+k+'"]')?.focus({preventScroll:true});
+    });
+    return {entry,back,reset(){b=state=null;stack=[];body.classList.remove('hbPage');}};
+  })();
+
   function renderCareer() {
-    marketUI.reset();developmentUI.reset();newsroom.reset();
+    marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();
     const body = $('cBody');
     newCareerBack = null;
     if (!career) { renderNewCareer(body); return; }
@@ -12200,7 +13271,7 @@ function createPaddockCopy() {
     $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
     $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
     $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry();
+    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry()+historyBook.entry();
     if (done) {
       left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
         (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
@@ -12311,7 +13382,7 @@ function createPaddockCopy() {
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -12351,7 +13422,7 @@ function createPaddockCopy() {
       }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
       return;
     }
-    if(!h&&!v||active.matches('#newsTopic,#newsSearch'))return;
+    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,[data-hkey]'))return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
       e.preventDefault();

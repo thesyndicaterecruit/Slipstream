@@ -1441,3 +1441,168 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .pnHero{min-height:135px}
  .pnNav .tabs{min-height:30px}
 }
+
+/* Career history */
+#hbOpen{display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #55547d;border-left:4px solid #c087ff;background:linear-gradient(110deg,#32294b,#202e46);text-align:left;font:700 13px var(--type)}
+#hbOpen b{text-transform:uppercase;letter-spacing:.08em}
+#hbOpen svg,#hbOpen span{color:#dfbaff}
+#hbOpen span{margin-left:auto;text-align:right}
+#hbOpen:hover,#hbBack:hover,.hbSwitch button:hover,.hbYear button:hover{background:#393c5d}
+#cBody.hbPage{gap:clamp(8px,1.4vh,18px)}
+.hbNav{gap:clamp(12px,2vw,33px)}
+#hbJump{display:none}
+.hbProfiles,.hbSpells{display:flex;gap:.6em;flex-wrap:wrap;margin-bottom:.7em}
+.hbProfiles button,.hbSpells>div{background:#1b2b45;padding:.65em 1em;color:#e2edf9;font-weight:700}
+.hbProfiles button:hover{background:#344f73}
+.hbSpells small{color:#aabbcf;display:block;margin-bottom:.5em}
+.hbSpells .hbTeam{font-size:.96em}
+.hbNav .tabs{flex:1;overflow-x:auto;scrollbar-width:thin;gap:clamp(13px,1.7vw,27px)}
+.hbNav .tabs button{flex:none;font-size:clamp(10px,.88vw,16px)}
+.hbNav .tabs button:last-child{color:var(--ice);margin-left:auto}
+#hbBack,.hbTools button,.hbSelect{border:1px solid #405472;background:#172338;padding:8px 13px;font-weight:700;color:#dbe6fb}
+#hbBack{flex:none;font-size:.93em}
+.hbTools,.hbSelect,.hbYear,.hbSwitch,.hbLegend,.hbLegend span,.hbHeading,.hbLead,.hbNumbers,.hbTeam,.hbGraph>div:first-child{display:flex;align-items:center}
+.hbTools{flex:none;flex-wrap:wrap;gap:8px;font-size:.96em}
+.hbSelect{gap:9px;padding:0 11px;max-width:100%}
+.hbSelect span,.hbLegend,.hbHeading span{color:#aabbcf;font-weight:500;font-size:.95em}
+.hbSelect select{padding:.6em 3px;color:white;max-width:250px;min-height:34px;background:#172338}
+.hbSelect option{color:white;background:#172338}
+.hbYear,.hbSwitch{align-items:stretch}
+.hbYear button{font-size:1.4em;padding:0 .7em}
+.hbYear .hbSelect{border-inline:none}
+.hbYear button:disabled{opacity:.4}
+.hbSwitch button+button{margin-left:-1px}
+.hbSwitch button[aria-pressed=true]{color:white;background:#324562;box-shadow:inset 0 -3px var(--red)}
+.hbTools>.hbSwitch:last-child{margin-left:auto}
+#hbBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.hbLead{gap:1.2em;padding:1.2em 1.7em;border-left:5px solid var(--accent);background:repeating-linear-gradient(116deg,transparent 0 31px,#ffffff09 31px 32px),linear-gradient(116deg,color-mix(in srgb,var(--accent),#141e33 76%) 0%,#1b273e 44%,#293550 44%,#192438 47%)}
+.hbLead>.crest{width:4.2em;flex:none}
+.hbLead strong{font:700 clamp(19px,1.95vw,34px)/1.17 var(--type);display:block;margin-top:.18em;letter-spacing:-.03em}
+.hbNumbers{justify-content:space-evenly;gap:.8em;flex:1;margin:0;background:#19263c;padding:1em}
+.hbNumbers div{flex:1;padding-inline:1em;border-left:1px solid #ffffff2e}
+.hbNumbers b{font:bold clamp(18px,1.7vw,32px) var(--type);display:block;margin-top:.2em}
+.hbLead .hbNumbers{max-width:55%;margin-left:auto;background:none;padding:0}
+.hbLead small,.hbNumbers small,.hbHall small{color:#ccd7e9}
+.hbHeading{justify-content:space-between;gap:.8em;padding:.82em .25em}
+.hbHeading b{font:700 1.08em var(--type)}
+.hbGrid,.hbPlot{overflow:auto;max-width:100%;overscroll-behavior-x:contain}
+.hbGrid{max-height:100%;background:#111b2e}
+.hbTable{border-collapse:separate;border-spacing:0;white-space:nowrap;width:100%;font:500 1em var(--body);text-align:right}
+.hbTable tr{--row:#131f32}
+.hbTable tr:nth-child(2n){--row:#192539}
+.hbTable tr.hbMine{--row:#243c54}
+.hbTable tr:hover{--row:#2a3d56}
+.hbTable :is(th,td){padding:.65em .95em;border-bottom:1px solid #ffffff0e;background:var(--row)}
+.hbTable th{position:sticky;top:0;z-index:2;color:#bbcee8;background:#283851;text-transform:uppercase;letter-spacing:.05em;font:700 .8em var(--type);padding-block:1.05em}
+.hbTable :is(th,td):first-child,.hbTable :is(th,td):nth-child(2),.hbTable td:has(.hbName,.hbTeam){text-align:left}
+.hbTable td:first-child,.hbTable th:first-child{position:sticky;left:0;z-index:1}
+.hbTable th:first-child{z-index:3}
+.hbTable button{font-weight:700}
+.hbTable button:hover,.hbTable button[aria-pressed=true]{color:var(--ice)}
+.hbTable strong{font:700 1.09em var(--type)}
+.hbTable tbody tr:first-child .hbRank{color:var(--yel);font-weight:800}
+.hbName i{font:700 .66em var(--type);letter-spacing:.06em;margin-left:.75em;color:#071224;background:var(--ice);padding:3px 5px;vertical-align:middle}
+.hbTeam{display:inline-flex;gap:.65em;color:#d5e1f2;vertical-align:middle}
+.hbTeam .crest{width:1.7em;height:1.7em}
+.hbLegend{gap:.7em 1.35em;flex-wrap:wrap;font-size:.88em;padding:.72em 0}
+.hbLegend span{gap:.5em}
+.hbLegend i{height:11px;width:11px;display:inline-block}
+.hbTable.hbMatrix{text-align:center;font-weight:650}
+.hbMatrix :is(th,td):nth-child(2){text-align:center}
+.hbMatrix :is(th,td){padding:.23em .14em}
+.hbMatrix :is(th,td):first-child{padding-left:1em;padding-right:1.5em}
+.hbMatrix th{padding-block:1em}
+.hbMatrix abbr{text-decoration:none}
+.hbMatrix td:last-child,.hbMatrix td:nth-last-child(2){padding-inline:.85em}
+.hbMatrix td:last-child{color:var(--ice)}
+.hbCell{position:relative;width:100%;min-width:3.15em;min-height:2.2em;background:#273348;color:#c5d1e4;font:700 .97em var(--type)}
+.hbCell:disabled{background:#1b293e;color:#718299}
+.hbCell i{font-size:.55em;position:absolute;top:2px;right:3px}
+.hbTable .hbCell:enabled:hover{color:inherit;outline:2px solid white;outline-offset:-2px}
+.hbPoint{background:#21483f;color:#a9ffe0}
+.hbP1{background:#ffcc54;color:#2f1e00}
+.hbP2{background:#c8d5e5;color:#182033}
+.hbP3{background:#cb8c65;color:#221509}
+.hbFL,.hbFast{background:#8d39cf;color:white}
+.hbFast{padding:.25em .55em;font-weight:700}
+.hbDNF{background:#532535;color:#ff9aae}
+.hbNote,.hbEmpty,#hbStatus{font-size:.93em;line-height:1.5;color:#b6c7e0;padding:1em .2em}
+.hbEmpty{padding:3.7em 2em;text-align:center;background:#172337}
+.hbPair b{min-width:1.55em;display:inline-block;text-align:center}
+.hbGraph{background:linear-gradient(121deg,#142339,#131e30);padding:1em .9em .55em;margin-bottom:1em;border-top:2px solid #5f83a8}
+.hbGraph>div:first-child{gap:.72em 1.6em;padding-inline:.55em;flex-wrap:wrap}
+.hbGraph b{margin-right:auto;font-size:1.1em}
+.hbGraph span{font-size:.94em;color:#cedced}
+.hbGraph span:before{content:'';display:inline-block;width:1.5em;height:3px;background:var(--accent);margin-right:.5em;vertical-align:middle}
+.hbGraph span+span:before{background:repeating-linear-gradient(to right,var(--accent) 0 6px,transparent 6px 10px)}
+.hbPlot svg{margin-top:9px;width:100%;max-height:270px}
+.hbPlot text{fill:#bdcde4;font:12px var(--body)}
+.hbPlot line{stroke:#c8d7ec2e}
+.hbPlot circle{stroke:#101929;stroke-width:1.3}
+.hbRecords,.hbHall,.hbDownloads{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.hbRecords>div,.hbDownloads button,.hbHall>div{background:linear-gradient(135deg,#202d46,#151f32);border-top:2px solid #60779b;padding:1.35em}
+.hbRecords strong,.hbRecords b,.hbDownloads b,.hbHall strong{display:block;font-family:var(--type)}
+.hbRecords strong{font-size:2.25em;color:var(--ice);margin-block:.18em}
+.hbRecords span,.hbRecords p,.hbHall span,.hbDownloads p{display:block;margin-top:.45em;color:#bdcbe1}
+.hbHall>div{--cup:#ffcd57;display:flex;align-items:center;gap:1em;border-top-color:var(--cup);background:repeating-linear-gradient(120deg,transparent 0 35px,#ffffff09 36px 37px),linear-gradient(125deg,color-mix(in srgb,var(--cup),#172035 81%),#182236 80%)}
+.hbHall>div:nth-child(2){--cup:#c4d3df}
+.hbHall>div:nth-child(3){--cup:#e9a074}
+.hbHall svg{flex:none;width:20%;color:var(--cup)}
+.hbHall strong{font-size:clamp(15px,1.45vw,29px);font-weight:bold;margin:.17em 0;letter-spacing:-.03em}
+.hbHall button{text-align:left;font-weight:inherit}
+.hbHall button:hover{color:var(--cup)}
+.hbHall span{font-size:.93em}
+.hbDownloads button{text-align:left;border-top-color:var(--ice);display:flex;flex-direction:column;gap:.7em}
+.hbDownloads button:hover{background:#263752}
+.hbDownloads b{font-size:1.5em}
+.hbDownloads p{line-height:1.55;margin-bottom:1em}
+.hbDownloads strong{color:var(--ice);margin-top:auto}
+@media(max-width:980px){
+ .hbLead{padding:1em;gap:1em}
+ .hbLead .hbNumbers div{padding:0 .55em}
+ .hbTable{font-size:12px}
+ .hbTable :is(th,td){padding:.6em .7em}
+ .hbNav .tabs{gap:17px}
+ .hbNav .tabs button{font-size:11px}
+ .hbHall>div{padding:.9em}
+ .hbTools{font-size:12px}
+ .hbSelect select{max-width:190px}
+}
+@media(max-width:700px){
+ #careerPage:has(.hbPage){gap:7px;padding-top:12px}
+ #careerPage:has(.hbPage) .gh>span{display:none}
+ .hbTools{gap:5px}
+ .hbTools>.hbSwitch:last-child{margin-left:0}
+ .hbNav .tabs{display:none}
+ #hbJump{display:block;flex:1;min-width:0;font:bold 13px var(--body);border:1px solid #435a78;background:#1d2e48;color:#fff;padding:7px}
+ .hbProfiles button{padding:.7em .8em}
+ .hbTools button,.hbSelect,#hbBack{padding:7px 8px;font-size:11px}
+ .hbSelect{padding-block:0;gap:5px}
+ .hbSelect select{min-height:29px}
+ .hbSelect span{display:none}
+ .hbLead{flex-wrap:wrap;background:#1c2c43}
+ .hbLead .hbNumbers{max-width:none;flex-basis:100%}
+ .hbNumbers{display:grid;grid-template-columns:repeat(3,1fr);padding:.7em;gap:.65em .3em}
+ .hbLead .hbNumbers{grid-template-columns:repeat(4,1fr)}
+ .hbNumbers small,.hbLead small{font-size:9px}
+ .hbNumbers div{padding-inline:.55em}
+ .hbName{max-width:113px;white-space:normal;text-align:left}
+ .hbLead>.crest{width:3.2em}
+ .hbRecords,.hbHall{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .hbRecords>div{padding:1em}
+ .hbHall,.hbDownloads{grid-template-columns:1fr}
+ .hbHall svg{width:3em}
+ .hbLegend{padding:.35em 0;gap:.5em 1em}
+ .hbHeading{padding:.6em .25em}
+ .hbMatrix :is(th,td):first-child{padding-inline:.7em}
+ .hbTable.hbMatrix td{padding-block:3px}
+ .hbMatrix .hbName{min-width:83px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #careerPage:has(.hbPage) .gh{display:none}
+ #careerPage:has(.hbPage){padding-block:5px}
+ #cBody.hbPage{gap:4px}
+ .hbTools .hbSelect{padding:0 4px}
+ .hbSelect span{display:none}
+ .hbLead{display:none}
+}
