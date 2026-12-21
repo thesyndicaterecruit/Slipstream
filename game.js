@@ -3166,6 +3166,7 @@
         toast(label+' · '+fmt(e.t)+(e.inv?'  /  Track limits':''),2250,e.inv?'var(--yel)':final?'white':e.pb?'var(--grn)':'',final?'flag':'time',final?3:1);
       }
       else if (e.type === 'steward') notice(e);
+      else if (e.type === 'order') { if (!radio.relay(e)) orderNews(R, e); }
       else if (e.type === 'flag') flagEvent(R, e);
       else if (e.type === 'restart') { const pc = R.player; toast(`Restart · ${R.rolling ? 'rolling' : 'standing'} start · lap ${clamp(pc.lap + 1, 1, R.laps)} of ${R.laps}`, 2600, 'var(--grn)', 'flag', 4); lastLights = -1; secEls.forEach(s => s.style.background = ''); }
       else if (e.type==='fastest' && R.cars.length>1 && !R.playerDone) {
@@ -3182,6 +3183,17 @@
       setTimeout(() => { if (race === R) showResults(); }, e.type === 'finish' ? 2100 : 1100); }
     }
     R.events.length = 0;
+  }
+
+  // Another team's orders, as the broadcast would pick them up: near the front or near you, and only now and then
+  function orderNews(R, { what, order: o }) {
+    if (o.from.player || o.to.player || !(what === 'call' && o.k !== 'hold' || what === 'refused') || R.t < (R.newsT || 0)) return;
+    const st = SIM.standings(R), at = Math.min(st.indexOf(o.from), st.indexOf(o.to));
+    if (at > 5 && Math.abs(at - st.indexOf(R.player)) > 3) return;
+    const name = c => c.name.split(' ').slice(1).join(' ') || c.name, a = name(o.from), b = name(o.to);
+    R.newsT = R.t + 40;
+    toast('Team orders · ' + (what === 'call' ? o.k === 'return' ? a + ' told to give the place back to ' + b : a + ' told to let ' + b + ' past' :
+      o.k === 'hold' ? a + ' ignores a call to hold position' : o.k === 'return' ? a + ' won’t give the place back to ' + b : a + ' refuses to let ' + b + ' past'), 2600, '', 'helmet', 0);
   }
 
   // ---------- flags: what race control is showing the player ----------
@@ -3733,14 +3745,15 @@
   function driverPanel() {
     const D = career.driver, t = teamById(career.team), last = [...career.results].reverse().find(e => e.rate), base = career.base;
     const ov = SIM.overall(D), dOv = last ? last.rate.d.overall : 0, sOv = base ? (Object.entries(SIM.weights).reduce((n, [k, w]) => n + D[k] * w, 0) / 100) - base.overall : 0;
-    const form = career.form || [], trait = ['feedback', 'aggression', 'ambition', 'loyalty', 'adaptability'];
+    const repute = SIM.career.politics.repute(career, D.id), standing = politicsCopy.reputations[repute];
+    const form = career.form || [], trait = ['feedback', 'aggression', 'ambition', 'professionalism', 'loyalty', 'ego', 'adaptability'];
     return '<div class="cDriver" style="--tc:' + css(t.col) + '"><div class="cId"><span class="cNum">' + D.num + '</span><div><h3>' + esc(D.name) + '</h3><p>' + esc(D.nation) + '  ·  age ' + D.age + '  ·  ' + (career.market.reserve?'Reserve':esc(t.name)) + '  ·  ' + esc(D.academy) + '</p></div>' +
       '<div class="cOvr"><b>' + ov + '</b><small>Overall</small><em class="' + (dOv > 0 ? 'up' : dOv < 0 ? 'down' : '') + '">' + (last ? signed(dOv, 2) + ' last race' : 'No races yet') + '</em></div></div>' +
       '<div class="cHead"><span>Rating</span><span></span><span>Now</span><span>Last race</span><span>Season</span></div>' + statRows(D, last ? last.rate.d : {}, base) +
       '<div class="cCols"><div><b>Form</b><div class="cForm5">' + (form.length ? form.map(s => '<i class="' + (s >= 0 ? 'up' : 'down') + '" style="--h:' + Math.min(100, 12 + Math.abs(s) * 22).toFixed(0) + '%" title="' + signed(s, 2) + '"></i>').join('') : '<p class="cNote">Shows after your first race.</p>') + '</div>' +
       (last ? '<b>Last race  /  ' + esc(trackInfo(last.track).name) + '</b><ul class="cNotes">' + (last.rate.notes.length ? last.rate.notes : ['A quiet race']).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</div>' +
-      '<div><b>Personality</b><div class="cTraits"><span>Wet pace<b>' + SIM.weather.talent(D) + '</b></span>' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
-      '<b>Programme</b><p>' + esc(D.academy) + '</p></div></div></div>';
+      '<div><b>Personality  /  ' + esc(SIM.career.politics.character(D)) + '</b><p>' + esc(politicsCopy.characters[SIM.career.politics.character(D)]) + '</p><div class="cTraits"><span>Wet pace<b>' + SIM.weather.talent(D) + '</b></span>' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
+      '<b>Reputation' + (repute ? '  /  ' + esc(standing[0]) : '') + '</b><p>' + esc((repute ? '' : standing[0] + '. ') + standing[1]) + '</p><b>Programme</b><p>' + esc(D.academy) + '</p></div></div></div>';
   }
   /*MARKET_UI*/
   /*LADDER_UI*/
@@ -3748,6 +3761,7 @@
   /*NEWS_COPY*/
   /*NEWS_UI*/
   /*HISTORY*/
+  /*POLITICS_UI*/
   /*CAREER_UI*/
   function renderCareer() {
     newCareerBack=null;
@@ -3850,7 +3864,10 @@
   function cycle(e,all,key) {
     if(!all.length)return;
     const dir=key==='ArrowUp'||key==='ArrowLeft'?-1:1;
-    focusChoice(all[(all.indexOf(e)+dir+all.length)%all.length]);
+    let i=all.indexOf(e)+dir;
+    // Focus can rest on something that is not a control, such as a decision just taken: carry on from there
+    if(e!==document.body&&!all.includes(e)){const next=all.findIndex(x=>e.compareDocumentPosition(x)&4);i=next<0?0:dir>0?next:next-1;}
+    focusChoice(all[(i+all.length)%all.length]);
   }
   addEventListener('keydown',e=>{
     if(pitMenu.open||qLoad.open||radio.dialogOpen||e.altKey||e.metaKey||e.ctrlKey)return;
@@ -3911,7 +3928,7 @@
   // Keep existing pit bindings, even for players who previously chose H.
   const towerKey=['KeyH','KeyJ','KeyK','KeyN'].find(k=>!Object.values(S.pitKeys||{}).includes(k));
   const radioKeys=['KeyV','KeyY','KeyN','KeyU','KeyO','KeyZ','KeyJ','KeyK']
-    .filter(k=>k!==towerKey&&!Object.values(S.pitKeys||{}).includes(k)).slice(0,3);
+    .filter(k=>k!==towerKey&&!Object.values(S.pitKeys||{}).includes(k)).slice(0,4);
   const radioPad=[1,8,14,11].find(i=>!Object.values(S.pitPad||{}).includes(i));
   $('hudKeys').textContent=keyText(towerKey)+' / I';
   const availableKey=k=>k!==towerKey && (KART||!radioKeys.includes(k)) && /^(Key[A-Z]|Digit[0-9]|BracketLeft|BracketRight|Comma|Period|Slash|Minus|Equal)$/.test(k)
@@ -4002,6 +4019,9 @@
     const gridPos=raceGridSlot(start);
     $('planTrack').textContent=(start?'Grid P'+gridPos:'02')+'   /   '+track.name+'   /   '+(isRace()?LAPS()+' laps':'Open session');
     $('confirmPlan').textContent=isRace()?'Go to grid':'Drive out';
+    // In a career the pit wall already knows which car comes first if both plan the same lap
+    const word=careerRace&&isRace()?politicsUI.raceNote():'';
+    $('planGarage').hidden=!word;$('planGarage').textContent=word;
     $('pitAssist').checked=draftPlan.assist;$('pitWing').value=draftPlan.wing;
     $('bindings').open=false;showBindings();drawPlan();
     pitMenu.showModal();pitMenu.scrollTop=0;
@@ -4144,6 +4164,8 @@
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, format:JR?eventFormat():undefined, seed:1+Math.floor(Math.random()*1000000),
       designs:careerRace&&career?SIM.career.development.specs(career):undefined,
+      // who the garage favours, what is at stake and who has fallen out: the pit wall's calls come from this
+      politics:careerRace&&career?SIM.career.politics.brief(career)||undefined:undefined,
       roster:careerRace&&career?SIM.career.roster(career):undefined};   // your own driver in your career seat
   }
   function runGridWorker() {

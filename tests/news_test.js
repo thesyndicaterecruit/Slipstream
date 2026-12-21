@@ -37,14 +37,14 @@ function create(seed){
   c.driver.deal.end=2036;
   return c;
 }
-function play(c,special={},jitter=0,modify) {
+function play(c,special={},jitter=0,modify,x={}) {
   const order=c.market.order;
   const grid=M.grid(c).sort((a,b)=>order.indexOf(a.team)-order.indexOf(b.team));
   const rows=grid.map((p,i)=>({team:p.team,name:p.name,player:p===c.driver,grid:i+1,pos:i+1,points:0,pen:0,out:false,
     time:96+i*.26,best:84+i*.16,l1:i+1,sort:special[p.id]??i+1+Math.sin((c.round+1)*(i+1))*jitter})).sort((a,b)=>a.sort-b.sort);
   rows.forEach((r,i)=>{r.pos=i+1;r.points=car.POINTS[i]||0;r.time=95+i*(c.round%3===0?.23:1.4);});
   if(modify)modify(rows);
-  const e={rows,track:car.trackOf(c),round:c.round,season:c.season,order};
+  const e={rows,track:car.trackOf(c),round:c.round,season:c.season,order,...x};
   c.results.push(e);c.round++;car.rate(c,e);M.finishRound(c,e);
   check(c);
 }
@@ -116,6 +116,14 @@ for(let i=0;i<6;i++)play(retirements,{},0,rows=>{
   rows.filter(r=>!r.out).forEach((r,i)=>{r.pos=i+1;r.points=car.POINTS[i]||0;});
 });
 assert(seen.has('fansOut')&&seen.has('shock')&&seen.has('out'));
+// What happened between team-mates on the track is in the papers the next day.
+const orders=create(17),swap=(end,back)=>[{k:'swap',team:'faston',from:'you',to:M.grid(orders).find(p=>p.team==='faston'&&p.id!=='you').id,why:'title',deal:back?'back':null,
+  extra:null,asked:null,end,reply:end==='refused'?'ignore':'obey',back,lap:2,pos:4,tgt:null}];
+for(const [end,back,story] of [['refused',null,'orderDefied'],['done',null,'orderObeyed'],['done','given','placeReturned'],['done','refused','placeKept']]) {
+  play(orders,{},0,null,{orders:swap(end,back)});
+  const a=orders.market.press.items.find(a=>a.k===story);
+  assert(a?.mine,story);assert(source.write(a).text.length>40);
+}
 const recall=create(28);
 M.press.announcement(recall,12,M.grid(recall)[13],M.grid(recall)[12],'recall',{destination:'Ferrarei'});
 assert(source.write(recall.market.press.items[0]).lead.includes('Ferrarei'));

@@ -1,0 +1,151 @@
+/* Relationships and paddock politics: your desk, people, promises and the paddock diary. */
+.ppLayout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(290px,1fr);gap:var(--space);flex:1;min-height:0}
+.ppPeople{grid-template-columns:minmax(265px,.86fr) minmax(0,2fr)}
+.ppLayout>*{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:auto}
+.ppSide{display:grid;gap:var(--space);align-content:start}
+.ppPage :is(.ppCard,.ppBox,.ppPerson,.ppPromise,.ppRivals article,.ppGarages article){background:var(--box);border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--edgeLine)}
+.ppPage p{line-height:1.45;color:#c4d0e4;text-wrap:pretty}
+.ppNone{padding:.2em 0 1.4em}
+.ppMain>.mkBar:not(:first-child){margin-top:1.6em}
+.ppFace{display:grid;place-items:center;flex:none;width:3em;height:3em;border-radius:10px;color:#eef4ff;
+ background:linear-gradient(140deg,color-mix(in srgb,var(--mc) 62%,#1b2537),color-mix(in srgb,var(--mc) 22%,#141c2a))}
+.ppFace b{font:italic 800 1.35em/1 var(--type);letter-spacing:-.05em}
+.ppFace .icon{width:1.6em;height:1.6em}
+.ppFace .crest{width:78%;height:auto}
+/* Decisions: who it is about, what happened, and what each answer is likely to cost or bring */
+.ppCard{padding:var(--pad);margin-bottom:var(--space);background-image:linear-gradient(118deg,color-mix(in srgb,var(--mc) 17%,transparent),transparent 46%)!important}
+.ppCard:last-child{margin-bottom:0}
+.ppCard header,.ppPerson header{display:flex;gap:1em;align-items:center}
+.ppCard h3{margin-top:.24em;font-size:clamp(18px,1.62vw,31px)}
+.ppCard>p{margin-top:1em;max-width:76ch}
+.ppCard>.mkFine{margin-top:1em}
+.ppOptions,.ppTopics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:1.15em}
+.ppOptions:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.ppPage :is(.ppOptions,.ppTopics) button{display:flex;flex-direction:column;gap:.42em;text-align:left;padding:.95em 1.05em;border-radius:9px;background:#202b3e;box-shadow:inset 0 0 0 1px #ffffff14}
+.ppPage :is(.ppOptions,.ppTopics) button:enabled:hover{background:#2c3b55;box-shadow:inset 0 0 0 1px #8fa9d466}
+:is(.ppOptions,.ppTopics) b{font:700 1.06em/1.2 var(--type);color:white;letter-spacing:-.015em}
+:is(.ppOptions,.ppTopics) span{color:#c8d4e8;line-height:1.38}
+.ppPage :is(.ppOptions,.ppTopics) small{margin-top:auto;padding-top:.35em;font:500 .92em/1.35 var(--body);letter-spacing:0;text-transform:none;color:#94a6c2}
+.ppTopics button:disabled{opacity:.62;background:#19212f}
+.ppTopics button:disabled small{display:none}
+.ppDone{outline:none}
+.ppDone blockquote{margin:1em 0 0;font:600 1.16em/1.42 var(--body);color:white;max-width:70ch}
+.ppChanges{margin-top:1.2em;padding-top:1em;border-top:1px solid var(--edgeLine)}
+.ppChanges ul{list-style:none;padding:0;margin:.6em 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em 2.2em}
+.ppChanges li{display:flex;justify-content:space-between;align-items:baseline;gap:1em;color:#d5dff0;line-height:1.35}
+.ppChanges li:before{content:"";flex:none;align-self:center;width:7px;height:7px;border-radius:50%;background:#7e90ad}
+.ppChanges li.up:before{background:var(--grn)}
+.ppChanges li.down:before{background:#ff6d7d}
+.ppChanges li span{flex:1}
+.ppChanges li b{font:700 1em var(--type);white-space:nowrap}
+.ppChanges li i{font-style:normal;color:#8293ae;padding:0 .4em}
+/* The column beside the desk */
+.ppBox{padding:var(--pad)}
+.ppBox h4{margin:.4em 0 0}
+.ppBox>p{margin-top:.6em}
+.ppLink{display:block;width:100%;margin-top:1.2em;padding-top:.95em;border-top:1px solid var(--edgeLine);text-align:left;font-weight:700;color:var(--ice)}
+.ppLink:hover{color:white}
+.ppLink span{font-weight:500;color:#9fb0ca}
+.ppMeter{display:grid;grid-template-columns:1fr auto;gap:.42em .8em;align-items:baseline;margin-top:.95em}
+.ppMeter span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dbe4f4}
+.ppMeter strong{font:700 .92em var(--type);color:#b9c7de}
+.ppMeter i,.ppHeat{grid-column:1/-1;height:5px;border-radius:3px;background:#2b374c;overflow:hidden}
+.ppMeter i b,.ppHeat b{display:block;height:100%;border-radius:3px;background:#8fa6cd}
+.ppMeter.good strong{color:#6fe6b2}.ppMeter.good i b{background:#45cf96}
+.ppMeter.bad strong{color:#ff8b98}.ppMeter.bad i b{background:#f2566a}
+.ppMeter.warm i b{background:#d9a24b}
+.ppMeter.hot strong{color:#ffb066}.ppMeter.hot i b,.ppHeat b{background:linear-gradient(90deg,#e0a13e,#ff5a3c)}
+.ppLean{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.8em;font-weight:600;color:#a9b8d0}
+.ppLean.big{margin-top:1.05em}
+.ppLean .me,.ppMeter .me{color:white;font-weight:700}
+.ppLean i{position:relative;height:6px;border-radius:3px;background:#2b374c}
+.ppLean i:before{content:"";position:absolute;left:50%;top:-4px;height:14px;width:1px;background:#71829e}
+.ppLean i b{position:absolute;inset-block:0;border-radius:3px;background:color-mix(in srgb,var(--mc),#d8e6ff 42%)}
+.ppLean i u{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:white;box-shadow:0 0 0 3px #141c2a}
+.ppStory{list-style:none;padding:0;margin:.35em 0 0}
+.ppStory li{display:grid;grid-template-columns:7.4em 1fr;gap:.8em;padding:.7em 0;border-top:1px solid #ffffff10;line-height:1.4;color:#c9d4e7}
+.ppStory li:first-child{border:0}
+.ppStory time{font-size:.88em;line-height:1.6;color:#8fa0bb;white-space:nowrap}
+.ppBox .ppStory b{display:block;color:white}
+.ppStory .me span{color:white}
+/* People */
+.ppList h4{margin:1.35em 0 .6em;color:#a5b4cc;font-size:1em}
+.ppList h4:first-child{margin-top:0}
+.ppPage .ppList button{display:grid;grid-template-columns:auto 1fr auto;gap:.85em;align-items:center;width:100%;padding:.62em .8em .62em .62em;margin-bottom:6px;text-align:left;border-radius:10px;background:var(--box);box-shadow:inset 0 0 0 1px var(--edgeLine)}
+.ppPage .ppList button:hover{background:#212d41}
+.ppPage .ppList button[aria-pressed=true]{background:#2b3b56;box-shadow:inset 0 0 0 1px #7f9acb}
+.ppList .ppFace{width:2.55em;height:2.55em;border-radius:8px}
+.ppList span b,.ppList small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppPage .ppList small{margin-top:.2em;font:500 .9em var(--body);letter-spacing:0;text-transform:none}
+.ppPage em{font-style:normal;font-weight:700;font-size:.92em;color:#b3c1d8;white-space:nowrap}
+.ppPage em.good{color:#6fe6b2}.ppPage em.bad{color:#ff8b98}
+.ppPerson{padding:var(--pad);background-image:linear-gradient(150deg,color-mix(in srgb,var(--mc) 20%,transparent),transparent 40%)!important}
+.ppPerson header .ppFace{width:4em;height:4em}
+.ppPerson h3{margin-top:.2em}
+.ppPerson header p{margin-top:.45em}
+.ppMeters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 1.8em;margin-top:.5em}
+.ppWhy{display:flex;flex-wrap:wrap;gap:6px;margin-top:1.3em}
+.ppWhy .mkTag{letter-spacing:.01em;text-transform:none;font:600 .86em var(--body)}
+.ppPerson .mkBar{margin:1.7em 0 0}
+.ppPerson .ppTopics{margin-top:.8em}
+.ppReply{margin-top:1.4em;padding:1.1em 1.2em;border-radius:9px;background:#0f1724;box-shadow:inset 3px 0 var(--ice);outline:none}
+.ppReply>p{font:600 1.1em/1.45 var(--body);color:white}
+/* Promises */
+.ppPromise{display:grid;grid-template-columns:auto 1fr auto;gap:1.1em;align-items:start;padding:1.15em 1.25em;margin-bottom:9px;border-left:3px solid var(--mc)}
+.ppPromise h4{margin:.35em 0 .2em}
+.ppPage .ppPromise .mkFine{margin-top:.5em}
+.ppWord{display:grid;grid-template-columns:auto 1fr;gap:.9em;align-items:center}
+.ppWord .mkLogo{width:1.9em;height:1.9em;margin-top:.9em}
+/* The paddock */
+.ppRivals,.ppGarages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ppRivals article,.ppGarages article{padding:1em 1.15em}
+.ppPage .ppRivals .me{background:linear-gradient(105deg,#ff244629,var(--box) 70%)}
+.ppRivals header{display:flex;align-items:baseline;gap:.5em}
+.ppRivals header b{font:700 1.08em var(--type);color:color-mix(in srgb,var(--tc),white 58%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppRivals header i{color:#8293ae;font-size:.9em}
+.ppRivals header span{margin-left:auto;padding-left:.6em;font-weight:700;font-size:.92em;color:#ffb066;white-space:nowrap}
+.ppHeat{margin:.75em 0 .65em}
+.ppPage .ppRivals p{font-size:.92em;color:#a9b8d0}
+.ppGarages article>header{display:flex;align-items:center;gap:.8em;margin-bottom:.9em}
+.ppPage .ppGarages header small{margin-top:.2em;font:500 .9em var(--body);letter-spacing:0;text-transform:none}
+.ppGarages .ppLean{font-size:.95em}
+.ppGarages ul{list-style:none;padding:0;margin:.8em 0 0}
+.ppGarages li{display:grid;grid-template-columns:auto 1fr auto;gap:.3em .7em;align-items:baseline;padding:.42em 0;border-top:1px solid #ffffff10}
+.ppPage .ppGarages li small{font:500 .9em var(--body);letter-spacing:0;text-transform:none;color:#98a9c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppGarages li i{grid-column:1/-1;height:4px;border-radius:2px;background:#2b374c;overflow:hidden}
+.ppGarages li i b{display:block;height:100%;background:color-mix(in srgb,var(--mc),#d8e6ff 42%)}
+.ppGarages li .me{font-weight:700}
+.ppGarages li .mkTag{grid-column:1/-1;justify-self:start;letter-spacing:0;text-transform:none;font-size:.82em;padding:3px 7px}
+.mkPromise .mkActions span{margin-left:.45em;font-weight:500;color:#9db1cf}
+.mkPromise .mkFine{margin-top:.9em!important}
+.mkPromise>p[role=status]{margin-top:.5em}
+.ppBox .mkBar{margin-bottom:.3em}
+.ppBox .mkSwitch button{padding:6px 11px;font-size:.86em}
+@media(max-width:1190px){
+ .ppLayout{grid-template-columns:minmax(0,1.55fr) minmax(262px,1fr)}
+ .ppPeople{grid-template-columns:minmax(232px,.8fr) minmax(0,1.9fr)}
+ .ppOptions:has(>:nth-child(3):last-child){grid-template-columns:1fr}
+ .ppGarages{grid-template-columns:1fr}
+ .ppChanges ul{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+ .ppRivals{grid-template-columns:1fr}
+ .ppTopics{grid-template-columns:1fr}
+ .ppStory li{grid-template-columns:1fr;gap:.1em}
+}
+/* On a phone the whole page scrolls, and people become a row to swipe through */
+@media(max-width:699px){
+ #menu #careerPage #cBody.ppPage{display:block;overflow-y:auto}
+ .ppPage .ppNav{position:sticky;top:0;z-index:3;background:#0b101a;margin-bottom:12px}
+ .ppPage .ppLayout{display:block}
+ .ppPage .ppLayout>*{overflow:visible}
+ .ppSide{margin-top:var(--space)}
+ .ppOptions{grid-template-columns:1fr}
+ .ppPage .ppList{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--gutter)) 12px;padding-inline:var(--gutter)}
+ .ppList h4{display:none}
+ .ppPage .ppList button{flex:none;width:auto;max-width:210px;margin:0;grid-template-columns:auto 1fr}
+ .ppList em{display:none}
+ .ppPerson header .ppFace{width:3.2em;height:3.2em}
+ .ppPromise{grid-template-columns:auto 1fr;padding:1em}
+ .ppPromise>.mkTag{grid-column:2;justify-self:start}
+}

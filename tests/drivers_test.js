@@ -21,7 +21,7 @@ profiles.forEach((p,i)=>{
   assert.ok(p.academy && p.report);
   assert.equal(p.overall,overall(p));
   assert.ok(p.potential>=p.overall);
-  for(const field of [...Object.keys(weights),'feedback','aggression','ambition','loyalty','adaptability','potential']){
+  for(const field of [...Object.keys(weights),'feedback','aggression','ambition','professionalism','loyalty','ego','adaptability','potential']){
     assert.ok(Number.isInteger(p[field])&&p[field]>0&&p[field]<=99,field+' '+p.id);
   }
   const mate=profiles[i^1];

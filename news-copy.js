@@ -144,6 +144,56 @@ function createPaddockCopy() {
   story('cool','A quieter weekend inside {team}|Breathing space for the {team} pit wall|The {team} rivalry eases off|Less heat in the battle between {who} and {other}',duel,
     'The intensity of their recent battles has eased. The next close finish could bring the debate straight back.');
 
+  // ---------- Relationships and paddock politics ----------
+  story('orderObeyed','{who} moves over for {other} at {track}|Team orders decide the {team} running order|{team} swaps its cars at {track}|{who} plays the team game|A call from the {team} pit wall, and {who} obliges|One message, one place: how {team} settled it',
+    '{who} let {other} through at {track} after a call from the pit wall. {orderLine}',
+    '{boss} said it was the right call for the team. The driver who gave up the place was brief afterwards.|Nobody enjoys that message on the radio. {who} took it without a fuss, and {boss} will have noticed.');
+  story('orderDefied','{who} ignores the call at {track}|“No” on the {team} radio|{team} asked, {who} refused|The order {who} would not follow|Open defiance inside {team}|{who} stays put as {team} calls for a swap',
+    '{team} told {who} to let {other} through at {track}. The message was received and the place was not given up. {orderLine}',
+    '{boss} has asked for a private word. The rest of the paddock would like to listen in.|It will please anyone who hates team orders. It will not please {boss}, or {other}.');
+  story('placeReturned','{who} keeps the bargain with {other}|The place comes back at {track}|{team} shows how a swap should work|A deal honoured at {track}|{who} hands the position back',
+    '{other} moved aside at {track} on the understanding that the place would come back. The chase came to nothing and {who} returned it.',
+    'The garage will remember it. So will {other}, the next time the radio asks for help.|{boss} called it proof that the two of them can work together.');
+  story('placeKept','{who} refuses to give the place back|A broken deal at {track}|The {team} order {who} would not hear|{other} left waiting after the {team} swap|{who} keeps P{pos} and starts a row|Trust takes a hit inside {team}|“That was not what we agreed”',
+    '{team} asked {other} to let {who} through at {track}. The place was meant to come back if the chase failed. It failed, the call came, and {who} stayed in front.',
+    '{boss} now has one driver who feels cheated and another who got away with it.|{other} had every reason to expect P{pos}. What happens next in that garage is anyone’s guess.');
+  story('promiseBroken','{team} accused of breaking its word|What {who} was promised at {team}|A promise that did not last at {team}|Sources say {who} was misled|{team} and the small print',
+    'People close to {who} say {team} went back on {issue}.',
+    '{boss} denies there was ever an agreement in those terms.|Drivers talk to each other. The next name on the {team} shortlist will have heard about it.');
+  story('exitClause','{who} is free to leave {team}|{team} and {who} agree a date to part|The door opens for {who}|{who} heads for the exit at {team}|A seat comes free at {team}',
+    '{who} will be out of contract at {team} at the end of {year}. {exitLine}',
+    'Other teams can make an offer for next season. The rest of this one goes ahead as planned.|{team} now has a seat to fill, and the phones have started to ring.');
+  story('outburst','{who} goes public over {issue}|“I was told one thing and got another”|{who} takes aim at {aim}|Angry words from {who} at {team}|The row at {team} spills into the media pen|{who} airs a grievance in front of the cameras|No more silence from {who}',
+    '{who} has criticised {aim} in public. The complaint is about {issue}.|It took one question for {who} to bring up {issue}. {aim} will not enjoy the answer.',
+    '{boss} will have to respond. A public complaint is rarely forgotten, whoever is in the right.|Colleagues say the driver has a point. They also say there are quieter ways to make it.');
+  story('lookingAround','{who} sounds out other teams|The phone calls {team} would rather not hear about|Is {who} looking for a way out of {team}?|{who} and {team} drift apart|The agent for {who} has a busy week',
+    'The people around {who} have been asking which seats are open elsewhere. {causeLine}',
+    '{boss} says the contract speaks for itself. That is what principals say.|{team} has not commented. Its rivals have taken note.');
+  story('feud','{who} and {other}: the rivalry everyone is watching|It is getting personal between {who} and {other}|The paddock braces for {who} against {other}|How {who} and {other} fell out|No end in sight for {who} and {other}|Keep those two apart',
+    'It is no longer only about points for {who} and {other}. {feudLine}',
+    'Expect both to leave a little less room the next time they go side by side.|{sharing}');
+  story('truce','{who} and {other} clear the air|A handshake between {who} and {other}|Peace breaks out between {who} and {other}|{who} and {other} put it behind them',
+    'A private conversation has taken some of the heat out of things between {who} and {other}.',
+    'Neither would say who picked up the phone.|It will be tested the next time they arrive at a corner together.');
+  story('numberOne','{team} is built around {who}|The number one at {team} is no secret|{who} gets the big chair at {team}|Where does this leave {other}?|{team} puts its weight behind {who}',
+    'New parts, strategy calls and the pit wall’s patience all seem to favour {who} at {team}.',
+    '{boss} says both cars get the same chance. {other} may see it differently.|The results explain some of it. {other} will need better ones to change the picture.');
+  story('firstParts','{who} first in line at {team}|{other} waits as {team} upgrades one car|Only one set ready, and {team} picks {who}|A single upgrade, two hopeful drivers|{team} makes its choice for the next race',
+    'One set of the new {part} is ready for the next race. {team} will fit it to the car of {who}.',
+    '{other} should have the same parts a round later.|{boss} put it down to timing. The other side of the garage will do its own maths.');
+  story('quoteJab','{who} has a dig at {other}|“You would have to ask {other}”|{who} and {other} swap looks and words|One question, one jab at {other}|{who} leaves no doubt about {other}|No love lost between {who} and {other}',
+    'Asked about {other}, {who} did not hold back.|{who} used the press conference to have a go at {other}.',
+    'It got a laugh in the room. It may not get one from {other}.|{other} had already left the paddock when the quote started to travel.');
+  story('quoteBlame','{who} points the finger at the pit wall|“I can only drive the car I’m given”|{who} questions the work of {team}|The car, not the driver, says {who}',
+    '{who} put the result down to the team rather than the driving.|It was a short interview, and most of it was about what {team} got wrong.',
+    '{boss} heard about it before the trucks were packed.|Engineers read the papers too. The next debrief could be a quiet one.');
+  story('quoteDemand','{who} wants to be the number one at {team}|“I expect the team to back me”|{who} asks {team} to choose|A public demand from {who}|{boss} gets a message through the media',
+    '{who} has asked {team} for clear priority over {other}.|Asked where things stand at {team}, {who} said it was time to put one car first.',
+    '{answerLine}|{other} did not need the question repeated. {answerLine}');
+  story('quoteOpen','{who} refuses to commit to {team}|“We’ll see what’s out there”|{who} keeps the options open|A pause, a smile and no promise from {who}',
+    'Asked about next season, {who} would not promise to stay at {team}.|{who} was offered an easy question about loyalty to {team} and did not take it.',
+    '{boss} would have preferred a different answer.|Every rival with a free seat will have written that one down.');
+
   const profile='{who} is P{rank} for {team} with {pts} after {events} scored {meetings} in {series}. {academyLine}';
   story('young','At {age}, {who} is already in the {series} conversation|{team} has a youngster worth watching|A teenager to follow in {series}|The next name to learn is {who}|A strong showing at {age} for {who}',profile,
     'The next test is consistency. A scouting file gets a lot more interesting when the same name keeps appearing near the front.|{youthGap} There is time on this driver’s side.');
@@ -282,6 +332,13 @@ function createPaddockCopy() {
     'Profile':'Nina Vale','Analysis':'Ellis Ward','Technical':'Alex Park','Fan view':'Grandstand',
     'Rumour':'Rowan Cole','Gossip':'The coffee queue','Follow-up':'Paddock desk','Opinion':'Jo Marchant'
   };
+  // What a grievance is about, by the promise that was broken
+  const issues={lead:'a promise of number one status',equal:'a promise of equal treatment',parts:'a promise of new parts first',car:'a promise about the car',
+    exit:'an exit clause',upgrade:'a promise of the next upgrade',favour:'a favour the team owed',noorders:'a promise of no more team orders'};
+  const feuds={clash:'Contact on the track started it and neither side has let it go.',title:'A championship fight has turned into something more.',
+    duels:'They keep meeting on the same piece of track.',press:'Each has had plenty to say about the other in public.',
+    mates:'Sharing a team has made it worse.',betrayal:'It goes back to a place that was never returned.',order:'A team order sits at the heart of it.',
+    seat:'A change of seat is behind it.',juniors:'It goes back to their days in the junior categories.'};
   const handles=['TurnOneTom','PurpleSector','TinTopTess','DirtyAirClub','PitBoardPete','KerbWatcher','GrandstandG','OneMoreLap','NoLiftNell','LateApex'];
   const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
   const ordinal=n=>n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
@@ -303,6 +360,16 @@ function createPaddockCopy() {
       departure:d.origin?'The switch from '+d.origin+' takes effect after this campaign.':'The change takes effect over the winter.',
       arrival:d.promoted?'It is an immediate step up from Formula 2.':'The change takes effect immediately.',
       youthGap:d.rank===1?'The points table already has '+d.who+' at the top.':d.gap?'The gap to '+d.leader+' is '+count(d.gap,'point')+'.':'The leader is level on points.',
+      // relationships and politics
+      issue:issues[d.kind]||'a place that was never given back',aim:d.by===false?d.team:d.other,
+      orderLine:{title:'The championship was the reason given.',status:'It says plenty about the order inside the team.',
+        pace:'The car behind had the speed to go after the group in front.'}[d.reason]||'',
+      causeLine:{betrayal:'It follows a place on the track that was never given back.',promise:'It follows a promise the team did not keep.',
+        unhappy:'The mood in the garage has been poor for some time.'}[d.cause]||'',
+      feudLine:feuds[d.cause]||feuds.duels,
+      sharing:d.mates?'They share a garage at '+d.team+', which makes it the pit wall’s problem as well.':'Race control will be watching the next meeting closely.',
+      exitLine:d.agreed?d.boss+' has agreed to an early release.':'An exit clause depended on the car, which ranks P'+d.at+' after round 8. The target was P'+d.goal+'.',
+      answerLine:d.ok?d.boss+' did not argue with it.':d.boss+' said the team decides who gets what, and when.',
       meetings:d.events===1?'round':'rounds',academyLine:d.academy==='Independent route'?'This is an independent campaign.':'The driver is part of '+d.academy+'.',
       fanFinish:d.pos?'The result was P'+d.pos+' from P'+d.grid+(d.pen?' with a penalty.':'.'):'The driver retired after starting P'+d.grid+'.',
       clue:['A photograph shows two coffees on the same table.','Someone spotted a shared taxi outside the circuit.','Their names appeared together on a dinner plan.','A team umbrella changed hands outside the motorhome.','One of the crew held a door open for the driver.','They were in the same lift at the hotel.','The driver walked through the team’s garage on the way to scrutineering.'][v%7],

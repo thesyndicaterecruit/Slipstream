@@ -9,14 +9,24 @@ performance matters: test changes on the "low" and "auto" graphics settings.
 
 | File | What it is |
 |---|---|
-| `sim.js` | Everything that isn't drawing: physics (480 Hz, `H = 1/480`), tyres, ERS/battery, AI drivers, stewards and penalties, damage, teams/engines/drivers, and the track system. Exposes a `SIM` object. No DOM, so it runs in Node too. |
+| `sim.js` | Everything that isn't drawing: physics (480 Hz, `H = 1/480`), tyres, ERS/battery, AI drivers, team orders, stewards and penalties, damage, weather, teams/engines/drivers, the track system, and the whole career (`SIM.career`). Exposes a `SIM` object. No DOM, so it runs in Node too. |
 | `game.js` | Rendering, scenery, cameras, HUD, menus, audio, input (keyboard, mouse, gamepad). Reads `SIM`. |
 | `kart.js` | The kart model (chassis, bodywork, engine, seated driver, wheels, far LOD) and its per-frame pose. `build.py` inlines it into `game.js` at `/*KART_MODEL*/`. |
-| `shell.html` | Page markup and CSS. Contains the `/*SIM*/` and `/*GAME*/` placeholders. |
-| `build.py` | Inlines `sim.js` and `game.js` into `shell.html`. |
+| `cockpit.js`, `liveries.js`, `rain-fx.js` | Formula steering wheel and onboard parts; team liveries, crests and sponsors as 2D artwork; rain and spray. |
+| `drivers.js` | The driver book: profiles, comparisons, team ties. |
+| `engineer.js`, `radio-ui.js` | Your race engineer (what is said and when, no DOM) and the team radio (card, dialog, team order line). |
+| `weather-ui.js` | The forecast desk and the weather on the pit wall. |
+| `career-ui.js`, `career-art.js` | The career shell: navigation, race calendar, briefing, posters. Each section below opens inside it. |
+| `market-ui.js`, `ladder-ui.js`, `development-ui.js` | Driver market, promotion through the junior series, car development. |
+| `news-copy.js`, `news-ui.js`, `history-data.js`, `history-export.js`, `history-ui.js` | Paddock News (text, page); career history (archive reader, exports, page). |
+| `politics-copy.js`, `politics-ui.js` | Relationships: every line anybody says (no DOM), and the page. The rules are in `makePolitics()` in `sim.js`. |
+| `ui.css`, `career.css`, `politics.css`, `radio.css`, `weather.css` | Styles. |
+| `shell.html` | Page markup. Contains the `/*UI*/`, `/*SIM*/` and `/*GAME*/` placeholders. |
+| `build.py` | Inlines the styles, `sim.js` and `game.js` into `shell.html`, and every other script into `game.js` at its own `/*NAME*/` placeholder. |
 | `index.html` | **Built output, never edit by hand.** Single self-contained file; loads three.js r128 from cdnjs. |
 | `test.html` | Built debug version (gitignored). Adds `window.__dbg()` (returns race, SIM, cam, scene, meshes, AU) and `window.__camLock`. |
 | `tests/` | Node and Playwright test scripts, see below. |
+| `*.md` | One guide per system: `MARKET.md`, `DEVELOPMENT.md`, `NEWS.md`, `HISTORY.md`, `POLITICS.md`, `DRIVERS.md`, `LIVERIES.md`. |
 
 ## Build
 
@@ -25,7 +35,7 @@ python build.py            # -> index.html (release)
 python build.py test.html  # -> test.html (debug hooks)
 ```
 
-Always rebuild both after editing `sim.js`, `game.js` or `shell.html`.
+Always rebuild both after editing any source file.
 
 ## Tests (run from the project root)
 
@@ -51,6 +61,16 @@ Node tests load `sim.js` directly with the `three` npm package (`npm install` fi
 - `node tests/career_test.js`: a full 12-round career season with AI in the player's seat, standings, save round trip, season 2;
   then your own driver: offers, programme partner seats, rookie ratings, roster swap, the car named after you, ratings after a round (P21 ahead of a P22
   team-mate in the slowest car rises, a DNF falls), old-save upgrade.
+- `node tests/politics_test.js`: relationships away from the track: characters, the four answers to a broken deal, promises, talks, press,
+  favouritism, AI drivers over several seasons, old saves, save round trip.
+- `node tests/orders_test.js`: team orders in live races: a deal kept, broken, caught, taken back early, with pit stops in between; asking for a
+  condition; holding station; first call on pit stops; a whole grid; races without a brief are unchanged.
+- `node tests/market_test.js`, `ladder_test.js`, `development_test.js`, `development_balance.js`, `history_test.js`, `news_test.js`,
+  `drivers_test.js`: the other career systems. The guide for each says what is covered and which environment variables lengthen a run.
+- `node tests/weather_test.js`, `wet_tc_test.js`, `pit_test.js`, `qualifying_test.js`, `engineer_test.js`, `grid_test.js`, `liveries_test.js`:
+  weather and wet tyres, wet traction control, pit stops, one-shot qualifying, the race engineer, points and best laps over seeded races, liveries.
+- `node tests/race_perf.js [circuit] [laps]`: a repeatable 22-car race with timings and a hash. The hash must stay the same unless physics
+  or AI was meant to change.
 - `node tests/preview.js` then `python tests/preview_draw.py`: track outlines and lengths
   written to a PNG.
 
@@ -68,6 +88,14 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
   no strategy screen, rolling start, HUD without ERS/DRS/pit widget. Screenshots go to `shots/kart_*.png`.
 - `python tests/flags_ui.py` (needs `test.html`, `SERIES=f1|kart`): flag panel, safety car close-ups, red-flag countdown and restart.
   Screenshots go to `shots/flags_*.png`.
+- `python tests/politics_ui.py` (needs `test.html`): the Relationships page on a desktop and a phone in both orientations: desk, answers, talks,
+  promises, paddock, a promise in contract talks, a reserve driver, Formula 3. Screenshots go to `shots/politics_*.png`.
+- `python tests/orders_ui.py` (needs `test.html`): a team order from the car: call, refusal of a condition, agreement, the deal, a team-mate who
+  keeps the place, and the decision on the desk after the race. Screenshots go to `shots/orders_*.png`.
+- `python tests/dashboard_ui.py`, `market_ui.py`, `recruitment_ui.py`, `ladder_ui.py`, `development_ui.py`, `news_ui.py`, `history_ui.py`,
+  `drivers_ui.py`: the other career pages. `radio_ui.py`, `qualifying_ui.py`, `pit_ui.py`, `weather_ui.py`: the session screens.
+  `onboard_ui.py`, `safety_car_ui.py`, `graphics_test.py`: the look of the race. `AUTO=1` runs several of them on automatic graphics, and
+  `SHOTS=dir` puts the screenshots of the newer ones somewhere else.
 - `python tests/kart_shots.py lonnato,ghenk,brandum` (needs `test.html`, `GFX=low|medium`): chase, close-ups from four sides,
   aerial, TV and helmet camera screenshots of the kart field.
 - `python tests/shots_tracks.py sakheer,monoco,...` (prefix `SERIES=f2` or `SERIES=f3` for the junior fields): chase, aerial and TV-camera screenshots per
@@ -108,7 +136,7 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   F2 is a spec series: one chassis (Dellara F2/24), one 3.4 V6 turbo (Mekachrome, 620 hp, 8,750 rpm, 6 gears),
   795 kg, no hybrid, DRS (detection 1 s, from lap 3), no tyre blankets, slower pit stops. 11 teams and 22 drivers in
   `TEAMS_F2` and `profilesF2`. Quick Race offers Sprint (reverse top 10, no stop) or Feature (one stop, two compounds,
-  30 s penalty otherwise). F2, F3 and karts are not in career mode yet. `F2`/`SER`/`RL` in `game.js` switch boards, HUD, garage
+  30 s penalty otherwise). In a career, F2, F3 and karts are the steps towards F1 (`MARKET.md`). `F2`/`SER`/`RL` in `game.js` switch boards, HUD, garage
   and the car model (tall shark fin, upper-flap DRS).
 - **Formula 3**: `createSimulation(snapshot, 'f3')`. Dellara F3/25, Mekachrome 3.4 V6 naturally aspirated (380 hp, 8,000 rpm),
   680 kg, no hybrid, DRS from lap 3, Sprint reverse top 12, no mandatory stop. 10 teams of three cars (`SERIES.seats`, exported
@@ -145,7 +173,7 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   restart in race order where crossing the line starts the next lap (`c.fresh` keeps that crossing from being timed as a lap; `R.t` is
   not reset, `R.goT` marks lights out). Red on the last lap ends the race as it stands. In `game.js`: `flagHud`/`flagEvent` (panel
   `#flagBox`), minimap yellow zones and SC marker, and `makeSafetyCar`/`updateSC` (a generic GT coupe, no real maker's shape or badge).
-- **Career mode** (bare bones, built to be extended): rules and save format in `SIM.career` in `sim.js`
+- **Career mode** (start in karting, F3, F2 or F1; `MARKET.md` has the ladder and the market): rules and save format in `SIM.career` in `sim.js`
   (`create`, `record`, `standings`, `nextSeason`, `load`; save has `v: 1`). Menu page, race hook and
   storage (`localStorage['slipstream-career']`) in `game.js` around `renderCareer()`. Create your driver, race the 12
   rounds in order on a full grid. Each round is one-shot qualifying (`beginQualifying`, grid from `qualifying.grid`), then the
@@ -163,7 +191,7 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   step 1 is confirmed), then three seats (drawn after step 2; the weaker driver makes way). A programme places you: one seat comes through
   it from `career.partners(academy)` (its own team unless a top-four car, an engine maker's customer teams outside the top four, Racing
   Bulbs for Red Bulb; McLaran has none), marked `via`; the rest come from the five slowest teams. Independent gets open offers only.
-  Beyond that, programmes are team bonds in `links`; no progression yet. `career.newDriver` makes a rookie (`ROOKIE`,
+  A programme also has confidence in you (`C.confidence`, from 65), which junior results raise or lower. `career.newDriver` makes a rookie (`ROOKIE`,
   overall 67, age 19, potential 94, `custom: true`) stored as `C.driver`; `career.roster(C)` is `profiles` with your driver in your seat
   and is passed as `roster` to `createRace` for career qualifying and races. Cars carry the driver's real name everywhere (tower,
   results, standings); nothing is called "You" any more. Ratings are reputation only: they never change the car. `career.rate(C, e)`
@@ -172,6 +200,21 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
   result against the last five scores (`C.form`). A retirement always hurts; short races move less; gains shrink near potential.
   `e.rate = {d, notes, score}`; `C.base` holds the season-start ratings. The career page's first tab, My driver (`driverPanel`), shows
   ratings with last-race and season changes, form, notes, personality and programme. Old saves without `driver` get the seat's driver.
+
+- **Relationships and paddock politics** (`POLITICS.md`): `makePolitics()` in `sim.js`, exposed as `SIM.career.politics`, state in
+  `C.market.politics`. Every driver, principal and engineer holds a view of the others (`view`, `nudge`), pairs of drivers have a rivalry with
+  reasons (`heat`, `stir`), garages lean towards a car (`lean`, `favour`), promises are made and kept or broken (`pledge`, `settle`), and
+  behaviour moves traits (`drift`) and reputation (`regard`). AI drivers and the player go through the same `respond`, `speak` and `converse`;
+  the only difference is that yours wait on the desk (`ask`, `answer`). `round()` runs after each race from `market.finishRound`; `share()`
+  decides which car gets a new part first; `weigh`, `signed`, `dropped` feed the market. Luck comes from `roll(C, key)`, fixed by save, season
+  and round, so never use `Math.random` here. Numbers and ids go in the save, words live in `politics-copy.js` and must avoid gendered pronouns
+  (the test checks).
+- **Team orders** (`wallTick` in `sim.js`, Formula series only): a career race gets `politics: SIM.career.politics.brief(C)`, plain data that a live
+  race never writes back to. Without a brief nothing runs and races are bit for bit the same as before. Calls are `swap`, `return` and
+  `hold`, one swap per garage per race; a swap can carry a deal (`dealTick`), which waits until both cars have made the same number of
+  stops. Events have `type: 'order'`; the player answers with `SIM.orderReply(R, id, 'obey'|'ask'|'ignore')`. `wallReport(R)` and `contacts(R)`
+  become `e.orders` and `e.clashes` in the stored round. Races nobody drives use `politics.stage()` with the same tests (`wallWants`,
+  `orderWill`).
 
 ## Conventions
 
@@ -183,5 +226,6 @@ Set the `CHROME` environment variable to a Chrome path to use it in place of Pla
 ## Roadmap
 
 The management-game design doc is at https://claude.ai/artifact/NghVyWBStEpsXwjvWjWqRW.
-Likely next: a season mode that runs the 12 rounds in order with championship standings,
-then R&D, budget and driver-market loops.
+Built so far: career ladder, driver market, car development, news, history, weather, pit strategy and radio, relationships and politics,
+all from the driver's side. Still only in the design doc: running a team as principal or from the pit wall, staff and facilities, sponsors, and
+an academy of your own.

@@ -14,7 +14,7 @@ for (let r = 0; r < cal.length; r++) {
   assert.strictEqual(CAR.trackOf(C), cal[r]);
   SIM.setTrack(cal[r]);
   const R = SIM.createRace({ mode: 'race', team: C.team, seat: C.seat, opp: 21, laps: 1, diff: 0.95, auto: true,
-    assist: { abs: true, tc: true, steer: true }, damage: 1, seed: r + 1 });
+    assist: { abs: true, tc: true, steer: true }, damage: 1, seed: r + 1, roster: CAR.roster(C), politics: CAR.politics.brief(C) });
   // the player's seat is driven by an AI so the test needs no input
   const pc = R.player, donor = SIM.createRace({ mode: 'race', opp: 1, laps: 1, diff: 0.95, seed: 1 }).cars.find(c => c.ai);
   pc.ai = { ...donor.ai }; pc.ai.off = pc.ai.tOff = pc.lat - SIM.T.off[pc.idx];
@@ -34,6 +34,7 @@ for (let r = 0; r < cal.length; r++) {
   for (let k = 1; k < fin.length; k++) assert.ok(fin[k].time >= fin[k - 1].time, 'times in finishing order');
   assert.ok(e.rows[0].time > 0 && e.rows[0].laps >= 1 && e.rows.some(x => x.best > 0), 'winner time, laps and best laps stored');
   if (r === 3) assert.ok(me.why, 'retirement reason');
+  assert.ok(Array.isArray(e.orders) && Array.isArray(e.clashes), 'team orders and contact are kept with the result');
   const scored = e.rows.reduce((n, x) => n + x.points, 0);
   assert.ok(scored <= 101 && scored >= 25, 'points awarded ' + scored);
   console.log(`R${String(r + 1).padStart(2)} ${cal[r].padEnd(12)} you ${me.out ? 'DNF' : 'P' + me.pos}  winner ${e.rows[0].name}`);

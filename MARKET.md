@@ -6,6 +6,8 @@ F1 contracts show the current car index, gains since launch and announced engine
 
 [Paddock News](NEWS.md) follows driver rumours, contracts, results and development through your career. Open it from any career hub.
 
+[Relationships and paddock politics](POLITICS.md) covers team orders, promises, rivalries and the press, and what they do to a contract.
+
 [Career history](HISTORY.md) tracks each championship, race, driver rating, teammate pairing and seat change. It also includes constructor graphs, a Hall of Fame and Excel, CSV and JSON exports.
 
 ## Earning the next seat
@@ -29,7 +31,7 @@ F1 teams race and sign drivers in the background throughout your junior career. 
 
 Open **Career → Driver market** once in F1. Starting directly in F1 replaces one driver with your rookie and moves the displaced driver into the reserve pool.
 
-- **My offers** shows salary, duration, proposed start, car rank and expiry. For a future deal you can counter once for another season or a 15% raise. A rejected counter leaves the original offer open. Declining or missing the deadline removes that team from your offers for the rest of the season.
+- **My offers** shows salary, duration, proposed start, car rank and expiry. For a future deal you can counter once for another season or a 15% raise. You can also ask for one promise per offer, such as equal treatment, new parts first or an exit clause. The card shows the odds and how well that principal keeps promises. A rejected counter or promise leaves the original offer open. Declining or missing the deadline removes that team from your offers for the rest of the season.
 - **Team plans** lets you inspect all eleven teams, compare seat requirements, see who is being scouted and ask your agent for an introduction. A scout’s confidence reflects their knowledge of a driver’s potential. The list shows AI candidates. Your own assessment appears separately.
 - **F1 seats** shows the current driver, the current contract and who has signed for the following year. Select a driver to see the team's recruitment policy. The loyalty score is a personal tendency. A team bond measures the relationship with one specific employer.
 - **Juniors** shows the three background competitions. F2 and F3 have annual seats and race weekends. The background karting simulation uses a single world final and sends prospects to regional training. The playable karting season uses all three circuits and compresses regional training into the move to F3.
@@ -47,7 +49,7 @@ Teams keep their own policies as the competitive order changes. Their current ca
 
 The archive supplies up to three completed seasons of evidence, with greater weight on recent results. Scouts consider performance against the car, shared finishes with teammates, wins, titles, rating changes, previous service and strong junior results. Unavailable history gives no bonus or penalty. Scouts revisit their shortlists after rounds 3, 5, 7, 9 and 11. Viewing a report adds no observations. A less familiar driver has more uncertainty around their potential.
 
-Teams bid in rounds 6, 8, 10 and 11, then fill the remaining seats in winter. Each team prioritises one vacancy at a time. Drivers compare competing approaches before signing. Pay, term, prospective role, car development, ambition and ties to the team all matter. Losing bidders reassess availability and the other seat. Each team sets an annual salary budget separate from car development, honours existing contracts and leaves room for both salaries. Pending player offers reserve funds until resolved.
+Teams bid in rounds 6, 8, 10 and 11, then fill the remaining seats in winter. Each team prioritises one vacancy at a time. Drivers compare competing approaches before signing. Pay, term, prospective role, car development, ambition and ties to the team all matter. So do trust in the current principal, a principal’s record on promises and a feud with the driver in the other seat. Losing bidders reassess availability and the other seat. Each team sets an annual salary budget separate from car development, honours existing contracts and leaves room for both salaries. Pending player offers reserve funds until resolved.
 
 AI coaches use the season’s qualifying, race and penalty record to choose training. Experienced teammates can mentor rookies. Reserves receive periodic test work. In the junior series, established backers can withdraw after a poor campaign and independent prospects can attract programmes short of drivers in their age group. Academy and sister-team links matter when junior teams fill vacancies. A seat the player has accepted is held before the other placements are made.
 

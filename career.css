@@ -59,7 +59,8 @@
 #menu #careerPage[data-desk=home] #cBody{overflow-y:auto;display:block;overscroll-behavior:contain}
 .crGrid{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(330px,1fr);gap:var(--space);align-items:start}
 .crBox{background:var(--box);border:1px solid var(--edgeLine);border-radius:var(--radius);overflow:hidden}
-.crAlert{grid-column:1/-1;display:flex;gap:12px;align-items:center;min-height:44px;padding:.7em var(--pad);text-align:left;
+.crNotices{grid-column:1/-1;display:grid;gap:8px}
+.crAlert{display:flex;gap:12px;align-items:center;min-height:44px;padding:.7em var(--pad);text-align:left;
  color:#ffd189;background:#392a1e;border:1px solid #ffbe524d;border-radius:9px;font-size:clamp(13px,1vw,19px)}
 .crAlert:hover{background:#523823}
 .crAlert span{margin-left:auto;white-space:nowrap;font-weight:bold}
@@ -189,6 +190,7 @@
 #cRight .cId h3{font-size:clamp(18px,1.5vw,30px);overflow-wrap:anywhere}
 #cRight .cStats{gap:10px}
 #cRight .cCols>div{padding:1em;border-radius:9px;background:#101824}
+#cRight .cCols>div>b:not(:first-child){margin-top:.55em}
 #cRight .cpPanel details{background:#1b2636;padding:12px;border-radius:7px}
 #cRight .cpPanel summary{margin-bottom:0}
 #cRight .cpDecisions button{border-radius:7px}
@@ -333,10 +335,11 @@
  #cSub b{font-size:17px}
  #careerPage #cSub small{font-size:9px;letter-spacing:.035em}
  .crGrid{grid-template-columns:1fr;grid-template-areas:"notice" "race" "side" "detail" "news" "duel" "archive"}
- .crGrid:not(:has(.crAlert)){grid-template-areas:"race" "side" "detail" "news" "duel" "archive"}
+ .crGrid:not(:has(.crNotices)){grid-template-areas:"race" "side" "detail" "news" "duel" "archive"}
  .crGrid:has(.cpDecisions){grid-template-areas:"race" "detail" "side" "news" "duel" "archive"}
  .crTeam{display:contents}
- .crAlert{grid-area:notice;gap:7px;font-size:12px}
+ .crNotices{grid-area:notice}
+ .crAlert{gap:7px;font-size:12px}
  .crAlert .icon{height:1.1em}
  .crWeekend{grid-area:race;min-width:0}
  .crNews{grid-area:news}
@@ -433,8 +436,8 @@
  .crCopy{padding-block:12px}
  .crActions{margin-top:9px}
  .crGrid{grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);grid-template-areas:none!important}
- .crGrid>.crAlert,.crGrid>.crWeekend,.crGrid>.crNews,.crGrid>#cRight,.crTeam>.crBrief,.crTeam>.crDuel,.crTeam>.crArchive{grid-area:auto}
- .crGrid>.crAlert{grid-column:1/-1}
+ .crGrid>.crNotices,.crGrid>.crWeekend,.crGrid>.crNews,.crGrid>#cRight,.crTeam>.crBrief,.crTeam>.crDuel,.crTeam>.crArchive{grid-area:auto}
+ .crGrid>.crNotices{grid-column:1/-1}
  .crGrid>.crTeam{display:grid}
  #crMenu summary{height:33px;width:35px}
 }

@@ -239,9 +239,10 @@
       <div class="rInfo"><b id="radioTopic"></b><span id="radioSource"></span></div>
       <p id="radioLine"></p>
     </div>
-    <div class="rChoices"><button id="radioAccept"></button><button id="radioPass"></button></div>
+    <div class="rChoices"><button id="radioAccept"></button><button id="radioAsk" hidden></button><button id="radioPass"></button></div>
     <div id="radioLife"></div>
   </div>
+  <div id="orderStrip" hidden></div>
   </div>
   <div id="lb">
     <div id="qBoard">
@@ -296,6 +297,7 @@
     <div id="stintBar"></div>
     <div id="stintList"></div>
     <p id="planNote"></p>
+    <p id="planGarage" hidden></p>
     <div class="pitOptions">
       <label><input id="pitAssist" type="checkbox" checked> Pit assist</label>
       <label>Front wing <select id="pitWing"><option value="auto">Auto</option><option value="change">Change</option><option value="keep">Keep</option></select></label>
@@ -322,7 +324,7 @@
       <div class="rAnswer" aria-live="polite">
         <div class="rInfo"><b id="rTopic"></b><span id="rRating"></span></div>
         <p id="rResponse"></p>
-        <div class="rChoices" id="rReply" hidden><button id="rYes">Accept strategy</button><button id="rNo">Keep plan</button></div>
+        <div class="rChoices" id="rReply" hidden><button id="rYes">Accept strategy</button><button id="rAsk" hidden></button><button id="rNo">Keep plan</button></div>
       </div>
       <h3>Ask the garage</h3>
       <div id="rRequests">

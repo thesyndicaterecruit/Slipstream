@@ -11,7 +11,7 @@
     const last=p=>p.name.split(' ').slice(1).join(' ');
     const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
       tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
-      aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability',wet:'Wet pace'};
+      aggression:'Aggression',ambition:'Ambition',professionalism:'Professionalism',loyalty:'Loyalty',ego:'Ego',adaptability:'Adaptability',wet:'Wet pace'};
     const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.org||t.id)?css(t.acc):css(t.col);
     const getDriver=id=>people.find(p=>p.id===id);
     const tabs=[...$('driverTabs').children];
@@ -89,8 +89,8 @@
       return `<div class="dControls"><b>Attributes</b>
         <label>Compare with <select id="dCompare">${people.filter(other=>p!==other).map(other=>
           `<option value="${other.id}" ${other===compare?'selected':''}>${other.name} · ${other.overall}</option>`).join('')}</select></label></div>
-        <div class="dSkills"><div>${Object.keys(labels).slice(0,6).map(attr).join('')}</div>
-        <div>${Object.keys(labels).slice(6).map(attr).join('')}</div></div>
+        <div class="dSkills"><div>${Object.keys(labels).slice(0,8).map(attr).join('')}</div>
+        <div>${Object.keys(labels).slice(8).map(attr).join('')}</div></div>
         <div class="dReport"><b>Scout report</b><span>${p.report}</span></div>
         <p class="dHint">White marks show ${last(compare)}’s scores. Race pace makes up 45% of overall.</p>`;
     }

@@ -1,6 +1,6 @@
   // Driver market inside Career. All commitments are validated by SIM before saving.
   const marketUI = (() => {
-    const M = SIM.career.market;
+    const M = SIM.career.market, POL = SIM.career.politics;
     let tab = '', club = '', selected = 0, series = 'f2', prospect = '', offer = '', filter = 'all';
     const crest = t => `<span class="mkLogo">${LIVERIES.crest(t.id)}</span>`;
     const tint = t => `style="--mc:${css(t.col)};--ma:${css(t.acc)}"`;
@@ -43,6 +43,7 @@
           <p>${record.starts} starts · ${record.wins} wins · ${record.titles} titles<br>Beat teammate in ${record.beat} of ${record.duels} shared finishes</p></div>`:''}
         ${p!==C.driver?`<div class="mkCut"><small>Coaching focus</small><h4>${esc(training.label)}</h4>
           ${training.mentor?`<p>Mentor · ${esc(training.mentor)}</p>`:''}</div>`:''}
+        <div class="mkCut"><small>Character</small><h4>${esc(POL.character(p))}</h4><p>${esc(politicsCopy.characters[POL.character(p)])}</p></div>
         ${full?`<div class="mkCut"><small>Recruitment policy</small><h4>${pol.title}</h4><p>${pol.text}</p>
           ${gauge('Patience',pol.patience)}${gauge('Youth',pol.youth)}${gauge('Experience',pol.experience)}${gauge('Academy',pol.academy)}</div>`:
           `<div class="mkCut"><small>Driver report</small>
@@ -102,6 +103,17 @@
         <p class="mkFine">Shortlists show AI candidates. Confidence measures how well scouts know a driver. Your agent reports on your own chances separately.</p></section>`;
     }
 
+    // One promise can be part of the talks. Whether it is kept is another matter: a principal's record is on the card.
+    function promiseBox(o,t,btn) {
+      if(o.now)return '';
+      const text=politicsCopy,word=text.wordLabel(POL.wordOf(career,t.id)),boss=esc(text.last(t.boss));
+      const about=o.clause&&text.promise(o.clause.kind,o.clause.goal);
+      return `<div class="mkCut mkPromise"><small>${o.asked?'Promise':'You can ask for one promise'}</small>
+        ${about?`<p class="mkReply" role="status">${boss} agreed: ${esc(about[0].charAt(0).toLowerCase()+about[0].slice(1))}.</p><p>${esc(about[1])}</p>`:
+          o.asked?`<p role="status">${boss} would not agree to ${esc(text.promise(o.asked)[2])}.</p>`:
+          `<div class="mkActions">${POL.clauses(career,o).map(c=>btn('ask/'+c.kind,`${esc(text.ask(c.kind,c.goal))} <span>${Math.round(c.chance*100)}%</span>`)).join('')}</div>`}
+        <p class="mkFine">${esc(t.boss)} · ${esc(word)}</p></div>`;
+    }
     function offerCard(o) {
       const C=career,t=teamById(o.team), m=C.market, open=o.key===offer, mine=o.replaces===C.driver.id;
       const D=SIM.career.development, design=m.dev.teams[o.team], next=design.next||design.programme;
@@ -121,6 +133,7 @@
           ${o.role?`<p><b>Proposed role · ${esc(o.role)}</b></p>`:''}
           <p>${M.policies[t.id].text}</p>
           ${o.now?'':o.counter?`<p class="mkReply" role="status">${esc(o.counter)}</p>`:`<small>One counteroffer available</small><div class="mkActions">${btn('term','Request extra year') }${btn('pay','Request +15% pay')}</div>`}
+          ${promiseBox(o,t,btn)}
           <div class="mkActions">${btn('sign','Sign contract','mkPrimary') }${btn('pass','Decline','mkDecline')}</div>
           <p class="mkFine">Signing closes all other offers. ${o.now?'You change teams immediately.':'Your current season is unchanged.'}</p>
         </div>`:''}</article>`;

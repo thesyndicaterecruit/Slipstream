@@ -248,105 +248,112 @@ function createSimulation(snapshot, seriesId) {
     }
     return out;
   }
+  // How a driver behaves off the track. Professionalism keeps orders obeyed, promises kept and complaints private;
+  // ego wants to be the number one and never gives a place away. The F1 grid lists both. Everyone else, including
+  // drivers in saves from before they existed, gets them from the rest of their character plus a fixed bit of their own.
+  const temper = (id, p) => ({
+    professionalism: clamp(Math.round(p.loyalty * 0.3 + p.feedback * 0.2 + p.consistency * 0.22 + 22 - (p.aggression - 70) * 0.25 + (sh(id + '/professional') - 0.5) * 34), 32, 97),
+    ego: clamp(Math.round(p.ambition * 0.46 + p.aggression * 0.24 - (p.loyalty - 70) * 0.2 + 5 + (sh(id + '/ego') - 0.5) * 38), 18, 97) });
   function driver(id,name,num,nation,born,academy,debut,ceiling,skills,season,links,report) {
-    const [pace,qualifying,racecraft,consistency,tyres,starts,experience,feedback,aggression,ambition,loyalty,adaptability] = skills;
+    const [pace,qualifying,racecraft,consistency,tyres,starts,experience,feedback,aggression,ambition,loyalty,adaptability,professionalism,ego] = skills;
     const [rank,points,wins,podiums,qWins,qLosses,rWins,rLosses] = season;
     const series = Array.isArray(links) ? 'f1' : links.series || 'f2';
     const p = {id,name,num,nation,born,academy:academies[academy],academyId:academyTeam[academy]||academy,series,
       debut,age:ageAt(born,'2026-12-15'),pace,qualifying,racecraft,consistency,tyres,starts,experience,
       feedback,aggression,ambition,loyalty,adaptability,report,links:fillLinks(id,series,academy,links),
       season:{rank,points,wins,podiums,qWins,qLosses,rWins,rLosses}};
+    Object.assign(p, professionalism === undefined ? temper(id, p) : {professionalism, ego});
     p.overall = overall(p);
     p.potential = Math.max(ceiling,p.overall);
     return p;
   }
   const profiles = [
     driver('ant','Kimi Antonello',12,'Italy','2006-08-25','mercedeez',2025,99,
-      [98,96,93,96,94,92,62,84,83,96,93,93], [1,442,10,18,13,10,17,6],
+      [98,96,93,96,94,92,62,84,83,96,93,93,84,62], [1,442,10,18,13,10,17,6],
       [99,76,43,63,39,48,57,56,70,59,43],
       'Converted a close qualifying battle into a 17–6 race advantage. Already a title winner, with room to grow as a technical leader.'),
     driver('rus','George Rustle',63,'Britain','1998-02-15','mercedeez',2019,94,
-      [92,95,90,88,89,91,88,93,84,95,87,90], [3,294,3,9,10,13,6,17],
+      [92,95,90,88,89,91,88,93,84,95,87,90,88,78], [3,294,3,9,10,13,6,17],
       [92,64,38,72,40,53,44,65,89,70,52],
       'Can put a car on the front row and defend it hard. Three wins show his ceiling, but the other side of the garage converted more Sundays.'),
     driver('ham','Lewis Hamiltoon',44,'Britain','1985-01-07','mclaran',2007,90,
-      [91,88,95,93,96,91,99,98,72,92,86,96], [5,283,1,7,10,13,13,10],
+      [91,88,95,93,96,91,99,98,72,92,86,96,90,84], [5,283,1,7,10,13,13,10],
       [94,93,31,86,37,50,65,61,59,73,55],
       'Edged LeClerk on race days after losing their qualifying duel. Excellent tyre judgement and the experience to guide a new car project.'),
     driver('lec','Charles LeClerk',16,'Monaco','1997-10-16','ferrarei',2018,96,
-      [93,97,91,87,89,90,89,92,83,96,96,90], [6,262,1,6,13,10,10,13],
+      [93,97,91,87,89,90,89,92,83,96,96,90,88,66], [6,262,1,6,13,10,10,13],
       [68,99,56,72,42,53,79,81,48,61,54],
       'Still a threat over a single lap. The qualifying advantage over Hamiltoon faded in races, where tyre life and execution cost him points.'),
     driver('ver','Max Verstoppen',3,'Netherlands','1997-09-30','redbulb',2015,98,
-      [99,97,98,95,96,94,95,96,96,99,80,98], [2,341,5,14,13,7,17,3],
+      [99,97,98,95,96,94,95,96,96,99,80,98,72,95], [2,341,5,14,13,7,17,3],
       [72,68,96,57,86,38,39,62,50,78,46],
       'Five wins and a 17–3 race record against Hadjaar. Particularly dangerous under braking and exceptionally hard to pass on worn tyres.'),
     driver('had','Isack Hadjaar',6,'France','2004-09-28','redbulb',2025,93,
-      [86,91,82,80,81,84,59,78,90,90,78,83], [8,130,0,3,7,13,3,17],
+      [86,91,82,80,81,84,59,78,90,90,78,83,66,72], [8,130,0,3,7,13,3,17],
       [48,58,90,55,93,72,52,62,52,57,49],
       'Outqualified Verstoppen seven times in their shared weekends and reached three podiums. Long-run consistency is the next step.'),
     driver('nor','Lando Morris',1,'Britain','1999-11-13','mclaran',2019,96,
-      [94,94,91,89,96,86,87,91,74,96,96,88], [4,284,3,7,15,8,13,9],
+      [94,94,91,89,96,86,87,91,74,96,96,88,84,58], [4,284,3,7,15,8,13,9],
       [70,63,64,99,45,49,51,61,63,70,48],
       'Three wins and an 84-point margin over Pastry. Particularly good at stretching a stint and keeping early pace in reserve.'),
     driver('pia','Oscar Pastry',81,'Australia','2001-04-06','alpain',2023,96,
-      [89,88,92,86,87,93,73,87,79,96,77,91], [7,200,0,5,8,15,9,13],
+      [89,88,92,86,87,93,73,87,79,96,77,91,93,62], [7,200,0,5,8,15,9,13],
       [66,72,66,92,50,26,47,67,60,70,51],
       'Five podiums without a win. Decisive in close traffic and quick off the line, but often started behind his team-mate.'),
     driver('law','Liam Lawnson',30,'New Zealand','2002-02-11','redbulb',2023,92,
-      [86,83,91,89,87,90,69,80,90,88,72,89], [9,91,0,0,10,10,16,4],
+      [86,83,91,89,87,90,69,80,90,88,72,89,70,80], [9,91,0,0,10,10,16,4],
       [50,55,79,55,96,54,64,68,60,57,49],
       'Level with Lindblood in qualifying, then beat him 16–4 in races. Gets through traffic quickly and can protect a narrow lead.'),
     driver('lin','Arvid Lindblood',41,'Britain','2007-08-08','redbulb',2026,95,
-      [81,84,76,72,74,81,43,67,89,93,81,80], [11,38,0,0,10,10,4,16],
+      [81,84,76,72,74,81,43,67,89,93,81,80,64,74], [11,38,0,0,10,10,4,16],
       [52,47,88,64,95,47,51,58,64,51,41],
       'Matched Lawnson on Saturdays in his first season. A strong development prospect who needs cleaner stints before taking a lead seat.'),
     driver('gas','Pierre Gassly',10,'France','1996-02-07','redbulb',2017,89,
-      [87,91,86,87,87,84,88,91,72,80,86,90], [10,54,0,0,19,4,13,9],
+      [87,91,86,87,87,84,88,91,72,80,86,90,82,68], [10,54,0,0,19,4,13,9],
       [58,64,40,60,89,97,61,68,64,65,46],
       'Won 19 of 23 qualifying duels. A strong benchmark for a midfield team, especially when a single grid position changes the strategy.'),
     driver('col','Franco Colapinta',43,'Argentina','2003-05-27','willyams',2024,88,
-      [79,75,83,78,80,84,58,74,85,84,77,82], [12,35,0,0,4,19,9,13],
+      [79,75,83,78,80,84,58,74,85,84,77,82,66,70], [12,35,0,0,4,19,9,13],
       [52,51,63,52,60,89,62,60,89,52,65],
       'Got much closer to Gassly on Sundays. Capable of recovering places, but a stronger qualifying lap would save him plenty of work.'),
     driver('bea','Ollie Bareman',87,'Britain','2005-05-08','ferrarei',2024,94,
-      [84,86,84,80,81,88,61,82,87,90,84,89], [13,24,0,0,3,1,4,0],
+      [84,86,84,80,81,88,61,82,87,90,84,89,80,60], [13,24,0,0,3,1,4,0],
       [57,94,47,66,54,60,96,59,68,62,63],
       'Scored 24 points in a difficult car. Finished ahead of Kamera in all four shared races and now leads the garage.'),
     driver('kam','Rafael Kamera',26,'Brazil','2005-05-05','ferrarei',2026,92,
-      [75,79,73,72,74,78,35,67,78,87,83,85], [25,0,0,0,1,3,0,4],
+      [75,79,73,72,74,78,35,67,78,87,83,85,72,58], [25,0,0,0,1,3,0,4],
       [44,93,44,53,53,48,90,55,50,53,59],
       'Third in Formula 2 with 207 points. Four Grands Prix give a small sample, but he already beat Bareman once in qualifying.'),
     driver('hul','Nico Hulkenburger',27,'Germany','1987-08-19','test',2010,83,
-      [84,88,86,86,83,79,97,95,65,75,83,92], [15,14,0,0,13,10,13,10],
+      [84,88,86,86,83,79,97,95,65,75,83,92,92,48], [15,14,0,0,13,10,13,10],
       [64,52,47,48,42,78,86,95,79,72,67],
       'Won both team-mate duels by three, yet lost by one point. An experienced development driver who can still find time over a single lap.'),
     driver('bor','Gabriel Bortolotto',5,'Brazil','2004-10-14','mclaran',2025,92,
-      [82,82,82,82,86,80,58,83,66,89,84,88], [14,15,0,0,10,13,10,13],
+      [82,82,82,82,86,80,58,83,66,89,84,88,86,50], [14,15,0,0,10,13,10,13],
       [50,56,44,86,49,51,59,94,54,76,57],
       'Edged Hulkenburger by a point. A patient racer with a good feel for tyre wear and time to improve his qualifying speed.'),
     driver('sai','Carlos Sines',55,'Spain','1994-09-01','redbulb',2015,90,
-      [88,90,90,91,93,88,95,97,72,85,83,96], [16,11,0,0,17,6,14,9],
+      [88,90,90,91,93,88,95,97,72,85,83,96,86,74], [16,11,0,0,17,6,14,9],
       [67,82,62,91,80,74,51,72,95,78,59],
       'Beat Albun 17–6 in qualifying despite a lean points return. A reliable choice to lead development and judge an undercut.'),
     driver('alb','Alex Albun',23,'Thailand','1996-03-23','redbulb',2019,87,
-      [82,80,86,84,89,82,84,90,68,81,91,87], [19,5,0,0,6,17,9,14],
+      [82,80,86,84,89,82,84,90,68,81,91,87,90,42], [19,5,0,0,6,17,9,14],
       [60,55,56,62,83,47,57,67,95,61,57],
       'A difficult year alongside Sines. Narrowed the gap on race day, where his measured style keeps a set of tyres alive.'),
     driver('alo','Fernando Alfonso',14,'Spain','1981-07-29','independent',2001,87,
-      [88,92,96,90,95,97,99,99,89,92,68,98], [18,7,0,0,21,2,12,4],
+      [88,92,96,90,95,97,99,99,89,92,68,98,62,96], [18,7,0,0,21,2,12,4],
       [54,76,51,54,42,85,42,65,52,92,60],
       'A 21–2 qualifying margin tells more than seven points. Still exceptional at the start and at denying a faster car a clean pass.'),
     driver('str','Lance Strolls',18,'Canada','1998-10-29','ferrarei',2017,79,
-      [73,69,76,71,77,84,86,74,79,66,97,72], [22,0,0,0,2,21,4,12],
+      [73,69,76,71,77,84,86,74,79,66,97,72,64,66], [22,0,0,0,2,21,4,12],
       [52,69,38,43,39,45,54,55,74,99,63],
       'A scoreless year with a difficult car. Starts remain a useful strength, but a lack of qualifying pace leaves too much to recover.'),
     driver('per','Sergio Peres',11,'Mexico','1990-01-26','ferrarei',2011,81,
-      [81,78,87,83,92,86,95,88,75,76,82,84], [24,0,0,0,12,11,16,5],
+      [81,78,87,83,92,86,95,88,75,76,82,84,78,64], [24,0,0,0,12,11,16,5],
       [47,72,68,54,45,49,53,73,50,83,96],
       'Neither Calidac scored, but Peres finished ahead 16–5 in their race duel. A useful option for a long opening stint.'),
     driver('bot','Valtteri Bottass',77,'Finland','1989-08-28','test',2013,78,
-      [78,82,76,81,81,76,94,93,56,73,87,86], [23,0,0,0,11,12,5,16],
+      [78,82,76,81,81,76,94,93,56,73,87,86,92,36], [23,0,0,0,11,12,5,16],
       [91,53,42,55,37,50,57,83,87,53,95],
       'Almost level with Peres in qualifying. Detailed feedback suits a young constructor, though his race pace needs to recover.')
   ];
@@ -1152,6 +1159,10 @@ function createSimulation(snapshot, seriesId) {
       mode: 'line', target: null, cover: -1, apex: -1, err: 1, startLane: null };
   };
   const wrapD = d => d > T.len / 2 ? d - T.len : d < -T.len / 2 ? d + T.len : d;
+  // o is letting c by: giving a place back to the stewards' order, or moving over for a team order
+  const lets = (o, c) => !!(o.gb && o.gb.cars.includes(c)) || !!(o.yld && o.yld.on && o.yld.to === c);
+  // the car c has been told, or has agreed, to stay behind: not while that car is in trouble, in the pits or moving over
+  const leader = c => { const o = c.mind; return o && !o.out && !o.gone && !o.pit?.phase && !o.hz && !(o.surf >= 2) && o.u > 12 * VS && !lets(o, c) ? o : null; };
   // choose where to be across the track a second from now: racing line vs traffic vs attacking or covering the inside
   function plan(c, cars, t) {
     const A = c.ai, { n, ds, off } = T, vp = c.wetMap || c.prof.vb, i = c.idx, lim = W - 1.3 * SZ, u = Math.max(c.u, 5), tau = 0.9;
@@ -1159,7 +1170,7 @@ function createSimulation(snapshot, seriesId) {
     const inside = T.side[ap], cornerSoon = dA < 230 * VL && vp[ap] < c.u - 6 * VS, straight = !cornerSoon && vp[j] > 80 * VS;
     const curLat = off[j] + A.off;
     let wl = dA < 70 * VL ? 1.0 : dA < 160 * VL ? 0.3 : 0.03;
-    const st = c.lap < 1 ? t : c.rsT !== undefined ? t - c.rsT : 99, noPass = !!c.flag && c.flag !== 'green';
+    const st = c.lap < 1 ? t : c.rsT !== undefined ? t - c.rsT : 99, noPass = !!c.flag && c.flag !== 'green', held = leader(c);
     if (st < 7) wl *= 0.05;
     // who is around us
     let ahead = null, ga = 1e9, behind = null, gb = 1e9, overlap = false;
@@ -1174,13 +1185,13 @@ function createSimulation(snapshot, seriesId) {
       if (Math.abs(d) < 6 * VL && Math.abs(o.lat - c.lat) < 3.6 * SZ) overlap = true;
     }
     A.stuckT = ahead && ga < 6 * VL + u * 0.6 ? (A.stuckT || 0) + 0.1 : Math.max(0, (A.stuckT || 0) - 0.3);
-    const ag = Math.min(1, A.aggr + A.stuckT / 25);
+    const ag = Math.min(1, A.aggr + A.stuckT / 25 + (ahead && c.feud?.get(ahead) || 0) * 0.18);   // rivals get less room
     // attack: car ahead, corner coming -> dive down the inside and brake late, or go round the outside if the inside is shut
-    const attacking = !noPass && ahead && cornerSoon && ga < 8 * VL + u * 0.45 * ag && (c.u > ahead.u - 1.5 * VS || ga < 8 * VL);
+    const attacking = !noPass && ahead && ahead !== held && cornerSoon && ga < 8 * VL + u * 0.45 * ag && (c.u > ahead.u - 1.5 * VS || ga < 8 * VL);
     const atkSide = attacking ? (ahead.lat * inside > 1.6 * SZ ? -inside : inside) : 0;
     // defend: someone close behind and quicker, before the braking zone, one move per corner
     const threat = behind && gb < 4 * VL + u * 0.4 && (behind.u > c.u - 0.5 * VS || gb < 10 * VL);
-    const defending = threat && cornerSoon && (dA > 70 * VL || A.cover === ap) && hash(c.id * 1.7 + ap * 0.37 + c.lap * 5.3) < A.def;
+    const defending = threat && cornerSoon && (dA > 70 * VL || A.cover === ap) && !c.yld && hash(c.id * 1.7 + ap * 0.37 + c.lap * 5.3) < A.def + (c.feud?.get(behind) || 0) * 0.15;
     if (attacking || defending) wl *= 0.12;
     if (straight && ahead && ga < 40 * VL) wl *= 0.3;
     let best = curLat, bc = 1e18;
@@ -1192,7 +1203,7 @@ function createSimulation(snapshot, seriesId) {
         else if (q.g >= 7.5 * VL && q.d < 70 * VL && x < 2.5 * SZ) {                                                // stuck behind
           const closing = clamp((c.u - q.o.u) / (4 * VS), 0, 1);
           // on a straight sit in the tow until close, then pull out; elsewhere get out of the dirty air if quicker
-          const owed = q.o.gb && q.o.gb.cars.includes(c), np = noPass && !owed;   // a car giving a place back may be passed
+          const owed = lets(q.o, c), np = (noPass || q.o === held) && !owed;   // a car giving a place back may be passed
           const early = st < 6, pull = np ? false : early ? closing > 0.5 && q.d < 14 * VL : c.ers.otOn || closing > 0.25 ? q.d < 40 * VL : q.d < 14 * VL;
           const k = np ? -0.5 : straight ? (!pull ? -1.0 * Math.min(1, (c.u / (75 * VS)) ** 2) : 2 + 7 * A.aggr * Math.max(closing, 0.3)) : cornerSoon && closing > 0.3 ? 1 + 3 * A.aggr * closing : 0;
           cost += k * (1 - x / (2.5 * SZ));
@@ -1243,6 +1254,7 @@ function createSimulation(snapshot, seriesId) {
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
+    else if (c.yld?.on) vt = Math.min(vt * c.yld.ease, c.yld.cap || 1e9);
     vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || t - (c.rsT ?? -99) < 40 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 || t - (c.rsT ?? -99) < 8 ? 0.96 : 1);
     if(c.wetMap){
       // No extra adhesion. Raincraft affects the driver's margin, not the car.
@@ -1273,6 +1285,7 @@ function createSimulation(snapshot, seriesId) {
     if ((fl === 'yellow' || fl === 'dyellow') && c.queue && c.queue.gap < 50 * VL) vt = Math.min(vt, keep(c.queue, 12 * VL));
     else if (fl === 'red') vt = Math.min(vt, 22 * VS);
     else if (fl === 'sc' && c.queue) vt = Math.min(vt * 0.85, keep(c.queue, 16 * VL));
+    else if (c.mind && leader(c)) { const gap = wrapD(c.mind.s - c.s); if (gap > 0 && gap < 60 * VL) vt = Math.min(vt, keep({ u: c.mind.u, gap }, 10 * VL)); }   // team orders: lift in the tow
     A.off += clamp(A.tOff + push * 0.6 - A.off, -3.5 * SZ * dt, 3.5 * SZ * dt);
     const Ld = 7 * VL + c.u * 0.34, j = (i + Math.max(2, Math.round(Ld / ds))) % n;
     const lt = clamp(off[j] + A.off, -lim, lim);
@@ -1439,12 +1452,14 @@ function createSimulation(snapshot, seriesId) {
     }
     const lap1 = Math.min(a.lap, b.lap) <= 1 || R.t - (R.restart ? R.goT : -99) < 25 ? 0.15 : 0, diff = A - B, turn = turnOf(inc.idx), who = `${a.name} and ${b.name}`;
     const nfa = sub => { if (inc.announced) say(R, a.player ? a : b, 'nfa', 'No further action', sub, a.player ? b : a); };
-    if (Math.max(A, B) < ru.blameMin + lap1 || Math.abs(diff) < 0.3 + lap1) return nfa(`${turn}: ${note || who + ', racing incident'}`);
+    const file = (by, on, x) => R.clashes.push({ by: by.driver?.id, on: on.driver?.id, ...x });
+    if (Math.max(A, B) < ru.blameMin + lap1 || Math.abs(diff) < 0.3 + lap1) { const hurt = dmgSum(a) - inc.dA + dmgSum(b) - inc.dB; if (inc.vn > 4 * VS || hurt > 0.3 || a.out || b.out) file(a, b, { even: true, out: a.out || b.out, v: inc.vn / VS + hurt * 8 }); return nfa(`${turn}: ${note || who + ', racing incident'}`); }
     const f = diff > 0 ? a : b, v = f === a ? b : a, reason = (f === a ? why.a : why.b) || `Caused a collision with ${v.name}`, margin = Math.abs(diff);
     const dv = dmgSum(v) - (v === a ? inc.dA : inc.dB), spun = (v === a ? inc.mbA : inc.mbB) > 0.6, off = v === a ? inc.offA : inc.offB;
     const gained = (v === a ? inc.totA > inc.totB : inc.totB > inc.totA) && total(f) > total(v);
     const major = dv > 0.5 || v.dmg.off.some(Boolean) || spun || off || v.out;
     if (!major && !gained && dv < 0.15 && inc.vn < 5 * VS) return nfa(`${turn}: minor contact between ${who}`);
+    file(f, v, { out: !!v.out, major, v: inc.vn / VS + dv * 8 + (gained ? 3 : 0) });
     // the size of the penalty follows the consequence and how clear-cut the blame is
     const sec = v.out || (major && margin >= 0.6) ? ru.colMajor : major || gained ? ru.colMinor : 0;
     // one crash, one penalty: a second car collected in the same accident adds nothing
@@ -1481,7 +1496,7 @@ function createSimulation(snapshot, seriesId) {
     // a move already under way as the flag came out is allowed to finish
     if (c.yAhead && R.t - c.banT > 1.5) for (const o of c.yAhead) {
       if (o.out || o.gone || o.finished || o.pit?.phase || o.hz || total(o) > me - 1) continue;
-      if ((o.gb && o.gb.cars.includes(c)) || (o.gave && o.gave.cars.includes(c) && R.t - o.gave.t < 3)) continue;   // being given a place back
+      if (lets(o, c) || (o.gave && o.gave.cars.includes(c) && R.t - o.gave.t < 3)) continue;   // being given a place back
       if (c.gb) { if (!c.gb.cars.includes(o)) c.gb.cars.push(o); continue; }
       const turn = turnOf(c.idx);
       c.gb = { cars: [o], until: R.t + R.rules.giveBack, turn, why };
@@ -1561,7 +1576,7 @@ function createSimulation(snapshot, seriesId) {
       c.flag = f; c.queue = null;
       if (f !== 'green' && f !== 'red' && !c.out && !c.hz) {
         let gap = 1e9, q = null;
-        for (const o of run || (run = R.cars.filter(c => !c.gone && !c.out && !c.finished && !c.pit?.phase))) { if (o === c || o.hz || (o.gb && o.gb.cars.includes(c))) continue; const d = wrapD(o.s - c.s); if (d > 0 && d < gap) { gap = d; q = o; } }
+        for (const o of run || (run = R.cars.filter(c => !c.gone && !c.out && !c.finished && !c.pit?.phase))) { if (o === c || o.hz || lets(o, c)) continue; const d = wrapD(o.s - c.s); if (d > 0 && d < gap) { gap = d; q = o; } }
         const sc = F.sc;
         if (f === 'sc' && sc && sc.phase !== 'gone') { const d = wrapD(sc.s - c.s); if (d > 0 && d < gap) { gap = d; q = sc; } }
         if (q) c.queue = { u: q.u, gap };
@@ -1642,7 +1657,7 @@ function createSimulation(snapshot, seriesId) {
       c.in.thr = c.in.brk = 0; c.hold = !R.rolling; c.holdT = 0; c.ers.start = true; c.ers.otOn = false;
       if (!R.rolling) delete c.roll;
       c.dmg = newDmg();   // repairs are allowed under a red flag (a displaced kart fairing still counts at the finish)
-      c.exc = null; c.gb = null; c.hist = []; c.histT = 0; c.scq = false; c.stuck = 0; c.wrong = 0; c.fresh = true; c.lapInv = false; c.sm = false; c.drsZone = -1; c.yAhead = null; c.scPass = 0; c.flag = "green"; c.queue = null;
+      c.exc = null; c.gb = null; c.yld = null; c.hist = []; c.histT = 0; c.scq = false; c.stuck = 0; c.wrong = 0; c.fresh = true; c.lapInv = false; c.sm = false; c.drsZone = -1; c.yAhead = null; c.scPass = 0; c.flag = "green"; c.queue = null;
       if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
       if (c.ai) { c.ai.off = c.ai.tOff = c.lat - T.off[c.idx]; c.ai.pt = 0; c.ai.mode = 'line'; c.ai.stuckT = 0; }
     });
@@ -1656,6 +1671,216 @@ function createSimulation(snapshot, seriesId) {
     if (!R.restart) R.t = 0;
     R.goT = R.t;
     for (const c of R.cars) { if (R.restart && !c.gone) { c.rsT = R.t; c.lapStart = R.t; } }
+  }
+
+  // ---------- Team orders ----------
+  // The career hands a race a brief: plain data on how each garage stands (how far the wall favours each car, what is at
+  // stake for each driver, what they think of each other, what they have been promised). Without a brief, as in Quick Race,
+  // none of this runs and a race is the same as before. The pit walls look at their own cars twice a second. A call is a
+  // small state machine: open, then done, late, passed (the car went by without help), refused or void. A swap can carry a
+  // deal: the place comes back if the car let through cannot catch the one ahead. That second call is made near the end.
+  const lapsRun = c => (total(c) - T.len) / T.len, toGo = (R, c) => R.laps - lapsRun(c);
+  // seconds between two cars at the lap's average speed; the speed of the moment makes a close car look far off in a hairpin
+  const apart = (a, b) => (total(a) - total(b)) / T.len * (b.prof.est || 80);
+  const calm = (R, c) => (!c.flag || c.flag === 'green') && !R.fl.sc && !R.fl.red;
+  // what a place is worth to the driver who would lose it: a win, the podium, points, nothing much
+  const placeWorth = pos => pos <= 1 ? 1 : pos <= 3 ? 0.8 : pos === 4 ? 0.5 : pos <= 10 ? 0.35 : 0.1;
+  // How much the wall wants car b ahead of car a: a title at stake, the number one's car, or simply more pace behind.
+  function wallWants(brief, g, a, b, reach, pace) {
+    const t = brief.teams[g.id], x = brief.drivers[a], y = brief.drivers[b];
+    const title = (y.stake - x.stake) * 64, status = ((t.lean[b] || 0) - (t.lean[a] || 0)) * 0.21 + (x.soft || 0) * 2.4, speed = pace * 24 + reach * 14;   // a driver who always says yes gets asked
+    const v = title + status + speed + (g.luck - 0.5) * 24;
+    return { v: t.keep[a] ? -99 : v, bar: 48 - (t.authority - 65) * 0.3 + (t.fair - 60) * 0.06,
+      why: title >= 18 && title >= status ? 'title' : status >= 13 ? 'status' : 'pace' };
+  }
+  // Will a driver do as asked? Professionalism, faith in the team and loyalty against ego, their own title and the place itself.
+  function orderWill(d, t, x) {
+    const v = d.pro * 0.5 + d.faith * 0.22 + d.loy * 0.12 + x.view * 0.14 + t.authority * 0.16 - d.ego * 0.42 - d.stake * (x.giving ? 19 : 34) - x.worth * 14 +
+      (x.back ? 6 + (t.word - 70) * 0.08 : 0) - (x.giving ? 7 : 0) + (x.roll - 0.5) * 34;
+    return v >= 44 ? 'obey' : v >= 34 ? 'late' : 'refuse';
+  }
+  function openWall(R, brief, seed) {
+    const by = new Map(R.cars.map(c => [c.driver.id, c]));
+    // drivers with a history race each other harder
+    for (const [k, h] of Object.entries(brief.heat || {})) {
+      const [a, b] = k.split('|').map(id => by.get(id));
+      if (a && b) { (a.feud ||= new Map()).set(b, h / 100); (b.feud ||= new Map()).set(a, h / 100); }
+    }
+    for (const c of R.cars) {
+      const d = brief.drivers[c.driver.id]; if (!d || !c.ai) continue;
+      // a settled engineer keeps a driver tidy; a driver who has been got at makes a few more mistakes
+      c.ai.cons = clamp(c.ai.cons + (d.crew - 55) * 0.0006 - (d.rattled ? 0.05 : 0), 0.6, 0.995);
+    }
+    const garages = Object.entries(brief.teams).map(([id, t]) => ({ id, t, cars: R.cars.filter(c => c.team.id === id),
+      close: 0, used: false, held: false, order: null, deal: null, luck: sh(seed + '/wall/' + id) })).filter(g => g.cars.length > 1);
+    R.wall = { brief, seed, garages, list: [], serial: 0, clock: 0, clash: null };
+    // First call on strategy. The preferred car gets the sharper crew and the stop it wants; a team-mate planning the same
+    // lap moves, rather than waiting behind it in the pit lane.
+    for (const g of garages) {
+      const lean = c => g.t.lean[c.driver.id] || 0, order = g.cars.slice().sort((a, b) => lean(b) - lean(a)), first = order[0];
+      for (const c of order) c.crew = clamp(lean(c) * 0.0007, -0.05, 0.05);
+      if (!first.pit || lean(first) < 14) continue;
+      const taken = new Set(first.pit.plan.map(s => s.lap));
+      for (const c of order.slice(1)) for (const s of c.pit.plan) {
+        if (!taken.has(s.lap)) continue;
+        if (c.player) { R.wall.clash = { lap: s.lap, by: first }; continue; }
+        const free = l => l > 0 && l < R.laps && !taken.has(l) && !c.pit.plan.some(o => o !== s && Math.abs(o.lap - l) < 1);
+        const lap = [s.lap + 1, s.lap - 1].find(free); if (lap) s.lap = lap;
+        c.pit.plan.sort((a, b) => a.lap - b.lap); c.pit.call = c.pit.plan[0]?.lap === 1; c.pit.next = c.pit.plan[0]?.compound || 'S';
+      }
+    }
+  }
+  function issueOrder(R, g, k, from, to, x) {
+    const w = R.wall, t = g.t, d = w.brief.drivers[from.driver.id], key = w.seed + '/' + g.id + '/' + k + '/' + from.driver.id;
+    const lapT = from.prof.est || 80, pos = 1 + R.cars.reduce((n, c) => n + (c !== from && !c.gone && !c.out && total(c) > total(from) ? 1 : 0), 0);
+    const o = { id: ++w.serial, k, team: g.id, from, to, t: R.t, lap: Math.max(1, from.lap), pos, until: Infinity, state: 'open',
+      reply: null, asked: null, granted: false, deal: null, extra: null, why: null, target: null, ahead: null, parent: null, back: null, will: null, at: 0, ...x };
+    if (!from.player) {
+      o.will = orderWill(d, t, { view: t.views[from.driver.id + '>' + to.driver.id] ?? 50, worth: placeWorth(k === 'hold' ? pos - 1 : pos), back: o.deal === 'back', giving: k === 'return', roll: sh(key) });
+      o.at = R.t + (o.will === 'late' ? lapT * (k === 'return' ? 0.1 + 0.12 * sh(key + '/late') : 0.22 + 0.2 * sh(key + '/late')) : 2 + 3 * sh(key + '/act'));
+      // a driver with standing asks for something in return, and usually gets it
+      if (k === 'swap' && o.will !== 'refuse' && d.ego >= 72 && d.trust >= 56 && sh(key + '/ask') < 0.5) { o.asked = o.deal || !o.ahead ? 'favour' : 'back'; o.granted = sh(key + '/grant') < orderOdds(R, o); if (o.granted) grantOrder(o); }
+    }
+    g.order = o; w.list.push(o);
+    if (k === 'hold' && !from.player && o.will !== 'refuse') from.mind = to;
+    R.events.push({ type: 'order', what: 'call', order: o });
+    return o;
+  }
+  // the chance the wall agrees to a condition: easier for a trusted driver, a fair team and a tactical swap
+  function orderOdds(R, o) {
+    const g = R.wall.brief.teams[o.team], d = R.wall.brief.drivers[o.from.driver.id];
+    return clamp((o.k === 'return' ? 0.12 : 0.4) + (d.trust - 55) * 0.009 + (g.fair - 60) * 0.005 - (g.authority - 65) * 0.005 + (o.why === 'pace' ? 0.16 : 0) + (g.lean[o.from.driver.id] || 0) * 0.002, 0.05, 0.93);
+  }
+  function grantOrder(o) { if (o.asked === 'back') { o.deal = 'back'; o.target = o.ahead; } else o.extra = o.asked; }
+  // The player's answer: 'obey', 'ignore', or 'ask' once for a condition. Asking keeps the call open.
+  function orderReply(R, id, reply) {
+    const o = R.wall?.list.find(q => q.id === id);
+    if (!o || o.state !== 'open' || !o.from.player || !['obey', 'ask', 'ignore'].includes(reply)) return null;
+    if (reply === 'ask') {
+      if (o.asked || o.k === 'hold') return null;
+      o.asked = o.k === 'return' ? 'keep' : o.deal === 'back' || !o.ahead ? 'favour' : 'back';
+      o.granted = sh(R.wall.seed + '/' + o.team + '/grant/' + o.from.driver.id + o.k) < orderOdds(R, o);
+      if (o.granted) grantOrder(o);
+      R.events.push({ type: 'order', what: o.granted ? 'granted' : 'denied', order: o });
+      if (o.granted && o.k === 'return') closeOrder(R, R.wall.garages.find(g => g.order === o), 'excused');
+      return o;
+    }
+    o.reply = reply; o.said = R.t;
+    // an AI car will not hang back behind someone who has agreed to move over
+    o.from.yld = reply === 'obey' && o.k !== 'hold' ? { to: o.to, on: true, ease: 1 } : null;
+    R.events.push({ type: 'order', what: reply, order: o });
+    return o;
+  }
+  function closeOrder(R, g, state) {
+    const o = g.order; g.order = null; g.close = 0;
+    o.state = state; o.end = R.t; o.from.yld = null;
+    if (o.k !== 'hold' || state !== 'done') o.from.mind = null;
+    const through = state === 'done' || state === 'late' || state === 'passed';
+    if (o.k === 'swap' && through && o.deal === 'back') { o.back = 'open'; g.deal = o; }
+    if (o.k === 'swap' && through && !o.from.player) { o.from.mind = o.to; g.rest = { car: o.from, t: o.deal === 'back' ? Infinity : R.t + (o.from.prof.est || 80) * 0.7 }; }
+    if (o.k === 'return') o.parent.back = state === 'passed' ? 'taken' : through ? 'given' : state === 'void' ? 'lost' : state === 'excused' ? 'excused' : 'refused';
+    R.events.push({ type: 'order', what: state, order: o });
+  }
+  // an open call: ease off to let the other car by, notice when it is done, and when time has run out
+  function followOrder(R, g) {
+    const o = g.order, a = o.from, b = o.to, gap = total(a) - total(b);
+    if (a.out || b.out || a.gone || b.gone) return closeOrder(R, g, 'void');
+    if (o.k === 'hold') {   // a is the car behind, told to stay there
+      if (gap > 2) return closeOrder(R, g, b.hz || b.pit?.phase || b.finished ? 'void' : 'refused');
+      if (a.finished || b.finished) closeOrder(R, g, 'done');
+      return;
+    }
+    if (gap < -2) return closeOrder(R, g, o.will === 'refuse' || o.reply === 'ignore' ? 'passed' : o.will === 'late' ? 'late' : 'done');
+    // a car that did ease off is not to blame if the other never came by
+    if (a.finished || b.finished || R.t > o.until) return closeOrder(R, g, !a.player && o.will !== 'refuse' && o.said ? 'void' : 'refused');
+    if (a.pit?.phase || b.pit?.phase) return closeOrder(R, g, 'void');   // the stops settle it
+    if (!calm(R, a) || !calm(R, b)) { o.until += 0.5; if (a.yld) a.yld.on = false; return; }
+    if (a.player) { if (a.yld) a.yld.on = true; if (apart(a, b) > 5) closeOrder(R, g, 'void'); return; }
+    if (R.t < o.at) return;
+    const back = o.k === 'return';
+    if (o.will === 'refuse') { if (!o.said) { o.said = R.t; R.events.push({ type: 'order', what: 'ignore', order: o }); } return; }
+    if (!o.said) { o.said = R.t; R.events.push({ type: 'order', what: 'obey', order: o }); }
+    if (apart(a, b) > (back ? 9 : 4)) return closeOrder(R, g, 'void');
+    a.yld = { to: b, on: true, ease: gap < 45 * VL ? 0.86 : back ? 0.8 : 0.95, cap: back && gap >= 45 * VL ? 60 * VS : 0 };   // well clear: lift on the straights too
+  }
+  // The second half of the deal: did the car let through catch its target, and if not, does the place come back? While one
+  // car has stopped and the other has not, their order on the road settles nothing, so the wall waits for both.
+  function dealTick(R, g) {
+    const o = g.deal, a = o.from, b = o.to, q = o.target, gap = total(b) - total(a), left = toGo(R, b), end = back => { o.back = back; g.deal = null; if (g.rest) g.rest.t = 0; R.events.push({ type: 'order', what: 'deal', order: o }); };
+    const stops = c => c.pit ? c.pit.history.length : 0, level = (x, y) => !x.pit?.phase && !y.pit?.phase && (stops(x) === stops(y) || left < 0.5);
+    if (a.out || b.out || a.gone || b.gone) return end('lost');
+    if (q && (q.out || q.gone || (total(b) > total(q) + 2 && level(b, q)))) return end('caught');
+    const settled = level(a, b);
+    if (!settled || b.hz || b.gb || b.surf >= 2) o.trouble = R.t;
+    // back in front without being asked: fine if the stops or a mistake did it, otherwise it is going back on the deal
+    if (gap < -2 && settled) return end(!a.player || R.t - (o.trouble ?? -99) < 15 ? 'even' : 'snatched');
+    if (a.finished || b.finished) return end('lost');
+    if (!settled || !calm(R, a) || !calm(R, b)) return;
+    const biting = q && (total(q) - total(b)) / Math.max(15, b.u) < 0.8;
+    if (left > clamp(0.1 * R.laps + 0.3 + apart(b, a) * 0.05, 0.5, 1.15) || (biting && left > 0.35)) return;   // sooner when there is a gap to give up
+    if (apart(b, a) > 6.5) return end('far');   // too far back for it to come back safely
+    g.deal = null; if (g.rest) g.rest.t = 0; issueOrder(R, g, 'return', b, a, { parent: o, why: o.why, target: q });
+  }
+  function considerOrder(R, g, order) {
+    const w = R.wall, run = order.filter(c => g.cars.includes(c));
+    let a = null, b = null, gap = 0;
+    for (let i = 0; i < run.length - 1 && !a; i++) { const t = (total(run[i]) - total(run[i + 1])) / Math.max(15, run[i + 1].u); if (t < 1.5 && !run[i].finished && !run[i + 1].finished) { a = run[i]; b = run[i + 1]; gap = t; } }
+    if (!a || a.pit?.phase || b.pit?.phase || a.pit?.call || b.pit?.call || !calm(R, a) || !calm(R, b) || a.gb || b.gb || R.t - R.goT < 20) { g.close = Math.max(0, g.close - 1); return; }
+    g.close = g.pair === b ? g.close + 0.5 : 0.5; g.pair = b;
+    const done = lapsRun(a), left = toGo(R, a), at = order.indexOf(a), q = order[at - 1], pos = at + 1;
+    if (!g.used && done >= Math.max(0.35, 0.18 * R.laps) && left >= Math.max(0.8, 0.2 * R.laps) && g.close >= 6) {
+      const ahead = q && q.team !== a.team && !q.pit?.phase ? (total(q) - total(a)) / Math.max(15, a.u) : 99, reach = clamp(1 - (ahead - 1) / 6, 0, 1);
+      const tyre = c => c.pit ? c.pit.grip * (c.dmg.fwL + c.dmg.fwR > 0.2 ? 0.96 : 1) : 1, pace = clamp(g.close / 30 + (tyre(b) - tyre(a)) * 5 + (b.pit && a.pit && b.pit.history.length > a.pit.history.length ? 0.2 : 0), 0, 1);
+      const x = wallWants(w.brief, g, a.driver.id, b.driver.id, reach, pace);
+      if (x.v > x.bar) {
+        g.used = true;
+        // chasing the car in front: the place comes back if it does not work out. Late in a title fight it is for good.
+        const deal = reach > 0 && (x.why === 'pace' || (x.why === 'title' ? !w.brief.decisive : g.t.fair >= 55)) ? 'back' : null;
+        issueOrder(R, g, 'swap', a, b, { why: x.why, deal, target: deal ? q : null, ahead: q && q.team !== a.team && !q.out ? q : null, until: R.t + Math.min(0.7, left * 0.5) * (a.prof.est || 80) });
+        return;
+      }
+    }
+    // the last lap: bring both cars home when the result is worth more than the fight
+    if (!g.held && left < 1.15 && left > 0.15 && gap < 1.1 && g.close >= 3 && pos <= 9) {
+      g.held = true;
+      const feud = a.feud?.get(b) || 0;
+      if (g.luck * 60 + (g.t.authority - 65) * 0.5 + feud * 45 + (pos <= 4 ? 14 : 0) > 44) issueOrder(R, g, 'hold', b, a, { why: feud > 0.5 ? 'feud' : 'points' });
+    }
+  }
+  function wallTick(R, dt) {
+    const w = R.wall;
+    if (R.mode !== 'race' || R.state !== 'run' || (w.clock -= dt) > 0) return;
+    w.clock = 0.5;
+    const order = R.cars.filter(c => !c.gone && !c.out).sort((a, b) => total(b) - total(a));
+    for (const g of w.garages) {
+      if (g.rest && R.t > g.rest.t) { if (g.rest.car.mind && !(g.order?.k === 'hold')) g.rest.car.mind = null; g.rest = null; }
+      if (g.order) followOrder(R, g);
+      else if (g.deal) dealTick(R, g);
+      else considerOrder(R, g, order);
+    }
+  }
+  // What the season keeps of it. A call still open when the player's race ends is judged where it stands.
+  function wallReport(R) {
+    if (!R.wall) return null;
+    for (const g of R.wall.garages) {
+      if (g.order) closeOrder(R, g, g.order.k === 'return' ? 'refused' : g.order.k === 'hold' ? 'done' : 'void');
+      if (g.deal) { g.deal.back = 'lost'; g.deal = null; }
+    }
+    return R.wall.list.filter(o => o.k !== 'return' && o.state !== 'void').map(o => ({ k: o.k, team: o.team, from: o.from.driver.id, to: o.to.driver.id,
+      why: o.why, deal: o.deal, extra: o.extra, asked: o.asked, end: o.state, reply: o.reply, back: o.back === 'open' ? 'lost' : o.back, lap: o.lap, pos: o.pos, tgt: o.target ? o.target.driver.id : null }));
+  }
+
+  // Contact the drivers will still be talking about on Monday: the worst of it for each pair, the heaviest few of the race,
+  // and any that involved the player
+  function contacts(R) {
+    const worst = new Map(), size = c => (c.out ? 60 : 0) + (c.major ? 20 : 0) + (c.even ? 0 : 3) + (c.v || 0), me = R.player?.driver?.id;
+    for (const c of R.clashes || []) {
+      if (!c.by || !c.on) continue;
+      const k = c.by < c.on ? c.by + '|' + c.on : c.on + '|' + c.by, old = worst.get(k);
+      if (!old || size(c) > size(old)) worst.set(k, c);
+    }
+    const list = [...worst.values()].sort((a, b) => size(b) - size(a)), own = c => c.by === me || c.on === me;
+    return list.filter(own).slice(0, 3).concat(list.filter(c => !own(c)).slice(0, 3)).map(c => ({ by: c.by, on: c.on, out: !!c.out, ...(c.even ? { even: true } : { major: !!c.major }) }));
   }
 
   // ---------- Timing and race control ----------
@@ -2261,9 +2486,9 @@ function createSimulation(snapshot, seriesId) {
     p.change=p.wing==='change'||(p.wing==='auto' && (D.lost.fwL || D.lost.fwR || D.fwL+D.fwR>=.22));
     // Reproducible variation per team, driver and visit, independent of rendering FPS.
     const key=R.pitSeed*17.3+c.id*47.9+p.history.length*7.1;
-    const roll=hash(key+.71), f=hash(key+12);
-    p.quality=roll<.16?'Quick':roll>.90?'Slow':'Clean';
-    p.tyreTime=roll<.16?1.82+.24*f:roll>.90?3.35+2.45*f:2.14+.65*f;
+    const roll=hash(key+.71), f=hash(key+12), sharp=c.crew||0;
+    p.quality=roll<.16+sharp?'Quick':roll>.90+sharp?'Slow':'Clean';
+    p.tyreTime=p.quality==='Quick'?1.82+.24*f:p.quality==='Slow'?3.35+2.45*f:2.14+.65*f;
     p.tyreTime*=SERIES.pitScale;
     p.service=p.tyreTime+(p.change?3.25*SERIES.pitScale:0);
     p.old=p.compound; p.elapsed=0;
@@ -2396,7 +2621,7 @@ function createSimulation(snapshot, seriesId) {
   function createRace(o, qualifyingRivals = null) {
     const osq = o.mode === 'osq', attract = o.mode === 'attract', race = o.mode === 'race' || attract || osq;
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
-      lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fl: { zones: [], outs: [], sc: null, red: null, onT: 0, nSC: 0, restarts: 0 }, goT: 0, restart: false, fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
+      lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], clashes: [], wall: null, rules: rulesFor(o), fl: { zones: [], outs: [], sc: null, red: null, onT: 0, nSC: 0, restarts: 0 }, goT: 0, restart: false, fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
     const rainy=(o.weather&&o.weather!=='dry')||weather.wet(o.strategy?.start)||
       (Array.isArray(o.strategy?.stops)&&o.strategy.stops.some(s=>weather.wet(s?.compound)));
     R.weather=rainy&&!attract?weather.init({...o,track:T.id},osq):null;
@@ -2429,7 +2654,9 @@ function createSimulation(snapshot, seriesId) {
     const rev = Math.min(SERIES.reverse, entries.length);
     if (R.format === 'sprint') entries.splice(0, rev, ...entries.slice(0, rev).reverse());
     entries.forEach((e, k) => {
-      const isP = e.di < 0, c = newCar(k, roster[isP ? out : e.di].name, e.team, fuel);
+      const isP = e.di < 0, c = newCar(k, roster[isP ? out : e.di].name, e.team, fuel), old = e.team.alt;
+      // Only one set of a new part arrived: the other car runs last week's specification. It is still the same garage.
+      if (old && old.seat === (isP ? seat : e.di % SEATS)) { c.P = carP(old, fuel); c.prof = profFor(old); c.oldSpec = old.part; }
       c.driver = roster[isP ? out : e.di]; c.num = c.driver.num; c.di = e.di;
       // A weak power unit occasionally needs a protective power reduction.
       // Key it by event and driver so a restart never rerolls the fault.
@@ -2468,6 +2695,7 @@ function createSimulation(snapshot, seriesId) {
       if (osq && !isP) qualifyingRivals.push(c);
       else R.cars.push(c);
     });
+    if (o.mode === 'race' && o.politics && !KART) openWall(R, o.politics, seed);
     return R;
   }
   function rollingStart(R, dt) {
@@ -2517,7 +2745,7 @@ function createSimulation(snapshot, seriesId) {
         if (d <= -6 * VL || d >= 80 * VL) continue;
         const dl = o.lat - c.lat, gap = Math.abs(dl);
         if (driving) {
-          if (d > 0 && d < 45 * VL && gap < 2.3 * SZ && d < bg && !(o.gb && o.gb.cars.includes(c) && gap > 0.8 * SZ)) { bg = d; blk = o; }
+          if (d > 0 && d < 45 * VL && gap < 2.3 * SZ && d < bg && !(gap > 0.8 * SZ && lets(o, c))) { bg = d; blk = o; }
           if (d < 6 * VL && gap < 3.2 * SZ) push += (dl > 0 ? -1 : 1) * (3.2 * SZ - gap);
         }
         // the tow; karts have no wings, so no dirty air either
@@ -2547,6 +2775,7 @@ function createSimulation(snapshot, seriesId) {
     }
     if (R.state === 'run' && R.incs.length) stewardIncidents(R);
     flagTick(R, dt);
+    if (R.wall) wallTick(R, dt);
     if (R.state === 'run') R.t += dt;
   }
   const total = c => c.lap * T.len + c.s;
@@ -2557,7 +2786,7 @@ function createSimulation(snapshot, seriesId) {
   // Workers receive the already sampled circuit and pace profiles. No network,
   // renderer or Three.js dependency is needed to drive the qualifying laps.
   function qualifyingSnapshot(options) {
-    const maps=Object.fromEntries(raceTeams(options).map(t=>[t.id,profFor(t)]));
+    const maps=Object.fromEntries(raceTeams(options).flatMap(t=>t.alt?[t,t.alt]:[t]).map(t=>[t.id,profFor(t)]));
     const {w, profile, ...track} = T;
     return {track, profiles:maps, series:SERIES.id};
   }
@@ -2597,6 +2826,25 @@ function createSimulation(snapshot, seriesId) {
     }
     return {rows:qualifyingOrder(rows), replay};
   }
+  // ---------- Race engineers ----------
+  // One for each car, so team-mates never share a voice on the radio. Read is how early they trust a forecast, strategy how
+  // well they judge a stop. The junior teams share a pool of names, spread so that nobody works for two cars in a series.
+  const CREWS = {
+    mercedeez: [['Alex Ward', 92, 91], ['Robin Hale', 84, 86]], ferrarei: [['Luca Bassi', 83, 76], ['Dario Conti', 78, 81]], redbulb: [['Erin Beck', 90, 94], ['Jonas Krol', 80, 79]],
+    mclaran: [['Sam Mercer', 93, 87], ['Priya Nair', 88, 92]], racingbulbs: [['Marco Riva', 79, 75], ['Chiara Sarti', 73, 80]], alpain: [['Camille Rey', 74, 71], ['Louis Perrin', 70, 75]],
+    haaz: [['Jess Cole', 76, 80], ['Dan Whitlock', 78, 70]], oddi: [['Felix Haas', 78, 73], ['Nora Stein', 82, 77]], willyams: [['Ben Walsh', 85, 82], ['Holly Marsh', 79, 84]],
+    faston: [['Eva Cruz', 86, 84], ['Gareth Lyle', 81, 74]], calidac: [['Nico West', 72, 69], ['Tessa Boyd', 75, 73]]
+  };
+  const POOL = ['Eli Park', 'Noah Bell', 'Iris Meier', 'Anna Serra', 'Joe Hill', 'Lena Falk', 'Owen Frost', 'Theo Moss', 'Rae Ellis', 'Elio Costa', 'Finn Rose', 'Ren Ito', 'Stef Martin', 'Max Ross',
+    'Kit Scott', 'Ari Chen', 'Ines Vidal', 'Jules Roy', 'Mara Webb', 'Evan Cole', 'Alex Silva', 'Dana Flynn', 'Oscar Lund', 'Petra Novak', 'Hugo Blanc', 'Samir Rao', 'Greta Olsen', 'Milo Grant',
+    'Tara Quinn', 'Leo Fabbri', 'Nadia Wolf', 'Callum Reid', 'Yuki Mori'];
+  function crewFor(team, seat = 0) {
+    const i = Math.max(0, seat | 0), id = 'eng/' + team + '/' + i;
+    if (CREWS[team]) { const [name, read, strategy] = CREWS[team][i] || CREWS[team][0]; return { id, team, name, read, strategy }; }
+    const s = ['f2', 'f3', 'kart'].find(k => LADDER[k].some(t => t.id === team)) || 'f2', at = Math.max(0, LADDER[s].findIndex(t => t.id === team)), ix = at + (s === 'f3' ? 11 : 0) + i * LADDER[s].length;
+    return { id, team, name: POOL[ix % POOL.length], read: 65 + (ix * 17 + 15) % 21, strategy: 63 + (ix * 13 + 12) % 22 };
+  }
+
   // ---------- Career: a single driver and market across all four championships ----------
   // Plain data in, plain data out (no DOM, no storage) so it runs in Node and can grow later:
   // contracts, R&D and budgets can hang off the same save. v is the save format version.
@@ -2608,7 +2856,7 @@ function createSimulation(snapshot, seriesId) {
     'Estonia', 'Finland', 'France', 'Germany', 'Hungary', 'India', 'Ireland', 'Italy', 'Japan', 'Malaysia', 'Mexico', 'Monaco', 'Netherlands',
     'New Zealand', 'Norway', 'Poland', 'Portugal', 'South Africa', 'South Korea', 'Spain', 'Sweden', 'Switzerland', 'Thailand', 'United States', 'Venezuela'];
   const PERF = ['pace', 'qualifying', 'racecraft', 'consistency', 'tyres', 'starts', 'experience'];
-  const ROOKIE = { pace: 72, qualifying: 71, racecraft: 68, consistency: 66, tyres: 68, starts: 70, experience: 10, feedback: 58, aggression: 60, ambition: 82, loyalty: 60, adaptability: 72 };
+  const ROOKIE = { pace: 72, qualifying: 71, racecraft: 68, consistency: 66, tyres: 68, starts: 70, experience: 10, feedback: 58, aggression: 60, ambition: 82, loyalty: 60, adaptability: 72, professionalism: 65, ego: 52 };
   const overallF = p => Object.entries(weights).reduce((n, [key, w]) => n + p[key] * w, 0) / 100;
   // teams from the fastest car to the slowest on the current circuit
   const carOrder = () => TEAMS.slice().sort((a, b) => profFor(a).est - profFor(b).est).map(t => t.id);
@@ -2777,8 +3025,9 @@ function createSimulation(snapshot, seriesId) {
       if (C.market?.reserve) return null;
       if(C.series!==SID || (R.series && R.series!==SID) || (JR && R.format!==career.format(C))) return null;
       const order=SID==='f1' && R.player.team.specKey ?
-        [...new Map(R.cars.map(c=>[c.team.id,c.prof.est])).entries()].sort((a,b)=>a[1]-b[1]).map(row=>row[0]):carOrder();
-      const entry = { season:C.season,round:C.round,order,track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps };
+        [...new Map(R.cars.map(c=>[c.team.id,profFor(c.team).est])).entries()].sort((a,b)=>a[1]-b[1]).map(row=>row[0]):carOrder();
+      const entry = { season:C.season,round:C.round,order,track:career.trackOf(C),rows:career.classify(R),format:R.format||null,laps:R.laps,
+        orders:wallReport(R)||[],clashes:contacts(R),...(R.heed?{heed:R.heed.slice()}:{}) };
       if(SID!=='f1') scoreJunior(C,entry,R);
       C.results.push(entry); C.round++;
       career.rate(C, entry);
@@ -2786,7 +3035,9 @@ function createSimulation(snapshot, seriesId) {
         archive.capture(C,C.series,entry,C.round-1);
         reviewBacking(C,entry);
         career.market.background(C);
+        career.politics.round(C,entry,C.series);
         career.market.press.junior(C,entry);
+        career.politics.tell(C,C.series);
       } else if(C.market) career.market.finishRound(C, entry);
       return entry;
     },
@@ -2847,7 +3098,7 @@ function createSimulation(snapshot, seriesId) {
       if (C.market) career.market.close(C);
       C.season++; C.round = 0; C.results = [];
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
-      return archive.start(career.market.press.start(C));
+      return archive.start(career.politics.start(career.market.press.start(C)));
     },
     // a stored save, checked before use; anything unreadable starts nothing rather than crashing
     load(data) {
@@ -3069,7 +3320,7 @@ function createSimulation(snapshot, seriesId) {
     }
     C.stints=s===SID?(C.stints||0)+1:0;
     C.season++;C.round=0;C.results=[];C.base=career.snap(C);
-    return archive.start(career.market.press.start(C));
+    return archive.start(career.politics.start(career.market.press.start(C)));
   }
 
 
@@ -3142,7 +3393,20 @@ function createSimulation(snapshot, seriesId) {
     function specs(C) {
       if(C.series!=='f1')return;
       const d=C.market.dev;
-      return teams.map(t=>({...t,...spec(d,d.teams[t.id]),specKey:[d.seed,d.year,d.round,t.id].join('/')}));
+      return teams.map(t=>{
+        const own=d.teams[t.id],key=[d.seed,d.year,d.round,t.id].join('/'),old=waiting(d,own);
+        return {...t,...spec(d,own),specKey:key,...(old?{alt:{...t,...spec(d,old),id:t.id+'/old',seat:own.split.seat,part:own.split.part,specKey:key+'/old'}}:{})};
+      });
+    }
+    // A new part can arrive one set at a time. The other seat keeps the previous specification for one race.
+    const waiting=(d,t)=>t.split?.at===d.round+1?{...t,car:t.split.car}:null;
+    function late(d,track) {
+      const out={};
+      for(const t of Object.values(d.teams)) {
+        const old=waiting(d,t);
+        if(old)out[t.id]={seat:t.split.seat,part:t.split.part,score:score(d,old,track)};
+      }
+      return out;
     }
     function order(C,track) {
       return table(C.market.dev,track).map(o=>o.id);
@@ -3212,7 +3476,7 @@ function createSimulation(snapshot, seriesId) {
         return;
       }
       const actual=p.planned*(p.retest?.7:roll('track')<.2?.32:.82+roll('spread')*.42);
-      const before=t.car[i]; t.car[i]=rating(before+actual);
+      const before=t.car[i],was=t.car.slice(); t.car[i]=rating(before+actual);
       let detail=fields[i]+' +'+(t.car[i]-before).toFixed(1)+' / +'+p.planned.toFixed(1)+' planned';
       if(p.big && i<3 && roll('cost')<.55) {
         const j=[1,0,5][i],loss=round(actual*(.10+.14*roll('trade')));
@@ -3221,6 +3485,7 @@ function createSimulation(snapshot, seriesId) {
       }
       t.fitted++;
       event(d,at,t.id,'Factory',p.name,detail+tax,actual<p.planned*.62?'Below target':'Fitted');
+      return {name:p.name,big:p.big,field:i,before:was};
     }
     function prefer(C,field) {
       if(C.series!=='f1'||C.market.reserve||!Number.isInteger(field)||field< -1||field>=fields.length)return false;
@@ -3239,7 +3504,7 @@ function createSimulation(snapshot, seriesId) {
       t.winter=round(budget*(.20+.24*ph[3]+(reset?.19:0)+noise(d,t.id,'share')*.07));
       t.funds=round(budget-t.winter);t.spent=0;
       t.stop=clamp(Math.round(10-ph[3]*2-(reset?2:0)+noise(d,t.id,'stop')*2),5,10);
-      delete t.review;
+      delete t.review;delete t.split;
       t.startCar=t.car.slice();t.queue=[];t.serial=0;t.request=-1;t.failed=0;t.fitted=0;
       commission(d,t,0);commission(d,t,0);
     }
@@ -3442,7 +3707,11 @@ function createSimulation(snapshot, seriesId) {
       if(at===12)return;
       for(const p of unitList(d))supplyParts(d,p,at+1);
       for(const t of Object.values(d.teams)) {
-        while(t.queue[0]?.due<=at+1)deliver(d,t,at+1);
+        delete t.split;
+        while(t.queue[0]?.due<=at+1) {
+          const part=deliver(d,t,at+1);
+          if(part)career.politics.share(C,t,part,at+1);
+        }
         t.feedback=feedback(C,t.id);
         commission(d,t,at);
       }
@@ -3501,7 +3770,7 @@ function createSimulation(snapshot, seriesId) {
           (d.history[0].units[ids.indexOf(t.id)]!==t.pu?' integration.':' power.'),major?'Reset':'Launch');
       }
     }
-    return {setup,complete,winter,table,order,specs,spec,prefer,rules,allowance,fields,names,ids,puScore,isFrozen};
+    return {setup,complete,winter,table,order,specs,late,spec,prefer,rules,allowance,fields,names,ids,puScore,isFrozen};
   }
   const development=career.development=makeDevelopment();
 
@@ -3675,7 +3944,7 @@ function createSimulation(snapshot, seriesId) {
       C.market.news.length = Math.min(160,C.market.news.length);
     };
     function setup(C,seed) {
-      if (C.market) {development.setup(C,seed);return archive.start(press.start(C));}
+      if (C.market) {development.setup(C,seed);return archive.start(politics.start(press.start(C)));}
       const m = C.market = {seed:C.name+'|'+C.driver.nation+'|'+C.team, grid:[], people:{}, signed:{}, offers:[], passed:{},
         news:[], juniors:{}, bridge:[], changes:0, reserve:false, serial:0, order:SID==='f1'?carOrder():orderFor('f1')};
       const mine = C.driver, slot = SID==='f1'?teamIds.indexOf(C.team)*2+C.seat:-1;
@@ -3698,13 +3967,13 @@ function createSimulation(snapshot, seriesId) {
         m.results=[];
         juniorGrid(C,SID,C.team,C.seat);
         development.setup(C,seed);
-        return archive.start(press.start(C));
+        return archive.start(politics.start(press.start(C)));
       }
       development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
       if (C.round >= 5) {archive.start(press.start(C));talks(C);}
-      return archive.start(press.start(C));
+      return archive.start(politics.start(press.start(C)));
     }
 
     // Only completed seasons are cached. Saves, reloading and a switch of
@@ -3941,13 +4210,13 @@ function createSimulation(snapshot, seriesId) {
       const garage=chemistry(C,p,t,other);
       const support=clamp(((m.press?.mood[p.series+'/'+p.name]??50)-50)*.018,-.75,.75);
       const study=m.scouts?.seats?.[slot]?.find(a=>a.id===p.id);
-      const familiarity=Math.min(1.7,(study?.looks||0)*.42);
+      const familiarity=Math.min(1.7,(study?.looks||0)*.42),human=politics.weigh(C,p,t,other,home);
       const score=worth+veteran*pol.experience*.012+(balance||0)+backing+continuity+tradition+fit+
         (link-55)*.056+(base.teamWants-50)*.045-expense-(junior?2:0)-(f.pressure||0)*.083+
-        support+garage*.21+familiarity-(1-ratio)*10;
+        support+garage*.21+familiarity+human.score-(1-ratio)*10;
       const blocked=role==='Support driver'&&p.ambition>=85&&p.overall>=87;
       const attraction=project.appeal*(.52+p.ambition*.007)+(project.change?(p.adaptability-75)*.09:0);
-      const desire=base.driverWants+(home?5:0)+(p.deal?0:24)+(tied?5:0)+garage+attraction-(blocked?15:0)-
+      const desire=base.driverWants+(home?5:0)+(p.deal?0:24)+(tied?5:0)+garage+attraction+human.desire-(blocked?15:0)-
         (1-ratio)*52+(home?-(f.pressure||0)*.38:0)+
         (!home&&p.deal?(prestige(C,t.id)-prestige(C,p.team))*(p.ambition-50)*.006-(p.loyalty-65)*.21+
           (f.pressure||0)*.31:0);
@@ -4320,6 +4589,7 @@ function createSimulation(snapshot, seriesId) {
       if (!freeSlot(C,i) || !available(C,p)) return false;
       m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
       if(offer.role)m.signed[i].role=offer.role;
+      politics.signed(C,i,p,offer);
       const contest=offer.rival?p.name+' chose '+t.name+' over '+offer.rival+' for '+(offer.preference==='higher salary'||offer.preference==='longer contract'?'a ':'')+offer.preference+'.':'';
       archive.sign(C,p,m.signed[i]);
       press.announcement(C,i,p,person(C,m.grid[i]),home?'renew':p.series==='f2'?'promote':'sign',
@@ -4451,6 +4721,7 @@ function createSimulation(snapshot, seriesId) {
         log(C,'Dismissal',t.id,t.name+' releases '+old.name,'Repeated results below target. '+p.name+(promoted?' steps up from F2':' takes over')+' from round '+(C.round+1)+'.');
         p.newNumber=true;
       }
+      politics.dropped(C,old,p,t.id);
       press.announcement(C,i,p,old,swap?'swap':'sacked',{destination:swap?teamAt(from).name:null,promoted});
       place(C,i,p,{end:y,basis:'Mid-season deal',pay});
       m.changes++; numberGrid(C);
@@ -4495,6 +4766,9 @@ function createSimulation(snapshot, seriesId) {
         if (ok && kind==='term') o.end++;
         if (ok && kind==='pay') o.pay=Math.round(o.pay*11.5)/10;
         o.counter=ok?(kind==='term'?'Extra season agreed.':'15% raise agreed.'):'Counter declined. Original terms stand.';
+      } else if (kind.startsWith('ask/')) {
+        // one promise per set of talks, on top of the one counter on length or pay
+        if(!politics.askClause(C,o,kind.slice(4)))return false;
       } else return false;
       if(kind==='pass'||kind==='sign')press.checkTips(C);
       return true;
@@ -4527,12 +4801,14 @@ function createSimulation(snapshot, seriesId) {
           log(C,'Retirement',p.team,p.name+' will retire','A seat opens for '+(year(C)+1)+' at '+teamAt(m.grid.indexOf(p.id)).name+'.');
         }
       }
+      politics.round(C,e);
       midSeason(C);
       if([3,5,7,9,11].includes(C.round))scout(C);
       if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
       development.complete(C);
       press.weekend(C,e,previous);
+      politics.tell(C);
     }
 
     // A released player can keep the same career, do reserve work and earn a return.
@@ -4552,14 +4828,16 @@ function createSimulation(snapshot, seriesId) {
       // Keep the distance between cars, including near ties, in simulated
       // races. Driver skill and weekend variance still matter in a tight field.
       const pace=development.table(m.dev,roundsF1[C.round]);
-      const index=Object.fromEntries(pace.map(x=>[x.id,x.score]));
+      const index=Object.fromEntries(pace.map(x=>[x.id,x.score])),late=development.late(m.dev,roundsF1[C.round]);
       m.order=pace.map(x=>x.id);
-      const ability=d=>index[d.team]*1.07+(d.overall-80)*.39;
+      const ability=d=>(late[d.team]?.seat===d.seat?late[d.team].score:index[d.team])*1.07+(d.overall-80)*.39;
       const list=grid(C).map(d=>({d,q:ability(d)+dice(C,'q'+C.round+d.id)*8}));
       list.sort((a,b)=>b.q-a.q).forEach((a,i)=>{a.grid=i+1; a.run=a.q*.52+ability(a.d)*.48+dice(C,'g'+C.round+a.d.id)*10;});
-      const rows=list.sort((a,b)=>b.run-a.run).map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
+      list.sort((a,b)=>b.run-a.run);
+      const staged=politics.stage(C,list);
+      const rows=list.map(({d,grid},i)=>({name:d.name,team:d.team,grid,pos:i+1,
         points:POINTS[i]||0,laps:C.laps,best:0,out:false,pen:0,player:false}));
-      const e={season:C.season,round:C.round,track:roundsF1[C.round],order:m.order,rows,simulated:true};
+      const e={season:C.season,round:C.round,track:roundsF1[C.round],order:m.order,rows,simulated:true,...staged};
       // Background races have no timed laps. Select a simulated fastest
       // driver from race pace without inventing a lap time or awarding points.
       const lap=d=>ability(d)+dice(C,'fastest/'+C.round+'/'+d.id)*12;
@@ -5110,16 +5388,1112 @@ function createSimulation(snapshot, seriesId) {
         const a=publish(C,'graduate','Juniors',team,who(p.id),{who:p.name,count,next:year(C)+1,academy:p.academy},44,'f3','Official');
         a.round=10;
       }
-      return {start,weekend,junior,announcement,checkTips,farewell,released,graduate};
+      return {start,weekend,junior,publish,announcement,checkTips,farewell,released,graduate};
     }
-    const press=makePress();
+    // ---------- Relationships and paddock politics ----------
+    // Everyone on a grid has a view of the people around them, 0 to 100 with 50 as neutral: the team principal, the race
+    // engineer, the team-mates and the rivals. Views are one-way, and only stored once something has moved them. Until then
+    // they come from character, contract and shared history. Your answers and an AI driver's answers run through the same
+    // functions, so a row over a team order at another team has the consequences it would have at yours.
+    // Every chance is keyed to the save, the season and the round. Opening a screen or reloading never rolls again.
+    function makePolitics() {
+      const P=C=>C.market.politics;
+      const tenth=x=>Math.round(x*10)/10||0, pair=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+      const bossOf=id=>'boss/'+id, crewOf=p=>crewFor(p.team,p.seat).id;
+      const field=(C,s)=>s==='f1'?grid(C):C.market.juniors[s];
+      const find=(C,id)=>{
+        let p=person(C,id);
+        for(const s of ['f2','f3','kart'])p||=C.market.juniors[s].find(p=>p.id===id);
+        return p;
+      };
+      const matesOf=(C,p)=>field(C,p.series||'f1').filter(d=>d.team===p.team&&d!==p&&d.id!==p.id);
+      const racing=C=>!C.market.reserve;
+      const mine=(C,p)=>p?.id===C.driver.id&&racing(C);
+      const club=id=>LADDER.f1.concat(LADDER.f2,LADDER.f3,LADDER.kart).find(t=>t.id===id);
+      // Luck belongs to the save: the same moment always falls the same way, however often it is loaded. A second career under
+      // the same name gets a paddock of its own.
+      const luck=(C,key)=>dice(C,(C.market.dev?.seed??'')+'/'+key), roll=(C,key)=>luck(C,'politics/'+C.series+C.round+'/'+key);
+      // Team principals: how hard an order is pressed, how even-handed the garage is, and what a promise is worth at first.
+      const tempers={mercedeez:[72,76,84],ferrarei:[74,60,64],redbulb:[91,27,62],mclaran:[58,95,88],racingbulbs:[70,62,70],
+        alpain:[87,36,52],haaz:[62,72,80],oddi:[66,77,86],willyams:[55,84,91],faston:[66,41,70],calidac:[60,68,76]};
+      const offices=new Map();
+      function office(id) {
+        if(!offices.has(id)) {
+          const [authority,fair,word]=tempers[id]||[50+Math.round(sh(id+'/authority')*38),42+Math.round(sh(id+'/fair')*48),56+Math.round(sh(id+'/word')*36)];
+          offices.set(id,{id:bossOf(id),team:id,name:club(id).boss,authority,fair,word});
+        }
+        return offices.get(id);
+      }
+      const wordOf=(C,id)=>P(C).word[id]??office(id).word;
+      // Histories the grid arrives with: heat, how much more or less each thinks of the other, and what it was about.
+      const lore={};
+      for(const [a,b,h,d,why] of [['rus','ver',52,-13,'duels'],['ham','ver',42,-8,'title'],['alo','ham',38,-4,'mates'],['nor','ver',36,-3,'title'],
+        ['lec','ver',24,2,'juniors'],['law','per',32,-9,'duels'],['nor','pia',30,0,'title'],['ant','rus',26,1,'title'],['ham','rus',14,5,'mates'],
+        ['bor','had',24,0,'juniors'],['ant','bea',18,7,'juniors'],['lec','sai',10,11,'mates'],['nor','sai',6,14,'mates'],['gas','lec',4,14,'juniors'],
+        ['alb','rus',6,13,'juniors'],['bot','ham',4,12,'mates'],['hul','bor',8,6,'mates'],['alo','str',8,7,'mates'],['col','gas',14,0,'mates']])
+        lore[pair(a,b)]=[h,d,why];
 
+      // ---------- Views, rivalries, character ----------
+      let ledger=null, tales=[], now=null;
+      // Run something and report what it moved, for the 'what changed' list under a decision.
+      function told(fn) {
+        const before=ledger; ledger=[];
+        try {
+          const result=fn(), seen=new Map();
+          for(const x of ledger) {
+            const k=[x.t,x.a,x.b,x.k].join('/'),old=seen.get(k);
+            if(old)old.to=x.to; else seen.set(k,{...x});
+          }
+          return {result,changes:[...seen.values()].filter(x=>x.from!==x.to||x.t==='trait'||x.t==='promise')};
+        } finally {ledger=before;}
+      }
+      // Grievances weigh on a view for years, fading each winter.
+      const weight=(C,m)=>m.w*.7**(year(C)-m.year);
+      // Reputation: how a driver deals with trouble follows them to every team. voice: takes it to the press, or keeps it in
+      // the room. yields: goes along with the team, or does not. roam: always half out of the door. A fifth fades each winter.
+      const NOREP={voice:0,yields:0,roam:0}, rep=(C,id)=>P(C).rep[id]||NOREP;
+      function regard(C,p,d) {
+        const x=P(C).rep[p.id]||={...NOREP};
+        for(const [k,v] of Object.entries(d)) {
+          const from=x[k];x[k]=+clamp(from+v,-6,6).toFixed(2)||0;
+          if(x[k]!==from)ledger?.push({t:'rep',a:p.id,k,from,to:x[k]});
+        }
+      }
+      const repute=(C,id)=>{
+        const r=rep(C,id);
+        return r.voice>=2.2?'outspoken':r.yields<=-2.2?'difficult':r.roam>=2.2?'restless':r.yields>=2.4?'loyal':r.voice<=-1.8?'discreet':'';
+      };
+      // A principal with a firm hand has no time for a driver who goes public. An even-handed one minds a good deal less.
+      const standing=(C,o,id)=>{const r=rep(C,id);return clamp(r.yields*1.3-r.roam*1.2+r.voice*((o.fair-62)*.03-(o.authority-60)*.05-.35),-12,10);};
+      function base(C,a,b,plain) {
+        let v=50;
+        if(a.startsWith('boss/')) {
+          const p=find(C,b); if(!p)return 50;
+          v=38+(p.links[a.slice(5)]??50)*.36+(p.professionalism-70)*.16+standing(C,office(a.slice(5)),b);
+        } else if(a.startsWith('eng/')) {
+          const p=find(C,b); if(!p)return 50;
+          v=54+(p.feedback-75)*.18+(p.professionalism-70)*.2-(p.ego-60)*.1+(sh(a+b)-.5)*22;
+        } else {
+          const p=find(C,a); if(!p)return 50;
+          if(b.startsWith('boss/'))v=46+(p.links[b.slice(5)]??50)*.26+(p.loyalty-70)*.14-(p.ego-60)*.08;
+          else if(b.startsWith('eng/'))return base(C,b,a,plain);
+          else {
+            const q=find(C,b); if(!q)return 50;
+            v=50+(sh(a+'>'+b)-.5)*10+(p.nation===q.nation?4:0)+(p.academyId===q.academyId&&p.academyId!=='independent'?3:0)+
+              past(C,lore[pair(a,b)]?.[1]||0)+(q.experience>=85&&p.experience<60?5:0)-Math.max(0,p.ego-70)*.12;
+          }
+        }
+        if(!plain)for(const m of P(C).marks)if(m.a===a&&m.b===b)v-=weight(C,m);
+        return clamp(tenth(v),4,92);
+      }
+      const view=(C,a,b)=>P(C).views[a+'>'+b]??base(C,a,b);
+      function nudge(C,a,b,d) {
+        if(!d||a===b)return 0;
+        const from=view(C,a,b);
+        // Trust is hard to finish building and quick to lose.
+        const to=tenth(clamp(from+d*clamp(d>0?(104-from)/54:(from+4)/54,.12,1.15),0,100));
+        if(to===from)return 0;
+        P(C).views[a+'>'+b]=to;
+        if(a.startsWith('boss/')) {
+          // The club remembers its principal's quarrels: the bond shown under team ties follows, more slowly.
+          const p=find(C,b),t=a.slice(5),step=Math.round((to-from)*.3);
+          if(step&&p?.links)p.links[t]=clamp((p.links[t]??50)+step,1,99);
+        }
+        ledger?.push({t:'view',a,b,from,to});
+        return to-from;
+      }
+      // old stories lose their edge a little every winter
+      const past=(C,x)=>x*.66**Math.max(0,year(C)-2027);
+      const heat=(C,a,b)=>P(C).heat[pair(a,b)]?.h??tenth(past(C,lore[pair(a,b)]?.[0]||0));
+      const reasons=(C,a,b)=>P(C).heat[pair(a,b)]?.why||(lore[pair(a,b)]?[{k:lore[pair(a,b)][2],year:2026,n:1}]:[]);
+      function stir(C,a,b,d,why) {
+        if(!d||a===b)return 0;
+        const k=pair(a,b),from=heat(C,a,b),x=P(C).heat[k]||={h:from,why:reasons(C,a,b).map(w=>({...w}))};
+        x.h=tenth(clamp(from+(d>0?d*clamp((108-from)/70,.15,1.25):d),0,100));
+        if(why&&d>0) {
+          const old=x.why.find(w=>w.k===why&&w.year===year(C));
+          if(old){old.n++;old.round=C.round;}
+          else {x.why.unshift({k:why,year:year(C),round:C.round,n:1});if(x.why.length>5)x.why.length=5;}
+        }
+        ledger?.push({t:'heat',a,b,from,to:x.h});
+        return x.h-from;
+      }
+      const mark=(C,a,b,k,w,d={})=>{
+        const all=P(C).marks;
+        all.unshift({a,b,k,w,year:year(C),round:C.round,...d});
+        if(all.length>90)all.length=90;
+      };
+      // Drivers become the way they behave. Small shifts add up in the save, the shown rating stays a whole number.
+      function drift(C,p,changes) {
+        const acc=P(C).drift[p.id]||={};
+        for(const [k,v] of Object.entries(changes)) {
+          const sum=(acc[k]||0)+v,step=Math.trunc(sum),from=p[k];
+          acc[k]=+(sum-step).toFixed(2);
+          if(step)p[k]=clamp(p[k]+step,5,99);
+          ledger?.push({t:'trait',a:p.id,k,from,to:p[k],d:v});
+        }
+      }
+      const mood=(C,p)=>C.market.press.mood[(p.series||'f1')+'/'+p.name]??50;
+      function cheer(C,p,d) {
+        const from=mood(C,p),to=clamp(Math.round(from+d),4,98);
+        C.market.press.mood[(p.series||'f1')+'/'+p.name]=to;
+        ledger?.push({t:'mood',a:p.id,from,to});
+      }
+      function character(p) {
+        const {aggression:a,ambition:m,professionalism:o,loyalty:l,ego:g}=p;
+        const sharp=g>=84&&o<72?'Maverick':g>=82?'Superstar':o>=88&&g<=56?'Model professional':a>=85&&o<72?'Firebrand':
+          l>=88&&g<=66?'Team player':m>=90&&l<76?'Careerist':g<=44?'Easy-going':m>=94?'Driven':o>=86?'Professional':
+          l>=88?'Loyalist':a>=85?'Fighter':g>=74?'Proud':'';
+        if(sharp)return sharp;
+        // Milder tempers, most of the junior grids, are known for whatever stands out most
+        const [k,v]=[['Professional',(o-74)/11],['Free spirit',(72-o)/11],['Proud',(g-64)/12],['Easy-going',(62-g)/12],['Loyalist',(l-78)/6.5],
+          ['Careerist',(77-l)/6.5],['Driven',(m-87)/6],['Fighter',(a-77)/8]].sort((x,y)=>y[1]-x[1])[0];
+        return v<.62?'Balanced':k;
+      }
+      const note=(C,k,a,b,team,d={})=>{
+        const all=P(C).log;
+        all.unshift({year:year(C),round:C.round,s:a?.series||'f1',k,who:a?.name||null,other:b?.name||null,team:team||null,...(mine(C,a)||mine(C,b)?{mine:true}:{}),...d});
+        if(all.length>140)all.length=140;
+      };
+      const tale=(k,p,team,f,priority,type='Report',section='Paddock')=>tales.push({k,p,team,f,priority,type,section});
+
+      // ---------- Who the garage works for ----------
+      // Lean runs from -100 to 100. Results, contract role, trust and talent set where it is heading, the principal's
+      // even-handedness decides how far it can go, and it moves over a few rounds rather than at once.
+      const lean=(C,id)=>P(C).lean[id]||0;
+      const shift=(C,p,d)=>{
+        const from=lean(C,p.id),others=matesOf(C,p),to=tenth(clamp(from+d,-100,100));
+        P(C).lean[p.id]=to;
+        for(const q of others)P(C).lean[q.id]=tenth(clamp(lean(C,q.id)-(to-from)/others.length,-100,100));
+        ledger?.push({t:'lean',a:p.id,from,to});
+      };
+      const seniority=r=>({'Lead driver':10,'Development leader':5,'Race winner':3,'Support driver':-8,'Young challenger':-3,'Academy prospect':-2})[r]||0;
+      function favour(C,s,opening) {
+        const pts=new Map(opening?[]:career.standings(C).map(d=>[d.name,d.points]));
+        for(const t of LADDER[s]) {
+          const ds=field(C,s).filter(p=>p.team===t.id),o=office(t.id),sum=ds.reduce((n,p)=>n+(pts.get(p.name)||0),0);
+          const raw=ds.map(p=>p.overall*1.4+(pts.get(p.name)||0)/Math.max(14,sum)*13*ds.length+(view(C,o.id,p.id)-60)*.5+seniority(p.deal?.role)+(vow(C,p,'lead')?10:0));
+          const mean=raw.reduce((a,b)=>a+b,0)/ds.length,k=1.8*(1.35-o.fair/100),key=ds.map(p=>p.id).join();
+          const settled=P(C).pairs[t.id]===key;
+          P(C).pairs[t.id]=key;
+          ds.forEach((p,i)=>{
+            const goal=clamp((raw[i]-mean)*k,-100,100),from=lean(C,p.id),to=tenth(settled?from+(goal-from)*.26:goal);
+            P(C).lean[p.id]=to;
+            if(settled&&from<38&&to>=38&&now)now.leaders.push(p);
+          });
+        }
+      }
+
+      // ---------- Promises ----------
+      // lead: number one status. equal: the same treatment. parts: new parts first. car: a car this good by round 8.
+      // exit: free to go if the car falls short. Between contracts a principal can also promise the next new part (upgrade),
+      // the next call on the road (favour) or no more orders (noorders).
+      const vow=(C,p,kind)=>P(C).promises.find(q=>q.state==='open'&&q.to===p.id&&q.kind===kind&&q.team===p.team&&q.start<=year(C));
+      // Breaking a promise to a driver who will talk about it costs more than breaking one to a driver who never does.
+      const honour=(C,id,to)=>clamp(.12+wordOf(C,id)*.0072+office(id).fair*.0022+clamp(rep(C,to).voice*.03-Math.max(0,rep(C,to).yields)*.02,-.09,.12),.1,.96);
+      function pledge(C,kind,team,p,via,x={}) {
+        const all=P(C).promises,old=all.find(q=>q.state==='open'&&q.to===p.id&&q.kind===kind&&q.team===team);
+        const end=x.end??year(C);
+        if(old){old.end=Math.max(old.end,end);return old;}
+        const q={id:++P(C).serial,kind,team,to:p.id,via,s:p.series||'f1',start:x.start??year(C),end,year:year(C),round:C.round,state:'open',slips:0,...(x.goal?{goal:x.goal}:{})};
+        all.unshift(q);
+        for(let i=all.length-1;i>=0&&all.length>110;i--)if(all[i].state!=='open')all.splice(i,1);
+        ledger?.push({t:'promise',a:p.id,k:kind,from:0,to:1});
+        return q;
+      }
+      function settle(C,q,kept,why=null) {
+        if(q.state!=='open')return;
+        const p=find(C,q.to),w=P(C).word,o=office(q.team),from=wordOf(C,q.team);
+        q.state=kept?'kept':'broken';q.closed={year:year(C),round:C.round,...(why?{why}:{})};
+        if(!p)return;
+        w[q.team]=tenth(clamp(from+(kept?2.5:q.via==='contract'?-10:-6),6,97));
+        ledger?.push({t:'word',a:o.id,from,to:w[q.team]});
+        const about={kind:q.kind,...(q.goal?{goal:q.goal}:{})};
+        if(kept) {nudge(C,p.id,o.id,5);note(C,'promiseKept',p,null,q.team,about);return;}
+        nudge(C,p.id,o.id,-({lead:16,car:9,exit:18,parts:10,equal:12,noorders:12}[q.kind]||8));
+        mark(C,p.id,o.id,'promise',7,{kind:q.kind});
+        note(C,'promiseBroken',p,null,q.team,about);
+        grievance(C,p,{cause:'promise',...about,team:q.team,...(why?{why}:{})});
+      }
+      // What a driver of this character asks for at the table. The promise is the team's to keep.
+      function clauseFor(C,p,t,role,years,key) {
+        const o=office(t.id),rank=development.table(C.market.dev).findIndex(x=>x.id===t.id)+1,mate=field(C,'f1').find(d=>d.team===t.id&&d.id!==p.id);
+        const list=[['lead',p.ego*.62+p.ambition*.25-44-(o.fair>85?60:0)+({'Lead driver':20,'Development leader':14}[role]||-14)-(mate&&mate.overall>p.overall+2?16:0)],
+          ['equal',26+(80-p.ego)*.3+(o.fair-60)*.3+(role==='Equal partner'?26:0)-(role==='Lead driver'?20:0)],
+          ['parts',12+(p.feedback-75)*.5+(p.experience-60)*.1],['car',rank>3?(p.ambition-72)*.9+rank*1.6:-9],
+          ['exit',years>1?(84-p.loyalty)*1.1+(p.ambition-80)*.6:-9],[null,34]];
+        const w=list.map(([k,v])=>[k,Math.max(0,v)]),sum=w.reduce((n,[,v])=>n+v,0);
+        let x=luck(C,'clause/'+key)*sum;
+        for(const [k,v] of w)if((x-=v)<0)return k&&{kind:k,...goalFor(k,rank)};
+        return null;
+      }
+      const goalFor=(kind,rank)=>kind==='car'?{goal:Math.max(2,rank-1)}:kind==='exit'?{goal:Math.min(10,rank+1)}:{};
+      // The odds on each promise in your own talks. A principal with a loose tongue agrees more easily.
+      function clauses(C,o) {
+        const t=TEAMS_F1.find(t=>t.id===o.team),b=office(t.id),rank=development.table(C.market.dev).findIndex(x=>x.id===t.id)+1;
+        const other=partner(C,o.slot),better=other&&other.overall>C.driver.overall+2,easy=(78-wordOf(C,t.id))*.006,m=clamp(o.margin,-4,14)*.022;
+        const odds={lead:(['Lead driver','Development leader'].includes(o.role)?.6:.2)*(b.fair>85?.25:1)-(better?.16:0)+m+easy,equal:.42+(b.fair-60)*.007+m,
+          parts:.36-(better?.12:0)+m+easy,car:rank>3?.5+m*.5+easy*1.4:0,exit:o.end>o.start?.3+m+(b.word-70)*.003:0};
+        return Object.entries(odds).filter(([,v])=>v>0).map(([kind,v])=>({kind,chance:clamp(v,.05,.92),...goalFor(kind,rank)}));
+      }
+      function askClause(C,o,kind) {
+        const x=clauses(C,o).find(c=>c.kind===kind);
+        if(!x||o.asked||o.now)return false;
+        o.asked=kind;
+        if(luck(C,'clause/'+o.key+'/'+kind)<x.chance)o.clause={kind,...(x.goal?{goal:x.goal}:{})};
+        return true;
+      }
+
+      // ---------- Answers to a grievance ----------
+      // Four ways to take it: say it in public, take it to the principal, let it go, or start looking elsewhere.
+      // x: cause ('betrayal' a place was not given back, 'promise' the team broke its word), by the driver concerned if any.
+      function respond(C,p,kind,x) {
+        const o=office(p.team),q=x.by&&find(C,x.by),fair=x.cause==='betrayal'||x.cause==='promise';
+        if(kind==='public') {
+          if(q){nudge(C,q.id,p.id,-13);stir(C,p.id,q.id,13,'press');cheer(C,q,-3);P(C).barbs[q.id]=p.id;}
+          nudge(C,o.id,p.id,-(q?6:10)*(.55+o.authority/140));
+          P(C).word[p.team]=tenth(clamp(wordOf(C,p.team)-3,6,97));
+          cheer(C,p,fair?5:-3);
+          // An even-handed principal may be furious and still accept the point.
+          shift(C,p,o.fair>=72&&view(C,o.id,p.id)>=50?5:-6);
+          drift(C,p,{professionalism:-2,ego:1.2,aggression:.7});regard(C,p,{voice:1.5,yields:-.4});
+          note(C,'spoke',p,q,p.team,{cause:x.cause});
+          tale('outburst',p,p.team,{who:p.name,other:q?.name||o.name,boss:o.name,cause:x.cause,kind:x.kind||null,by:!!q},x.cause==='betrayal'?74:66,'Report');
+        } else if(kind==='private') {
+          const heard=roll(C,'heard/'+p.id)<clamp(.36+(view(C,o.id,p.id)-52)*.007+(o.fair-60)*.006+(fair?.14:0)+(p.professionalism-70)*.002,.08,.94);
+          drift(C,p,{professionalism:1.4,loyalty:.5});regard(C,p,{voice:-.6});
+          if(q)nudge(C,q.id,p.id,-3);
+          if(heard) {
+            nudge(C,o.id,p.id,2.5);nudge(C,p.id,o.id,5);shift(C,p,7);
+            const kind=(p.series||'f1')==='f1'&&!vow(C,p,'upgrade')&&roll(C,'amends/'+p.id)<.45&&C.round<10?'upgrade':'favour';
+            pledge(C,kind,p.team,p,'amends');
+            note(C,'heard',p,q,p.team,{kind});
+            return {heard,kind};
+          }
+          nudge(C,p.id,o.id,-6);nudge(C,o.id,p.id,-1);note(C,'unheard',p,q,p.team);
+          return {heard};
+        } else if(kind==='accept') {
+          nudge(C,o.id,p.id,4.5);shift(C,p,-5);
+          if(q){nudge(C,q.id,p.id,7);nudge(C,p.id,q.id,4);stir(C,p.id,q.id,-9);}
+          for(const m of P(C).marks)if(m.a===p.id&&m.year===year(C)&&m.round===C.round)m.w*=.5;
+          drift(C,p,{ego:-1.5,loyalty:1.5,professionalism:.6});regard(C,p,{yields:1.4,voice:-.4});cheer(C,p,-1);
+          note(C,'letGo',p,q,p.team,{cause:x.cause});
+        } else if(kind==='explore') {
+          P(C).eye[p.id]={year:year(C),round:C.round,why:x.cause||'unhappy'};
+          drift(C,p,{loyalty:-2.2,ambition:1});regard(C,p,{roam:1.5,yields:-.2});nudge(C,p.id,o.id,-5);
+          const out=roll(C,'leak/'+p.id)<clamp(.62-p.professionalism*.004+(mood(C,p)-50)*.003,.1,.8);
+          if(out){nudge(C,o.id,p.id,-8);tale('lookingAround',p,p.team,{who:p.name,boss:o.name,cause:x.cause||null},63,'Rumour','Market');}
+          note(C,out?'looking':'quietLook',p,q,p.team);
+          if(mine(C,p)&&C.series==='f1') {
+            let offers=0;
+            // Your agent can make calls again at once, and teams that were turned away will listen.
+            C.market.scouts.enquiry=null;
+            for(const id of Object.keys(C.market.passed))if(id!==p.team)delete C.market.passed[id];
+            const before=C.market.offers.length;
+            if(C.round>=3)talks(C);
+            offers=C.market.offers.length-before;
+            return {out,offers,bound:p.deal?.end>year(C)?p.deal.end:0};
+          }
+          return {out};
+        }
+        return {};
+      }
+      const tilt=(C,key,list)=>{
+        const w=list.map(([k,v])=>[k,Math.max(1,v)**1.7]),sum=w.reduce((n,[,v])=>n+v,0);
+        let x=roll(C,key)*sum;
+        for(const [k,v] of w)if((x-=v)<0)return k;
+        return w[0][0];
+      };
+      // What a driver of this character does when wronged
+      const temperament=(C,p)=>tilt(C,'answer/'+p.id,[['public',p.aggression*.4+p.ego*.55-p.professionalism*.62+18],['private',p.professionalism*.6+8],
+        ['accept',p.loyalty*.55+p.professionalism*.15-p.ego*.35+8],['explore',p.ambition*.5+p.ego*.2-p.loyalty*.55+(60-view(C,p.id,bossOf(p.team)))*.8+8]]);
+      function grievance(C,p,x) {
+        if(mine(C,p))return ask(C,x.cause,x,['public','private','accept','explore']);
+        const how=temperament(C,p);
+        // A broken promise gets out even when nobody complains on the record
+        if(x.cause==='promise'&&how!=='public'&&roll(C,'whisper/'+p.id)<.45)
+          tale('promiseBroken',p,p.team,{who:p.name,boss:office(p.team).name,kind:x.kind},58,'Rumour');
+        return respond(C,p,how,x);
+      }
+
+      // ---------- Your desk ----------
+      // Decisions wait until the next round. Not answering is an answer too.
+      function ask(C,k,x,options) {
+        const all=P(C).desk,item={id:++P(C).serial,k,x,options,year:year(C),round:C.round,s:C.series};
+        all.unshift(item);
+        if(all.length>5)all.length=5;
+        return item;
+      }
+      function decide(C,q,choice) {
+        const me=C.driver,o=office(me.team),by=q.x.by&&find(C,q.x.by);
+        if(q.k==='betrayal'||q.k==='promise')return respond(C,me,choice,q.x);
+        if(q.k==='press')return speak(C,me,q.x,choice);
+        if(q.k==='order') {
+          // You ignored the pit wall and the principal wants a word
+          if(choice==='sorry'){nudge(C,o.id,me.id,5.5);if(by)nudge(C,by.id,me.id,4);drift(C,me,{professionalism:.6,ego:-.8});regard(C,me,{yields:.5});}
+          else if(choice==='reason') {
+            const ok=q.x.gained||view(C,o.id,me.id)>=58||o.authority<62;
+            nudge(C,o.id,me.id,ok?2:-3);drift(C,me,{ego:.2});return {ok};
+          } else {nudge(C,o.id,me.id,-6*(o.authority/70));shift(C,me,o.authority<62&&view(C,o.id,me.id)>50?4:-5);cheer(C,me,3);drift(C,me,{ego:1.2,aggression:.4,professionalism:-.6});regard(C,me,{voice:.6,yields:-.8});}
+        } else if(q.k==='clash') {
+          if(choice==='mend'){nudge(C,by.id,me.id,q.x.guilty?9:6);stir(C,me.id,by.id,-9);drift(C,me,{professionalism:.5,ego:-.5});if(q.x.guilty)cheer(C,me,1);}
+          else if(choice==='blame'){nudge(C,by.id,me.id,-9);stir(C,me.id,by.id,11,'press');cheer(C,me,q.x.guilty?-4:2);drift(C,me,{ego:.6,aggression:.4});regard(C,me,{voice:.4});P(C).barbs[by.id]=me.id;}
+          else nudge(C,by.id,me.id,-1.5);
+        } else if(q.k==='truce') {
+          if(choice==='shake'){nudge(C,by.id,me.id,8);stir(C,me.id,by.id,-15);drift(C,me,{ego:-.5,professionalism:.4});note(C,'truce',by,me,me.team);}
+          else {nudge(C,by.id,me.id,-7);stir(C,me.id,by.id,6);drift(C,me,{ego:.6});}
+        } else if(q.k==='exit') {
+          const v=P(C).promises.find(v=>v.id===q.x.promise);
+          if(v?.state==='open') {
+            if(choice==='leave'){v.state='kept';v.closed={year:year(C),round:C.round};me.deal.end=year(C);nudge(C,o.id,me.id,-8);drift(C,me,{loyalty:-1.2,ambition:.5});regard(C,me,{roam:1.2});note(C,'exit',me,null,me.team);C.market.scouts.enquiry=null;talks(C);}
+            else {v.state='void';nudge(C,o.id,me.id,6);drift(C,me,{loyalty:1.2});regard(C,me,{roam:-.5,yields:.3});}
+          }
+        }
+        return {};
+      }
+      function answer(C,id,choice) {
+        const q=P(C).desk.find(d=>d.id===id);
+        if(!q||!q.options.includes(choice)||!racing(C))return null;
+        P(C).desk=P(C).desk.filter(d=>d!==q);
+        const out=told(()=>decide(C,q,choice));
+        remember(C,q,choice);tell(C,C.series);
+        return {q,choice,...out};
+      }
+      function remember(C,q,choice) {
+        const all=P(C).past;
+        all.unshift({year:q.year,round:q.round,s:C.series,team:C.driver.team||null,k:q.k==='press'?'press/'+q.x.q:q.k,choice,other:q.x.name||null});
+        if(all.length>60)all.length=60;
+      }
+      // Unanswered decisions lapse as the next weekend begins. Silence reads as acceptance, with less credit for it.
+      function lapse(C) {
+        const me=C.driver,o=office(me.team);
+        for(const q of P(C).desk) {
+          if(q.k==='betrayal'||q.k==='promise'){nudge(C,o.id,me.id,1.5);shift(C,me,-3);}
+          else if(q.k==='press')cheer(C,me,-1);
+          else if(q.k==='order')nudge(C,o.id,me.id,-3);
+          else if(q.k==='truce')nudge(C,q.x.by,me.id,-3);
+          else if(q.k==='exit'){const v=P(C).promises.find(v=>v.id===q.x.promise);if(v?.state==='open')v.state='void';}
+          remember(C,q,'silence');
+        }
+        P(C).desk=[];
+      }
+
+      // ---------- Press ----------
+      // A few drivers face the press each weekend. The question comes from what actually happened to them.
+      function question(C,p,e,ds) {
+        const at=e.rows.findIndex(r=>r.name===p.name&&r.team===p.team),r=e.rows[at],list=[];
+        if(!r)return null;
+        const row=d=>e.rows.find(r=>r.name===d.name&&r.team===d.team),mate=ds.find(d=>d.team===p.team&&d!==p),y=year(C),seen=P(C).asked[p.id]||={};
+        // the same question is stale for five rounds
+        const add=(q,w,tones,x={})=>list.push({w:w+roll(C,'ask/'+p.id+'/'+q)*15-(seen[q]&&C.round-seen[q]<5?46-(C.round-seen[q])*7:0),q:{q,tones,...x}});
+        const who=d=>({other:d.id,name:d.name});
+        const dig=now.barbs[p.id]||P(C).barbs[p.id],barb=dig&&find(C,dig);
+        if(barb)add('barb',62,['praise','jab','dodge'],who(barb));
+        for(const x of now.orders) {
+          if(x.a===p&&x.o.end==='done'&&!['refused','far','lost'].includes(x.o.back))add('order',56,['team','demand','dodge'],who(x.b));
+          if(x.a===p&&x.o.end==='refused')add('defied',60,['own','demand','dodge'],who(x.b));
+          if(x.b===p&&x.o.back==='refused')add('kept',64,['own','jab','dodge'],who(x.a));
+        }
+        const hit=now.clashes.find(c=>c.a===p||c.b===p);
+        if(hit)add('clash',50,[hit.a===p&&!hit.even?'own':'praise','jab','dodge'],{...who(hit.a===p?hit.b:hit.a),guilty:hit.a===p&&!hit.even});
+        if(now.parts[p.team]?.second===p.id&&mate)add('parts',48,['team','demand','blame'],who(mate));
+        if(r.pos===1)add('win',47,['team','pledge','own']);
+        else if(r.pos&&r.pos<=3)add('podium',37,['team','pledge','own'],{pos:r.pos});
+        if(r.out)add('out',30,['own','blame','dodge']);
+        if(mate) {
+          // the last few races against the team-mate, both cars finishing
+          const duels=C.results.slice(-5).map(e=>[e.rows.find(r=>r.name===p.name&&r.team===p.team),e.rows.find(r=>r.name===mate.name&&r.team===p.team)]).filter(([a,b])=>a?.pos&&b?.pos);
+          const won=duels.filter(([a,b])=>a.pos<b.pos).length,n=duels.length;
+          if(n>=3&&!won)add('mateAhead',36+n*2,['praise','pledge','demand'],{...who(mate),n});
+          if(n>=3&&won===n)add('mateBehind',33+n*2,['praise','demand','team'],{...who(mate),n});
+        }
+        const foe=ds.filter(d=>d!==p&&d.team!==p.team).map(d=>({d,h:heat(C,p.id,d.id),r:row(d)})).filter(o=>o.h>=48&&o.r).sort((a,b)=>b.h-a.h)[0];
+        if(foe&&(Math.abs((foe.r.pos||40)-(r.pos||60))<=2||foe.h>70))add('rival',34+foe.h*.12,['praise','jab','dodge'],who(foe.d));
+        const st=career.standings(C),i=st.findIndex(d=>d.name===p.name),done=C.round/Math.max(1,p.series==='f1'?roundsF1.length:calendar.length);
+        if(done>=.4&&done<1&&i>=0&&i<4&&st[0].points&&st[0].points-st[i].points<=25*(1.2-done)*2) {
+          const q=i?st[0]:st[1],d=q&&ds.find(d=>d.name===q.name);
+          if(d)add('title',42,['pledge','team','jab'],{...who(d),gap:Math.abs(q.points-st[i].points),rank:i+1});
+        }
+        if((p.series||'f1')==='f1'&&p.deal&&available(C,p)&&C.round>=4&&C.round<12)add('future',26+(C.market.offers.length&&mine(C,p)?16:0)+(P(C).eye[p.id]?12:0),['stay','open','dodge']);
+        const dry=C.results.slice(-3).map(e=>e.rows.find(r=>r.name===p.name)).filter(Boolean);
+        if(dry.length===3&&dry.every(r=>!r.points)&&field(C,p.series||'f1').filter(d=>d.overall>p.overall).length<12)add('drought',35,['own','blame','pledge'],{n:3});
+        if(C.round===1)add('start',40,['pledge','team','own']);
+        // Something to ask on a quiet weekend
+        const L=lean(C,p.id);
+        if(mate){add('mate',11,['praise','jab','dodge'],who(mate));if(Math.abs(L)>16)add('status',15,['demand','team','dodge'],{...who(mate),first:L>0});}
+        if(C.round<(p.series==='f1'?roundsF1.length:calendar.length))add('next',10,['pledge','team','dodge']);
+        add('car',12,(p.series||'f1')==='f1'?['team','blame','own']:['team','own','dodge']);
+        add('quiet',7,['team','demand','own']);
+        const best=list.sort((a,b)=>b.w-a.w)[0].q;
+        seen[best.q]=C.round;
+        return best;
+      }
+      // What a promise to the press amounts to: a podium after a win or in a title fight, beating the driver you were asked
+      // about, or points. A car near the back promises a top 12.
+      const claim=(C,p,q)=>q.q==='title'||q.q==='win'?'podium':q.other?'beat':
+        (p.series||'f1')==='f1'&&development.table(C.market.dev).findIndex(t=>t.id===p.team)>=7?'top12':'points';
+      function speak(C,p,q,tone) {
+        const o=office(p.team),eng=crewOf(p),x=q.other&&find(C,q.other),mates=x&&x.team===p.team,out={};
+        if(tone==='praise') {
+          if(x){nudge(C,x.id,p.id,6);stir(C,p.id,x.id,-6);}
+          nudge(C,o.id,p.id,mates?1.6:.5);cheer(C,p,1);drift(C,p,{professionalism:.35,ego:-.4});regard(C,p,{voice:-.1});
+        } else if(tone==='jab') {
+          if(x){nudge(C,x.id,p.id,-9);stir(C,p.id,x.id,9,'press');P(C).barbs[x.id]=p.id;}
+          if(mates)nudge(C,o.id,p.id,-3.5*(o.authority/70));
+          cheer(C,p,x&&mood(C,p)<mood(C,x)?-2:2);drift(C,p,{aggression:.4,ego:.45,professionalism:-.4});regard(C,p,{voice:.35});
+          tale('quoteJab',p,p.team,{who:p.name,other:x?.name||null,about:q.q},mates?52:46,'Report');
+        } else if(tone==='own') {
+          nudge(C,o.id,p.id,2.4);nudge(C,eng,p.id,2.4);if(x&&['clash','kept'].includes(q.q)){nudge(C,x.id,p.id,5);stir(C,p.id,x.id,-5);}
+          cheer(C,p,2);drift(C,p,{professionalism:.5,ego:-.5});
+        } else if(tone==='team') {
+          nudge(C,o.id,p.id,2.2);nudge(C,eng,p.id,1.8);for(const m of matesOf(C,p))nudge(C,m.id,p.id,1.4);
+          drift(C,p,{loyalty:.45,ego:-.3});regard(C,p,{yields:.12,voice:-.1});
+        } else if(tone==='blame') {
+          nudge(C,o.id,p.id,-5.5*(.5+o.authority/140));nudge(C,eng,p.id,-7);cheer(C,p,1);
+          drift(C,p,{professionalism:-.6,ego:.5});regard(C,p,{voice:.5});
+          tale('quoteBlame',p,p.team,{who:p.name,boss:o.name,about:q.q},45,'Report');
+        } else if(tone==='demand') {
+          // Asking for status in public works on a principal who already leans your way, or who avoids a fight.
+          out.ok=lean(C,p.id)>12||o.authority<62&&view(C,o.id,p.id)>=52;
+          shift(C,p,out.ok?6:-4);nudge(C,o.id,p.id,out.ok?-1.5:-4.5);
+          for(const m of matesOf(C,p)){nudge(C,m.id,p.id,-5);stir(C,p.id,m.id,6,'press');}
+          drift(C,p,{ego:.7,ambition:.4});regard(C,p,{voice:.4,yields:-.2});
+          tale('quoteDemand',p,p.team,{who:p.name,boss:o.name,other:matesOf(C,p)[0]?.name||null,ok:out.ok},48,'Report');
+        } else if(tone==='pledge') {
+          const k=claim(C,p,q);
+          P(C).claims.push({by:p.id,k,of:x?.id||null,round:C.round,year:year(C),s:p.series||'f1'});
+          if(x&&k==='beat')stir(C,p.id,x.id,4,'press');
+          nudge(C,o.id,p.id,1);cheer(C,p,1);drift(C,p,{ambition:.4,ego:.3});out.claim=k;
+        } else if(tone==='open') {
+          P(C).eye[p.id]={year:year(C),round:C.round,why:'press'};
+          nudge(C,o.id,p.id,-5);drift(C,p,{loyalty:-.8,ambition:.3});regard(C,p,{roam:.6});
+          tale('quoteOpen',p,p.team,{who:p.name,boss:o.name},50,'Report','Market');
+        } else if(tone==='stay') {
+          delete P(C).eye[p.id];
+          nudge(C,o.id,p.id,4.5);cheer(C,p,1);drift(C,p,{loyalty:.9,ambition:-.3});regard(C,p,{roam:-.5});
+        } else cheer(C,p,-1);
+        return out;
+      }
+      // How likely this driver is to answer in each tone
+      function voice(C,p,q) {
+        const x=q.other,see=x?view(C,p.id,x):50,h=x?heat(C,p.id,x):0,faith=view(C,p.id,bossOf(p.team));
+        const w={praise:p.professionalism*.45-p.ego*.3+(see-50)*.9+22-h*.2,jab:p.aggression*.4+p.ego*.45-p.professionalism*.6+(50-see)*.7+h*.25,
+          own:p.professionalism*.55-p.ego*.45+20,team:p.professionalism*.3+p.loyalty*.45-p.ego*.25+4,blame:p.ego*.4+(56-faith)*.8-p.professionalism*.35,
+          demand:p.ego*.7+p.ambition*.15-p.professionalism*.3-24,pledge:p.ambition*.45+p.ego*.25-22,open:p.ambition*.3-p.loyalty*.4+(56-faith)*.8+22+(P(C).eye[p.id]?20:0),
+          stay:p.loyalty*.6+(faith-55)*.6-6,dodge:16+p.experience*.12};
+        return tilt(C,'voice/'+p.id,q.tones.map(t=>[t,w[t]]));
+      }
+
+      // ---------- Private conversations ----------
+      // Two a round for you. AI drivers use the same ones when they have a reason to.
+      const TALKS=2;
+      const chanceOf={
+        parts:(C,p,o)=>.32+(view(C,o.id,p.id)-55)*.009+lean(C,p.id)*.003-(matesOf(C,p).some(m=>vow(C,m,'upgrade')||vow(C,m,'parts'))?.3:0)+(78-wordOf(C,p.team))*.003,
+        equal:(C,p,o)=>.4+(o.fair-60)*.009+(view(C,o.id,p.id)-55)*.007-(o.authority-65)*.004,
+        orders:(C,p,o)=>.16+(view(C,o.id,p.id)-55)*.01+lean(C,p.id)*.005-(o.authority-65)*.006,
+        release:(C,p,o)=>.14+(P(C).marks.some(m=>m.a===p.id&&m.k==='promise'&&year(C)-m.year<=1)?.34:0)+(48-view(C,o.id,p.id))*.012-(lean(C,p.id)>25?.1:0),
+        air:(C,p,q)=>.42+(q.professionalism-70)*.007+(p.professionalism-70)*.004+(view(C,q.id,p.id)-45)*.008-Math.max(0,heat(C,p.id,q.id)-50)*.005-(q.ego-65)*.005,
+        pact:(C,p,q)=>.32+(q.professionalism-70)*.009+(view(C,q.id,p.id)-48)*.012-(q.ego-65)*.004,
+        needle:(C,p,q)=>.36+(q.ego-60)*.006+(55-q.experience)*.004+(72-q.professionalism)*.006
+      };
+      const chance=(C,p,k,x)=>clamp(chanceOf[k](C,p,x),.05,.93);
+      function converse(C,p,who,k) {
+        const o=office(p.team),eng=crewOf(p),q=who.includes('/')?null:find(C,who),ok=()=>roll(C,'talk/'+p.id+'/'+who+'/'+k)<chance(C,p,k,q||o),out={};
+        if(k==='status'){out.lean=lean(C,p.id);out.trust=view(C,o.id,p.id);out.frank=wordOf(C,p.team)>=60||lean(C,p.id)>-14;}
+        else if(k==='parts') {
+          out.ok=ok();
+          if(out.ok){pledge(C,'upgrade',p.team,p,'talk');nudge(C,p.id,o.id,2);}else nudge(C,o.id,p.id,-1.5);
+        } else if(k==='equal') {
+          out.ok=ok();
+          if(out.ok){shift(C,p,Math.max(0,-lean(C,p.id))*.55);pledge(C,'equal',p.team,p,'talk');nudge(C,p.id,o.id,3);}
+          else {nudge(C,o.id,p.id,-2);nudge(C,p.id,o.id,-2.5);}
+        } else if(k==='orders') {
+          out.ok=ok();
+          if(out.ok)pledge(C,'noorders',p.team,p,'talk');else nudge(C,o.id,p.id,-2.5);
+        } else if(k==='back') {
+          shift(C,p,-9);nudge(C,o.id,p.id,6);for(const m of matesOf(C,p)){nudge(C,m.id,p.id,6);stir(C,p.id,m.id,-6);}
+          drift(C,p,{loyalty:.8,ego:-1.1,ambition:-.5});
+        } else if(k==='sorry') {nudge(C,o.id,p.id,5);drift(C,p,{professionalism:.5,ego:-.5});}
+        else if(k==='release') {
+          out.ok=ok();
+          if(out.ok){p.deal.end=year(C);nudge(C,o.id,p.id,-10);drift(C,p,{loyalty:-1.5});note(C,'released',p,null,p.team);tale('exitClause',p,p.team,{who:p.name,boss:o.name,agreed:true},68,'Official','Market');if(mine(C,p))C.market.scouts.enquiry=null;}
+          else {nudge(C,o.id,p.id,-9);shift(C,p,-7);}
+        } else if(k==='future') {
+          // The usual assessment, asked for in person. It can bring talks forward, not change the verdict.
+          const a=assessment(C,TEAMS_F1.find(t=>t.id===p.team));
+          out.ok=!!a.ready;out.text=a.message;
+          if(a.ready)propose(C,a.i,a.v);
+        } else if(k==='debrief') {nudge(C,eng,p.id,4.5);drift(C,p,{professionalism:.35});if(mine(C,p))study(C,p);}
+        else if(k==='credit')nudge(C,eng,p.id,3);
+        else if(k==='fault'){nudge(C,eng,p.id,-8);P(C).sharp=C.round;drift(C,p,{professionalism:-.6,ego:.4});}
+        else if(k==='air') {
+          out.ok=ok();
+          if(out.ok){nudge(C,q.id,p.id,9);nudge(C,p.id,q.id,6);stir(C,p.id,q.id,-15);note(C,'truce',p,q,p.team===q.team?p.team:null);tale('truce',p,p.team,{who:p.name,other:q.name,mates:p.team===q.team},42);}
+          else {nudge(C,q.id,p.id,-2);stir(C,p.id,q.id,3);}
+        } else if(k==='pact') {
+          out.ok=ok();
+          if(out.ok){P(C).pact[pair(p.id,q.id)]=year(C);nudge(C,q.id,p.id,5);nudge(C,p.id,q.id,4);stir(C,p.id,q.id,-7);note(C,'pact',p,q,p.team);}
+          else nudge(C,q.id,p.id,-1);
+        } else if(k==='needle') {
+          out.ok=ok();
+          nudge(C,q.id,p.id,out.ok?-6:-3);stir(C,p.id,q.id,out.ok?8:4,'press');drift(C,p,{professionalism:-.5,ego:.3});
+          if(out.ok)P(C).shaken[q.id]=year(C)*100+C.round;
+        } else if(k==='respect'){nudge(C,q.id,p.id,4.5);stir(C,p.id,q.id,-5);drift(C,p,{ego:-.3});}
+        return out;
+      }
+      // Time with the engineer is how your technical feedback grows between winters. The grid's own is set each winter.
+      function study(C,p) {
+        const acc=P(C).drift[p.id]||={},sum=(acc.feedback||0)+(100-p.feedback)*.012,step=Math.trunc(sum);
+        acc.feedback=+(sum-step).toFixed(2);if(step)p.feedback=Math.min(99,p.feedback+step);
+      }
+      // What you could raise with someone now. `why` explains a topic that is closed.
+      function topics(C,who) {
+        const me=C.driver,o=office(me.team),list=[],f1=C.series==='f1',used=P(C).talks.round===C.round&&P(C).talks.year===year(C)?P(C).talks.list:[];
+        const add=(k,x=null,why='')=>list.push({k,chance:x==null?null:chance(C,me,k,x),why:why||(used.includes(who+'/'+k)?'You have raised this already.':k!=='status'&&used.length>=TALKS?'No time left before the next race.':'')});
+        const late=C.round>=career.calendar().length;
+        if(who===o.id) {
+          add('status');
+          if(f1)add('parts',o,vow(C,me,'upgrade')?'The next new part is already promised to you.':C.round>=10?'No more parts are coming this season.':'');
+          add('equal',o,vow(C,me,'equal')?'Already promised.':lean(C,me.id)>-12?'You are not being held back.':'');
+          if(C.series!=='kart')add('orders',o,vow(C,me,'noorders')?'Already promised.':late?'The season is over.':'');
+          const plan=f1&&assessment(C,TEAMS_F1.find(t=>t.id===me.team));
+          if(f1)add('future',null,plan.i==null&&!plan.ready&&me.deal?.end<=year(C)&&!next(C,me.id)?plan.message:me.deal?.end>year(C)?'Your contract runs through '+me.deal.end+'.':next(C,me.id)?'Next season is already settled.':C.round<3?'Too early. Ask after round 3.':late?'The season is over.':'');
+          if(f1&&me.deal?.end>year(C))add('release',o,next(C,me.id)?'Next season is already settled.':C.round<4?'Too early in the season.':late?'The season is over.':'');
+          add('back',null,P(C).backed===year(C)?'You have already offered your support this season.':'');
+          if(P(C).past.some(d=>d.k==='defied'&&d.year===year(C)&&C.round-d.round<=2&&!d.sorry))add('sorry');
+        } else if(who===crewOf(me)){add('debrief');add('credit');add('fault');}
+        else {
+          const q=find(C,who),h=q?heat(C,me.id,who):0; if(!q)return list;
+          if(h>=26||view(C,who,me.id)<45)add('air',q);
+          if(q.team===me.team)add('pact',q,P(C).pact[pair(me.id,who)]===year(C)?'You have an agreement for this season.':view(C,who,me.id)<42?'You are not on good enough terms.':'');
+          add('respect');add('needle',q);
+        }
+        return list;
+      }
+      function talk(C,who,k) {
+        const t=topics(C,who).find(t=>t.k===k),p=P(C);
+        if(!racing(C)||!t||t.why)return null;
+        const out=told(()=>converse(C,C.driver,who,k));
+        tell(C,C.series);
+        if(p.talks.round!==C.round||p.talks.year!==year(C))p.talks={year:year(C),round:C.round,list:[]};
+        if(k!=='status')p.talks.list.push(who+'/'+k);
+        if(k==='back')p.backed=year(C);
+        if(k==='sorry')for(const d of p.past)if(d.k==='defied'&&d.year===year(C))d.sorry=true;
+        if(k!=='status'){p.past.unshift({year:year(C),round:C.round,s:C.series,team:C.driver.team,k:'talk/'+k,choice:out.result.ok===undefined?'':out.result.ok?'yes':'no',other:find(C,who)?.name||null});if(p.past.length>60)p.past.length=60;}
+        return {k,who,...out};
+      }
+      const talksLeft=C=>TALKS-(P(C).talks.round===C.round&&P(C).talks.year===year(C)?P(C).talks.list.length:0);
+
+      // ---------- What a race leaves behind ----------
+      function clashes(C,e,ds) {
+        const on=new Map(ds.map(p=>[p.id,p]));let mineSeen=false;
+        for(const c of e.clashes||[]) {
+          const a=on.get(c.by),b=on.get(c.on); if(!a||!b)continue;
+          // it matters more the second time, and more again between team-mates
+          const before=reasons(C,a.id,b.id).find(w=>w.k==='clash'&&w.year===year(C))?.n||0;
+          const mates=a.team===b.team,k=(c.out?1.7:c.major?1.15:.5)*(mates?1.35:1)*(1+Math.min(3,before)*.3);
+          if(c.even){nudge(C,b.id,a.id,-4*k);nudge(C,a.id,b.id,-4*k);stir(C,a.id,b.id,11*k,'clash');}
+          else {
+            nudge(C,b.id,a.id,-9*k);nudge(C,a.id,b.id,-1.5*k);stir(C,a.id,b.id,18*k,'clash');
+            if(c.out)mark(C,b.id,a.id,'clash',4);
+          }
+          if(mates){nudge(C,bossOf(a.team),a.id,-(c.even?3:6)*k);nudge(C,bossOf(a.team),b.id,c.even?-3*k:-.8);}
+          const pact=P(C).pact[pair(a.id,b.id)]===year(C);
+          if(pact&&mates){delete P(C).pact[pair(a.id,b.id)];nudge(C,b.id,a.id,-7);note(C,'pactBroken',a,b,a.team);}
+          now.clashes.push({a,b,...c});
+          if(c.out||c.major||mine(C,a)||mine(C,b))note(C,'clash',a,b,mates?a.team:null,{out:!!c.out,even:!!c.even});
+          const me=mine(C,a)?a:mine(C,b)?b:null;
+          if(me&&!mineSeen&&(c.out||c.major)) {
+            mineSeen=true;const q=me===a?b:a;
+            ask(C,'clash',{by:q.id,name:q.name,guilty:me===a&&!c.even,even:!!c.even,out:!!c.out,mates},['mend','blame','shrug']);
+          } else if(!me&&!c.even) {
+            // A professional picks up the phone. A proud one gives an interview.
+            if(roll(C,'sorry/'+a.id+b.id)<(a.professionalism-a.ego*.45)/100){nudge(C,b.id,a.id,6);stir(C,a.id,b.id,-7);}
+            else if(roll(C,'fume/'+b.id+a.id)<(b.ego+b.aggression-b.professionalism)/170){nudge(C,a.id,b.id,-6);stir(C,a.id,b.id,7,'press');P(C).barbs[a.id]=b.id;}
+          }
+        }
+      }
+      const venue=id=>archive.labels[id]||id;
+      // Orders obeyed, refused, paid back or not. The same bookkeeping for a call on your radio and one in a simulated race.
+      function settleOrders(C,e,ds) {
+        const on=new Map(ds.map(p=>[p.id,p]));
+        for(const x of e.orders||[]) {
+          const a=on.get(x.from),b=on.get(x.to); if(!a||!b||a.team!==b.team)continue;
+          const o=office(a.team),press=o.authority/70,by={by:b.id,name:b.name,why:x.why};
+          now.orders.push({o:x,a,b});
+          if(x.k==='hold') {
+            if(x.end==='done'){nudge(C,o.id,a.id,2.2);nudge(C,b.id,a.id,2);regard(C,a,{yields:.15});}
+            else {nudge(C,o.id,a.id,-8*press);nudge(C,b.id,a.id,-11);stir(C,a.id,b.id,13,'order');regard(C,a,{yields:-.6});note(C,'defied',a,b,a.team,{hold:true});scold(C,a,b,x);}
+            continue;
+          }
+          // Was this call one the team had promised not to make?
+          for(const kind of ['noorders','favour','lead'])if(x.end!=='refused'||kind!=='favour'){const v=vow(C,a,kind);if(v){settle(C,v,false,'order');break;}}
+          const equal=vow(C,a,'equal');if(equal&&x.why==='status'){settle(C,equal,false,'order');}
+          const due=vow(C,b,'favour');if(due&&x.end!=='refused')settle(C,due,true);
+          if(x.end==='done'||x.end==='late') {
+            nudge(C,o.id,a.id,x.end==='done'?4+Math.max(0,a.ego-72)*.08:1);
+            nudge(C,b.id,a.id,x.end==='done'?6:1.5);
+            nudge(C,a.id,o.id,-(x.why==='status'?3.4:1.4)*a.ego/62);
+            shift(C,a,x.why==='status'?-3:-1.5);regard(C,a,{yields:x.end==='done'?.35:.1});
+            if(x.extra){const kind=(a.series||'f1')==='f1'&&C.round<10&&!vow(C,a,'upgrade')&&roll(C,'extra/'+a.id)<.4?'upgrade':'favour';pledge(C,kind,a.team,a,'order');}
+            const was=x.back;
+            if(was==='given'){nudge(C,a.id,b.id,8);stir(C,a.id,b.id,-6);nudge(C,o.id,b.id,3.5);nudge(C,a.id,o.id,3);note(C,'given',b,a,a.team);
+              tale('placeReturned',b,a.team,{who:b.name,other:a.name,boss:o.name,track:venue(e.track)},mine(C,a)||mine(C,b)?64:47);}
+            else if(was==='taken'){nudge(C,a.id,b.id,-8);nudge(C,b.id,a.id,-3);stir(C,a.id,b.id,11,'order');nudge(C,o.id,b.id,-5);}
+            else if(was==='snatched'){nudge(C,o.id,a.id,-7*press);nudge(C,b.id,a.id,-7);stir(C,a.id,b.id,8,'order');regard(C,a,{yields:-.6});}
+            else if(was==='excused'){pledge(C,'favour',a.team,a,'order');nudge(C,a.id,b.id,-3);}
+            else if(was==='far'||was==='lost') {
+              // Nobody's fault, but one car is a place down. A decent principal remembers it.
+              nudge(C,a.id,o.id,-1.5);
+              if(!vow(C,a,'favour')&&roll(C,'owed/'+a.id)<o.fair/130)pledge(C,'favour',a.team,a,'order');
+            }
+            else if(was==='caught'){nudge(C,a.id,b.id,2);nudge(C,b.id,a.id,3);nudge(C,o.id,a.id,1.5);note(C,'caught',b,a,a.team);}
+            else if(was==='refused') {
+              nudge(C,a.id,b.id,-19);stir(C,a.id,b.id,23,'betrayal');mark(C,a.id,b.id,'betrayal',11,{track:venue(e.track)});
+              nudge(C,o.id,b.id,-(3+o.fair*.08)*press);nudge(C,a.id,o.id,-4.5);regard(C,b,{yields:-.7});
+              note(C,'kept',b,a,a.team,{track:venue(e.track)});
+              tale('placeKept',b,a.team,{who:b.name,other:a.name,boss:o.name,track:venue(e.track),pos:x.pos},78);
+              scold(C,b,a,{...x,k:'return',reply:null});
+              grievance(C,a,{cause:'betrayal',...by,team:a.team,track:venue(e.track),pos:x.pos});
+            } else {
+              note(C,'order',a,b,a.team,{why:x.why});
+              if(x.why!=='pace'||roll(C,'order/'+a.team)<.4)tale('orderObeyed',a,a.team,{who:a.name,other:b.name,boss:o.name,track:venue(e.track),reason:x.why},x.why==='pace'?38:50);
+            }
+          } else if(x.end==='passed'){nudge(C,o.id,a.id,-2.5*press);nudge(C,b.id,a.id,-3);stir(C,a.id,b.id,5,'order');}
+          else if(x.end==='refused') {
+            nudge(C,o.id,a.id,-9*press-(x.why==='title'?3:0)-(x.reply==='obey'?3:0));
+            nudge(C,b.id,a.id,-11);stir(C,a.id,b.id,14,'order');drift(C,a,{ego:.4,loyalty:-.3});regard(C,a,{yields:-.7});cheer(C,a,1);
+            note(C,'defied',a,b,a.team,{why:x.why});
+            tale('orderDefied',a,a.team,{who:a.name,other:b.name,boss:o.name,track:venue(e.track),reason:x.why},66);
+            scold(C,a,b,x);
+          }
+        }
+      }
+      function scold(C,a,b,x) {
+        if(!mine(C,a))return;
+        P(C).past.unshift({year:year(C),round:C.round,s:C.series,team:a.team,k:'defied',choice:x.k,other:b.name});
+        const e=now.e,r=e.rows.find(r=>r.name===a.name),q=e.rows.find(r=>r.name===b.name);
+        ask(C,'order',{by:b.id,name:b.name,why:x.why,said:x.reply==='obey',call:x.k,gained:!!(r?.pos&&q?.pos&&r.pos<q.pos&&r.pos<=x.pos)},['sorry','reason','defiant']);
+      }
+      // Results, seen by the principal, the engineer and the driver in the other car
+      function results(C,e,ds,s) {
+        const row=new Map();
+        for(const r of e.rows){const d=ds.find(d=>d.name===r.name&&d.team===r.team);if(d)row.set(d,r);}
+        const span=ds.length/4.4,order=e.order||C.market.order;
+        for(const [p,r] of row) {
+          const goal=s==='f1'?1.5+2*order.indexOf(p.team):1+ds.filter(d=>d.overall>p.overall).length;
+          const g=r.out?-.3:clamp((goal-r.pos)/span,-1,1),o=bossOf(p.team);
+          nudge(C,o,p.id,g*1.5+(r.pos===1?1.6:r.pos&&r.pos<=3?.8:0)-(r.pen?.7:0));
+          nudge(C,p.id,o,g*.8);
+          nudge(C,crewOf(p),p.id,(r.out?-.4:.55)+g*1.1-(r.pen?.6:0));
+        }
+        for(const t of LADDER[s]) {
+          const cars=ds.filter(d=>d.team===t.id&&row.get(d)?.pos).sort((a,b)=>row.get(a).pos-row.get(b).pos);
+          for(let i=0;i<cars.length-1;i++) {
+            const a=cars[i],b=cars[i+1],near=row.get(b).pos-row.get(a).pos<=2;
+            nudge(C,b.id,a.id,-(.35+Math.max(0,b.ego-45)*.018)*(near?1.3:1));nudge(C,a.id,b.id,.5);
+            if(near)stir(C,a.id,b.id,(a.ego+b.ego)/150*2.8,'mates');
+          }
+        }
+        // Cars that keep finding each other on the road
+        const line=[...row].filter(([,r])=>r.pos).sort((a,b)=>a[1].pos-b[1].pos);
+        for(let i=0;i<line.length-1;i++) {
+          const [a,x]=line[i],[b,y]=line[i+1];
+          if(a.team===b.team)continue;
+          const tight=x.time!=null&&y.time!=null?Math.abs(y.time-x.time)<1.2:roll(C,'tight/'+a.id)<.3;
+          if(tight)stir(C,a.id,b.id,(a.aggression+b.aggression)/160*(x.pos<=3?4.2:2.7),'duels');
+        }
+        // A championship within reach turns the cars around you into the enemy
+        const n=s==='f1'?roundsF1.length:calendar.length,left=n-C.round;
+        if(C.round>=n*.33&&left>=0) {
+          const st=career.standings(C).slice(0,4).map(d=>({d,p:ds.find(p=>p.name===d.name)})).filter(o=>o.p&&o.d.points);
+          for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++) {
+            const gap=st[i].d.points-st[j].d.points; if(gap>10+left*5)continue;
+            const k=(6.8-i*1.5-(j-i-1)*1.8)*(1.25-gap/(24+left*8)); if(k<=0)continue;
+            stir(C,st[i].p.id,st[j].p.id,k,'title');nudge(C,st[i].p.id,st[j].p.id,-.5);nudge(C,st[j].p.id,st[i].p.id,-.7);
+          }
+        }
+      }
+      // Time heals, slowly. Views drift back to where character and memory put them, tempers cool.
+      function fade(C,ds) {
+        const p=P(C),here=new Set(ds.map(d=>d.id));
+        for(const k of Object.keys(p.views)) {
+          const [a,b]=k.split('>'),d=here.has(a)?a:here.has(b)?b:null; if(!d)continue;
+          p.views[k]=tenth(p.views[k]+(base(C,a,b)-p.views[k])*.035);
+        }
+        for(const [k,x] of Object.entries(p.heat)) {
+          const [a,b]=k.split('|'); if(!here.has(a)&&!here.has(b))continue;
+          x.h=tenth(Math.max(0,x.h*.96-.1));
+          if(x.h<3)delete p.heat[k];
+        }
+        for(const [id,x] of Object.entries(p.eye))if(here.has(id)&&(x.year!==year(C)||C.round-x.round>5||next(C,id)))delete p.eye[id];
+      }
+      // Promises that come due on a date rather than an event
+      function vows(C,s) {
+        const y=year(C),rank=new Map(development.table(C.market.dev).map((t,i)=>[t.id,i+1])),last=C.round>=(s==='f1'?roundsF1.length:calendar.length);
+        const turned=(q,p)=>q.kind==='lead'&&lean(C,p.id)<-24||q.kind==='equal'&&lean(C,p.id)<-42;
+        for(const q of P(C).promises.slice()) {
+          if(q.state!=='open'||q.start>y||q.s!==s)continue;
+          const p=find(C,q.to);
+          if(!p||p.team!==q.team||s==='f1'&&!p.deal){q.state='void';continue;}
+          // the garage came back round: no harm done
+          if(q.kind==='lead'&&!turned(q,p))q.slips=0;
+          if(q.kind==='car'&&C.round>=8)settle(C,q,rank.get(q.team)<=q.goal);
+          else if(q.kind==='exit'&&C.round===8&&p.deal.end>y&&!next(C,p.id)&&rank.get(q.team)>q.goal)escape(C,q,p,rank.get(q.team));
+          else if(turned(q,p)) {
+            // Two rounds running with the garage working for the other car is an answer in itself
+            if(++q.slips>=2)settle(C,q,false,'lean');
+          } else if(['upgrade','favour','noorders'].includes(q.kind)&&last) {
+            if(q.kind==='noorders')settle(C,q,true);else {q.state='void';if(q.kind==='upgrade')nudge(C,p.id,bossOf(q.team),-3);}
+          } else if(last&&q.end<=y&&q.state==='open')settle(C,q,true);
+        }
+      }
+      // The car has missed the target in the contract: the driver may leave at the end of the season, if the team honours it
+      function escape(C,q,p,at) {
+        const o=office(q.team);
+        if(roll(C,'honour/exit/'+p.id)>honour(C,q.team,p.id))return settle(C,q,false,'exit');
+        if(mine(C,p))return ask(C,'exit',{promise:q.id,goal:q.goal,at,team:q.team},['leave','stay']);
+        if(view(C,p.id,o.id)<52||p.ambition-p.loyalty*.5+roll(C,'leave/'+p.id)*30>62) {
+          q.state='kept';q.closed={year:year(C),round:C.round};p.deal.end=year(C);
+          P(C).eye[p.id]={year:year(C),round:C.round,why:'exit'};
+          nudge(C,o.id,p.id,-6);note(C,'exit',p,null,q.team);
+          tale('exitClause',p,q.team,{who:p.name,boss:o.name,agreed:false,goal:q.goal,at},72,'Official','Market');
+        } else q.state='void';
+      }
+      // What was said to the press last time is checked against the result
+      function claims(C,e,ds,s) {
+        const p=P(C),list=p.claims.filter(c=>c.s===s);
+        p.claims=p.claims.filter(c=>c.s!==s);
+        for(const c of list) {
+          const d=ds.find(d=>d.id===c.by),q=c.of&&ds.find(d=>d.id===c.of),row=x=>x&&e.rows.find(r=>r.name===x.name&&r.team===x.team),r=row(d),x=row(q);
+          if(!r||c.year!==year(C)||c.k==='beat'&&!x)continue;
+          const kept=!r.out&&(c.k==='beat'?!!x.out||r.pos<x.pos:r.pos<=({podium:3,points:10,top12:12})[c.k]);
+          cheer(C,d,kept?6:-6);nudge(C,bossOf(d.team),d.id,kept?1.8:-1.2);
+          if(mine(C,d))note(C,kept?'claimKept':'claimMissed',d,q||null,d.team,{goal:c.k});
+        }
+      }
+      // Between races the rest of the paddock gets on with it: apologies, demands, digs in the press, calls to agents.
+      function mingle(C,ds,s) {
+        const p=P(C),y=year(C),left=(s==='f1'?roundsF1.length:calendar.length)-C.round;
+        for(const t of LADDER[s]) {
+          // A principal steps in once two drivers stop talking
+          const cars=ds.filter(d=>d.team===t.id),o=office(t.id);
+          for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++) {
+            const [a,b]=[cars[i],cars[j]];
+            const x=p.heat[pair(a.id,b.id)];
+            if(!x||x.h<60||x.met&&C.round-x.met<4||roll(C,'summit/'+pair(a.id,b.id))>o.authority*.0055)continue;
+            stir(C,a.id,b.id,-12);x.met=C.round;note(C,'summit',a,b,t.id);
+          }
+        }
+        for(const d of ds) {
+          if(mine(C,d))continue;
+          const o=office(d.team),faith=view(C,d.id,o.id),trust=view(C,o.id,d.id),L=lean(C,d.id),key='life/'+d.id;
+          // Someone who has stopped believing in the team looks elsewhere
+          if(faith<37&&!p.eye[d.id]&&left>0&&roll(C,key+'/leave')<(50-faith)*.016+(d.ambition-d.loyalty)*.003){respond(C,d,'explore',{cause:'unhappy'});continue;}
+          // being moved aside is a reason to go and see the principal
+          const moved=now.orders.some(x=>x.a===d&&x.o.k==='swap');
+          if(roll(C,key)>(moved?.6:.34))continue;
+          const foe=ds.filter(q=>q!==d).map(q=>({q,h:heat(C,d.id,q.id)})).sort((a,b)=>b.h-a.h)[0],mate=matesOf(C,d)[0],list=[['debrief',14+d.feedback*.1]];
+          if(foe?.h>=34)list.push(['air',d.professionalism*.42-d.ego*.22+(foe.q.team===d.team?7:0)],['needle',d.ego*.42+d.aggression*.2-d.professionalism*.5]);
+          if(L<-18) {
+            if(s==='f1'&&C.round<10&&!vow(C,d,'upgrade'))list.push(['parts',d.ambition*.2-L*.4]);
+            if(!vow(C,d,'equal'))list.push(['equal',8-L*.5]);
+          }
+          if(moved&&!vow(C,d,'noorders'))list.push(['orders',d.ego*.55]);
+          if(trust<44)list.push(['back',d.loyalty*.3-d.ego*.12],['sorry',d.professionalism*.3-d.ego*.08]);
+          if(s==='f1'&&d.deal?.end>y&&C.round>=4&&left>1&&faith<34&&!next(C,d.id))list.push(['release',(40-faith)*1.6+(80-d.loyalty)*.3]);
+          if(mate&&!mine(C,mate)&&view(C,mate.id,d.id)>=52&&p.pact[pair(d.id,mate.id)]!==y)list.push(['pact',d.professionalism*.13]);
+          const k=tilt(C,key+'/topic',list),who=k==='air'||k==='needle'?foe.q:k==='pact'?mate:null;
+          if(who&&mine(C,who)) {
+            // It is your turn to answer: an offer of peace waits on your desk, a dig comes up at the next press conference
+            if(k==='air'){if(!p.desk.some(q=>q.k==='truce'))ask(C,'truce',{by:d.id,name:d.name,mates:d.team===who.team},['shake','refuse']);}
+            else {stir(C,d.id,who.id,6,'press');p.barbs[who.id]=d.id;note(C,'dig',d,who,d.team);}
+            continue;
+          }
+          converse(C,d,who?who.id:k==='debrief'?crewOf(d):o.id,k);
+        }
+      }
+      // Two of the grid face the press after each race, then you do
+      function face(C,e,ds,s) {
+        const own=s===C.series,p=P(C);
+        if(e.format==='sprint')return;
+        now.barbs=p.barbs;p.barbs={};
+        const news=d=>{
+          const r=e.rows.find(r=>r.name===d.name&&r.team===d.team);
+          return roll(C,'face/'+d.id)*34+(r?.pos&&r.pos<=3?11:0)+(now.barbs[d.id]?24:0)+(now.orders.some(x=>x.a===d||x.b===d)?20:0)+
+            (now.clashes.some(c=>c.a===d||c.b===d)?14:0)+(own&&d.team===C.team?8:0)+d.ego*.1+rep(C,d.id).voice*2.5;
+        };
+        for(const d of ds.filter(d=>!mine(C,d)).sort((a,b)=>news(b)-news(a)).slice(0,2)) {
+          const q=question(C,d,e,ds);
+          if(q)speak(C,d,q,voice(C,d,q));
+        }
+        if(own&&racing(C)) {
+          const me=ds.find(d=>mine(C,d)),q=me&&question(C,me,e,ds);
+          // no small talk when there is something bigger on your desk
+          if(q&&!(['mate','status','next','car','quiet'].includes(q.q)&&p.desk.some(d=>d.k==='betrayal'||d.k==='promise')))ask(C,'press',q,q.tones);
+        }
+      }
+      // Everything a round does to people. The market, the factory and the press then work with the result.
+      function round(C,e,s='f1') {
+        const p=P(C); if(!p)return;
+        const ds=field(C,s),own=s===C.series;
+        now={e,s,barbs:{},orders:[],clashes:[],parts:s==='f1'?p.parts:{},leaders:[]};tales=[];
+        if(own){if(racing(C))lapse(C);else p.desk=[];}
+        fade(C,ds);
+        results(C,e,ds,s);clashes(C,e,ds);settleOrders(C,e,ds);claims(C,e,ds,s);
+        if(own&&racing(C)&&e.heed)nudge(C,crewOf(C.driver),C.driver.id,clamp((e.heed[0]-e.heed[1])*.6,-2.5,2.5));
+        favour(C,s);vows(C,s);mingle(C,ds,s);face(C,e,ds,s);
+        for(const [k,h] of Object.entries(p.heat)) {
+          // Everyone notices once a rivalry boils over
+          if(h.h<66||h.told===year(C))continue;
+          const [x,y]=k.split('|').map(id=>ds.find(d=>d.id===id)); if(!x||!y)continue;
+          h.told=year(C);
+          note(C,'feud',x,y,x.team===y.team?x.team:null);
+          tale('feud',x,x.team,{who:x.name,other:y.name,cause:h.why[0]?.k||'duels',mates:x.team===y.team},61,'Analysis');
+        }
+        for(const d of now.leaders) {
+          const m=matesOf(C,d)[0];
+          note(C,'numberOne',d,m,d.team);tale('numberOne',d,d.team,{who:d.name,other:m?.name||null,boss:office(d.team).name},44,'Analysis');
+        }
+        if(s==='f1')p.parts={};
+      }
+      // Hand the round's stories to the newsroom: anything about you, the big ones, and the best two of the rest
+      function tell(C,s='f1') {
+        const own=s===C.series,about=x=>own&&(x.p.team===C.team&&racing(C)||x.f.who===C.name||x.f.other===C.name);
+        const list=tales.filter(x=>s==='f1'||about(x)||x.priority>=74).sort((a,b)=>(b.priority+(about(b)?20:0))-(a.priority+(about(a)?20:0)));
+        const must=list.filter(x=>x.priority>=66||about(x)).slice(0,4),rest=list.filter(x=>!must.includes(x)).slice(0,2);
+        for(const x of must.concat(rest))press.publish(C,x.k,x.section,x.team,'driver/'+x.p.id,x.f,x.priority,s,x.type);
+        tales=[];
+      }
+
+      // ---------- Upgrades and favouritism ----------
+      // A big part arrives as one set. Someone runs it first, the other car follows a round later.
+      function share(C,t,part,at) {
+        const p=P(C),ds=p&&grid(C).filter(d=>d.team===t.id),key='part/'+t.id+at;
+        if(!p||ds.length<2||t.split||!part.big&&roll(C,key)<.55)return;
+        const o=office(t.id),score=d=>lean(C,d.id)+(roll(C,key+d.id)-.5)*(34+o.fair*.5);
+        let [a,b]=ds.slice().sort((x,y)=>score(y)-score(x));
+        // equal treatment means taking turns
+        const owed=d=>vow(C,d,'upgrade')||vow(C,d,'parts')||vow(C,d,'equal')?.slips>=1;
+        if(owed(b)&&!owed(a)&&roll(C,'honour/'+key)<honour(C,t.id,b.id))[a,b]=[b,a];
+        t.split={at,seat:b.seat,car:part.before,part:part.name};
+        p.parts[t.id]={first:a.id,second:b.id,part:part.name,at};
+        C.market.dev.log[0].detail+=' · '+a.name+' runs it first';
+        nudge(C,a.id,o.id,2);nudge(C,b.id,o.id,-(1.4+Math.max(0,b.ego-50)*.05));
+        const won=vow(C,a,'upgrade'),lost=vow(C,b,'upgrade'),deal=vow(C,b,'parts'),level=vow(C,b,'equal'),fair=vow(C,a,'equal');
+        if(won)settle(C,won,true);
+        if(fair)fair.slips=0;
+        if(lost)settle(C,lost,false,'part');
+        else if(deal)settle(C,deal,false,'part');
+        else if(level&&++level.slips>=2)settle(C,level,false,'part');
+        if(mine(C,a)||mine(C,b))note(C,'firstPart',a,b,t.id,{part:part.name});
+        if(mine(C,a)||mine(C,b)||roll(C,'tell/'+key)<.3)tale('firstParts',a,t.id,{who:a.name,other:b.name,part:part.name.toLowerCase(),boss:o.name},mine(C,a)||mine(C,b)?56:36,'Technical','Tech');
+      }
+
+      // ---------- The race ----------
+      // What a race needs to know about the people in it. Plain data: a live race never reads or writes the save.
+      function brief(C,s=C.series) {
+        const p=P(C); if(!p||s==='kart')return null;
+        const ds=field(C,s),st=career.standings(C),rank=new Map(st.map((d,i)=>[d.name,i])),n=s==='f1'?roundsF1.length:calendar.length;
+        const left=n-C.round,top=st[0]?.points||0,open=!st[1]||top-st[1].points<=25*left;
+        const stake=d=>{
+          const i=rank.get(d.name),x=st[i];
+          if(!x?.points||i>3||!open||C.round<Math.max(2,n*.25)||top-x.points>25*left)return 0;
+          return +(clamp(1-(top-x.points)/(8+7*left),0,1)*clamp(.3+C.round/n*.9,0,1)).toFixed(2);
+        };
+        const out={teams:{},drivers:{},heat:{},decisive:false};
+        for(const t of LADDER[s]) {
+          const cars=ds.filter(d=>d.team===t.id),o=office(t.id),x=out.teams[t.id]={authority:o.authority,fair:o.fair,word:Math.round(wordOf(C,t.id)),lean:{},views:{},keep:{}};
+          for(const d of cars) {
+            const kept=q=>q&&luck(C,'keep/'+s+C.round+'/'+q.id)<honour(C,t.id,q.to);
+            // a favour owed counts for a lot, a promise not to be moved over is absolute, as long as the team means it
+            x.lean[d.id]=Math.round(clamp(lean(C,d.id)+(kept(vow(C,d,'favour'))?45:0),-100,100));
+            if(kept(vow(C,d,'noorders'))||kept(vow(C,d,'lead')))x.keep[d.id]=true;
+            for(const q of cars)if(q!==d)x.views[d.id+'>'+q.id]=Math.round(view(C,d.id,q.id));
+            const k=stake(d);
+            if(k>=.45&&left<=3)out.decisive=true;
+            out.drivers[d.id]={pro:d.professionalism,ego:d.ego,loy:d.loyalty,faith:Math.round(view(C,d.id,o.id)),trust:Math.round(view(C,o.id,d.id)),stake:k,
+              crew:Math.round(view(C,crewOf(d),d.id)),soft:clamp(rep(C,d.id).yields,-4,5),...(p.shaken[d.id]===year(C)*100+C.round?{rattled:true}:{})};
+          }
+        }
+        for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const h=heat(C,ds[i].id,ds[j].id);if(h>=45)out.heat[pair(ds[i].id,ds[j].id)]=Math.round(h);}
+        return out;
+      }
+      // Races nobody drives still have a pit wall. Team-mates running together get the same calls, judged by the same tests
+      // as in a live race, and the finishing order follows from what the drivers do. `list` is the order on the road.
+      function stage(C,list) {
+        const b=brief(C,'f1'),orders=[],hits=[]; if(!b)return {orders,clashes:hits};
+        const move=(x,to)=>{list.splice(list.indexOf(x),1);list.splice(to,0,x);};
+        for(const t of TEAMS_F1) {
+          const [a,z]=list.filter(x=>x.d.team===t.id),at=list.indexOf(a); if(!z||list.indexOf(z)-at>2)continue;
+          const g={id:t.id,t:b.teams[t.id],luck:roll(C,'wall/'+t.id)},key='wall/'+a.d.id,x=b.drivers[a.d.id],y=b.drivers[z.d.id];
+          const reach=at?clamp(1-(list[at-1].run-a.run)/3,0,1):0,pos=at+1,see=(p,q)=>g.t.views[p.d.id+'>'+q.d.id]??50;
+          const will=(p,q,o)=>orderWill(b.drivers[p.d.id],g.t,{view:see(p,q),worth:placeWorth(o.pos),back:!!o.back,giving:!!o.giving,roll:roll(C,key+o.k)});
+          const o={k:'swap',team:t.id,from:a.d.id,to:z.d.id,why:'',deal:null,extra:null,asked:null,end:'',reply:null,back:null,lap:0,pos,tgt:null};
+          const want=wallWants(b,g,a.d.id,z.d.id,reach,.3+roll(C,key+'/pace')*.7);
+          if(want.v>want.bar-7&&roll(C,key+'/close')<.8) {
+            o.why=want.why;o.lap=Math.max(1,Math.round(C.laps*(.4+roll(C,key+'/lap')*.35)));
+            if(reach>0&&(want.why==='pace'||(want.why==='title'?!b.decisive:g.t.fair>=55))){o.deal='back';o.tgt=list[at-1].d.id;}
+            const says=will(a,z,{k:'/will',pos,back:o.deal});
+            o.end={obey:'done',late:'late',refuse:'refused'}[says];orders.push(o);
+            if(says==='refuse')continue;
+            if(x.ego>=72&&x.trust>=56&&roll(C,key+'/ask')<.4){o.asked='favour';if(roll(C,key+'/grant')<.5)o.extra='favour';}
+            move(z,at);
+            if(!o.deal)continue;
+            if(roll(C,key+'/catch')<.14+reach*.24){o.back='caught';move(z,at-1);}
+            else if(roll(C,key+'/far')<.22)o.back='far';
+            else if(will(z,a,{k:'/return',pos,giving:true})==='refuse')o.back='refused';
+            else {o.back='given';move(a,at);}
+          } else if(list.indexOf(z)===at+1&&pos<=9&&roll(C,key+'/close')<.45) {
+            // the last lap, nose to tail: hold station
+            const feud=heat(C,a.d.id,z.d.id)/100;
+            if(g.luck*60+(g.t.authority-65)*.5+feud*45+(pos<=4?14:0)<=44)continue;
+            const says=will(z,a,{k:'/hold',pos});
+            orders.push({...o,k:'hold',from:z.d.id,to:a.d.id,why:feud>.5?'feud':'points',end:says==='refuse'?'refused':'done',lap:C.laps,pos:pos+1});
+            if(says==='refuse')move(z,at);
+          }
+        }
+        // Two cars fighting for the same place sometimes touch, more often when they already dislike each other
+        for(let i=0;i<list.length-1&&hits.length<4;i++) {
+          const [a,z]=[list[i],list[i+1]],k='touch/'+a.d.id;
+          if(roll(C,k)>.1+Math.max(0,heat(C,a.d.id,z.d.id)-20)*.0014+(a.d.aggression+z.d.aggression-150)*.001)continue;
+          const wild=d=>d.aggression*.6-d.professionalism*.3+roll(C,k+d.id)*45,[by,on]=wild(z.d)>=wild(a.d)?[z,a]:[a,z];
+          const even=roll(C,k+'/even')<.4,major=!even&&roll(C,k+'/major')<.34;
+          hits.push({by:by.d.id,on:on.d.id,out:false,...(even?{even:true}:{major})});
+          if(major){const to=Math.min(list.length-1,i+2+Math.floor(roll(C,k+'/lost')*3));move(on,to);i=to;}
+        }
+        return {orders,clashes:hits};
+      }
+
+      // ---------- The market ----------
+      // Trust at home, a team's reputation for keeping its word and bad blood with the driver in the other seat
+      function weigh(C,p,t,other,home) {
+        if(!P(C))return {score:0,desire:0};
+        const o=office(t.id),open=P(C).eye[p.id];let score=0,desire=(wordOf(C,t.id)-o.word)*.12;
+        if(home) {
+          score+=clamp((view(C,o.id,p.id)-base(C,o.id,p.id,true))*.08,-3,2);
+          desire+=clamp((view(C,p.id,o.id)-base(C,p.id,o.id,true))*.4,-16,6);
+        } else {
+          score+=standing(C,o,p.id)*.16;
+          if(open){score+=1.2;desire+=9;}
+        }
+        const h=other?heat(C,p.id,other.id):0;
+        if(h>55){score-=(h-55)*.1;desire-=(h-50)*.2*p.ego/70;}
+        return {score,desire};
+      }
+      // A signature: the promise that came with it, and the driver who loses the seat
+      function signed(C,i,p,offer) {
+        if(!P(C))return;
+        const t=teamAt(i),y=year(C),old=person(C,C.market.grid[i]),home=old?.id===p.id;
+        const clause=p===C.driver?offer.clause:clauseFor(C,p,t,offer.role,offer.end-y,p.id+y);
+        if(clause)pledge(C,clause.kind,t.id,p,'contract',{start:y+1,end:offer.end,goal:clause.goal,s:'f1'});
+        delete P(C).eye[p.id];
+        if(home){nudge(C,p.id,bossOf(t.id),3);return;}
+        if(p.deal&&p.team&&policies[p.team]){nudge(C,bossOf(p.team),p.id,-6);note(C,'leaving',p,null,p.team,{to:t.id});}
+        if(old&&!old.retiring&&!next(C,old.id)){nudge(C,old.id,p.id,-6);stir(C,old.id,p.id,8,'seat');nudge(C,old.id,bossOf(t.id),-9);}
+      }
+      // Losing a seat in the middle of a season is remembered for a long time
+      function dropped(C,old,p,team) {
+        if(!P(C))return;
+        nudge(C,old.id,p.id,-9);stir(C,old.id,p.id,14,'seat');nudge(C,old.id,bossOf(team),-20);mark(C,old.id,bossOf(team),'seat',9);
+        for(const q of P(C).promises)if(q.state==='open'&&q.to===old.id&&q.team===team)q.state='void';
+        note(C,'dropped',old,p,team);
+        if(old===C.driver||p===C.driver)P(C).desk=[];
+      }
+
+      // ---------- Seasons and saves ----------
+      function start(C) {
+        const m=C.market,y=year(C),fresh=!m.politics,p=m.politics??={v:1,year:0,serial:0,views:{},heat:{},marks:[],lean:{},pairs:{},word:{},promises:[],desk:[],past:[],
+          log:[],claims:[],eye:{},drift:{},rep:{},asked:{},pact:{},shaken:{},barbs:{},parts:{},sharp:-1,backed:0,talks:{year:0,round:0,list:[]}};
+        if(p.year===y)return C;
+        const everyone=[...Object.values(m.people),...['f2','f3','kart'].flatMap(s=>m.juniors[s]),...(m.bridge||[]),C.driver];
+        // Drivers in a save from before this update get their character now. The real grid has it written down.
+        for(const d of everyone)if(d.ego==null||d.professionalism==null) {
+          const known=profilesF1.find(q=>q.id===d.id)||temper(d.id,d);
+          d.professionalism=known.professionalism;d.ego=known.ego;
+        }
+        p.year=y;
+        if(!fresh) {
+          const here=new Set(everyone.map(d=>d.id)),known=id=>id.includes('/')||here.has(id);
+          for(const k of Object.keys(p.views)) {
+            const [a,b]=k.split('>');
+            // an engineer stays with the car: a driver who changes team starts again with a new one
+            const eng=[a,b].find(id=>id.startsWith('eng/')),d=eng===a?b:a;
+            if(!known(a)||!known(b)||eng&&find(C,d)?.team!==eng.split('/')[1]){delete p.views[k];continue;}
+            p.views[k]=tenth(p.views[k]+(base(C,a,b)-p.views[k])*.25);
+          }
+          for(const [k,x] of Object.entries(p.heat)) {
+            x.h=tenth(x.h*.66);delete x.met;
+            if(x.h<5||k.split('|').some(id=>!here.has(id)))delete p.heat[k];
+          }
+          p.marks=p.marks.filter(q=>known(q.a)&&known(q.b)&&weight(C,q)>1);
+          for(const id of Object.keys(p.drift))if(!here.has(id))delete p.drift[id];
+          for(const [id,r] of Object.entries(p.rep)) {
+            for(const k in r)r[k]=+(r[k]*.8).toFixed(2)||0;
+            if(!here.has(id)||Object.values(r).every(v=>Math.abs(v)<.15))delete p.rep[id];
+          }
+          for(const id of Object.keys(p.word)){p.word[id]=tenth(p.word[id]+(office(id).word-p.word[id])*.15);}
+          for(const q of p.promises)if(q.state==='open'&&(q.end<y||q.via!=='contract'))q.state='void';
+        }
+        Object.assign(p,{lean:{},pairs:{},desk:[],claims:[],eye:{},asked:{},pact:{},shaken:{},barbs:{},parts:{},sharp:-1,talks:{year:y,round:0,list:[]}});
+        if(fresh) {
+          // The contracts the grid arrives with carry promises too
+          grid(C).forEach((d,i)=>{
+            if(d===C.driver||!d.deal)return;
+            const t=teamAt(i),clause=clauseFor(C,d,t,seatRole(t,partner(C,i),plan(C,t),i),d.deal.end-y+1,'opening/'+d.id);
+            if(clause)pledge(C,clause.kind,t.id,d,'contract',{start:y,end:d.deal.end,goal:clause.goal,s:'f1'});
+          });
+        }
+        const f1=C.series==='f1'?C:world(C);
+        favour(f1,'f1',!f1.results.length);
+        if(C.series!=='f1')favour(C,C.series,!C.results.length);
+        return C;
+      }
+
+      // ---------- What the screens show ----------
+      const heard=(C,name)=>P(C).log.filter(n=>n.who===name||n.other===name);
+      function circle(C) {
+        if(!P(C)||!racing(C))return null;
+        const me=C.driver,o=office(me.team),eng=crewFor(me.team,me.seat);
+        const link=(id,x)=>({id,view:view(C,id,me.id),back:view(C,me.id,id),topics:topics(C,id),...x});
+        const human=q=>link(q.id,{name:q.name,team:q.team,num:q.num,character:character(q),rep:repute(C,q.id),heat:heat(C,me.id,q.id),why:reasons(C,me.id,q.id),
+          pact:P(C).pact[pair(me.id,q.id)]===year(C),log:heard(C,q.name).filter(n=>n.who===C.name||n.other===C.name).slice(0,6)});
+        const others=field(C,C.series).filter(d=>d.team!==me.team).map(human);
+        const rivals=others.filter(q=>q.heat>=26).sort((a,b)=>b.heat-a.heat).slice(0,5);
+        const allies=others.filter(q=>!rivals.includes(q)&&q.view>=59).sort((a,b)=>b.view-a.view).slice(0,3);
+        return {left:talksLeft(C),lean:lean(C,me.id),rep:{...rep(C,me.id),k:repute(C,me.id)},
+          boss:link(o.id,{name:o.name,team:o.team,authority:o.authority,fair:o.fair,word:wordOf(C,o.team)}),
+          crew:link(crewOf(me),{name:eng.name,team:me.team}),mates:matesOf(C,me).map(human),rivals,allies,
+          rest:others.filter(q=>!rivals.includes(q)&&!allies.includes(q))};
+      }
+      function paddock(C,s=C.series) {
+        if(!P(C))return null;
+        const ds=field(C,s),pairs=[];
+        for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++) {
+          const [a,b]=[ds[i],ds[j]],h=heat(C,a.id,b.id);
+          if(h>=20)pairs.push({a:a.name,b:b.name,ids:[a.id,b.id],teams:[a.team,b.team],heat:h,why:reasons(C,a.id,b.id),mates:a.team===b.team,mine:mine(C,a)||mine(C,b)});
+        }
+        return {rivalries:pairs.sort((a,b)=>b.heat-a.heat),log:P(C).log,
+          teams:LADDER[s].map(t=>({...office(t.id),id:t.id,boss:office(t.id).name,name:t.name,word:wordOf(C,t.id),
+            drivers:ds.filter(d=>d.team===t.id).map(d=>({id:d.id,name:d.name,character:character(d),rep:repute(C,d.id),lean:lean(C,d.id),trust:view(C,bossOf(t.id),d.id),
+              faith:view(C,d.id,bossOf(t.id)),eye:!!P(C).eye[d.id],mine:mine(C,d)}))}))};
+      }
+      // Promises made to you, and what other drivers were promised and did not get
+      const promises=C=>({yours:P(C).promises.filter(q=>q.to===C.driver.id),
+        others:P(C).promises.filter(q=>q.to!==C.driver.id&&q.state==='broken').map(q=>({...q,name:find(C,q.to)?.name})).filter(q=>q.name)});
+      const nameOf=(C,id)=>id.startsWith('boss/')?office(id.slice(5)).name:id.startsWith('eng/')?crewFor(...id.split('/').slice(1)).name:find(C,id)?.name||'';
+      return {start,round,tell,share,brief,stage,weigh,signed,dropped,clauses,askClause,answer,talk,topics,circle,paddock,promises,talksLeft,nameOf,
+        character,repute,rep:(C,id)=>P(C)?rep(C,id):NOREP,office,view,heat,lean,wordOf,vow,pledge,settle,reasons,respond,nudge,stir,shift,mood,
+        desk:C=>P(C)?.desk||[],past:C=>P(C)?.past||[],claim:(C,q)=>claim(C,C.driver,q),sharp:C=>P(C)?.sharp===C.round,eye:(C,id)=>P(C)?.eye[id]||null};
+    }
+    const press=makePress(), politics=makePolitics();
 
     const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
-    return {press,takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,
+    return {press,politics,takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,
       trackRecord,report,contact,academy,coaching,reserveRound,finishRound,close,background,graduateSeats,rollover};
   }
   career.market=makeMarket();
+  career.politics=career.market.politics;
 
 
   if (snapshot) {
@@ -5130,7 +6504,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitWindow, changePlan, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
+    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitWindow, changePlan, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), orderReply, orderOdds, wallReport, contacts, crewFor, tq, offAll, turnOf, carStats, carP, profFor };
 }
 // The series (F1, F2 or F3) is picked at page load: the hash `series=` wins, then the saved settings.
 const SLIPSTREAM_SERIES = (() => {

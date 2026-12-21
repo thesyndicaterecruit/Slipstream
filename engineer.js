@@ -5,21 +5,14 @@ function createEngineer(sim,R,options={}) {
   if(!c?.pit || sim.SERIES.noPits || R.series==='kart' || R.mode==='attract')return null;
   const p=c.pit, wx=sim.weather, team=c.team.id, race=R.mode==='race', quali=R.mode==='osq';
   const career=options.career, gaps=options.gap||(()=>null), history=[];
-  // Fictional personnel. Read measures how early they trust a forecast.
-  // Strategy controls the crossover margin and the window for a cheap stop.
-  const crews={
-    mercedeez:['Alex Ward',92,91],ferrarei:['Luca Bassi',83,76],redbulb:['Erin Beck',90,94],
-    mclaran:['Sam Mercer',93,87],racingbulbs:['Marco Riva',79,75],alpain:['Camille Rey',74,71],
-    haaz:['Jess Cole',76,80],oddi:['Felix Haas',78,73],willyams:['Ben Walsh',85,82],
-    faston:['Eva Cruz',86,84],calidac:['Nico West',72,69]
-  };
-  const juniors=['Eli Park','Noah Bell','Iris Meier','Anna Serra','Joe Hill','Lena Falk','Owen Frost',
-    'Theo Moss','Rae Ellis','Elio Costa','Finn Rose','Ren Ito','Stef Martin','Max Ross','Kit Scott',
-    'Ari Chen','Ines Vidal','Jules Roy','Mara Webb','Evan Cole','Alex Silva'];
-  const ix=Math.max(0,sim.TEAMS.findIndex(t=>t.id===team))+(R.series==='f3'?11:0);
-  const [name,read,strategy]=crews[team]||[juniors[ix%juniors.length],65+(ix*17+15)%21,63+(ix*13+12)%22];
-  const profile={name,read,strategy,team};
-  const points=new Map(career&&race?sim.career.standings(career).map(d=>[d.name,d.points]):[]);
+  // The engineer belongs to the car (SIM.crewFor). Read measures how early they trust a forecast, strategy the crossover
+  // margin and the window for a cheap stop. In a career, how well you get on is worth a few points of both, and one you
+  // have just blamed in public or in private double-checks everything for a round.
+  const crew=sim.crewFor(team,c.driver?.seat||0), politics=career?.market?.politics&&!career.market.reserve?sim.career.politics:null;
+  const rapport=politics?politics.view(career,crew.id,career.driver.id):55, wary=politics?.sharp(career)?5:0;
+  const tune=x=>Math.round(Math.max(40,Math.min(99,x+(rapport-55)*.16+wary)));
+  const read=tune(crew.read), strategy=tune(crew.strategy);
+  const profile={name:crew.name,read,strategy,team,rapport:Math.round(rapport)};
   const frequency=['normal','essential','request'];
   let level=frequency.includes(options.level)?options.level:'normal';
   const nick=o=>o.name.split(' ').slice(1).join(' ')||o.name;
@@ -199,24 +192,72 @@ function createEngineer(sim,R,options={}) {
     return suggestion('Lap time',quali?(c.lapInv?'Lap deleted.':'One timed lap. Keep it inside the white lines.'):
       c.bestLap?'Best lap '+fmtTime(c.bestLap)+'. Last lap '+fmtTime(c.lastLap)+'.':'We’re waiting for your first valid lap.');
   }
-  // Requests are tied to the actual pair, team policy and current standings.
-  // No position, pace, reputation or contract changes are applied by the radio.
-  function orderRequest(){
-    if(!career||!race||lap()<2||R.laps-lap()>2||!clearTrack()||p.call)return null;
-    const side=[trend.ahead,trend.behind].find(z=>z&&z.car.team.id===team&&z.gap<1.65&&z.seconds>=13&&!z.car.pit.call);
-    if(!side)return null;
-    const o=side.car,who=nick(o),behindMe=side===trend.behind;
-    const id=JSON.stringify([R.series,team,...[c.name,o.name].sort()]);
-    const heat=career.market?.press?.pairs?.[id]?.heat||0;
-    const advantage=(points.get(o.name)||0)-(points.get(c.name)||0);
-    const leader=team==='redbulb'||team==='ferrarei';
-    if(behindMe && side.gain>.22 && (advantage>18||leader&&advantage>4))
-      return suggestion('Team request',who+' is ahead in the championship and closing. Let them through if it’s safe.');
-    if(!behindMe && heat>=46 && lap()===R.laps)
-      return suggestion('Team request','Hold position behind '+who+'. We need both cars home.');
-    if(heat>60||side.gap<.65&&lap()===R.laps)
-      return suggestion('Team request','You’re free to race '+who+'. Give each other room.');
+  // ---------- Team orders ----------
+  // The pit wall's calls arrive as race events. This puts them into words and says what is still open between the two cars.
+  const wall=()=>R.wall?.garages.find(g=>g.id===team);
+  const pending=()=>{const o=wall()?.order;return o&&o.from===c&&!o.reply&&!done()?o:null;};
+  function orderText(what,o){
+    const mine=o.from===c, m=nick(mine?o.to:o.from), t=o.target?nick(o.target):'', back=o.deal==='back';
+    if(what==='call'){
+      if(o.k==='hold')return mine?(o.why==='feud'?'We’ve seen enough between you two. ':'')+'Stay behind '+m+' to the flag. We need both cars home.':
+        m+' has been told to stay behind you. Bring it home.';
+      if(o.k==='return')return mine?'You haven’t caught '+t+'. Give the place back to '+m+', as agreed.':m+' has been told to give you the place back.';
+      if(!mine)return m+' has been asked to let you past.'+(back?' If you don’t catch '+t+', the place goes back.':'');
+      return ({title:m+' is in the title fight.',status:'We want '+m+' ahead today.',pace:m+' has more pace than you right now.'})[o.why]+
+        ' Let them past.'+(back?' If they can’t catch '+t+', you get the place back.':'');
+    }
+    // your own answer
+    if(what==='obey'&&mine)return o.k==='hold'?'Copy. Thank you.':o.k==='return'?'Copy. Ease off and let '+m+' through.':'Copy. Ease off when it’s safe and let '+m+' by.';
+    if(what==='ignore'&&mine)return o.k==='return'?'Understood. '+m+' won’t forget it.':'Understood. That’s your decision.';
+    if(what==='granted')return o.asked==='keep'?'All right, stay where you are. '+m+' won’t be happy.':
+      (back&&o.asked==='back'?'Agreed. If they don’t catch '+t+', you get the place back.':'Agreed. The next one goes your way.')+' Now let '+m+' by.';
+    if(what==='denied')return o.asked==='keep'?'No. A deal is a deal. Give the place back.':
+      back?'No. You get the place back if they can’t catch '+t+'. That’s the deal.':'No conditions. We need you to let '+m+' past.';
+    // the other driver's
+    if(what==='obey')return o.k==='hold'?null:m+(o.k==='return'?' is backing off for you now.':' is moving over. Go when it’s safe.');
+    if(what==='ignore')return o.k==='hold'?null:o.k==='return'?m+' isn’t responding. We’ve asked twice.':m+' isn’t moving over. You’ll have to pass them on the road.';
+    if(what==='done'||what==='late'){
+      if(o.k==='hold')return null;
+      if(mine)return o.k==='return'?'Thank you. That’s the deal done.':back?'Thank you. Stay with them. The place comes back if they don’t catch '+t+'.':'Thank you. We won’t forget that.';
+      return o.k==='return'?'There’s your place back.':'You’re through.'+(back?' Go and get '+t+'.':' Go.');
+    }
+    if(what==='passed')return mine?m+' has gone by without your help. We’ll talk later.':'You did that the hard way. Well done.';
+    if(what==='refused'){
+      if(o.k==='hold')return mine?'That’s not what we asked for. The team will want a word.':m+' was told to stay behind. We’ll deal with it after the race.';
+      if(mine)return o.k==='return'?'You’ve kept the place. We’ll talk about it after the race.':'You’ve stayed ahead. The team will want a word.';
+      return o.k==='return'?m+' has kept the place. We’ll deal with it after the race.':'That’s a no from '+m+'. Race them.';
+    }
+    if(what==='void')return o.k==='hold'?null:'Forget the swap. Carry on.';
+    if(what==='deal')return ({caught:mine?m+' has caught '+t+'. The places stay as they are.':'You’ve caught '+t+'. The place is yours.',
+      far:mine?'You’re too far back to swap now. We owe you one.':m+' is too far back to swap. Keep going.',
+      even:mine?'You’re back in front. That settles it.':null,
+      snatched:mine?'You weren’t told to take that back yet.':m+' has taken the place back early.'})[o.back]||null;
     return null;
+  }
+  // What each answer says on the button. A call can be answered until it is settled on the road.
+  const replies=o=>o.k==='hold'?{obey:'Stay behind',ignore:'Race them'}:
+    o.k==='return'?{obey:'Give it back',ask:o.asked?'':'Ask to keep it',ignore:'Keep the place'}:
+    {obey:'Let them past',ask:o.asked?'':o.deal||!o.ahead?'Ask for a favour':'Ask for it back',ignore:'Stay ahead'};
+  function relay(e){
+    const o=e.order;
+    if(!o||o.from!==c&&o.to!==c||done()&&e.what!=='refused')return null;
+    const text=orderText(e.what,o);
+    if(!text)return null;
+    quietUntil=Math.max(quietUntil,R.t+10);nextCall=Math.max(nextCall,R.t+20);
+    return note({...suggestion('Team order',text),order:pending()===o?o:null});
+  }
+  // One line for the HUD while something between the two of you is unsettled
+  function standing(){
+    const g=wall(),o=g?.order,d=g?.deal,x=o||d;
+    if(!x||done()||x.from!==c&&x.to!==c)return null;
+    const mine=x.from===c, m=nick(mine?x.to:x.from), t=x.target?nick(x.target):'';
+    const gap=(a,b)=>{const z=live(a)&&live(b)?gaps(a,b):NaN;return Number.isFinite(z)&&z>=0&&z<60?z.toFixed(1)+'s':'';};
+    if(!o)return mine?{tag:'Deal',text:'Place back if '+m+' can’t catch '+t,gap:gap(x.to,x.target)}:{tag:'Deal',text:'Catch '+t+' or give the place back',gap:gap(c,x.target)};
+    if(mine)return o.reply==='ignore'?null:{tag:'Team order',open:!o.reply,gap:o.k==='hold'?gap(c,o.to):gap(o.to,c),
+      text:o.k==='hold'?'Stay behind '+m:o.k==='return'?'Give the place back to '+m:'Let '+m+' past'};
+    const no=o.will==='refuse'&&o.said;
+    return {tag:'Team order',gap:o.k==='hold'?gap(o.from,c):gap(c,o.from),
+      text:m+(o.k==='hold'?' told to stay behind':o.k==='return'?no?' is keeping the place':' told to give it back':no?' won’t move over':' told to let you past')};
   }
   function ask(topic){
     sample();
@@ -233,7 +274,7 @@ function createEngineer(sim,R,options={}) {
     sample();
     const k=pick(),w=R.weather;
     if(k!==desired){wetSince=desired?t:0;desired=k;}
-    if(p.phase||blocked||t<5||level==='request'||t<quietUntil)return null;
+    if(p.phase||blocked||t<5||level==='request'||t<quietUntil||pending())return null;
     function send(id,msg,delay=60,urgent=false) {
       if(!msg||(!urgent&&(level==='essential'||t<nextCall))||t-(lastAt.get(id)??-Infinity)<delay)return null;
       lastAt.set(id,t);
@@ -279,7 +320,11 @@ function createEngineer(sim,R,options={}) {
       if((m=send('start',suggestion('Pit wall',text),Infinity)))return m;
     }
     if(quali)return null;
-    if((m=send('order',orderRequest(),Infinity)))return m;
+    if(R.wall?.clash&&!lastStop&&t>26&&(m=send('stack',suggestion('Strategy',nick(R.wall.clash.by)+' stops on lap '+R.wall.clash.lap+' too and has first call. Box a lap either side, or you’ll wait in the lane.'),Infinity)))return m;
+    if(R.wall&&lapNow===R.laps&&!wall()?.order&&!wall()?.deal){
+      const z=[trend.ahead,trend.behind].find(z=>z&&z.car.team.id===team&&z.gap<1);
+      if(z&&(m=send('free',suggestion('Team orders','You’re free to race '+nick(z.car)+'. Give each other room.'),Infinity)))return m;
+    }
     for(const side of ['behind','ahead']){
       const z=trend[side];
       if(z&&z.gap<=(side==='behind'?2.5:8)&&z.gain>=.26&&
@@ -301,6 +346,6 @@ function createEngineer(sim,R,options={}) {
     return note(suggestion('Confirmed',plan.cancel?'Understood. Next stop cancelled.':
       'Copy. Box '+(plan.lap===lap()?'this lap':'on lap '+plan.lap)+' for '+label(plan.compound)+'. '+({keep:'Keep the wing.',change:'Replace the front wing.',auto:'Wing check on arrival.'})[plan.wing]));
   }
-  return {profile,history,poll,ask,change,pick,label,due,weatherReport,
+  return {profile,history,poll,ask,change,pick,label,due,weatherReport,relay,pending,replies,standing,
     get level(){return level;},set level(v){if(frequency.includes(v))level=v;}};
 }

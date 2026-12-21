@@ -39,6 +39,19 @@
 #radioCard .rChoices{justify-content:end;padding:0 1.07em .55em;gap:1.15em}
 #radioCard button{pointer-events:auto;color:#bcc7dc;font:700 .8em/1.5 var(--body);text-transform:uppercase;letter-spacing:.05em;white-space:pre}
 #radioCard #radioAccept{color:var(--rAccent)}
+/* A team order: three answers instead of two, and a strip for what is still open once the card has gone */
+#radioCard.rOrder .rChoices{justify-content:space-between;gap:.8em;border-top:1px solid #cce3ff1f;padding-top:.5em}
+#radioCard.rOrder #radioAsk:not([hidden]){color:#ffe2a4}
+#radioCard [hidden],#garageRadio .rChoices [hidden]{display:none}
+#orderStrip[hidden]{display:none!important}
+#hud #orderStrip{width:29em;max-width:100%;padding:.52em .95em .56em;background:#0b0d19ee;border:1px solid #bfcde42e;border-left:3px solid var(--rAccent);box-shadow:0 3px 14px #0003;animation:rShow .21s ease-out}
+#orderStrip>div{display:flex;align-items:baseline;gap:.75em}
+#orderStrip :is(b,em){flex:none}
+#orderStrip b{font:700 .77em/1.3 var(--type);letter-spacing:.1em;color:var(--rAccent);white-space:nowrap}
+#orderStrip>div>span:not(:empty){margin:0;color:#f4f6ff;font:600 1.02em/1.3 var(--type)}
+#orderStrip em{margin-left:auto;font:700 1em/1.3 var(--type);font-variant-numeric:tabular-nums;color:#c6d3e8}
+#orderStrip small{display:flex;flex-wrap:wrap;gap:.2em 1.8em;margin-top:.42em;font:700 .78em/1.5 var(--body);text-transform:uppercase;letter-spacing:.05em;color:#bcc7dc}
+#orderStrip kbd{all:unset;color:var(--rAccent);margin-right:.75em}
 #radioCard button:hover{color:white;text-decoration:underline}
 #radioLife{height:2px;background:var(--rAccent);transform-origin:0 50%;opacity:.72}
 #hud.onboard:has(#radioCard:not([hidden])) #hint{visibility:hidden}
@@ -122,6 +135,13 @@
   .rCopy{padding:.58em .85em}
   .rCopy p{font-size:1.17em}
   #hud #radioDock{margin-top:.28em;padding-top:.28em}
+}
+/* a phone on its side: the engineer's line and the answers to it fit without scrolling */
+@media(max-height:530px){
+  #garageRadio header{padding-block:11px}
+  #garageRadio footer{padding-block:8px}
+  .rDesk{padding-top:13px}
+  .rHeading{margin-bottom:.6em}
 }
 @media(max-aspect-ratio:4/5){
   #hud #raceAlerts:has(#radioCard:not([hidden])){top:auto;bottom:calc(24.4em + 15px);width:calc(100vw - var(--safe)*2);align-items:center}

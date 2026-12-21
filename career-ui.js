@@ -11,7 +11,8 @@
       arrow:'M4 12h16m-6-6 6 6-6 6',
       menu:'M3 6h18M3 12h18M3 18h18',
       note:'M6 3h9l4 4v14H5V3ZM14 3v6h5m-10 4h6m-6 4h4',
-      path:'M5 20v-4h5v-5h5V6h5M4 10l6-6M4 4h6v6'
+      path:'M5 20v-4h5v-5h5V6h5M4 10l6-6M4 4h6v6',
+      politics:'M3 5h12v9H8l-3 3v-3H3ZM18 9h3v9h-2v3l-3-3h-5'
     };
     const icon=(name)=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${svg[name]?`<path d="${svg[name]}"/>`:`<use href="#${name}"/>`}</svg>`;
     const next=icon('chev'), year=()=>2026+career.season;
@@ -34,9 +35,10 @@
         return;
       }
       const link=(id,k,label,compact=label)=>`<button id="${id}" data-section="${k}" aria-label="${label}">
-        ${icon(k)}<span>${label}</span><small>${compact}</small>${['news','market'].includes(k)?'<i hidden></i>':''}</button>`;
+        ${icon(k)}<span>${label}</span><small>${compact}</small>${['news','market','politics'].includes(k)?'<i hidden></i>':''}</button>`;
       header.innerHTML=brand+`<nav id="crNav" aria-label="Career">
         ${link('crHome','home','Overview','Home')}${link('newsOpen','news','Paddock news','News')}
+        ${link('ppOpen','politics','Relationships','People')}
         ${NOF1?link('crPath','path','Progress'):link('mkOpen','market','Driver market','Market')+link('rdOpen','car','Development','Car')}
         ${link('hbOpen','history','History')}</nav>
         <button class="crPlayer" data-detail="driver" title="My driver">
@@ -57,9 +59,10 @@
         b.setAttribute('aria-current',active===k?'page':'false');
         const count=b.querySelector('i');
         if(!count)continue;
-        const news=k==='news',n=news?newsroom.unseen():career.market.offers.length;
+        const [label,n,what]={news:()=>['Paddock news',newsroom.unseen(),' unread'],market:()=>['Driver market',career.market.offers.length,' open'],
+          politics:()=>['Relationships',politicsUI.waiting(),' waiting for an answer']}[k]();
         count.hidden=!n;count.textContent=n>99?'99+':n;
-        b.setAttribute('aria-label',(news?'Paddock news':'Driver market')+(n?', '+n+(news?' unread':' open'):''));
+        b.setAttribute('aria-label',label+(n?', '+n+what:''));
       }
       const player=header.querySelector('.crPlayer');
       player.querySelector('small').textContent='#'+career.driver.num+'   ·   '+(reserve?'Reserve':teamById(career.team).name);
@@ -69,7 +72,7 @@
       }
     }
     function reset(id){
-      marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();
+      marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();politicsUI.reset();
       active=id;pageNode.dataset.desk=id;
       body.scrollTop=pageNode.scrollTop=0;
       preview=-1;
@@ -90,6 +93,7 @@
       if(id==='market')marketUI.launch(target);
       if(id==='car')developmentUI.open(target);
       if(id==='history')historyBook.open(target,source?.dataset.subject);
+      if(id==='politics')politicsUI.open(target);
       sync();
     }
     function restore(id){
@@ -117,11 +121,12 @@
         stat('Overall',SIM.overall(C.driver),'driver');
       const results=new Map(C.results.map(e=>[e.round,e]));
       const due=!NOF1&&C.market.offers.filter(o=>o.expires<=C.round).length;
-      const alert=due?`<button class="crAlert" data-section="market">${icon('time')}
-        <b>${due===1?'One offer expires':due+' offers expire'} before ${done?'the season changes':'the next race'}</b>
-        <span>Review ${next}</span></button>`:'';
+      const desk=politicsUI.headline(),notice=(section,symbol,text,action)=>`<button class="crAlert" data-section="${section}">${icon(symbol)}
+        <b>${esc(text)}</b><span>${action} ${next}</span></button>`;
+      const alert=(desk&&!desk.press?notice('politics','politics',desk.title,'Answer'):'')+
+        (due?notice('market','time',(due===1?'One offer expires':due+' offers expire')+' before '+(done?'the season changes':'the next race'),'Review'):'');
       body.innerHTML=`<div class="crGrid">
-        ${alert}
+        ${alert?`<div class="crNotices">${alert}</div>`:''}
         <section class="crWeekend crBox" aria-label="Race weekend">
           <div id="crEvent" aria-live="polite"></div>${calendar(results)}
         </section>
@@ -154,10 +159,16 @@
       const C=career, m=C.market;
       const row=(symbol,label,detail,button,hot=false)=>`<button ${button} class="crItem">
         ${icon(symbol)}<span><small>${label}</small><b ${hot?'class="crHot"':''}>${esc(detail)}</b></span>${next}</button>`;
+      // What is waiting on your desk, or who the garage works for when nothing is
+      const relations=()=>{
+        const desk=politicsUI.headline();
+        return row('politics','Relationships',desk?desk.n>1?desk.n+' people are waiting for an answer':desk.title:politicsUI.brief(),'data-section="politics"',!!desk&&!desk.press);
+      };
       let rows='';
       if(NOF1){
         const r=car.progress(C),n=car.done(C)?car.choices(C).length:0;
         rows=row('path',n?'Next season':'Promotion target',n?n+' seat offer'+(n===1?'':'s'):'Top '+r.cut+' · Grade 65 · '+r.minimum+' finishes','data-detail="path"')+
+          relations()+
           row('helmet','Academy',r.supported?C.driver.academy+' · '+Math.floor(C.confidence)+'% confidence':'Racing independently','data-detail="path"',r.dropped);
       }else{
         const signed=car.market.next(C,C.driver.id),n=m.offers.length,end=C.driver.deal?.end;
@@ -172,6 +183,7 @@
           const info=note?note.name+' · '+note.status:job?job.name+' · Round '+job.due:'Next season’s car in development';
           rows+=row('car','Car development · P'+rank,info,'data-section="car" data-target="parts"');
         }
+        if(!m.reserve)rows+=relations();
         rows+=row('people','Team plans',m.reserve?'Explore openings':'Scouting & seat plans','data-section="market" data-target="plans"');
       }
       return `<section class="crBrief crBox"><div class="crHeading"><h3>${NOF1?'Your targets':'Team briefing'}</h3>
@@ -279,7 +291,7 @@
       if($('crMenu')?.open){$('crMenu').open=false;header.querySelector('summary').focus();return true;}
       if(newCareerBack&&newCareerBack())return true;
       if(preview>=0){$('crReturn').click();return true;}
-      return historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back();
+      return historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back()||politicsUI.back();
     }
     function arrows(el,k,h,e){
       const group=el.closest('#crNav,#crCalendar');

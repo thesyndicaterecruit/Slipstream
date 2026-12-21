@@ -54,7 +54,7 @@ def check(browser):
       const data = {};
       for (const p of __dbg().SIM.profiles) {
         click('[data-person="'+p.id+'"]');
-        if(text('.dIdentity h3')!==p.name || document.querySelectorAll('.dSkill').length!==12)
+        if(text('.dIdentity h3')!==p.name || document.querySelectorAll('.dSkill').length!==15)
           throw Error('Profile '+p.name);
         click('[data-book=season]');
         if(text('.dMetrics b')!=='P'+p.season.rank)throw Error('Season '+p.name);

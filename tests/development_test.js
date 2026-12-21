@@ -64,8 +64,11 @@ function physical(year,drive,ot,regen) {
   assert.equal(race.cars.length,22);
   const engine=new Map(),boxes=new Set();
   for(const v of race.cars){
-    const t=designs.find(k=>k.id===v.team.id);
+    // One car can be a race behind on parts. It runs the previous specification in full.
+    const latest=designs.find(k=>k.id===v.team.id),seat=v.di<0?0:v.di%2;
+    const t=latest.alt?.seat===seat?latest.alt:latest;
     assert(v.team.specKey && v.P.team===t);
+    assert.equal(!!v.oldSpec,t!==latest);
     assert.equal(v.P.ice,t.ice);
     assert.equal(v.P.drive,drive);
     assert.equal(v.ers.store,year===2027?4.5e6:year===2028?5e6:4e6);

@@ -82,18 +82,30 @@ chase.t+=1;assert.match(wall.poll().text,/gained/);
 lead.pit.phase='lane';assert.match(wall.ask('ahead').text,/pits/);
 lead.pit.phase='';lead.s=180;tail.s=390;
 assert.ok(!wall.ask('ahead').text.includes('gained'),'trend resets on position change');
-const teamRace=started({weather:'dry',team:'redbulb'});
-const leader=teamRace.player,partner=teamRace.cars.find(o=>!o.player);
-leader.s=500;partner.s=460;leader.lap=partner.lap=4;
-const career=sim.career.create('redbulb',0,5);
-career.results=[{rows:[{name:partner.name,points:25,pos:1,team:'redbulb',grid:1},{name:leader.name,points:1,pos:10,team:'redbulb',grid:9}]}];
-const old=JSON.stringify(career);
-const duo=engineer(sim,teamRace,{career,gap:()=>1.5-(teamRace.t-75)*.035});
-for(let j=75;j<=90;j++){teamRace.t=j;duo.poll(true);}
-teamRace.t=91;
-const req=duo.poll();
-assert.equal(req.topic,'Team request');assert.equal(req.plan,null);
-assert.equal(JSON.stringify(career),old,'team instructions do not modify the save');
+// Team orders: the pit wall decides (tests/orders_test.js), the engineer puts every call and every answer into words.
+const career=sim.career.create('redbulb',0,5),old=JSON.stringify(career);
+const teamRace=started({weather:'dry',team:'redbulb',opp:3,roster:sim.career.roster(career),politics:sim.career.politics.brief(career)});
+const leader=teamRace.player,partner=teamRace.cars.find(o=>!o.player&&o.team.id==='redbulb'),target=teamRace.cars.find(o=>o.team.id!=='redbulb');
+const duo=engineer(sim,teamRace,{career,gap:()=>1.2}),garage=teamRace.wall.garages.find(g=>g.id==='redbulb');
+assert.equal(duo.profile.name,sim.crewFor('redbulb',leader.driver.seat).name);
+const lines=new Set();
+for(const k of ['swap','return','hold'])for(const why of ['title','status','pace','points','feud'])for(const deal of ['back',null])
+  for(const [from,to] of [[leader,partner],[partner,leader]])for(const what of ['call','obey','ignore','granted','denied','done','late','passed','refused','void','deal'])
+    for(const asked of [null,'back','favour','keep'])for(const back of [null,'caught','far','snatched','even']){
+      if(k==='hold'!==['points','feud'].includes(why)||what==='deal'&&!back)continue;
+      const o={id:1,k,why,deal,from,to,target:deal||k==='return'?target:null,ahead:target,asked,back,state:'open',reply:null};
+      garage.order=o;garage.deal=null;
+      const m=duo.relay({type:'order',what,order:o});
+      if(m){assert.equal(m.topic,'Team order');assert.equal(m.plan,null);lines.add(m.text);assert.equal(!!m.order,from===leader);}
+      const z=duo.standing();assert.ok(z.text&&z.tag);lines.add(z.text);
+      if(from===leader){const r=duo.replies(o);assert.ok(r.obey&&r.ignore);Object.values(r).forEach(x=>x&&lines.add(x));}
+      garage.order=null;garage.deal=o;lines.add(duo.standing().text);
+    }
+garage.order=garage.deal=null;assert.equal(duo.standing(),null);assert.equal(duo.pending(),null);
+for(const text of lines)assert.ok(!/undefined|null|NaN|\b(he|she|his|her|him)\b/i.test(text),text);
+assert.ok(lines.size>45,'every situation has its own words: '+lines.size);
+assert.equal(duo.relay({type:'order',what:'call',order:{k:'swap',from:target,to:target}}),null,'other garages stay off your radio');
+assert.equal(JSON.stringify(career),old,'the radio does not modify the save');
 // A confirmed plan must result in an actual service, even with a later stop scheduled.
 const actual=sim.createRace({...opts,weather:'dry',strategy:{start:'S',stops:[{lap:3,compound:'S'}]}});
 const player=actual.player,ai=actual.cars.find(o=>o.ai).ai;

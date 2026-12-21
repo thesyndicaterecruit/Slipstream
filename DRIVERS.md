@@ -25,7 +25,7 @@ Attributes, potential, reports, relationships and market scores are game design 
 | Starts | 4% |
 | Experience | 5% |
 
-Overall rounds once after weighting. Feedback, aggression, ambition, loyalty and adaptability describe style and career choices separately. AI drivers use the profiles for pace, qualifying speed, defence, errors, launches, attacks and tyre wear. Taking a seat gives the player the same car physics as before.
+Overall rounds once after weighting. Feedback, aggression, ambition, professionalism, loyalty, ego and adaptability describe style and career choices separately. In a career they decide how a driver takes a team order, a broken promise or a question from the press, and they move with what the driver does. See [Relationships and paddock politics](POLITICS.md). AI drivers use the profiles for pace, qualifying speed, defence, errors, launches, attacks and tyre wear. Taking a seat gives the player the same car physics as before.
 
 ## Market
 
@@ -42,7 +42,7 @@ The browser directory lives in `drivers.js`, which the build inlines into `game.
 
 - Use `SIM.profiles` as the starting grid. A driver’s ID follows them between teams. Each pair of consecutive entries represents a constructor in `SIM.TEAMS` order. Update the team and seat fields when moving drivers. Pass the same ordered `roster` and seed to `SIM.qualify` and `SIM.createRace`. Keep the order fixed between sessions because the starting grid references seat indices.
 - `SIM.developDriver(profile, {training, form, starts})` returns a new profile for the next year. Training and form run from 0 to 1. Starts measure exposure. Growth depends on age, adaptability and remaining potential. Experience and feedback can keep improving while outright pace declines. Quick Race leaves the initial database unchanged.
-- `SIM.driverMarket(profile, team, context)` returns both interest grades, short reasons and fit. A career save can supply updated `relationship`, `reputation`, `currentReputation`, `standard` and `budget`. Budget uses the constructor record’s units. Negotiations and automatic transfers are future career features.
+- `SIM.driverMarket(profile, team, context)` returns both interest grades, short reasons and fit. A career save can supply updated `relationship`, `reputation`, `currentReputation`, `standard` and `budget`. Budget uses the constructor record’s units. [The career guide](MARKET.md) covers negotiations and transfers.
 
 ## Checks
 
