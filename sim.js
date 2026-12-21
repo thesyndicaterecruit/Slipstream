@@ -1011,7 +1011,19 @@ function createSimulation(snapshot, seriesId) {
       Fx += bx; Fy += by; Mz += xk * by - yk * bx;
       c.sl[k] = s; if (k < 2) { sf = Math.max(sf, s); if (kap < -0.35) c.lockF = true; } else { sr = Math.max(sr, s); if (kap > 0.35) c.spinR = true; }
     }
-    if (c.assist.tc || c.ai) { if (rearKap > P.kp * 1.1 || (sr > 1.08 && rearKap > P.kp * 0.25 && thr > 0.05)) { c.tcF = Math.max(0.04, c.tcF * (1 - dt * 40) - dt * 8); c.tcAct = thr > 0.05; } else c.tcF = Math.min(1, c.tcF + dt * (rearKap < P.kp * 0.8 && sr < 0.95 ? 4 : 0.5)); }
+    if (c.assist.tc || c.ai) {
+      // TC reacts to wheel speed. On a wet, loaded rear axle a sudden demand
+      // can use the available grip before the controller has pulled torque.
+      const load = !KART && !c.ai && c.water>.04 && thr>.5 && u>8 ?
+        Math.sqrt(smooth((c.water-.04)/.76))*smooth((thr-.5)/.42)*smooth((u-8)/12)*
+        smooth((Math.abs(c.ay)-3)/10)*(1-.7*smooth((c.slipR-2.2)/1.7)) : 0;
+      const slipLimit = P.kp*(1.1+load*.55);
+      if (rearKap > slipLimit || (sr > 1.08+load*.63 && rearKap > P.kp*.25 && thr>.05)) {
+        const response = 1-load*.8*(1-smooth((sr-2.45)/1.4));
+        c.tcF = Math.max(.04, c.tcF*(1-dt*40*response)-dt*8*response);
+        c.tcAct = thr>.05;
+      } else c.tcF = Math.min(1, c.tcF+dt*(rearKap<P.kp*.8 && sr<.95 ? 4 : .5)*(1-.42*load));
+    }
     c.slipF = sf; c.slipR = sr;
     Fx -= drag * u * Math.abs(u); Fy -= 1.6 * c.v * Math.abs(c.v);
     // Kart stability help (player only, with traction control and/or steering help on). A 145 kg kart on a 1 m wheelbase
@@ -2070,6 +2082,43 @@ function createSimulation(snapshot, seriesId) {
     const gate=c.pit?.assist===false ? T.pit.manual : T.pit.entry;
     const d=T.len+gate-c.s;
     return d < 0 ? d+T.len : d;
+  }
+  // The radio edits one visit. Recheck the entry gate when accepting a call
+  // because the car may have passed it while the message was on screen.
+  function pitWindow(R) {
+    const c=R.player,p=c?.pit;
+    if (!p || SERIES.noPits || R.mode==='osq' || c.finished || c.out ||
+        R.playerDone || p.phase || R.state==='red') return null;
+    const gate=p.assist?T.pit.entry:T.pit.manual;
+    const lap=Math.max(1,c.lap);
+    const first=lap+Number(c.lap>0 && c.s>=T.len+gate);
+    const last=R.mode==='practice'?first:R.laps-1;
+    if(first>last)return null;
+    const next=p.call && first===lap ? {lap,compound:p.next} :
+      p.plan.find(s=>s.lap>=first && !(p.skip&&s.lap===lap));
+    return {first,last,next:next?{lap:next.lap,compound:p.selected?p.next:next.compound}:null};
+  }
+  function changePlan(R,edit) {
+    const win=pitWindow(R);
+    if (!win || !edit) return false;
+    const c=R.player,p=c.pit,lap=Math.max(1,c.lap),{compound,wing}=edit;
+    if(edit.cancel ? !win.next : !Number.isInteger(edit.lap) || edit.lap<win.first ||
+        edit.lap>win.last || !tyreChoices.includes(compound) ||
+        !['auto','change','keep'].includes(wing))return false;
+    // Keep any distinct, later planned visit. An extra manual call may have
+    // been made ahead of the original schedule.
+    const later=p.plan.filter(s=>s.lap>(win.next?.lap??lap));
+    if(edit.cancel) {
+      p.plan=later;
+      p.call=false;p.skip=true;p.selected=false;
+      p.next=later[0]?.compound||stintTyre(R.laps-lap);
+    } else {
+      if(weather.wet(compound)&&!R.weather)R.weather=weather.init({weather:'dry',laps:R.laps});
+      p.plan=[{lap:edit.lap,compound},...later.filter(s=>s.lap>edit.lap)];
+      p.call=edit.lap===lap;p.skip=!p.call;p.selected=false;
+      p.next=compound;p.wing=wing;
+    }
+    return true;
   }
   // F2 Feature Race: at least one stop, using both dry compounds. F2 Sprint Race: no stop needed.
   function mandatoryPlan(plan, laps, flip) {
@@ -5081,7 +5130,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
+    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitWindow, changePlan, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
 }
 // The series (F1, F2 or F3) is picked at page load: the hash `series=` wins, then the saved settings.
 const SLIPSTREAM_SERIES = (() => {

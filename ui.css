@@ -340,8 +340,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 #toast.finish .badge{font-size:1.52em;background:repeating-conic-gradient(#f5f8ff 0 25%,#111b2c 0 50%) 0 0/1.18em 1.18em}
 .finish .badge svg{visibility:hidden}
 .badge+div,.sn>div{padding:.72em 1.18em;min-width:10em;align-self:center}
-#raceAlerts b{font:700 1.04em/1.28 var(--type);text-transform:uppercase}
-#raceAlerts span:not(:empty){display:block;font:600 1.07em/1.25 var(--body);margin-top:.18em;color:#d4deef}
+#raceAlerts>:where(:not(#radioCard)) b{font:700 1.04em/1.28 var(--type);text-transform:uppercase}
+#raceAlerts>:where(:not(#radioCard)) span:not(:empty){display:block;font:600 1.07em/1.25 var(--body);margin-top:.18em;color:#d4deef}
 #pitProgress{margin-top:.5em}
 #stew{width:100%}
 .sn{--flag:var(--yel);margin:0 auto .45em;width:fit-content;background:#0c1221f2}

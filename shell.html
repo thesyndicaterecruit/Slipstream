@@ -188,7 +188,8 @@
           <dt>F (hold)</dt><dd>Hold for Overtake when it's armed, otherwise Boost (full MGU-K power)</dd><dt>B</dt><dd>Battery mode: Harvest, Balanced or Attack</dd>
           <dt>Esc / P</dt><dd>Pause</dd><dt>M</dt><dd>Toggle sound during play or in the menus</dd>
           <dt>Gamepad</dt><dd>Left stick steers, triggers for throttle and brake, bumpers shift, A Overtake or Boost, X battery mode</dd>
-        <dt id="hudKeys">H / I</dt><dd>Timing tower or qualifying ghost / performance monitor</dd></dl>
+        <dt id="hudKeys">H / I</dt><dd>Timing tower or qualifying ghost / performance monitor</dd>
+        <dt id="radioKeys"></dt><dd id="radioHelp"></dd></dl>
 <p id="pitHelp"></p><p>Remap pit commands in the pre-race strategy screen.</p></section></section>
 <footer id="foot">
 <button id="backGrid" hidden><kbd>Esc</kbd> Back</button>
@@ -217,6 +218,7 @@
     <div id="wearRail"><i></i></div>
     <div id="pitCall"></div>
     <div class="liveKeys"><span id="cmdBox"></span><span id="cmdTyre"></span><span id="cmdWing"></span></div>
+    <button id="radioDock" hidden><span class="rSignal"></span>Team radio <kbd></kbd></button>
   </div>
 
 
@@ -231,6 +233,15 @@
   </div>
   <div id="toast" class="pan" role="status"><div class="badge"><svg class="icon"><use id="eventIcon" href="#flag"/></svg></div><div><b id="eventName"></b><span id="eventText"></span></div></div>
   <div id="stew"></div>
+  <div id="radioCard" hidden>
+    <div id="radioMast" class="rMast"></div>
+    <div class="rCopy" role="status" aria-live="polite">
+      <div class="rInfo"><b id="radioTopic"></b><span id="radioSource"></span></div>
+      <p id="radioLine"></p>
+    </div>
+    <div class="rChoices"><button id="radioAccept"></button><button id="radioPass"></button></div>
+    <div id="radioLife"></div>
+  </div>
   </div>
   <div id="lb">
     <div id="qBoard">
@@ -298,7 +309,49 @@
   </div>
   <footer><span id="stintSummary"></span><button id="confirmPlan" class="pri" autofocus>Go to grid</button></footer>
 </dialog>
-<div id="pause" class="screen hidden"><div class="panel"><small id="pauseTrack"></small><h2>Paused</h2><p id="pauseInfo"></p><button id="bResume" class="pri">Resume</button><button id="bRestart">Restart</button><button id="bRetire">Retire from the race</button><button id="bSound">Sound on</button><button id="bTower">Timing tower</button><button id="bQuit">Main menu</button></div></div>
+<div id="pause" class="screen hidden"><div class="panel"><small id="pauseTrack"></small><h2>Paused</h2><p id="pauseInfo"></p><button id="bResume" class="pri">Resume</button><button id="bRadio" hidden>Team radio</button><button id="bRestart">Restart</button><button id="bRetire">Retire from the race</button><button id="bSound">Sound on</button><button id="bTower">Timing tower</button><button id="bQuit">Main menu</button></div></div>
+<dialog id="garageRadio" aria-labelledby="radioTitle">
+  <header>
+    <div><div class="rInfo"><b id="rTeam"></b><span id="rSession"></span></div>
+    <h2 id="radioTitle">Team radio</h2></div>
+    <div id="rBadge" class="rMast"></div>
+  </header>
+  <div class="rColumns">
+    <section class="rDesk">
+      <div class="rHeading"><h3>Race engineer</h3><b id="rEngineer"></b></div>
+      <div class="rAnswer" aria-live="polite">
+        <div class="rInfo"><b id="rTopic"></b><span id="rRating"></span></div>
+        <p id="rResponse"></p>
+        <div class="rChoices" id="rReply" hidden><button id="rYes">Accept strategy</button><button id="rNo">Keep plan</button></div>
+      </div>
+      <h3>Ask the garage</h3>
+      <div id="rRequests">
+        <button data-ask="weather">Weather</button><button data-ask="strategy">Pit strategy</button>
+        <button data-ask="ahead">Car ahead</button><button data-ask="behind">Car behind</button>
+        <button data-ask="tyres">Tyre life</button><button data-ask="car">Car status</button>
+        <button data-ask="rejoin">Pit exit estimate</button><button data-ask="rivals">Rival tyres</button>
+        <button data-ask="team">Team-mate</button><button data-ask="race">Race update</button>
+      </div>
+    </section>
+    <section class="rDesk">
+      <div class="rHeading"><h3>Next stop</h3><b id="rCurrent"></b></div>
+      <div id="rPlan">
+        <div id="rLapSelect"><span>Box at end of lap</span><button id="rMinus" aria-label="One lap earlier">−</button>
+          <b id="rLap"></b><button id="rPlus" aria-label="One lap later">+</button></div>
+        <div id="rTyres" aria-label="Next tyres" role="group"></div>
+        <div id="rWing" aria-label="Front wing" role="group"><span>Front wing</span>
+          <button data-wing="auto">Auto</button><button data-wing="keep">Keep</button><button data-wing="change">Change</button></div>
+        <p id="rCaution"></p>
+        <div class="rChoices"><button id="rApply">Confirm stop</button><button id="rCancelStop">Cancel stop</button></div>
+      </div>
+      <p id="rClosed" hidden></p>
+      <div id="rWater"><div class="rHeading"><h3>Water on line</h3><b id="rRisk"></b></div><div id="rSplits"></div></div>
+    </section>
+  </div>
+  <details id="rLog"><summary>Radio history <span id="rCount"></span></summary><ol id="rEntries"></ol></details>
+  <footer><div id="rLevel" role="group" aria-label="Automatic messages"><span>Messages</span><button data-level="normal">All</button><button data-level="essential">Essential</button><button data-level="request">On request</button></div>
+    <button id="rBack">Return to race</button></footer>
+</dialog>
 <div id="results" class="screen hidden"><div class="panel wide"><small id="resEvent"></small><h2 id="resTitle">Result</h2><div class="tableScroll"><table id="resTable" class="num"></table></div><div class="btns"><button id="bAgain" class="pri">Race again</button><button id="bMenu">Main menu</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

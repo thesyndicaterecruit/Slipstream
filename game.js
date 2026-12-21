@@ -2630,6 +2630,7 @@
   const keys = new Set(), kb = { st: 0, th: 0, br: 0 }, pad = { b: [] };
   const block = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   addEventListener('keydown', e => {
+    if(radio.dialogOpen)return;
     if(pitMenu.open || qLoad.open || e.target.id==='dSearch' || e.target.matches?.('input[type=text],select'))return;   // typing a name is not a hotkey
     if(!race || paused){
       if(e.code==='KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)setSound(!S.sound);
@@ -2690,6 +2691,7 @@
       if (Math.abs(gs) > Math.abs(st)) st = Math.sign(gs) * Math.abs(gs) ** 1.35;
       th = Math.max(th, bv(7)); br = Math.max(br, bv(6));
       const press = i => { const v = bv(i) > 0.5, was = pad.b[i]; pad.b[i] = v; return v && !was; };
+      if(!KART && press(radioPad) && radio.open())return;
       for(const a of pitActions)if(press(S.pitPad[a]))issuePit(a,'pad');
       if (press(5) && !pc.pit?.phase) pc.in.up = true;
       if (press(4) && !pc.pit?.phase) pc.in.dn = true;
@@ -2857,6 +2859,11 @@
       tone(180,65,.12,.22,'triangle');
     };
     A.beep = hi => tone(hi ? 990 : 660, hi ? 990 : 660, 0.14, 0.18, 'sine');
+    A.radio = () => {
+      if(!A.on||!x||x.state!=='running'||paused)return;
+      burst(.11,'bandpass',2650,1.5,.11);
+      tone(1220,1190,.115,.063,'sine');
+    };
     A.cheer = v => { cheer = Math.min(1, cheer + (v || 1)); };
     A.apply = () => { if (x && master) set(master.gain, A.on ? 0.4 * A.vol : 0, 0.03); };
     A.click = () => !A.on ? 0 : tone(1200, 900, 0.05, 0.08, 'triangle');
@@ -2958,12 +2965,16 @@
       a.last=d;a.high=Math.max(a.high,Math.floor(d));a.time=R.t;
     }
   }
-  function interval(c,ahead){
+  function splitGap(c,ahead){
     const a=timingHistory.get(c),b=timingHistory.get(ahead);
-    if(!a||!b)return '—';
+    if(!a||!b)return null;
     const j=Math.floor(a.last),i=j%splits;
-    if(j<1||a.ids[i]!==j||b.ids[i]!==j)return '—';
-    return '+'+Math.max(0,a.times[i]-b.times[i]).toFixed(3);
+    if(j<1||a.ids[i]!==j||b.ids[i]!==j)return null;
+    return Math.max(0,a.times[i]-b.times[i]);
+  }
+  function interval(c,ahead){
+    const value=splitGap(c,ahead);
+    return value===null?'—':'+'+value.toFixed(3);
   }
   function rankRow(index,rank,c,gap) {
     const list=$('tower');
@@ -3842,7 +3853,7 @@
     focusChoice(all[(all.indexOf(e)+dir+all.length)%all.length]);
   }
   addEventListener('keydown',e=>{
-    if(pitMenu.open||qLoad.open||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(pitMenu.open||qLoad.open||radio.dialogOpen||e.altKey||e.metaKey||e.ctrlKey)return;
     const k=e.code,h=k==='ArrowLeft'||k==='ArrowRight',v=k==='ArrowUp'||k==='ArrowDown';
     const active=document.activeElement;
     if(race){
@@ -3899,16 +3910,20 @@
   const padText=v=>({1:'B / Circle',8:'Back',10:'L3',11:'R3',12:'D-pad ↑',13:'D-pad ↓',14:'D-pad ←',15:'D-pad →'})[v]||('Button '+v);
   // Keep existing pit bindings, even for players who previously chose H.
   const towerKey=['KeyH','KeyJ','KeyK','KeyN'].find(k=>!Object.values(S.pitKeys||{}).includes(k));
+  const radioKeys=['KeyV','KeyY','KeyN','KeyU','KeyO','KeyZ','KeyJ','KeyK']
+    .filter(k=>k!==towerKey&&!Object.values(S.pitKeys||{}).includes(k)).slice(0,3);
+  const radioPad=[1,8,14,11].find(i=>!Object.values(S.pitPad||{}).includes(i));
   $('hudKeys').textContent=keyText(towerKey)+' / I';
-  const availableKey=k=>k!==towerKey && /^(Key[A-Z]|Digit[0-9]|BracketLeft|BracketRight|Comma|Period|Slash|Minus|Equal)$/.test(k)
+  const availableKey=k=>k!==towerKey && (KART||!radioKeys.includes(k)) && /^(Key[A-Z]|Digit[0-9]|BracketLeft|BracketRight|Comma|Period|Slash|Minus|Equal)$/.test(k)
     && !/^Key[WASDQEFBCILRMP]$/.test(k);
-  const availablePad=v=>Number.isInteger(v) && v>=0 && v<64 && ![0,2,3,4,5,6,7,9,16].includes(v);
+  const availablePad=v=>Number.isInteger(v) && v>=0 && v<64 && (KART||v!==radioPad) && ![0,2,3,4,5,6,7,9,16].includes(v);
   function validBindings(map,test) {
     return map && pitActions.every(a=>test(map[a])) && new Set(pitActions.map(a=>map[a])).size===3;
   }
   if (!validBindings(S.pitKeys,availableKey)) S.pitKeys={...defaultPitKeys};
   if (!validBindings(S.pitPad,availablePad)) S.pitPad={...defaultPitPad};
   let draftPlan, binding=null, heldPad=false, pitTimer=0, lastDevice='keys';
+  /*TEAM_RADIO*/
   function showBindings(note) {
     $('keySummary').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+' '+({box:'Box',tyre:'Tyre',wing:'Wing'})[a]).join('   ·   ');
     $('bindingList').innerHTML=pitActions.map(a=>{
@@ -4056,7 +4071,8 @@
     if (race.mode==='osq') return;
     const p=race.player.pit;
     lastDevice=device;
-    if(!SIM.pitCommand(race,action)){toast(p.phase?'Pit service committed':'Pit window closed',1000);return;}
+    if(!SIM.pitCommand(race,action)){toast(p?.phase?'Pit service committed':'Pit window closed',1000);return;}
+    radio.clear();
     pitTimer=0;
     toast(action==='box'?(p.call?'Box this lap':'Pit call cancelled'):action==='tyre'?'Fit '+SIM.COMPOUNDS[p.next].name+' tyres':'Front wing · '+p.wing,1150);
   }
@@ -4122,7 +4138,7 @@
   // ---------- One-shot qualifying ----------
   let qualifying = null, ghost = null;
   if (NOF1) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = KART ? 'Front fairing' : 'DRS'; }
-  const qLoad = $('qLoad'), normalHint = $('hint').textContent;
+  const qLoad = $('qLoad'), normalHint = $('hint').textContent+(KART?'':' · '+keyText(radioKeys[0])+' Radio');
   function sessionOptions() {
     return {...weatherUI.config(),team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
@@ -4329,6 +4345,7 @@
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
+    radio.start(race,careerRace?career:null);
     if (ghost) ghost.visible=false;
     $('hud').classList.remove('full','solo');
     $('hud').classList.toggle('osq',osq);
@@ -4345,6 +4362,7 @@
     if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of tyres, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
+    radio.clear();
     finishCareerRound();
     const back=careerRace?'career':'home'; careerRace=null;
     qualifying=null;
@@ -4567,7 +4585,7 @@
     redraw = false;
     const R = race || attract;
     if (R && !paused && !resultsFinal && (race || watch)) {
-      if (race) readInput(dt);
+      if (race) { readInput(dt); if(paused)return; }
       if (race && resumeT > 0) { resumeT = Math.max(0, (resumeAt - now) / 1000); acc = 0; }   // held until the resume lights go out
       else {
       acc += dt; let k = 0;
@@ -4579,7 +4597,7 @@
     if (!R) return;
     if (race) { updateCamera(race.player, dt, camMode);
       if (!race.playerDone || $('results').classList.contains('hidden')) {
-        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race);
+        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race); radio.update();
       } else lineMesh.visible = false;
       AU.update(race, race.player, dt, camMode);
     }

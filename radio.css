@@ -1,0 +1,129 @@
+/* Radio. Keep the road and all race-control notices clear. */
+#radioDock,.rInfo,.rMast,.rHeading,#rLapSelect,#rLevel,#rWing,#garageRadio header,#garageRadio footer{
+  display:flex;align-items:center;justify-content:space-between;gap:.64em
+}
+#radioDock{
+  pointer-events:auto;cursor:pointer;width:100%;padding:.53em 0 .06em;margin-top:.63em;
+  border-top:1px solid #cce3ff24;font:700 .81em/1 var(--type);letter-spacing:.055em;text-transform:uppercase
+}
+#radioDock kbd{font:inherit;margin-left:auto;padding:.18em .46em;background:#f1f5ff1c;border-radius:3px}
+#radioDock:is(:hover,:focus-visible){color:var(--rAccent)}
+.rWave{height:2.75em;display:flex;align-items:center;gap:2px;color:var(--rAccent);overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 17% 84%,transparent)}
+.rWave i{width:3px;border-radius:1px;flex-shrink:0;background:currentColor;transform-origin:center}
+#radioDock .rWave{width:2.3em;height:1.44em;gap:1px;mask-image:none}
+#radioDock .rWave i{width:1.4px}
+#hud #radioCard{
+  width:29em;max-width:100%;overflow:hidden;padding:0;border-radius:.9em .9em .36em .36em;
+  background:#0b0d19f7;border:1px solid #bfcde42e;box-shadow:0 8px 30px #02091d42;
+  animation:rShow .21s ease-out
+}
+@keyframes rShow{from{opacity:0;translate:0 -6px}}
+@keyframes rPulse{0%,100%{transform:scaleY(.28)}44%{transform:scaleY(1)}77%{transform:scaleY(.59)}}
+@media(prefers-reduced-motion:no-preference){#radioMast .rWave i{animation:rPulse .86s infinite ease-in-out;animation-delay:inherit}}
+.rMast{isolation:isolate;position:relative;overflow:hidden;text-transform:uppercase;font:900 1em/1 var(--wide)}
+#radioMast{
+  background:linear-gradient(106deg,#181d30,#171b2e80),linear-gradient(0deg,color-mix(in srgb,var(--rAccent) 14%,transparent),transparent 77%);
+  border-bottom:2px solid var(--rAccent);padding:.54em 1.08em;gap:1.05em
+}
+.rMast .rNum{font:1000 italic 3.8em/.89 var(--wide);color:var(--rAccent);letter-spacing:-.08em;padding-right:.12em}
+.rMast .rName{display:grid;justify-items:end;min-width:2em;text-align:right;font:900 1.49em/.98 var(--wide);letter-spacing:-.045em}
+.rName>b{color:var(--rAccent);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+.rMast .crest{flex:none;width:2.65em;height:2.65em;filter:brightness(1.12)}
+.rMast .rWave{flex:1;opacity:.82}
+.rInfo,.rHeading h3,#garageRadio h3{font:700 .77em/1.32 var(--type);letter-spacing:.105em;text-transform:uppercase;color:#abb5cc}
+.rInfo b,.rHeading>b{color:var(--rAccent)}
+.rInfo span{font:600 1em var(--body);letter-spacing:.035em}
+.rCopy{padding:.72em 1.07em .5em}
+.rCopy p{margin-top:.26em;color:#f4f6ff;font:600 1.19em/1.27 var(--type);letter-spacing:-.012em;overflow-wrap:anywhere;text-wrap:balance}
+.rChoices{display:flex;gap:.6em}
+#radioCard .rChoices{justify-content:end;padding:0 1.07em .55em;gap:1.15em}
+#radioCard button{pointer-events:auto;color:#bcc7dc;font:700 .8em/1.5 var(--body);text-transform:uppercase;letter-spacing:.05em;white-space:pre}
+#radioCard #radioAccept{color:var(--rAccent)}
+#radioCard button:hover{color:white;text-decoration:underline}
+#radioLife{height:2px;background:var(--rAccent);transform-origin:0 50%;opacity:.72}
+#hud.onboard:has(#radioCard:not([hidden])) #hint{visibility:hidden}
+#garageRadio{
+  width:min(860px,96vw);max-width:none;max-height:94dvh;overflow:auto;border:1px solid #ffffff29;border-radius:16px;
+  color:#f6f8ff;background:linear-gradient(125deg,#1a2134,#0c1120 73%);padding:0;box-shadow:0 32px 120px #0009;
+  font:500 14px/1.36 var(--body);font-variant-numeric:tabular-nums
+}
+#garageRadio::backdrop{background:#030712b8}
+#garageRadio[open]{animation:reveal .17s ease-out}
+#garageRadio header{padding:21px 25px;background:linear-gradient(110deg,#1c2336,#111725 50%,color-mix(in srgb,var(--rAccent) 17%,#0e1421));border-bottom:3px solid var(--rAccent)}
+#garageRadio header .rInfo{justify-content:start;gap:1.2em}
+#garageRadio h2{font:900 italic 2.36em/1 var(--wide);text-transform:uppercase;letter-spacing:-.055em;margin-top:5px}
+#rBadge{width:45%;gap:1.04em}
+.rColumns{display:grid;grid-template-columns:1fr 1fr}
+.rDesk{padding:22px 24px 14px}
+.rDesk+.rDesk{border-left:1px solid var(--line)}
+.rHeading{margin-bottom:.95em}
+.rHeading>b{font:700 .95em var(--type)}
+.rAnswer{background:linear-gradient(122deg,#090e1dcc,#0c101dbb);border:1px solid #ffffff14;border-radius:9px;padding:14px 16px;margin-bottom:1.2em;min-height:8.38em}
+.rAnswer p{font:500 1.16em/1.37 var(--type);margin-top:.52em;overflow-wrap:anywhere}
+#garageRadio button{font:700 .91em var(--type);background:#edf6ff0d;color:#dce2f1;cursor:pointer;border-radius:5px;padding:.66em .67em;min-height:33px;border:1px solid #e9efff11}
+#garageRadio button:is(:hover,:focus-visible):enabled{background:#ffffff1f;color:white}
+#garageRadio button[aria-pressed=true]{background:#213047;border-color:var(--rAccent);color:#fff}
+#garageRadio button:disabled{opacity:.42;cursor:default}
+#rRequests{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:.7em}
+#rRequests button{text-align:left;display:flex;align-items:center;justify-content:space-between;padding:.8em 1em}
+#rRequests button::after{content:'›';font:500 1.4em/.7 var(--body);color:var(--rAccent)}
+#rLapSelect span,#rLevel span,#rWing span{margin-right:auto;color:#bbc6da;font-size:.96em}
+#rLapSelect b{font:700 1.14em var(--type);min-width:1.9em;text-align:center}
+#rLapSelect button{font-size:1.2em;width:2em;padding:0}
+#rTyres{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:.82em 0}
+#rTyres button{padding:.7em .15em;font:600 .85em var(--body)}
+#rTyres b{margin:0 auto 5px;display:grid;place-items:center;color:var(--rTyre);border:2px solid;border-radius:50%;width:1.83em;height:1.83em;background:#070b14;font:700 1.21em var(--type)}
+#rTyres button[aria-pressed=true]{border-color:var(--rTyre);background:color-mix(in srgb,var(--rTyre) 14%,#0e1421)}
+#rCaution,#rClosed{padding-top:1em;min-height:3em;font-size:.92em;color:#b9c6de}
+#rCaution.rWarn{color:#ffd682}
+#garageRadio .rChoices{margin-top:.75em}
+#garageRadio .rChoices button{flex:1}
+#garageRadio :is(#rApply,#rYes,#rBack){background:var(--rAccent);color:#080d16;min-height:38px}
+#garageRadio :is(#rApply,#rYes,#rBack):hover{filter:brightness(1.12)}
+#rWater{border-top:1px solid var(--line);padding-top:1.1em;margin-top:1.18em}
+#rWater .rHeading{margin:0 0 .65em}
+#rWater b{color:#92dcff}
+#rSplits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#rSplits div{display:flex;justify-content:space-between;gap:.7em;padding:7px 10px 8px;background:linear-gradient(to right,#5dc2f9 var(--water),#263855 var(--water)) bottom left/100% 3px no-repeat,#28496835;font-size:.9em;color:#c8d6e9}
+#rLog{margin:5px 24px 0;border-top:1px solid var(--line)}
+#rLog summary{font:700 .91em var(--type);padding:14px 0}
+#rLog summary span{margin-left:4px;color:var(--rAccent)}
+#rEntries{padding:0;list-style:none;max-height:13.5em;overflow:auto}
+#rEntries li{display:flex;padding:9px 2px;border-top:1px solid #ffffff12}
+#rEntries time{min-width:7.4em;color:#a9b4c8}
+#rEntries b{color:var(--rAccent);margin-right:4px}
+#garageRadio footer{background:#0a0f1e;padding:14px 24px;border-top:1px solid #ffffff18;position:sticky;bottom:0}
+#rBack{min-width:12em}
+@media(max-width:760px){
+  #garageRadio{font-size:13px}
+  #garageRadio header,#garageRadio footer,.rDesk{padding:15px}
+  #rBadge .rWave{display:none}
+  #rBadge{width:auto;max-width:48%}
+  #rLevel,#rWing{gap:4px}
+  #rLog{margin-inline:15px}
+  #garageRadio footer{position:static}
+}
+@media(max-width:625px){
+  .rColumns{grid-template-columns:1fr}
+  .rDesk+.rDesk{border:0;border-top:1px solid var(--line)}
+  #garageRadio h2{font-size:1.78em}
+  #rBadge .rNum{font-size:2.65em}
+  #rBadge .rName{display:none}
+  #garageRadio header .rInfo{display:grid;gap:.22em}
+  #garageRadio footer{display:grid}
+  #rBack{width:100%}
+}
+@media(max-height:530px),(max-width:850px){
+  #radioMast{padding:.37em .85em;gap:.68em}
+  #radioMast .rNum{font-size:2.64em}
+  #radioMast .rName{font-size:1.16em}
+  #radioMast .crest{width:1.8em;height:1.8em}
+  #radioMast .rWave{height:1.9em}
+  .rCopy{padding:.58em .85em}
+  .rCopy p{font-size:1.17em}
+  #hud #radioDock{margin-top:.28em;padding-top:.28em}
+}
+@media(max-aspect-ratio:4/5){
+  #hud #raceAlerts:has(#radioCard:not([hidden])){top:auto;bottom:calc(24.4em + 15px);width:calc(100vw - var(--safe)*2);align-items:center}
+  #hud #radioCard{width:32em}
+}

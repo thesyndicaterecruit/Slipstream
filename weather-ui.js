@@ -7,7 +7,7 @@
       (r<.04?'<circle cx="15" cy="15" r="5.6"/><path d="M15 2v3m0 20v3M2 15h3m20 0h3M6 6l2 2m14 14 2 2M6 24l2-2M22 8l2-2"/>':
       '<path d="M9 18H7a5 5 0 0 1-.2-10 7.4 7.4 0 0 1 14.4 1A4.5 4.5 0 1 1 23 18h-3"/><path d="M16 16l-2 4'+
         (r>.21?'M10 21l-2 4M22 21l-2 4':'')+(r>.65?'M15 24l-1 2M6 21l-1 2M26 21l-1 2':'')+'"/>')+'</svg>';
-    let preview, lastHud=-1, lastAdvice='', lastMap,serial;
+    let preview, lastHud=-1, lastMap,serial;
     const trackOverlay=document.createElement('canvas');
     trackOverlay.width=trackOverlay.height=360;
     const g=trackOverlay.getContext('2d');
@@ -71,15 +71,6 @@
       else if(JR&&w.restricted)msg='DRS suspended';
       showText($('wxAdvice'),msg);
       panel.classList.toggle('wxDanger',c.aqua>.035);
-      if(canBox&&R.state==='run'&&c.lap>0&&w.clock>12){
-        const hint=change?suggested:'';
-        if(hint&&lastAdvice!==hint&&w.clock-(w.lastRadio??-50)>30){
-          const choice=hint==='S'?'slicks':hint==='I'?'intermediates':'full wets';
-          toast('Pit wall · Consider '+choice,2600);
-          w.lastRadio=w.clock;
-        }
-        lastAdvice=hint;
-      }
     }
     function map(w) {
       if(!w||w.max<.04)return;
@@ -98,5 +89,5 @@
       mg.drawImage(trackOverlay,0,0);
     }
     return {config,desk,advice,map,hud,get declared(){return preview?.declared;},
-      reset(){lastHud=-1;lastAdvice='';}};
+      reset(){lastHud=-1;}};
   })();

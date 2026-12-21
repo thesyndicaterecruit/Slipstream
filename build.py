@@ -15,6 +15,8 @@ game = game.replace('/*DRIVER_BOOK*/', Path('drivers.js').read_text(encoding='ut
 game = game.replace('/*COCKPIT*/', Path('cockpit.js').read_text(encoding='utf-8'))
 game = game.replace('/*RAIN_FX*/', Path('rain-fx.js').read_text(encoding='utf-8'))
 game = game.replace('/*WEATHER_UI*/', Path('weather-ui.js').read_text(encoding='utf-8'))
+game = game.replace('/*TEAM_RADIO*/', '\n'.join(Path(name).read_text(encoding='utf-8') for name in
+    ('engineer.js', 'radio-ui.js')))
 game = game.replace('/*KART_MODEL*/', Path('kart.js').read_text(encoding='utf-8'))
 game = game.replace('/*NEWS_COPY*/', Path('news-copy.js').read_text(encoding='utf-8'))
 game = game.replace('/*NEWS_UI*/', Path('news-ui.js').read_text(encoding='utf-8'))
@@ -26,7 +28,7 @@ game = game.replace('/*DEVELOPMENT_UI*/', Path('development-ui.js').read_text(en
 game = game.replace('/*CAREER_UI*/', '\n'.join(Path(name).read_text(encoding='utf-8') for name in
     ('career-art.js', 'career-ui.js')))
 sim = Path('sim.js').read_text(encoding='utf-8')
-style = '\n'.join(Path(name).read_text(encoding='utf-8') for name in ('ui.css', 'career.css', 'weather.css'))
+style = '\n'.join(Path(name).read_text(encoding='utf-8') for name in ('ui.css', 'career.css', 'weather.css', 'radio.css'))
 faces = []
 for cut, family, weight in [('Regular','Grid',400), ('Bold','Grid',700), ('Wide','GridWide',400)]:
     source = f'local("Formula1-Display-{cut}"),local("Formula1 Display {cut}")'

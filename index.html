@@ -353,8 +353,8 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 #toast.finish .badge{font-size:1.52em;background:repeating-conic-gradient(#f5f8ff 0 25%,#111b2c 0 50%) 0 0/1.18em 1.18em}
 .finish .badge svg{visibility:hidden}
 .badge+div,.sn>div{padding:.72em 1.18em;min-width:10em;align-self:center}
-#raceAlerts b{font:700 1.04em/1.28 var(--type);text-transform:uppercase}
-#raceAlerts span:not(:empty){display:block;font:600 1.07em/1.25 var(--body);margin-top:.18em;color:#d4deef}
+#raceAlerts>:where(:not(#radioCard)) b{font:700 1.04em/1.28 var(--type);text-transform:uppercase}
+#raceAlerts>:where(:not(#radioCard)) span:not(:empty){display:block;font:600 1.07em/1.25 var(--body);margin-top:.18em;color:#d4deef}
 #pitProgress{margin-top:.5em}
 #stew{width:100%}
 .sn{--flag:var(--yel);margin:0 auto .45em;width:fit-content;background:#0c1221f2}
@@ -2163,6 +2163,136 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
   #timing:has(#wxHud:not([hidden])) .r:not(:first-child):not(#tPen,#tWarn){display:none}
 }
 
+/* Radio. Keep the road and all race-control notices clear. */
+#radioDock,.rInfo,.rMast,.rHeading,#rLapSelect,#rLevel,#rWing,#garageRadio header,#garageRadio footer{
+  display:flex;align-items:center;justify-content:space-between;gap:.64em
+}
+#radioDock{
+  pointer-events:auto;cursor:pointer;width:100%;padding:.53em 0 .06em;margin-top:.63em;
+  border-top:1px solid #cce3ff24;font:700 .81em/1 var(--type);letter-spacing:.055em;text-transform:uppercase
+}
+#radioDock kbd{font:inherit;margin-left:auto;padding:.18em .46em;background:#f1f5ff1c;border-radius:3px}
+#radioDock:is(:hover,:focus-visible){color:var(--rAccent)}
+.rWave{height:2.75em;display:flex;align-items:center;gap:2px;color:var(--rAccent);overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 17% 84%,transparent)}
+.rWave i{width:3px;border-radius:1px;flex-shrink:0;background:currentColor;transform-origin:center}
+#radioDock .rWave{width:2.3em;height:1.44em;gap:1px;mask-image:none}
+#radioDock .rWave i{width:1.4px}
+#hud #radioCard{
+  width:29em;max-width:100%;overflow:hidden;padding:0;border-radius:.9em .9em .36em .36em;
+  background:#0b0d19f7;border:1px solid #bfcde42e;box-shadow:0 8px 30px #02091d42;
+  animation:rShow .21s ease-out
+}
+@keyframes rShow{from{opacity:0;translate:0 -6px}}
+@keyframes rPulse{0%,100%{transform:scaleY(.28)}44%{transform:scaleY(1)}77%{transform:scaleY(.59)}}
+@media(prefers-reduced-motion:no-preference){#radioMast .rWave i{animation:rPulse .86s infinite ease-in-out;animation-delay:inherit}}
+.rMast{isolation:isolate;position:relative;overflow:hidden;text-transform:uppercase;font:900 1em/1 var(--wide)}
+#radioMast{
+  background:linear-gradient(106deg,#181d30,#171b2e80),linear-gradient(0deg,color-mix(in srgb,var(--rAccent) 14%,transparent),transparent 77%);
+  border-bottom:2px solid var(--rAccent);padding:.54em 1.08em;gap:1.05em
+}
+.rMast .rNum{font:1000 italic 3.8em/.89 var(--wide);color:var(--rAccent);letter-spacing:-.08em;padding-right:.12em}
+.rMast .rName{display:grid;justify-items:end;min-width:2em;text-align:right;font:900 1.49em/.98 var(--wide);letter-spacing:-.045em}
+.rName>b{color:var(--rAccent);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+.rMast .crest{flex:none;width:2.65em;height:2.65em;filter:brightness(1.12)}
+.rMast .rWave{flex:1;opacity:.82}
+.rInfo,.rHeading h3,#garageRadio h3{font:700 .77em/1.32 var(--type);letter-spacing:.105em;text-transform:uppercase;color:#abb5cc}
+.rInfo b,.rHeading>b{color:var(--rAccent)}
+.rInfo span{font:600 1em var(--body);letter-spacing:.035em}
+.rCopy{padding:.72em 1.07em .5em}
+.rCopy p{margin-top:.26em;color:#f4f6ff;font:600 1.19em/1.27 var(--type);letter-spacing:-.012em;overflow-wrap:anywhere;text-wrap:balance}
+.rChoices{display:flex;gap:.6em}
+#radioCard .rChoices{justify-content:end;padding:0 1.07em .55em;gap:1.15em}
+#radioCard button{pointer-events:auto;color:#bcc7dc;font:700 .8em/1.5 var(--body);text-transform:uppercase;letter-spacing:.05em;white-space:pre}
+#radioCard #radioAccept{color:var(--rAccent)}
+#radioCard button:hover{color:white;text-decoration:underline}
+#radioLife{height:2px;background:var(--rAccent);transform-origin:0 50%;opacity:.72}
+#hud.onboard:has(#radioCard:not([hidden])) #hint{visibility:hidden}
+#garageRadio{
+  width:min(860px,96vw);max-width:none;max-height:94dvh;overflow:auto;border:1px solid #ffffff29;border-radius:16px;
+  color:#f6f8ff;background:linear-gradient(125deg,#1a2134,#0c1120 73%);padding:0;box-shadow:0 32px 120px #0009;
+  font:500 14px/1.36 var(--body);font-variant-numeric:tabular-nums
+}
+#garageRadio::backdrop{background:#030712b8}
+#garageRadio[open]{animation:reveal .17s ease-out}
+#garageRadio header{padding:21px 25px;background:linear-gradient(110deg,#1c2336,#111725 50%,color-mix(in srgb,var(--rAccent) 17%,#0e1421));border-bottom:3px solid var(--rAccent)}
+#garageRadio header .rInfo{justify-content:start;gap:1.2em}
+#garageRadio h2{font:900 italic 2.36em/1 var(--wide);text-transform:uppercase;letter-spacing:-.055em;margin-top:5px}
+#rBadge{width:45%;gap:1.04em}
+.rColumns{display:grid;grid-template-columns:1fr 1fr}
+.rDesk{padding:22px 24px 14px}
+.rDesk+.rDesk{border-left:1px solid var(--line)}
+.rHeading{margin-bottom:.95em}
+.rHeading>b{font:700 .95em var(--type)}
+.rAnswer{background:linear-gradient(122deg,#090e1dcc,#0c101dbb);border:1px solid #ffffff14;border-radius:9px;padding:14px 16px;margin-bottom:1.2em;min-height:8.38em}
+.rAnswer p{font:500 1.16em/1.37 var(--type);margin-top:.52em;overflow-wrap:anywhere}
+#garageRadio button{font:700 .91em var(--type);background:#edf6ff0d;color:#dce2f1;cursor:pointer;border-radius:5px;padding:.66em .67em;min-height:33px;border:1px solid #e9efff11}
+#garageRadio button:is(:hover,:focus-visible):enabled{background:#ffffff1f;color:white}
+#garageRadio button[aria-pressed=true]{background:#213047;border-color:var(--rAccent);color:#fff}
+#garageRadio button:disabled{opacity:.42;cursor:default}
+#rRequests{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:.7em}
+#rRequests button{text-align:left;display:flex;align-items:center;justify-content:space-between;padding:.8em 1em}
+#rRequests button::after{content:'›';font:500 1.4em/.7 var(--body);color:var(--rAccent)}
+#rLapSelect span,#rLevel span,#rWing span{margin-right:auto;color:#bbc6da;font-size:.96em}
+#rLapSelect b{font:700 1.14em var(--type);min-width:1.9em;text-align:center}
+#rLapSelect button{font-size:1.2em;width:2em;padding:0}
+#rTyres{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:.82em 0}
+#rTyres button{padding:.7em .15em;font:600 .85em var(--body)}
+#rTyres b{margin:0 auto 5px;display:grid;place-items:center;color:var(--rTyre);border:2px solid;border-radius:50%;width:1.83em;height:1.83em;background:#070b14;font:700 1.21em var(--type)}
+#rTyres button[aria-pressed=true]{border-color:var(--rTyre);background:color-mix(in srgb,var(--rTyre) 14%,#0e1421)}
+#rCaution,#rClosed{padding-top:1em;min-height:3em;font-size:.92em;color:#b9c6de}
+#rCaution.rWarn{color:#ffd682}
+#garageRadio .rChoices{margin-top:.75em}
+#garageRadio .rChoices button{flex:1}
+#garageRadio :is(#rApply,#rYes,#rBack){background:var(--rAccent);color:#080d16;min-height:38px}
+#garageRadio :is(#rApply,#rYes,#rBack):hover{filter:brightness(1.12)}
+#rWater{border-top:1px solid var(--line);padding-top:1.1em;margin-top:1.18em}
+#rWater .rHeading{margin:0 0 .65em}
+#rWater b{color:#92dcff}
+#rSplits{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#rSplits div{display:flex;justify-content:space-between;gap:.7em;padding:7px 10px 8px;background:linear-gradient(to right,#5dc2f9 var(--water),#263855 var(--water)) bottom left/100% 3px no-repeat,#28496835;font-size:.9em;color:#c8d6e9}
+#rLog{margin:5px 24px 0;border-top:1px solid var(--line)}
+#rLog summary{font:700 .91em var(--type);padding:14px 0}
+#rLog summary span{margin-left:4px;color:var(--rAccent)}
+#rEntries{padding:0;list-style:none;max-height:13.5em;overflow:auto}
+#rEntries li{display:flex;padding:9px 2px;border-top:1px solid #ffffff12}
+#rEntries time{min-width:7.4em;color:#a9b4c8}
+#rEntries b{color:var(--rAccent);margin-right:4px}
+#garageRadio footer{background:#0a0f1e;padding:14px 24px;border-top:1px solid #ffffff18;position:sticky;bottom:0}
+#rBack{min-width:12em}
+@media(max-width:760px){
+  #garageRadio{font-size:13px}
+  #garageRadio header,#garageRadio footer,.rDesk{padding:15px}
+  #rBadge .rWave{display:none}
+  #rBadge{width:auto;max-width:48%}
+  #rLevel,#rWing{gap:4px}
+  #rLog{margin-inline:15px}
+  #garageRadio footer{position:static}
+}
+@media(max-width:625px){
+  .rColumns{grid-template-columns:1fr}
+  .rDesk+.rDesk{border:0;border-top:1px solid var(--line)}
+  #garageRadio h2{font-size:1.78em}
+  #rBadge .rNum{font-size:2.65em}
+  #rBadge .rName{display:none}
+  #garageRadio header .rInfo{display:grid;gap:.22em}
+  #garageRadio footer{display:grid}
+  #rBack{width:100%}
+}
+@media(max-height:530px),(max-width:850px){
+  #radioMast{padding:.37em .85em;gap:.68em}
+  #radioMast .rNum{font-size:2.64em}
+  #radioMast .rName{font-size:1.16em}
+  #radioMast .crest{width:1.8em;height:1.8em}
+  #radioMast .rWave{height:1.9em}
+  .rCopy{padding:.58em .85em}
+  .rCopy p{font-size:1.17em}
+  #hud #radioDock{margin-top:.28em;padding-top:.28em}
+}
+@media(max-aspect-ratio:4/5){
+  #hud #raceAlerts:has(#radioCard:not([hidden])){top:auto;bottom:calc(24.4em + 15px);width:calc(100vw - var(--safe)*2);align-items:center}
+  #hud #radioCard{width:32em}
+}
+
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="vig"></div>
@@ -2342,7 +2472,8 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
           <dt>F (hold)</dt><dd>Hold for Overtake when it's armed, otherwise Boost (full MGU-K power)</dd><dt>B</dt><dd>Battery mode: Harvest, Balanced or Attack</dd>
           <dt>Esc / P</dt><dd>Pause</dd><dt>M</dt><dd>Toggle sound during play or in the menus</dd>
           <dt>Gamepad</dt><dd>Left stick steers, triggers for throttle and brake, bumpers shift, A Overtake or Boost, X battery mode</dd>
-        <dt id="hudKeys">H / I</dt><dd>Timing tower or qualifying ghost / performance monitor</dd></dl>
+        <dt id="hudKeys">H / I</dt><dd>Timing tower or qualifying ghost / performance monitor</dd>
+        <dt id="radioKeys"></dt><dd id="radioHelp"></dd></dl>
 <p id="pitHelp"></p><p>Remap pit commands in the pre-race strategy screen.</p></section></section>
 <footer id="foot">
 <button id="backGrid" hidden><kbd>Esc</kbd> Back</button>
@@ -2371,6 +2502,7 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
     <div id="wearRail"><i></i></div>
     <div id="pitCall"></div>
     <div class="liveKeys"><span id="cmdBox"></span><span id="cmdTyre"></span><span id="cmdWing"></span></div>
+    <button id="radioDock" hidden><span class="rSignal"></span>Team radio <kbd></kbd></button>
   </div>
 
 
@@ -2385,6 +2517,15 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
   </div>
   <div id="toast" class="pan" role="status"><div class="badge"><svg class="icon"><use id="eventIcon" href="#flag"/></svg></div><div><b id="eventName"></b><span id="eventText"></span></div></div>
   <div id="stew"></div>
+  <div id="radioCard" hidden>
+    <div id="radioMast" class="rMast"></div>
+    <div class="rCopy" role="status" aria-live="polite">
+      <div class="rInfo"><b id="radioTopic"></b><span id="radioSource"></span></div>
+      <p id="radioLine"></p>
+    </div>
+    <div class="rChoices"><button id="radioAccept"></button><button id="radioPass"></button></div>
+    <div id="radioLife"></div>
+  </div>
   </div>
   <div id="lb">
     <div id="qBoard">
@@ -2452,7 +2593,49 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
   </div>
   <footer><span id="stintSummary"></span><button id="confirmPlan" class="pri" autofocus>Go to grid</button></footer>
 </dialog>
-<div id="pause" class="screen hidden"><div class="panel"><small id="pauseTrack"></small><h2>Paused</h2><p id="pauseInfo"></p><button id="bResume" class="pri">Resume</button><button id="bRestart">Restart</button><button id="bRetire">Retire from the race</button><button id="bSound">Sound on</button><button id="bTower">Timing tower</button><button id="bQuit">Main menu</button></div></div>
+<div id="pause" class="screen hidden"><div class="panel"><small id="pauseTrack"></small><h2>Paused</h2><p id="pauseInfo"></p><button id="bResume" class="pri">Resume</button><button id="bRadio" hidden>Team radio</button><button id="bRestart">Restart</button><button id="bRetire">Retire from the race</button><button id="bSound">Sound on</button><button id="bTower">Timing tower</button><button id="bQuit">Main menu</button></div></div>
+<dialog id="garageRadio" aria-labelledby="radioTitle">
+  <header>
+    <div><div class="rInfo"><b id="rTeam"></b><span id="rSession"></span></div>
+    <h2 id="radioTitle">Team radio</h2></div>
+    <div id="rBadge" class="rMast"></div>
+  </header>
+  <div class="rColumns">
+    <section class="rDesk">
+      <div class="rHeading"><h3>Race engineer</h3><b id="rEngineer"></b></div>
+      <div class="rAnswer" aria-live="polite">
+        <div class="rInfo"><b id="rTopic"></b><span id="rRating"></span></div>
+        <p id="rResponse"></p>
+        <div class="rChoices" id="rReply" hidden><button id="rYes">Accept strategy</button><button id="rNo">Keep plan</button></div>
+      </div>
+      <h3>Ask the garage</h3>
+      <div id="rRequests">
+        <button data-ask="weather">Weather</button><button data-ask="strategy">Pit strategy</button>
+        <button data-ask="ahead">Car ahead</button><button data-ask="behind">Car behind</button>
+        <button data-ask="tyres">Tyre life</button><button data-ask="car">Car status</button>
+        <button data-ask="rejoin">Pit exit estimate</button><button data-ask="rivals">Rival tyres</button>
+        <button data-ask="team">Team-mate</button><button data-ask="race">Race update</button>
+      </div>
+    </section>
+    <section class="rDesk">
+      <div class="rHeading"><h3>Next stop</h3><b id="rCurrent"></b></div>
+      <div id="rPlan">
+        <div id="rLapSelect"><span>Box at end of lap</span><button id="rMinus" aria-label="One lap earlier">−</button>
+          <b id="rLap"></b><button id="rPlus" aria-label="One lap later">+</button></div>
+        <div id="rTyres" aria-label="Next tyres" role="group"></div>
+        <div id="rWing" aria-label="Front wing" role="group"><span>Front wing</span>
+          <button data-wing="auto">Auto</button><button data-wing="keep">Keep</button><button data-wing="change">Change</button></div>
+        <p id="rCaution"></p>
+        <div class="rChoices"><button id="rApply">Confirm stop</button><button id="rCancelStop">Cancel stop</button></div>
+      </div>
+      <p id="rClosed" hidden></p>
+      <div id="rWater"><div class="rHeading"><h3>Water on line</h3><b id="rRisk"></b></div><div id="rSplits"></div></div>
+    </section>
+  </div>
+  <details id="rLog"><summary>Radio history <span id="rCount"></span></summary><ol id="rEntries"></ol></details>
+  <footer><div id="rLevel" role="group" aria-label="Automatic messages"><span>Messages</span><button data-level="normal">All</button><button data-level="essential">Essential</button><button data-level="request">On request</button></div>
+    <button id="rBack">Return to race</button></footer>
+</dialog>
 <div id="results" class="screen hidden"><div class="panel wide"><small id="resEvent"></small><h2 id="resTitle">Result</h2><div class="tableScroll"><table id="resTable" class="num"></table></div><div class="btns"><button id="bAgain" class="pri">Race again</button><button id="bMenu">Main menu</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -3470,7 +3653,19 @@ function createSimulation(snapshot, seriesId) {
       Fx += bx; Fy += by; Mz += xk * by - yk * bx;
       c.sl[k] = s; if (k < 2) { sf = Math.max(sf, s); if (kap < -0.35) c.lockF = true; } else { sr = Math.max(sr, s); if (kap > 0.35) c.spinR = true; }
     }
-    if (c.assist.tc || c.ai) { if (rearKap > P.kp * 1.1 || (sr > 1.08 && rearKap > P.kp * 0.25 && thr > 0.05)) { c.tcF = Math.max(0.04, c.tcF * (1 - dt * 40) - dt * 8); c.tcAct = thr > 0.05; } else c.tcF = Math.min(1, c.tcF + dt * (rearKap < P.kp * 0.8 && sr < 0.95 ? 4 : 0.5)); }
+    if (c.assist.tc || c.ai) {
+
+
+      const load = !KART && !c.ai && c.water>.04 && thr>.5 && u>8 ?
+        Math.sqrt(smooth((c.water-.04)/.76))*smooth((thr-.5)/.42)*smooth((u-8)/12)*
+        smooth((Math.abs(c.ay)-3)/10)*(1-.7*smooth((c.slipR-2.2)/1.7)) : 0;
+      const slipLimit = P.kp*(1.1+load*.55);
+      if (rearKap > slipLimit || (sr > 1.08+load*.63 && rearKap > P.kp*.25 && thr>.05)) {
+        const response = 1-load*.8*(1-smooth((sr-2.45)/1.4));
+        c.tcF = Math.max(.04, c.tcF*(1-dt*40*response)-dt*8*response);
+        c.tcAct = thr>.05;
+      } else c.tcF = Math.min(1, c.tcF+dt*(rearKap<P.kp*.8 && sr<.95 ? 4 : .5)*(1-.42*load));
+    }
     c.slipF = sf; c.slipR = sr;
     Fx -= drag * u * Math.abs(u); Fy -= 1.6 * c.v * Math.abs(c.v);
 
@@ -4529,6 +4724,43 @@ function createSimulation(snapshot, seriesId) {
     const gate=c.pit?.assist===false ? T.pit.manual : T.pit.entry;
     const d=T.len+gate-c.s;
     return d < 0 ? d+T.len : d;
+  }
+
+
+  function pitWindow(R) {
+    const c=R.player,p=c?.pit;
+    if (!p || SERIES.noPits || R.mode==='osq' || c.finished || c.out ||
+        R.playerDone || p.phase || R.state==='red') return null;
+    const gate=p.assist?T.pit.entry:T.pit.manual;
+    const lap=Math.max(1,c.lap);
+    const first=lap+Number(c.lap>0 && c.s>=T.len+gate);
+    const last=R.mode==='practice'?first:R.laps-1;
+    if(first>last)return null;
+    const next=p.call && first===lap ? {lap,compound:p.next} :
+      p.plan.find(s=>s.lap>=first && !(p.skip&&s.lap===lap));
+    return {first,last,next:next?{lap:next.lap,compound:p.selected?p.next:next.compound}:null};
+  }
+  function changePlan(R,edit) {
+    const win=pitWindow(R);
+    if (!win || !edit) return false;
+    const c=R.player,p=c.pit,lap=Math.max(1,c.lap),{compound,wing}=edit;
+    if(edit.cancel ? !win.next : !Number.isInteger(edit.lap) || edit.lap<win.first ||
+        edit.lap>win.last || !tyreChoices.includes(compound) ||
+        !['auto','change','keep'].includes(wing))return false;
+
+
+    const later=p.plan.filter(s=>s.lap>(win.next?.lap??lap));
+    if(edit.cancel) {
+      p.plan=later;
+      p.call=false;p.skip=true;p.selected=false;
+      p.next=later[0]?.compound||stintTyre(R.laps-lap);
+    } else {
+      if(weather.wet(compound)&&!R.weather)R.weather=weather.init({weather:'dry',laps:R.laps});
+      p.plan=[{lap:edit.lap,compound},...later.filter(s=>s.lap>edit.lap)];
+      p.call=edit.lap===lap;p.skip=!p.call;p.selected=false;
+      p.next=compound;p.wing=wing;
+    }
+    return true;
   }
 
   function mandatoryPlan(plan, laps, flip) {
@@ -7540,7 +7772,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
+    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitWindow, changePlan, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
 }
 
 const SLIPSTREAM_SERIES = (() => {
@@ -11750,6 +11982,7 @@ const LIVERIES = (() => {
   const keys = new Set(), kb = { st: 0, th: 0, br: 0 }, pad = { b: [] };
   const block = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   addEventListener('keydown', e => {
+    if(radio.dialogOpen)return;
     if(pitMenu.open || qLoad.open || e.target.id==='dSearch' || e.target.matches?.('input[type=text],select'))return;   // typing a name is not a hotkey
     if(!race || paused){
       if(e.code==='KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)setSound(!S.sound);
@@ -11810,6 +12043,7 @@ const LIVERIES = (() => {
       if (Math.abs(gs) > Math.abs(st)) st = Math.sign(gs) * Math.abs(gs) ** 1.35;
       th = Math.max(th, bv(7)); br = Math.max(br, bv(6));
       const press = i => { const v = bv(i) > 0.5, was = pad.b[i]; pad.b[i] = v; return v && !was; };
+      if(!KART && press(radioPad) && radio.open())return;
       for(const a of pitActions)if(press(S.pitPad[a]))issuePit(a,'pad');
       if (press(5) && !pc.pit?.phase) pc.in.up = true;
       if (press(4) && !pc.pit?.phase) pc.in.dn = true;
@@ -11977,6 +12211,11 @@ const LIVERIES = (() => {
       tone(180,65,.12,.22,'triangle');
     };
     A.beep = hi => tone(hi ? 990 : 660, hi ? 990 : 660, 0.14, 0.18, 'sine');
+    A.radio = () => {
+      if(!A.on||!x||x.state!=='running'||paused)return;
+      burst(.11,'bandpass',2650,1.5,.11);
+      tone(1220,1190,.115,.063,'sine');
+    };
     A.cheer = v => { cheer = Math.min(1, cheer + (v || 1)); };
     A.apply = () => { if (x && master) set(master.gain, A.on ? 0.4 * A.vol : 0, 0.03); };
     A.click = () => !A.on ? 0 : tone(1200, 900, 0.05, 0.08, 'triangle');
@@ -12078,12 +12317,16 @@ const LIVERIES = (() => {
       a.last=d;a.high=Math.max(a.high,Math.floor(d));a.time=R.t;
     }
   }
-  function interval(c,ahead){
+  function splitGap(c,ahead){
     const a=timingHistory.get(c),b=timingHistory.get(ahead);
-    if(!a||!b)return '—';
+    if(!a||!b)return null;
     const j=Math.floor(a.last),i=j%splits;
-    if(j<1||a.ids[i]!==j||b.ids[i]!==j)return '—';
-    return '+'+Math.max(0,a.times[i]-b.times[i]).toFixed(3);
+    if(j<1||a.ids[i]!==j||b.ids[i]!==j)return null;
+    return Math.max(0,a.times[i]-b.times[i]);
+  }
+  function interval(c,ahead){
+    const value=splitGap(c,ahead);
+    return value===null?'—':'+'+value.toFixed(3);
   }
   function rankRow(index,rank,c,gap) {
     const list=$('tower');
@@ -15291,7 +15534,7 @@ function careerWorkbook(sheets) {
     focusChoice(all[(all.indexOf(e)+dir+all.length)%all.length]);
   }
   addEventListener('keydown',e=>{
-    if(pitMenu.open||qLoad.open||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(pitMenu.open||qLoad.open||radio.dialogOpen||e.altKey||e.metaKey||e.ctrlKey)return;
     const k=e.code,h=k==='ArrowLeft'||k==='ArrowRight',v=k==='ArrowUp'||k==='ArrowDown';
     const active=document.activeElement;
     if(race){
@@ -15348,7 +15591,7 @@ function careerWorkbook(sheets) {
       (r<.04?'<circle cx="15" cy="15" r="5.6"/><path d="M15 2v3m0 20v3M2 15h3m20 0h3M6 6l2 2m14 14 2 2M6 24l2-2M22 8l2-2"/>':
       '<path d="M9 18H7a5 5 0 0 1-.2-10 7.4 7.4 0 0 1 14.4 1A4.5 4.5 0 1 1 23 18h-3"/><path d="M16 16l-2 4'+
         (r>.21?'M10 21l-2 4M22 21l-2 4':'')+(r>.65?'M15 24l-1 2M6 21l-1 2M26 21l-1 2':'')+'"/>')+'</svg>';
-    let preview, lastHud=-1, lastAdvice='', lastMap,serial;
+    let preview, lastHud=-1, lastMap,serial;
     const trackOverlay=document.createElement('canvas');
     trackOverlay.width=trackOverlay.height=360;
     const g=trackOverlay.getContext('2d');
@@ -15412,15 +15655,6 @@ function careerWorkbook(sheets) {
       else if(JR&&w.restricted)msg='DRS suspended';
       showText($('wxAdvice'),msg);
       panel.classList.toggle('wxDanger',c.aqua>.035);
-      if(canBox&&R.state==='run'&&c.lap>0&&w.clock>12){
-        const hint=change?suggested:'';
-        if(hint&&lastAdvice!==hint&&w.clock-(w.lastRadio??-50)>30){
-          const choice=hint==='S'?'slicks':hint==='I'?'intermediates':'full wets';
-          toast('Pit wall · Consider '+choice,2600);
-          w.lastRadio=w.clock;
-        }
-        lastAdvice=hint;
-      }
     }
     function map(w) {
       if(!w||w.max<.04)return;
@@ -15439,7 +15673,7 @@ function careerWorkbook(sheets) {
       mg.drawImage(trackOverlay,0,0);
     }
     return {config,desk,advice,map,hud,get declared(){return preview?.declared;},
-      reset(){lastHud=-1;lastAdvice='';}};
+      reset(){lastHud=-1;}};
   })();
 
   // ---------- Strategy desk and live pit wall ----------
@@ -15450,16 +15684,549 @@ function careerWorkbook(sheets) {
   const padText=v=>({1:'B / Circle',8:'Back',10:'L3',11:'R3',12:'D-pad ↑',13:'D-pad ↓',14:'D-pad ←',15:'D-pad →'})[v]||('Button '+v);
   // Keep existing pit bindings, even for players who previously chose H.
   const towerKey=['KeyH','KeyJ','KeyK','KeyN'].find(k=>!Object.values(S.pitKeys||{}).includes(k));
+  const radioKeys=['KeyV','KeyY','KeyN','KeyU','KeyO','KeyZ','KeyJ','KeyK']
+    .filter(k=>k!==towerKey&&!Object.values(S.pitKeys||{}).includes(k)).slice(0,3);
+  const radioPad=[1,8,14,11].find(i=>!Object.values(S.pitPad||{}).includes(i));
   $('hudKeys').textContent=keyText(towerKey)+' / I';
-  const availableKey=k=>k!==towerKey && /^(Key[A-Z]|Digit[0-9]|BracketLeft|BracketRight|Comma|Period|Slash|Minus|Equal)$/.test(k)
+  const availableKey=k=>k!==towerKey && (KART||!radioKeys.includes(k)) && /^(Key[A-Z]|Digit[0-9]|BracketLeft|BracketRight|Comma|Period|Slash|Minus|Equal)$/.test(k)
     && !/^Key[WASDQEFBCILRMP]$/.test(k);
-  const availablePad=v=>Number.isInteger(v) && v>=0 && v<64 && ![0,2,3,4,5,6,7,9,16].includes(v);
+  const availablePad=v=>Number.isInteger(v) && v>=0 && v<64 && (KART||v!==radioPad) && ![0,2,3,4,5,6,7,9,16].includes(v);
   function validBindings(map,test) {
     return map && pitActions.every(a=>test(map[a])) && new Set(pitActions.map(a=>map[a])).size===3;
   }
   if (!validBindings(S.pitKeys,availableKey)) S.pitKeys={...defaultPitKeys};
   if (!validBindings(S.pitPad,availablePad)) S.pitPad={...defaultPitPad};
   let draftPlan, binding=null, heldPad=false, pitTimer=0, lastDevice='keys';
+  // Garage decisions run on the session clock, outside the 480 Hz physics loop.
+// Everything except an explicit change() is a read-only view of the car and race.
+function createEngineer(sim,R,options={}) {
+  const c=R?.player;
+  if(!c?.pit || sim.SERIES.noPits || R.series==='kart' || R.mode==='attract')return null;
+  const p=c.pit, wx=sim.weather, team=c.team.id, race=R.mode==='race', quali=R.mode==='osq';
+  const career=options.career, gaps=options.gap||(()=>null), history=[];
+  // Fictional personnel. Read measures how early they trust a forecast.
+  // Strategy controls the crossover margin and the window for a cheap stop.
+  const crews={
+    mercedeez:['Alex Ward',92,91],ferrarei:['Luca Bassi',83,76],redbulb:['Erin Beck',90,94],
+    mclaran:['Sam Mercer',93,87],racingbulbs:['Marco Riva',79,75],alpain:['Camille Rey',74,71],
+    haaz:['Jess Cole',76,80],oddi:['Felix Haas',78,73],willyams:['Ben Walsh',85,82],
+    faston:['Eva Cruz',86,84],calidac:['Nico West',72,69]
+  };
+  const juniors=['Eli Park','Noah Bell','Iris Meier','Anna Serra','Joe Hill','Lena Falk','Owen Frost',
+    'Theo Moss','Rae Ellis','Elio Costa','Finn Rose','Ren Ito','Stef Martin','Max Ross','Kit Scott',
+    'Ari Chen','Ines Vidal','Jules Roy','Mara Webb','Evan Cole','Alex Silva'];
+  const ix=Math.max(0,sim.TEAMS.findIndex(t=>t.id===team))+(R.series==='f3'?11:0);
+  const [name,read,strategy]=crews[team]||[juniors[ix%juniors.length],65+(ix*17+15)%21,63+(ix*13+12)%22];
+  const profile={name,read,strategy,team};
+  const points=new Map(career&&race?sim.career.standings(career).map(d=>[d.name,d.points]):[]);
+  const frequency=['normal','essential','request'];
+  let level=frequency.includes(options.level)?options.level:'normal';
+  const nick=o=>o.name.split(' ').slice(1).join(' ')||o.name;
+  const label=k=>({S:'softs',M:'mediums',H:'hards',I:'intermediates',W:'full wets'})[k];
+  const pct=x=>Math.round(x*100)+'%';
+  const lap=()=>Math.max(1,c.lap);
+  const done=()=>c.out||c.finished||R.playerDone;
+  const due=()=>race&&R.format==='feature'&&sim.SERIES.mandatory&&R.laps>=2&&!R.weather?.declared&&p.history.every(h=>h.from===h.to);
+  const suggestion=(topic,text,plan=null)=>({topic,text,plan});
+  const fmtTime=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+  const lastAt=new Map();
+  const live=o=>o&&!o.out&&!o.gone&&!o.finished;
+  const clearTrack=()=>!R.fl.sc&&!R.fl.red&&!['yellow','dyellow','sc','red'].includes(c.flag);
+  let trend={},lastSample=-1,nextCall=0,quietUntil=0,lastStop=0,wetSince=-1,desired='',lastRain='',waterThen=null;
+  let ahead=null,behind=null,position=1,order=[],lastRestart=0,rivalStop=null;
+  function note(msg){
+    const entry={...msg,lap:lap(),time:R.t};
+    history.unshift(entry);
+    if(history.length>32)history.pop();
+    return entry;
+  }
+  function sample(){
+    if(!race)return;
+    order=sim.standings(R);
+    position=order.indexOf(c)+1;
+    const prev=ahead;
+    ahead=order[position-2];behind=order[position];
+    if(prev?.pit?.phase&&trend.ahead?.car===prev&&trend.ahead.gap<3.2)
+      rivalStop={name:nick(prev),time:R.t};
+    if(rivalStop&&(R.t-rivalStop.time>24||p.phase||!clearTrack()))rivalStop=null;
+    for(const [side,other] of [['ahead',ahead],['behind',behind]]) {
+      const prev=trend[side],inLane=!!p.phase||other?.pit?.phase;
+      if(!live(other)||inLane||!clearTrack()||Math.abs(sim.total(c)-sim.total(other))>=sim.T.len){
+        trend[side]=null;continue;
+      }
+      const gap=side==='ahead'?gaps(c,other):gaps(other,c);
+      if(!Number.isFinite(gap)||gap<0){trend[side]=null;continue;}
+      const z=prev?.car===other&&R.t-prev.time<3?prev:{car:other,points:[]};
+      z.gap=gap;z.time=R.t;
+      if(!z.points.length||R.t-z.points.at(-1).t>=1)z.points.push({t:R.t,gap});
+      while(z.points.length&&R.t-z.points[0].t>21)z.points.shift();
+      const start=z.points[0];
+      z.seconds=R.t-start.t;
+      z.gain=z.seconds>=13?start.gap-gap:0;
+      trend[side]=z;
+    }
+  }
+  function traffic(side){
+    const front=side==='ahead',o=front?ahead:behind,z=trend[side];
+    const tag=front?'Car ahead':'Car behind';
+    if(!live(o))return suggestion(tag,front?(position===1?'You’re leading. We’ll watch the gap behind.':'No running car in front on this lap.'):'No running car behind you.');
+    const who=nick(o);
+    if(o.pit?.phase)return suggestion(tag,who+' is in the pits. Watch the exit.');
+    if(!z)return suggestion(tag,who+' is '+side+'. Waiting for a clean timing split.');
+    const diff=z.gain,trendText=Math.abs(diff)>=.22?
+      (front?(diff>0?'You’ve gained ':'You’ve lost '):(diff>0?'They’ve gained ':'They’ve lost '))+
+        Math.abs(diff).toFixed(1)+'s in '+Math.round(z.seconds)+'s.':
+      z.seconds>=13?'The gap is steady.':'They’re on '+label(o.pit.compound)+'.';
+    return suggestion(tag,who+', '+z.gap.toFixed(1)+'s '+side+'. '+trendText);
+  }
+  function weatherReport(){
+    const w=R.weather;
+    if(!w||w.fixedDry)return suggestion('Weather','Dry circuit. No rain expected this session.');
+    const secs=Math.round(w.lapTime*(.46+(read-65)*.009)), f=wx.forecast(w,secs);
+    const worst=w.sectors.indexOf(Math.max(...w.sectors));
+    const local=Math.max(...w.sectors)-Math.min(...w.sectors)>.12;
+    const now=local?'Sector '+(worst+1)+' is wettest at '+pct(w.sectors[worst])+'.':
+      wx.label(c.rain||0)+' here. '+pct(w.mean)+' water on the line.';
+    const outlook=f.label===wx.label(c.rain||0)?'Similar conditions':f.rain<.04?'Rain easing off':f.label;
+    return suggestion('Weather',now+' '+outlook+' in '+secs+'s. Rain chance '+f.chance+'%.');
+  }
+  function rivalReport(){
+    const rivals=[ahead,behind].filter(live);
+    return suggestion('Rival tyres',rivals.map(o=>nick(o)+(o.pit.phase?' is in the pits.':
+      ' on '+label(o.pit.compound)+', '+o.pit.age.toFixed(1)+' laps old.')).join(' ')||
+      'No cars running immediately ahead or behind.');
+  }
+  // Estimate lane loss against the normal route. Once cars have stopped, use
+  // their measured lane times, excluding queues and wing changes. Nobody knows
+  // another team's next stop or whether traffic will delay our own release.
+  function rejoin(){
+    if(!sim.pitWindow(R))return suggestion('Pit exit','The pit window is closed.');
+    const a=sim.T.pit,entry=p.assist?a.entry:a.manual;
+    const observed=[];
+    for(const o of order)for(const h of o.pit.history)
+      if(h.laneTime&&!h.wing&&h.wait<.5)observed.push(h.laneTime);
+    observed.sort((x,y)=>x-y);
+    const safety=R.fl.sc&&R.fl.sc.phase!=='gone';
+    const pace=safety?Math.max(22,R.fl.sc.u||30):Math.max(36,sim.T.len/(c.bestLap||sim.T.est)*1.21);
+    const lane=observed[Math.floor(observed.length/2)]||
+      (a.limit-entry)*2/(pace+a.speed)+(a.clear-a.limit)/a.speed+
+      (a.merge-a.clear)/36+1.9+2.5*sim.SERIES.pitScale;
+    const wing=p.wing==='change'||(p.wing==='auto'&&(c.dmg.fwL+c.dmg.fwR>=.22||c.dmg.lost.fwL||c.dmg.lost.fwR));
+    const loss=Math.max(2,Math.round(lane+(wing?3.25*sim.SERIES.pitScale:0)-(a.merge-entry)/pace));
+    const following=order.slice(position).filter(o=>live(o)&&!o.pit.phase&&sim.total(c)-sim.total(o)<sim.T.len);
+    const times=following.map(o=>gaps(o,c));
+    const uncertain=times.some(t=>!Number.isFinite(t))||R.t<18||safety;
+    const result=uncertain?'Rejoin position uncertain.':'Estimated rejoin P'+(position+times.filter(t=>t<loss).length)+' if everyone else stays out.';
+    return suggestion('Pit exit','We’d lose about '+loss+'s in the pits. '+result);
+  }
+  function crossover(){
+    const w=R.weather;
+    if(!w)return 0;
+    // Teams only receive the same uncertain forecast available to the player.
+    const trust=.085+(read-65)*.003;
+    const water=w.mean*(.84-trust)+w.max*.16+w.ahead.rain*trust;
+    const margin=.012+(95-strategy)*.001;
+    if(p.compound==='W'&&water>.52-margin)return 2;
+    if(p.compound==='I'&&water>.164-margin&&water<.52+margin)return 1;
+    if(!wx.wet(p.compound)&&water<.164+margin)return 0;
+    return water>.52?2:water>.164?1:0;
+  }
+  function pick(at=lap()){
+    const type=crossover();
+    if(type)return type===2?'W':'I';
+    const left=race?R.laps-at:2;
+    const dry=['S','M','H'].filter(k=>!due()||k!==p.compound);
+    return dry.find(k=>sim.COMPOUNDS[k].life>=left-.04)||dry.at(-1);
+  }
+  function proposal(reason,k,wing=p.wing){
+    const win=sim.pitWindow(R);
+    if(!win||win.first!==lap()||p.skip)return null;
+    const plan={lap:lap(),compound:k,wing};
+    if(p.call&&p.next===k&&wing===p.wing)return null;
+    return suggestion('Strategy',reason+' Box this lap for '+label(k)+(wing==='change'?' and a new wing.':'.'),plan);
+  }
+  function garage(){
+    const win=sim.pitWindow(R);
+    if(!win)return suggestion('Strategy',quali?'One flying lap. No stop available.':p.phase?'Pit entry committed. The crew has the call.':'The pit window is closed.');
+    const k=pick(),a=win.next;
+    let offer;
+    if(!p.skip){
+      if(c.dmg.fwL+c.dmg.fwR>.25)offer=proposal('Front wing damage.',k,'change');
+      else if(k!==p.compound&&(wx.wet(k)||wx.wet(p.compound))){
+        const reason=k==='W'?'Too much standing water.':k==='I'&&!wx.wet(p.compound)?
+          'It’s getting too wet for slicks.':'There’s a dry line forming.';
+        offer=proposal(reason,k);
+      }
+      else if(p.wear>.78)offer=proposal('We’re losing grip.',k);
+      else if(due()&&lap()===R.laps-1)offer=proposal('We still need a second compound.',k);
+      else if(R.fl.sc&&a&&a.lap>lap()&&a.lap-lap()<=1&&sim.COMPOUNDS[k].life>=R.laps-lap()-.08)
+        offer=proposal('We can save time under the safety car.',k);
+      else if(rivalStop&&a?.lap===lap()+1&&p.wear>.44&&sim.COMPOUNDS[k].life>=R.laps-lap()&&
+              R.t-rivalStop.time>1+(95-strategy)*.18)
+        offer=proposal(rivalStop.name+' has pitted. We can cover the undercut.',k);
+    }
+    if(offer)return offer;
+    if(a)return suggestion('Strategy','Box '+(a.lap===lap()?'this lap':'at the end of lap '+a.lap)+' for '+label(a.compound)+'. '+(p.assist?'Pit assist is on.':'Manual entry on the '+(sim.T.pit.side>0?'left.':'right.')));
+    if(due())return suggestion('Strategy','We still need two compounds. Schedule a stop by lap '+(R.laps-1)+'.');
+    return suggestion('Strategy',p.skip?'Staying out. No further stop scheduled.':'No stop planned. We’ll monitor the '+label(p.compound)+'.');
+  }
+  function tyreReport(){
+    const remain=Math.max(0,1-p.wear), life=sim.COMPOUNDS[p.compound].life;
+    const estimate=p.age>.3&&p.wear>.02?p.age*remain/p.wear:life*remain;
+    const advice=p.heat>.45?'They’re overheating on the dry line.':c.aqua>.05?'Standing water. Ease off before the puddles.':
+      p.wear>.8?'Grip is dropping quickly.':'Roughly '+estimate.toFixed(1)+' laps left at this wear rate.';
+    return suggestion('Tyres',sim.COMPOUNDS[p.compound].name+' tyres, '+pct(remain)+' left. '+advice);
+  }
+  function carReport(){
+    const d=c.dmg,items=[];
+    if(d.fwL+d.fwR>.055)items.push('front wing');
+    if(d.rw>.055)items.push('rear wing');
+    if(d.floor>.055)items.push('floor');
+    if(d.susp.some(x=>x>.055))items.push('suspension');
+    const status=items.length?'Damage to the '+items.join(' and ')+'.':'No significant damage.';
+    const suffix=sim.SERIES.ers?' Battery at '+pct(c.ers.soc/c.ers.store)+'. '+sim.ERS_MODES[c.ers.mode]+' mode.':
+      R.weather?.restricted?' DRS is suspended.':c.sm?' DRS is open.':' DRS is closed.';
+    return suggestion('Car status',status+suffix);
+  }
+  function teammate(){
+    const mates=order.filter(o=>o!==c&&o.team.id===team);
+    return suggestion('Team',mates.length?mates.map(o=>nick(o)+(o.out?' is out.':' P'+(order.indexOf(o)+1)+(o.pit?.phase?', in the pits.':', on '+label(o.pit.compound)+'.'))).join(' '):'No team-mate in this session.');
+  }
+  function raceReport(){
+    const penalties=c.pen.time?' You have '+c.pen.time+'s in penalties.':c.pen.warn?' Track limits, '+c.pen.warn+' of '+R.rules.warnings+' warnings.':'';
+    if(race)return suggestion('Race update','P'+position+', lap '+lap()+' of '+R.laps+'. '+(position===1?'You’re leading.':nick(order[0])+' leads.')+penalties);
+    return suggestion('Lap time',quali?(c.lapInv?'Lap deleted.':'One timed lap. Keep it inside the white lines.'):
+      c.bestLap?'Best lap '+fmtTime(c.bestLap)+'. Last lap '+fmtTime(c.lastLap)+'.':'We’re waiting for your first valid lap.');
+  }
+  // Requests are tied to the actual pair, team policy and current standings.
+  // No position, pace, reputation or contract changes are applied by the radio.
+  function orderRequest(){
+    if(!career||!race||lap()<2||R.laps-lap()>2||!clearTrack()||p.call)return null;
+    const side=[trend.ahead,trend.behind].find(z=>z&&z.car.team.id===team&&z.gap<1.65&&z.seconds>=13&&!z.car.pit.call);
+    if(!side)return null;
+    const o=side.car,who=nick(o),behindMe=side===trend.behind;
+    const id=JSON.stringify([R.series,team,...[c.name,o.name].sort()]);
+    const heat=career.market?.press?.pairs?.[id]?.heat||0;
+    const advantage=(points.get(o.name)||0)-(points.get(c.name)||0);
+    const leader=team==='redbulb'||team==='ferrarei';
+    if(behindMe && side.gain>.22 && (advantage>18||leader&&advantage>4))
+      return suggestion('Team request',who+' is ahead in the championship and closing. Let them through if it’s safe.');
+    if(!behindMe && heat>=46 && lap()===R.laps)
+      return suggestion('Team request','Hold position behind '+who+'. We need both cars home.');
+    if(heat>60||side.gap<.65&&lap()===R.laps)
+      return suggestion('Team request','You’re free to race '+who+'. Give each other room.');
+    return null;
+  }
+  function ask(topic){
+    sample();
+    const fn={weather:weatherReport,strategy:garage,tyres:tyreReport,car:carReport,team:teammate,rejoin,rivals:rivalReport,
+      race:raceReport,ahead:()=>traffic('ahead'),behind:()=>traffic('behind')}[topic];
+    return fn?note(fn()):null;
+  }
+  // Poll at most three times a second. Conditions are re-evaluated at send
+  // time rather than stacking messages that would be stale by the next corner.
+  function poll(blocked=false){
+    if(done()||R.state!=='run'||R.t-lastSample<.36)return null;
+    const t=lastSample=R.t;
+    if(lastRestart!==R.fl.restarts){lastRestart=R.fl.restarts;trend={};quietUntil=t+5;}
+    sample();
+    const k=pick(),w=R.weather;
+    if(k!==desired){wetSince=desired?t:0;desired=k;}
+    if(p.phase||blocked||t<5||level==='request'||t<quietUntil)return null;
+    function send(id,msg,delay=60,urgent=false) {
+      if(!msg||(!urgent&&(level==='essential'||t<nextCall))||t-(lastAt.get(id)??-Infinity)<delay)return null;
+      lastAt.set(id,t);
+      quietUntil=t+(urgent?11:9);nextCall=t+23+(100-strategy)*.22;
+      return note(msg);
+    }
+    const lapNow=lap(),win=sim.pitWindow(R),dist=sim.pitDistance(c);
+    const available=win?.first===lapNow&&c.lap>0&&dist>Math.max(140,c.u*3);
+    const mismatch=k!==p.compound&&(wx.wet(k)||wx.wet(p.compound));
+    let m;
+    if(available&&!p.skip&&(!mismatch||t-wetSince>2+(95-strategy)*.19)){
+      const call=garage();
+      if(call.plan&&(m=send('offer/'+lapNow+'/'+k+'/'+call.plan.wing,call,Infinity,true)))return m;
+    }
+    if(p.history.length>lastStop){
+      lastStop=p.history.length;
+      const stop=p.history.at(-1);
+      if(t-p.startTime<45&&(m=send('out/'+lastStop,suggestion('Pit exit','Stop complete in '+stop.time.toFixed(2)+'s. You’re on '+label(stop.to)+'.'),Infinity)))return m;
+    }
+    if(p.call&&c.lap>0&&dist<Math.max(870,c.u*19)&&dist>380&&
+      (m=send('box/'+lapNow,suggestion('Pit entry','Box this lap. '+label(p.next).replace(/^./,s=>s.toUpperCase())+
+        ' ready. Entry on the '+(sim.T.pit.side>0?'left.':'right.')),Infinity,true)))return m;
+    if(R.fl.sc)return null;
+    if(c.pen.time&&race&&lapNow===R.laps&&trend.behind&&trend.behind.gap<c.pen.time+2){
+      const need=c.pen.time-behind.pen.time;
+      if(need>0&&(m=send('penalty',suggestion('Penalty','You need '+need+'s over '+nick(behind)+'. The gap is '+trend.behind.gap.toFixed(1)+'s.'),Infinity,true)))return m;
+    }
+    if(w){
+      const rain=wx.label(w.intensity),prev=lastRain;
+      if(!lastRain)lastRain=rain;
+      if(waterThen==null)waterThen=w.mean;
+      if((rain!==prev&&prev||Math.abs(w.mean-waterThen)>.21)&&
+         (m=send('change',weatherReport(),43,true))){lastRain=rain;waterThen=w.mean;return m;}
+      if(w.ahead.rain>w.intensity+.26&&w.ahead.chance>55&&
+         (m=send('inbound',weatherReport(),85,true)))return m;
+    }
+    if(level==='essential'||t<nextCall)return null;
+    if(t<18&&!quali){
+      const text=w&&w.max>.12?(w.mean>.5?'Watch the spray.':'The track is damp.')+
+        ' You’re on '+label(p.compound)+'. We’ll monitor the crossover.':
+        race?(win?.next?'First stop, lap '+win.next.lap+' for '+label(win.next.compound)+'.':'No scheduled stop. Let’s look after the '+label(p.compound)+'.'):
+        'Radio check. We’re tracking tyre wear and your lap times.';
+      if((m=send('start',suggestion('Pit wall',text),Infinity)))return m;
+    }
+    if(quali)return null;
+    if((m=send('order',orderRequest(),Infinity)))return m;
+    for(const side of ['behind','ahead']){
+      const z=trend[side];
+      if(z&&z.gap<=(side==='behind'?2.5:8)&&z.gain>=.26&&
+        (m=send(side,traffic(side),49)))return m;
+    }
+    if(sim.SERIES.ers&&c.ers.soc/c.ers.store<.13&&c.ers.mode!==0&&lapNow<R.laps&&
+       (m=send('energy',suggestion('Energy','Battery below 13%. Try Harvest for the next few corners.'),90)))return m;
+    if(p.wear>.56&&p.wear<.8&&!p.call&&lapNow<R.laps&&(m=send('wear/'+lastStop,tyreReport(),Infinity)))return m;
+    if(race&&lapNow===R.laps&&t>24&&(m=send('finish',raceReport(),Infinity)))return m;
+    if(race&&trend.ahead?.gap<3&&(m=send('ahead',traffic('ahead'),68)))return m;
+    if(race&&trend.behind?.gap<2&&(m=send('behind',traffic('behind'),68)))return m;
+    if(c.bestLap&&c.lastLap&&!c.lastInv&&lapNow>=2&&
+       (m=send('lap/'+lapNow,suggestion('Lap time','Last lap '+fmtTime(c.lastLap)+'. '+(c.lastLap===c.bestLap?'That’s your best so far.':'Your best is '+fmtTime(c.bestLap)+'.')),Infinity)))return m;
+    return null;
+  }
+  function change(plan){
+    if(!sim.changePlan(R,plan))return null;
+    quietUntil=R.t+12;nextCall=R.t+24;
+    return note(suggestion('Confirmed',plan.cancel?'Understood. Next stop cancelled.':
+      'Copy. Box '+(plan.lap===lap()?'this lap':'on lap '+plan.lap)+' for '+label(plan.compound)+'. '+({keep:'Keep the wing.',change:'Replace the front wing.',auto:'Wing check on arrival.'})[plan.wing]));
+  }
+  return {profile,history,poll,ask,change,pick,label,due,weatherReport,
+    get level(){return level;},set level(v){if(frequency.includes(v))level=v;}};
+}
+
+  const radio=(()=>{
+    const menu=$('garageRadio'),card=$('radioCard'),dock=$('radioDock');
+    const [menuKey,acceptKey,passKey]=radioKeys;
+    const wave='<span class="rWave" aria-hidden="true">'+
+      [3,6,10,5,14,19,12,28,36,17,7,22,14,9,4,11,24,39,26,14,17,9,23,13,7,12,6,3,8,4,2]
+        .map((h,i)=>'<i style="height:'+h*2.35+'%;animation-delay:-'+((i*37)%110)/100+'s"></i>').join('')+'</span>';
+    const accents={mercedeez:'#46ead1',ferrarei:'#ff5d65',redbulb:'#7fa6ff',mclaran:'#ffa343',
+      racingbulbs:'#9cbaff',alpain:'#ff97cc',haaz:'#ff697b',oddi:'#ff8072',willyams:'#6cb6ff',faston:'#45e0be',calidac:'#e4ce9a'};
+    let engineer=null,active=null,displayAt=0,until=0,answer=null,draft=null,fromPause=false,controller=null;
+    const press=(el,yes)=>el.setAttribute('aria-pressed',String(yes));
+    const accent=team=>accents[team.id]||[16,8,0].reduce((s,k)=>s+Math.round(((team.col>>k)&255)*.48+129).toString(16),'#');
+    const mast=c=>'<b class="rNum">'+esc(c.num)+'</b>'+wave+'<span class="rName"><b>'+
+      esc(c.name.split(' ').slice(1).join(' ')||c.name)+'</b><strong>Radio</strong></span>'+LIVERIES.crest(c.team.id);
+    $('radioKeys').hidden=$('radioHelp').hidden=KART;
+    if(!KART){
+      $('radioKeys').textContent=radioKeys.map(keyText).join(' / ');
+      $('radioHelp').textContent='Open team radio, accept strategy, dismiss message. Controller '+padText(radioPad)+' opens radio.';
+      dock.querySelector('kbd').textContent=keyText(menuKey);
+      dock.querySelector('.rSignal').innerHTML=wave;
+      $('bRadio').textContent='Team radio  /  '+keyText(menuKey);
+    }
+    function clear(){
+      active=null;card.hidden=true;
+    }
+    function start(R,career){
+      clear();answer=draft=null;
+      engineer=KART?null:createEngineer(SIM,R,{career,gap:splitGap,level:S.radioLevel});
+      $('bRadio').hidden=dock.hidden=!engineer;
+      if(!engineer)return;
+      const c=R.player,colour=accent(c.team);
+      for(const el of [card,dock,menu])el.style.setProperty('--rAccent',colour);
+      $('radioMast').innerHTML=$('rBadge').innerHTML=mast(c);
+      $('radioSource').textContent=engineer.profile.name;
+      $('rEngineer').textContent=engineer.profile.name;
+      $('rTeam').textContent=c.team.name;
+      $('rRating').textContent='Weather '+engineer.profile.read+'  /  Strategy '+engineer.profile.strategy;
+      $('rLog').open=false;
+    }
+    function usable(){
+      return engineer&&race&&!race.playerDone&&!race.player.finished&&!race.player.out&&
+        !resultsFinal&&!pitMenu.open&&!qLoad.open&&$('results').classList.contains('hidden');
+    }
+    function transmit(m){
+      active=m;
+      if(!m){clear();return;}
+      displayAt=race.t;until=race.t+(m.plan?11:Math.max(6,Math.min(9,m.text.length*.085)));
+      $('radioTopic').textContent=m.topic;
+      $('radioLine').textContent=m.text;
+      $('radioAccept').hidden=!m.plan;
+      $('radioAccept').textContent=keyText(acceptKey)+'   Accept';
+      $('radioPass').textContent=keyText(passKey)+(m.plan?'   Keep plan':'   Dismiss');
+      $('radioLife').style.transform='scaleX(1)';
+      card.hidden=false;AU.radio();
+    }
+    function liveReply(accept){
+      if(!active||card.hidden||!usable()||paused)return;
+      if(accept&&active.plan){
+        const m=engineer.change(active.plan);
+        pitTimer=0;
+        if(m)transmit(m);
+        else {clear();toast('Pit window closed',1300);}
+      }else clear();
+    }
+    function update(){
+      if(!engineer)return;
+      if(!usable()){clear();$('bRadio').hidden=true;return;}
+      const R=race, c=R.player;
+      if(R.state!=='run'||resumeT>0||paused){card.hidden=true;return;}
+      const safetyCar=c.flag==='sc'&&R.fl.sc&&!R.fl.red&&innerHeight>=610&&innerWidth>=860;
+      const held=toastT>0||!$('pitBanner').hidden||(!$('flagBox').hidden&&!safetyCar)||notes.length>0;
+      if(active){
+        if(R.t>=until||active.plan&&(active.lap!==Math.max(1,c.lap)||SIM.pitWindow(R)?.first!==active.lap)||
+           c.pit.phase||R.fl.red||active.time<R.goT)clear();
+        else {
+          card.hidden=held;
+          $('radioLife').style.transform='scaleX('+((until-R.t)/(until-displayAt))+')';
+        }
+      }
+      const m=engineer.poll(held||!!active);
+      if(m)transmit(m);
+    }
+    const compoundButtons=KART?'':Object.entries(SIM.COMPOUNDS).map(([k,v])=>
+      '<button data-compound="'+k+'" style="--rTyre:'+v.colour+'"><b>'+k+'</b>'+v.name+'</button>').join('');
+    $('rTyres').innerHTML=compoundButtons;
+    function repaintPlan(){
+      const win=SIM.pitWindow(race);
+      if(!win||!draft)return;
+      $('rLap').textContent=draft.lap;
+      $('rMinus').disabled=draft.lap===win.first;
+      $('rPlus').disabled=draft.lap===win.last;
+      $('rCancelStop').disabled=!win.next;
+      $('rApply').textContent=draft.lap===Math.max(1,race.player.lap)?'Box this lap':'Box on lap '+draft.lap;
+      for(const b of $('rTyres').children)press(b,b.dataset.compound===draft.compound);
+      for(const b of $('rWing').querySelectorAll('button'))press(b,b.dataset.wing===draft.wing);
+      const k=draft.compound,pc=race.player,loss=pc.pit.plan.some(s=>s.lap>(win.next?.lap||0)&&s.lap<=draft.lap);
+      const advise=engineer.pick(draft.lap),w=race.weather;
+      const warnings=[];
+      if(engineer.due())warnings.push(k===pc.pit.compound?'A second compound is still compulsory.':'Dry feature race. Two compounds required.');
+      if(w?.max>.38&&!SIM.weather.wet(k))warnings.push('Aquaplaning risk on slicks.');
+      else if(SIM.weather.wet(k)&&(w?.mean||0)<(k==='W'?.25:.075))warnings.push('These tyres will overheat on the dry line.');
+      if(loss)warnings.push('This replaces both scheduled stops.');
+      $('rCaution').textContent=warnings.join(' ')||'Suggested for current conditions · '+engineer.label(advise);
+      $('rCaution').classList.toggle('rWarn',!!warnings.length);
+    }
+    function resetPlan(){
+      const win=SIM.pitWindow(race),pc=race.player;
+      $('rPlan').hidden=!win;$('rClosed').hidden=!!win;
+      $('rCurrent').textContent=win?.next?'L'+win.next.lap+' · '+SIM.COMPOUNDS[win.next.compound].name:win?'No stop planned':'Closed';
+      $('rClosed').textContent=pc.osq?'No stops in one-shot qualifying.':pc.pit.phase?'The car is in the pit lane.':race.state==='red'?'Session suspended.':'No more stops available this race.';
+      draft=win?{lap:win.next?.lap||win.first,compound:win.next?.compound||engineer.pick(win.first),wing:pc.pit.wing}:null;
+      repaintPlan();
+    }
+    function log(){
+      const rows=engineer.history;
+      $('rCount').textContent=rows.length;
+      $('rEntries').innerHTML=rows.map(m=>'<li><time>L'+m.lap+' · '+Math.floor(m.time/60)+':'+String(Math.floor(m.time%60)).padStart(2,'0')+'</time><span><b>'+esc(m.topic)+'</b> '+esc(m.text)+'</span></li>').join('');
+    }
+    function show(m){
+      answer=m;
+      $('rTopic').textContent=m.topic;
+      $('rResponse').textContent=m.text;
+      $('rReply').hidden=!m.plan;
+      log();
+    }
+    function apply(plan){
+      const changed=engineer.change(plan);
+      if(changed){
+        clear();pitTimer=0;
+        pitHud(race.player,0);
+        resetPlan();show(changed);
+      }else show({topic:'Pit wall',text:'This stop is no longer available. Your plan is unchanged.'});
+    }
+    function refreshLevel(){
+      for(const b of $('rLevel').querySelectorAll('button'))press(b,b.dataset.level===engineer.level);
+    }
+    function open(){
+      if(!usable()||menu.open)return false;
+      fromPause=paused;
+      if(!paused)setPause(true);
+      keys.clear();ms.brk=ms.thr=false;
+      $('pause').classList.add('hidden');
+      const pc=race.player,w=race.weather;
+      $('rSession').textContent=(race.mode==='race'?'Lap '+Math.max(1,pc.lap)+' / '+race.laps:pc.osq?'Qualifying':'Practice')+'  ·  Paused';
+      $('rRisk').textContent=w?'+'+Math.round(w.lapTime*.52)+'s · '+w.ahead.chance+'% rain':'Dry track';
+      $('rSplits').innerHTML=(w?.sectors||[0,0,0]).map((d,i)=>'<div style="--water:'+Math.round(d*100)+'%">S'+(i+1)+'<b>'+Math.round(d*100)+'%</b></div>').join('');
+      for(const b of $('rRequests').children) {
+        b.hidden=race.mode!=='race'&&['ahead','behind','team','rejoin','rivals'].includes(b.dataset.ask)||pc.osq&&b.dataset.ask==='strategy';
+        if(b.dataset.ask==='race')b.textContent=race.mode==='race'?'Race update':'Lap time';
+      }
+      resetPlan();refreshLevel();
+      show(active||engineer.ask('weather'));
+      card.hidden=true;
+      menu.showModal();menu.scrollTop=0;
+      $('rBack').textContent=fromPause?'Back to pause':'Return to track';
+      $('rBack').focus({preventScroll:true});
+      padLoop();
+      return true;
+    }
+    function close(){
+      if(!menu.open)return;
+      menu.close();keys.clear();controller=null;
+      if(fromPause||document.hidden){$('pause').classList.remove('hidden');$('bResume').focus();}
+      else setPause(false);
+    }
+    // The main animation loop sleeps while paused. Poll the pad only while
+    // the radio is open, using edge detection to avoid a held button selecting a stop.
+    function padLoop(){
+      if(!menu.open)return;
+      let gp;
+      try{gp=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}
+      if(gp){
+        const down=gp.buttons.map(b=>b.pressed),hit=k=>controller&&down[k]&&!controller[k];
+        if(hit(radioPad)||hit(9)){pad.b[radioPad]=down[radioPad];pad.b[9]=down[9];close();return;}
+        if(hit(12)||hit(13)||hit(14)||hit(15)){
+          const all=[...menu.querySelectorAll('button:enabled,summary')].filter(b=>b.getClientRects().length);
+          const n=all.indexOf(document.activeElement)+(hit(12)||hit(14)?-1:1);
+          all[(n+all.length)%all.length]?.focus();
+        }
+        if(hit(0))document.activeElement?.click();
+        if(!menu.open)return;
+        controller=down;
+      }
+      requestAnimationFrame(padLoop);
+    }
+    $('rBack').onclick=close;
+    menu.oncancel=e=>{e.preventDefault();close();};
+    $('bRadio').onclick=dock.onclick=open;
+    $('radioAccept').onclick=()=>liveReply(true);
+    $('radioPass').onclick=()=>liveReply(false);
+    $('rRequests').onclick=e=>{
+      const key=e.target.closest('button')?.dataset.ask;
+      if(key)show(engineer.ask(key));
+    };
+    $('rMinus').onclick=()=>{draft.lap--;repaintPlan();};
+    $('rPlus').onclick=()=>{draft.lap++;repaintPlan();};
+    $('rTyres').onclick=e=>{const b=e.target.closest('button');if(b){draft.compound=b.dataset.compound;repaintPlan();}};
+    $('rWing').onclick=e=>{const b=e.target.closest('button');if(b){draft.wing=b.dataset.wing;repaintPlan();}};
+    $('rApply').onclick=()=>apply(draft);
+    $('rCancelStop').onclick=()=>apply({cancel:true});
+    $('rYes').onclick=()=>{if(answer?.plan)apply(answer.plan);};
+    $('rNo').onclick=()=>{clear();show({topic:'Strategy',text:'Understood. We’ll keep the current plan.'});};
+    $('rLevel').onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      engineer.level=b.dataset.level;S.radioLevel=engineer.level;save();refreshLevel();
+      if(engineer.level!=='normal')clear();
+    };
+    addEventListener('keydown',e=>{
+      if(!race||!engineer||e.ctrlKey||e.altKey||e.metaKey)return;
+      const k=e.code;
+      if(menu.open){
+        if([menuKey,'Escape','KeyP'].includes(k)){
+          e.preventDefault();e.stopImmediatePropagation();
+          if(!e.repeat)close();
+        }
+        return;
+      }
+      if(!usable()||k!==menuKey&&(paused||card.hidden||k!==passKey&&(k!==acceptKey||!active?.plan)))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat){if(k===menuKey)open();else liveReply(k===acceptKey);}
+    },true);
+    return {start,update,open,clear,get dialogOpen(){return menu.open;}};
+  })();
+
   function showBindings(note) {
     $('keySummary').textContent=pitActions.map(a=>keyText(S.pitKeys[a])+' '+({box:'Box',tyre:'Tyre',wing:'Wing'})[a]).join('   ·   ');
     $('bindingList').innerHTML=pitActions.map(a=>{
@@ -15607,7 +16374,8 @@ function careerWorkbook(sheets) {
     if (race.mode==='osq') return;
     const p=race.player.pit;
     lastDevice=device;
-    if(!SIM.pitCommand(race,action)){toast(p.phase?'Pit service committed':'Pit window closed',1000);return;}
+    if(!SIM.pitCommand(race,action)){toast(p?.phase?'Pit service committed':'Pit window closed',1000);return;}
+    radio.clear();
     pitTimer=0;
     toast(action==='box'?(p.call?'Box this lap':'Pit call cancelled'):action==='tyre'?'Fit '+SIM.COMPOUNDS[p.next].name+' tyres':'Front wing · '+p.wing,1150);
   }
@@ -15673,7 +16441,7 @@ function careerWorkbook(sheets) {
   // ---------- One-shot qualifying ----------
   let qualifying = null, ghost = null;
   if (NOF1) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = KART ? 'Front fairing' : 'DRS'; }
-  const qLoad = $('qLoad'), normalHint = $('hint').textContent;
+  const qLoad = $('qLoad'), normalHint = $('hint').textContent+(KART?'':' · '+keyText(radioKeys[0])+' Radio');
   function sessionOptions() {
     return {...weatherUI.config(),team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
@@ -15880,6 +16648,7 @@ function careerWorkbook(sheets) {
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
+    radio.start(race,careerRace?career:null);
     if (ghost) ghost.visible=false;
     $('hud').classList.remove('full','solo');
     $('hud').classList.toggle('osq',osq);
@@ -15896,6 +16665,7 @@ function careerWorkbook(sheets) {
     if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of tyres, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
+    radio.clear();
     finishCareerRound();
     const back=careerRace?'career':'home'; careerRace=null;
     qualifying=null;
@@ -16365,7 +17135,7 @@ function careerWorkbook(sheets) {
     redraw = false;
     const R = race || attract;
     if (R && !paused && !resultsFinal && (race || watch)) {
-      if (race) readInput(dt);
+      if (race) { readInput(dt); if(paused)return; }
       if (race && resumeT > 0) { resumeT = Math.max(0, (resumeAt - now) / 1000); acc = 0; }   // held until the resume lights go out
       else {
       acc += dt; let k = 0;
@@ -16377,7 +17147,7 @@ function careerWorkbook(sheets) {
     if (!R) return;
     if (race) { updateCamera(race.player, dt, camMode);
       if (!race.playerDone || $('results').classList.contains('hidden')) {
-        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race);
+        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race); radio.update();
       } else lineMesh.visible = false;
       AU.update(race, race.player, dt, camMode);
     }
