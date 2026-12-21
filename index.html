@@ -891,14 +891,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0}
 .cOffers [data-step]:disabled{opacity:.4;cursor:not-allowed}
 
 /* Career driver market */
-#mkOpen{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;border:1px solid #52647f;border-left:4px solid var(--ice);padding:12px 16px;background:#24334b;text-align:left}
-#mkOpen b,.marketMode small,.mkBar>b,.mkHead,.mkTag{font:700 11px/1.3 var(--type);text-transform:uppercase;letter-spacing:.1em}
-#mkOpen b{font-size:13px}
-#mkOpen span{font-size:13px;color:var(--ice);font-weight:bold}
-#mkOpen.hasBid{border-left-color:var(--grn)}
-#mkOpen.hasBid span{color:var(--grn)}
-#mkOpen:hover{background:#354868}
-#careerPage:has(.marketMode){gap:clamp(10px,1.7vh,20px);padding-block:clamp(12px,2.7vh,32px)}
+.marketMode small,.mkBar>b,.mkHead,.mkTag{font:700 11px/1.3 var(--type);text-transform:uppercase;letter-spacing:.1em}
 #cBody.marketMode{display:flex;flex-direction:column;gap:clamp(12px,2vh,22px);--mc:#76a4dc;--ma:#fff;font-size:clamp(13px,1vw,17px)}
 .marketMode small,.mkBar>b,.mkHead{display:block;color:var(--dim)}
 .mkNav,.mkTitle,.mkBar,.mkSwitch,.mkReason,.mkOfferHead,.mkActions,.mkPhase{display:flex;align-items:center;gap:14px}
@@ -1016,8 +1009,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .mkHead,.mkSeat .mkTag{font-size:8px}
  .mkSeat{grid-template-columns:1.85fr .55fr .72fr 1.26fr 1.2fr}
  .mkReason{gap:6px;font-size:12px}
- #mkOpen{padding:8px}
- #mkOpen b,#mkOpen span{font-size:11px}
 }
 .marketMode .mkCut{margin-top:14px}
 .marketMode .mkCut p{margin-bottom:16px}
@@ -1065,7 +1056,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 }
 
 /* Career ladder */
-#careerPage:has(.cpPanel,.cpPicker,.cpLeft){gap:clamp(10px,2vh,22px);padding-block:clamp(12px,2.6vh,32px)}
 #cBody:not(.marketMode){grid-template-columns:minmax(0,1fr) minmax(0,1.36fr);gap:clamp(12px,1.6vw,32px)}
 #cBody:not(.marketMode) .rack{padding:clamp(14px,1.4vw,30px);gap:clamp(8px,1.45vh,16px)}
 #cBody:not(.marketMode) .rack>:not(.tableScroll){flex:none}
@@ -1085,18 +1075,13 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 .cpPicker :checked+span{border-color:var(--tier);background:linear-gradient(106deg,#28354b,#1c283a 45%,color-mix(in srgb,var(--tier) 16%,#141f32))}
 .cpPicker :focus-visible+span{outline:2px solid white;outline-offset:-4px}
 .cpPicker :checked+span>i{border-color:var(--tier);box-shadow:inset 0 0 0 3px #172035;background:var(--tier)}
-.cpPicker b,.cpTeam b,.cpDecisions button b{display:block;font:700 clamp(14px,1.24vw,23px)/1.2 var(--type)}
-.cpPicker small,.cpPicker em,.cpTeam small,.cpDecisions button small{display:block;color:#c6d0e1;font:500 clamp(12px,.97vw,17px)/1.32 var(--body);margin-top:3px}
+.cpPicker b,.cpDecisions button b{display:block;font:700 clamp(14px,1.24vw,23px)/1.2 var(--type)}
+.cpPicker small,.cpPicker em,.cpDecisions button small{display:block;color:#c6d0e1;font:500 clamp(12px,.97vw,17px)/1.32 var(--body);margin-top:3px}
 .cpPicker em{color:var(--tier)}
 .cpArt{display:block;width:100%;color:var(--tier);filter:drop-shadow(0 5px 4px #0006)}
 .ladderContinue,.cpHeading,.cpTitle,.cpNew{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #cBody .ladderContinue{margin-top:auto}
 #cBody .ladderContinue p{color:#ffb979;font-size:13px}
-.cpLeft{border-color:var(--tier);min-height:0}
-.cpLeft .tableScroll{min-height:114px;flex:1}
-.cpLeft .cTable .next{background:#253e54}
-.cpTeam{display:grid;grid-template-columns:11% 1fr 32%;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.cpTeam .crest{width:100%;max-height:50px}
 .cpPanel{display:grid;gap:clamp(9px,1.65vh,20px)}
 .cpRoute{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-inline:5px}
 .cpRoute div{display:grid;gap:7px;transform:skew(-12deg);padding:7px 0 0;overflow:hidden}
@@ -1117,7 +1102,7 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 .cpStats>div+div{border-left:1px solid #ffffff16}
 .cpStats b{font:700 clamp(18px,1.68vw,32px)/1.2 var(--type)}
 .cpStats span{font:600 clamp(12px,.95vw,16px) var(--body);color:var(--dim)}
-#cBody :is(.cpLeft,.cpPanel) p,#cBody .cNew p.cNote{font-size:clamp(12px,1vw,17px);line-height:1.42}
+#cBody .cpPanel p,#cBody .cNew p.cNote{font-size:clamp(12px,1vw,17px);line-height:1.42}
 .cpTitle{color:var(--ink)}
 .cpTitle strong{color:var(--ice);text-transform:none;font-size:1.07em;letter-spacing:.02em;text-align:right}
 .cpBacking{display:grid;gap:10px;border-block:1px solid var(--line);padding-block:clamp(10px,1.8vh,24px)}
@@ -1126,7 +1111,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 #cBody summary{font:600 clamp(12px,1vw,16px) var(--body);color:#b1c0d7}
 #cBody details[open] summary{margin-bottom:12px;color:white}
 #cBody details p+p{margin-top:7px}
-#cBody .cpLeft details>b{display:block;margin:8px 0}
 .cpDecisions{display:grid;gap:7px}
 .cpDecisions button{display:grid;grid-template-columns:34px 1fr auto;padding:10px 14px;gap:13px;align-items:center;text-align:left;background:#243149;border-left:4px solid var(--team)}
 .cpDecisions button:is(:hover,:focus-visible){background:#314561}
@@ -1144,18 +1128,15 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 @media(max-width:1100px){
   #cBody .cpPicker label>span{grid-template-columns:11% 1fr 24% 16px;gap:8px}
   #cBody .cpRoute span{letter-spacing:0;padding-inline:4px}
-  #cBody .cpLeft .cTable :is(td,th){padding:6px}
 }
 @media(max-width:800px){
   #cBody .cpPicker label>span{grid-template-columns:11% 1fr 16px}
-  .cpPicker .cpArt,.cpTeam .cpArt{display:none}
-  .cpTeam{grid-template-columns:32px auto}
+  .cpPicker .cpArt{display:none}
   .cpStats>div{padding:8px}
   .cpStats small,.cpRoute span,.cpTitle,.cpHeading span{font-size:9px}
   #cBody .cpDecisions button{grid-template-columns:25px 1fr auto;gap:8px;padding:8px}
 }
 @media(orientation:portrait) and (max-width:900px){
-  #careerPage:has(#cBody:not(.marketMode)){overflow-y:auto;display:flex}
   #cBody:not(.marketMode){display:flex;flex-direction:column;flex:none}
   #cBody:not(.marketMode)>.rack{overflow:visible;flex:none}
   #cBody .cForm{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1168,18 +1149,12 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
   #cBody .cpStats b{font-size:16px}
   #cBody .cpRoute span{font-size:8px}
   #cBody .cSteps span{font-size:9px;padding-inline:5px}
-  #cBody .cpLeft .tableScroll{flex:none;height:23vh}
-  #careerPage:has(.cpLeft) #cBody{display:contents}
-  #cBody .cpLeft:has(#cpOffers){order:1}
 }
 
 /* Career engineering. Compact on a laptop, one selectable team on a phone. */
-#rdOpen,#rdBack{background:#1c2b3b;border:1px solid #445675;font-size:13px;font-weight:700}
-#rdOpen{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 16px;border-left:4px solid var(--grn);text-align:left}
-#rdOpen b{letter-spacing:.08em;text-transform:uppercase;font-family:var(--type)}
-#rdOpen span{color:#88f1c1;text-align:right}
+#rdBack{background:#1c2b3b;border:1px solid #445675;font-size:13px;font-weight:700}
 #rdBack{padding:6px 14px}
-#rdOpen:hover,#rdBack:hover,.rdSwitch button:hover,.rdFoot button:hover{background:#344965}
+#rdBack:hover,.rdSwitch button:hover,.rdFoot button:hover{background:#344965}
 .rdLayout{display:grid;grid-template-columns:minmax(318px,32fr) minmax(0,68fr);gap:clamp(12px,1.5vw,32px);min-height:0;flex:1}
 .rdBoard,.rdDetail{min-height:0;overflow:auto;overscroll-behavior:contain;background:#101a2bee;scrollbar-color:#4e6077 transparent}
 .rdBoard{display:flex;flex-direction:column}
@@ -1253,7 +1228,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 @media(max-width:1150px){
  .rdBoard button,.rdColumn{font-size:12px;gap:.45em;padding-inline:.66em}
  .rdMetrics strong{font-size:1.15em}
- #rdOpen{padding:8px;font-size:11px}
  .rdBar{grid-template-columns:9em 1fr 6.3em 2.8em 2.8em}
 }
 @media(min-width:931px) and (max-height:1000px){
@@ -1268,7 +1242,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .rdBoard button{min-height:32px}
  .rdBar{padding:.25em 0}
  .rdGraph{max-height:18vh}
- #careerPage:has(.rdPage){gap:8px;padding-block:10px}
  #cBody.rdPage{gap:9px}
 }
 @media(max-width:930px){
@@ -1307,13 +1280,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 }
 /* Career newspaper */
 .pnIcon{display:block;width:1.25em;height:1.25em;flex-shrink:0}
-#newsOpen{display:flex;align-items:center;text-align:left;gap:.95em;border:1px solid #624258;border-left:4px solid #ff3155;padding:.72em 1em;background:linear-gradient(110deg,#40243a,#232e46 82%);color:#fff;font-size:clamp(12px,.96vw,16px)}
-#newsOpen:hover{background:linear-gradient(110deg,#602940,#2a425f)}
-#newsOpen .pnIcon{color:#ff8294;width:1.65em;height:1.65em}
-#newsOpen b{display:block;text-transform:uppercase;letter-spacing:.1em;font:700 .94em var(--type);margin-bottom:4px}
-#newsOpen>span{flex:1;min-width:0}
-#newsOpen>span>span{color:#d7e2f4;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#newsOpen em{font:bold .9em var(--type);background:#ed2243;color:#fff;padding:4px 7px;border-radius:4px}
 #cBody.pnPage{gap:clamp(10px,1.6vh,16px)}
 .pnNav{gap:clamp(18px,2.5vw,42px)}
 #newsBack,.pnAction,#newsFollow,.pnEmpty button{border:1px solid #4a607b;background:#24324a;font-size:.94em;font-weight:bold;padding:.62em 1em;flex:none}
@@ -1436,8 +1402,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .pnHero:after{background:linear-gradient(90deg,#0a1122 1%,#0a1122bd 60%,transparent 100%)}
 }
 @media(max-width:520px){
- #careerPage:has(.pnPage){padding-top:13px;gap:9px;overflow:hidden}
- #careerPage:has(.pnPage) .gh>span{display:none}
  .pnNav .tabs{gap:11px}
  .pnNav .tabs button{font-size:9px;letter-spacing:0}
  #newsBack{padding-inline:7px}
@@ -1448,19 +1412,13 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .pnSearch input{font-size:16px}
 }
 @media(max-height:580px) and (orientation:landscape){
- #careerPage:has(.pnPage){gap:6px;padding-block:7px}
- #careerPage:has(.pnPage) .gh{display:none}
  .pnSearch{flex:0 1 16em}
  .pnHero{min-height:135px}
  .pnNav .tabs{min-height:30px}
 }
 
 /* Career history */
-#hbOpen{display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #55547d;border-left:4px solid #c087ff;background:linear-gradient(110deg,#32294b,#202e46);text-align:left;font:700 13px var(--type)}
-#hbOpen b{text-transform:uppercase;letter-spacing:.08em}
-#hbOpen svg,#hbOpen span{color:#dfbaff}
-#hbOpen span{margin-left:auto;text-align:right}
-#hbOpen:hover,#hbBack:hover,.hbSwitch button:hover,.hbYear button:hover{background:#393c5d}
+#hbBack:hover,.hbSwitch button:hover,.hbYear button:hover{background:#393c5d}
 #cBody.hbPage{gap:clamp(8px,1.4vh,18px)}
 .hbNav{gap:clamp(12px,2vw,33px)}
 #hbJump{display:none}
@@ -1582,8 +1540,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .hbSelect select{max-width:190px}
 }
 @media(max-width:700px){
- #careerPage:has(.hbPage){gap:7px;padding-top:12px}
- #careerPage:has(.hbPage) .gh>span{display:none}
  .hbTools{gap:5px}
  .hbTools>.hbSwitch:last-child{margin-left:0}
  .hbNav .tabs{display:none}
@@ -1612,8 +1568,6 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .hbMatrix .hbName{min-width:83px}
 }
 @media(max-height:580px) and (orientation:landscape){
- #careerPage:has(.hbPage) .gh{display:none}
- #careerPage:has(.hbPage){padding-block:5px}
  #cBody.hbPage{gap:4px}
  .hbTools .hbSelect{padding:0 4px}
  .hbSelect span{display:none}
@@ -1683,6 +1637,460 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .mkAgent .mkActions{flex-direction:row;align-items:center;gap:.8em}
  .mkAgent .mkActions span{max-width:12em}
 }
+
+/* The career shell has its own navigation. Keep the main menu and race HUD independent. */
+#menu[data-page=career]{display:block;background:#0a0e16}
+#menu[data-page=career] :is(#mast,#foot),#menu[data-page=career]:before{display:none}
+#menu #careerPage{
+ --gutter:clamp(18px,3.5vw,84px);--space:clamp(12px,1.3vw,26px);--pad:clamp(16px,1.55vw,30px);
+ --rail:clamp(60px,7.65vh,86px);--box:#151c29;--muted:#a1aec4;--edgeLine:#ffffff19;--radius:12px;
+ --accent:#ff3554;--dim:#acb9cf;--bottom:0px;
+ height:100%;padding:0 0 var(--bottom);gap:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ background:radial-gradient(ellipse at 65% 5%,#1b24343b,transparent 65%),#0b101a;
+}
+#careerPage :focus-visible{outline:2px solid #aff3ff;outline-offset:-3px}
+#careerPage button:active{transform:none}
+#careerBar{
+ display:flex;align-items:center;flex:none;height:var(--rail);padding:0 var(--gutter);
+ gap:clamp(15px,1.5vw,36px);background:#0d121c;border-bottom:1px solid var(--edgeLine);z-index:4
+}
+#careerBar .brand{gap:.45em;flex:none}
+#careerBar .brand .icon{width:clamp(32px,3vw,56px)}
+#careerBar .brand span{font-size:clamp(15px,1.28vw,27px);letter-spacing:-.06em}
+#careerBar .brand:hover{opacity:.84}
+#crNav{margin:auto;display:flex;align-items:stretch;gap:clamp(9px,1.95vw,42px);height:100%}
+#crNav button{display:flex;align-items:center;justify-content:center;position:relative;gap:.6em;color:#acb6c9;white-space:nowrap;
+ font:700 clamp(13px,1vw,17px) var(--body)}
+#crNav [aria-current=page],#crNav button:hover{color:white}
+#crNav [aria-current=page]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--accent);border-radius:3px 3px 0 0}
+#crNav [aria-current=page] .icon{color:var(--accent)}
+#crNav small{display:none;font-size:inherit}
+#crNav i{display:grid;place-items:center;min-width:1.7em;height:1.7em;padding-inline:.45em;font:700 clamp(10px,.75vw,14px) var(--body);border-radius:6px;background:#303949;color:#f0f4ff}
+#crNav #mkOpen i{background:#ffcc64;color:#241904}
+#careerBar .crPlayer{display:flex;align-items:center;justify-content:end;gap:.9em;text-align:right}
+.crPlayer .crest,.crPlayer .icon{width:clamp(30px,2.6vw,52px);height:auto;flex:none}
+.crPlayer b,.crPlayer small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:16vw}
+.crPlayer b{font:700 clamp(13px,1.04vw,18px) var(--type);color:white}
+.crPlayer small{color:#a9b6ca;font:600 clamp(11px,.86vw,16px) var(--body);margin-top:2px}
+.crPlayer:hover b{color:var(--ice)}
+#crMenu{position:relative;flex:none}
+#crMenu summary{display:grid;place-items:center;border:1px solid var(--edgeLine);border-radius:8px;width:38px;height:38px;color:#ced9eb}
+#crMenu summary::-webkit-details-marker{display:none}
+#crMenu[open] summary,#crMenu summary:hover{background:#27354c;color:white}
+#crMenu>div{position:absolute;top:calc(100% + 10px);right:0;padding:5px;background:#1b2537;border:1px solid #47546a;
+ border-radius:10px;box-shadow:0 14px 35px #0009;width:220px}
+#crMenu button{display:block;width:100%;padding:12px;text-align:left;font-weight:600;font-size:14px;border-radius:6px}
+#crMenu button:hover{background:#314059}
+#crMenu #cQuit{border-top:1px solid var(--line);color:#ff919f}
+#careerPage>.gh{display:flex;gap:16px;min-height:clamp(74px,9.9vh,102px);margin-inline:var(--gutter);padding:12px 0}
+#careerPage .gh small{display:block;font:700 clamp(10px,.8vw,15px)/1.25 var(--body);letter-spacing:.135em;color:#a7b3c8}
+#careerPage .gh small:before{margin-right:9px;width:19px;background:var(--accent)}
+#careerPage .gh h2{font:800 clamp(21px,1.92vw,38px)/1.1 var(--type);letter-spacing:-.04em;text-transform:none;margin-top:4px}
+#careerPage #cSub{font:500 clamp(12px,.99vw,18px) var(--body)}
+#careerPage[data-desk=home] #cSub{display:flex;align-items:center}
+#cSub button{text-align:center;padding:0 clamp(18px,2.1vw,52px);border-left:1px solid #ffffff1c}
+#cSub button:first-child{border:0}
+#cSub button:last-child{padding-right:0}
+#careerPage #cSub small{font-size:clamp(10px,.72vw,14px);letter-spacing:.09em}
+#cSub small:before{display:none}
+#cSub b{display:block;color:#f6f9ff;font:800 clamp(19px,1.55vw,34px)/1.15 var(--type);margin-top:3px;letter-spacing:-.035em}
+#cSub button:hover b{color:var(--ice)}
+#menu #careerPage #cBody{min-height:0;flex:1;margin:0;padding:0 var(--gutter) var(--space);scrollbar-color:#39455b transparent}
+#menu #careerPage[data-desk=home] #cBody{overflow-y:auto;display:block;overscroll-behavior:contain}
+.crGrid{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(330px,1fr);gap:var(--space);align-items:start}
+.crBox{background:var(--box);border:1px solid var(--edgeLine);border-radius:var(--radius);overflow:hidden}
+.crAlert{grid-column:1/-1;display:flex;gap:12px;align-items:center;min-height:44px;padding:.7em var(--pad);text-align:left;
+ color:#ffd189;background:#392a1e;border:1px solid #ffbe524d;border-radius:9px;font-size:clamp(13px,1vw,19px)}
+.crAlert:hover{background:#523823}
+.crAlert span{margin-left:auto;white-space:nowrap;font-weight:bold}
+.crAlert span .icon{width:1em}
+/* Circuit poster */
+.crWeekend{align-self:stretch;display:flex;flex-direction:column;background:#121824;container-type:inline-size}
+#crEvent{display:flex;flex:1}
+.crPoster{position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;
+ width:100%;min-height:clamp(216px,29.4vh,360px);background:#141b2b}
+.crArt,.crPoster:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.crPoster:after{content:"";background:linear-gradient(92deg,#101420 1%,#101420ee 25%,#10142192 47%,#171e3226 67%,transparent),
+ linear-gradient(transparent 61%,#0c111a80);z-index:-1}
+.crPoster .crMap{position:absolute;right:5%;width:41%;height:80%;top:7%;color:white;filter:drop-shadow(0 3px 1px #111728cf) drop-shadow(0 0 10px #0c102983)}
+.crCopy{padding:clamp(20px,3.1cqw,42px) 0 clamp(20px,3.1cqw,42px) clamp(20px,3.6cqw,48px);width:58%;position:relative}
+.crKicker{display:flex;gap:.8em;align-items:center;text-transform:uppercase;
+ font:700 clamp(11px,1.37cqw,18px)/1.2 var(--type);letter-spacing:.115em;color:white}
+.crKicker i{width:1.68em;height:1.05em;background:repeating-conic-gradient(white 0% 25%,#ffffff25 25% 50%) 0 0/.68em .68em;transform:skewX(-14deg)}
+.crKicker span{color:#c6d2e5;letter-spacing:.065em;border-left:1px solid #ffffff66;padding-left:.88em}
+.crPoster h3{text-transform:uppercase;font:italic 900 clamp(34px,7.3cqw,104px)/1 var(--type);letter-spacing:-.06em;margin:.21em 0 .14em -.04em;color:white}
+.crPoster h3.crMedium{font-size:6.15cqw}
+.crPoster h3.crLong{font-size:4.6cqw;line-height:1.1}
+.crCopy p{font:600 clamp(14px,1.84cqw,25px)/1.4 var(--body);color:#f5f7ff;display:flex;align-items:center;gap:.65em}
+.crCopy p i{width:3px;height:3px;border-radius:50%;background:#afb9cd}
+.crCopy>span{display:block;font:500 clamp(13px,1.56cqw,22px)/1.4 var(--body);color:#c8d2e5;margin-top:.35em}
+.crActions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin-top:clamp(16px,2.7cqw,34px)}
+#careerPage .pri{background:#ed183d;border-radius:7px;font:700 clamp(14px,1.07vw,20px) var(--type);min-height:44px;letter-spacing:0;text-transform:none;line-height:1.26;padding:9px 20px}
+#careerPage .pri:enabled:hover{background:#ff3456}
+#careerPage .crActions .pri{min-height:clamp(44px,5.7cqw,68px);gap:1.5em;font-size:clamp(14px,1.8cqw,22px)}
+.crActions .icon{stroke-width:2.3}
+.crActions button:not(.pri){color:#e0e6f4;font-size:14px;text-decoration:underline;text-underline-offset:4px;min-height:36px}
+.crFinal{background:repeating-linear-gradient(-53deg,#ffffff08 0 2px,transparent 2px 12px),radial-gradient(circle at 80% 35%,#a47839,#322c32 40%,#131a27 76%)}
+.crFinal>.icon{position:absolute;width:29%;height:76%;right:7%;transform:rotate(11deg);stroke-width:.95;color:#ffdf96}
+.crFinal .crCopy{width:68%}
+.crPoster.crFinal h3{font-size:5.6cqw}
+/* Each race is a real button. Completed sessions open results, later ones preview the circuit. */
+.crStrip{position:relative}
+.crStrip.pannable{padding-inline:24px}
+.crStrip.pannable #crCalendar{scroll-snap-type:x proximity}
+.crStrip.pannable #crCalendar button{scroll-snap-align:start}
+#crCalendar{position:relative;display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+#crCalendar button{position:relative;flex:1 0 max(8.3333%,54px);display:grid;justify-items:center;gap:.25em;
+ font:700 clamp(11px,1.46cqw,16px) var(--body);letter-spacing:.05em;color:#a0acc2;padding:.9em .22em .7em;border-top:1px solid #ffffff0f}
+#crCalendar button+button:before{content:"";position:absolute;left:0;height:56%;top:22%;width:1px;background:#fff1}
+#crCalendar b{margin-top:.2em;font-family:var(--type)}
+#crCalendar small{font-size:.95em;font-weight:500}
+#crCalendar .crMap{height:2em;color:#748197;max-width:100%}
+#crCalendar [data-round]{color:#f8faff}
+#crCalendar [data-round] .crMap{color:#c4cfe2}
+#crCalendar [data-round] small{font-weight:700;color:#c8d1e3}
+#crCalendar .scored small{color:#79e9b6}
+#crCalendar .winner small{color:#ffcf58}
+#crCalendar .out small{color:#ff90a3}
+#crCalendar button.current{background:linear-gradient(#ff25412e,#ed20450d);box-shadow:inset 0 3px var(--accent);color:white}
+#crCalendar .current .crMap,#crCalendar .current small{color:#ff5872}
+#crCalendar button.picked{background:#27374f;color:white;box-shadow:inset 0 3px var(--ice)}
+#crCalendar button:hover{background-color:#273145;color:#fff}
+#crCalendar button:hover .crMap{color:white}
+#crCalendar button.fastest small{color:#d49afa}
+.crStrip>button{position:absolute;top:0;bottom:0;width:24px;background:#1d2736;font-size:12px}
+.crStrip>button[data-shift="-1"]{left:0}
+.crStrip>button[data-shift="-1"] svg{transform:rotate(180deg)}
+.crStrip>button[data-shift="1"]{right:0;transform:rotate(180deg)}
+.crStrip>button[data-shift="1"] svg{transform:rotate(180deg)}
+.crStrip>button:hover{background:#27374f}
+/* Briefing, headlines and season detail */
+.crNews{display:flex;flex-direction:column;align-self:stretch}
+.crHeading,.crHeadline,.crItem,.crArchive{display:flex;gap:clamp(9px,1vw,24px);align-items:center;padding-inline:var(--pad);text-align:left}
+.crHeading{justify-content:space-between;min-height:clamp(49px,6.3vh,76px);padding-block:5px;border-bottom:1px solid var(--edgeLine)}
+.crHeading h3,#careerPage .crGrid #cRight .crHeading h3{font:700 clamp(16px,1.24vw,24px) var(--type);letter-spacing:-.025em;color:white;text-transform:none}
+.crHeading button,.crHeading span,.crArchive{font:600 clamp(12px,.92vw,17px) var(--body);color:#b9c5da}
+.crHeading button{color:#d1dbed;display:flex;align-items:center;gap:.45em;min-height:36px}
+.crHeading button .icon,.crItem>.icon:last-child,.crArchive .icon:last-child{width:1em;height:1em;stroke-width:2.35}
+.crHeading button:hover{color:var(--ice)}
+.crHeadline,.crItem{width:100%;padding-block:clamp(11px,1.35vh,21px);flex:1}
+.crHeadline+.crHeadline,.crItem+.crItem{border-top:1px solid var(--edgeLine)}
+.crHeadline:hover,.crItem:hover,.crArchive:hover{background:#1e2a3d}
+.crHeadline small,.crItem small{display:block;font:700 clamp(10px,.73vw,14px)/1.32 var(--body);text-transform:uppercase;letter-spacing:.065em;color:var(--muted)}
+.crHeadline em{font-style:normal}
+.crHeadline b,.crItem b{display:block;font:700 clamp(14px,1.08vw,22px)/1.29 var(--body);margin-top:.25em;letter-spacing:-.01em;text-wrap:pretty}
+.crHeadline>span:nth-child(2),.crItem>span{flex:1}
+.crHeadline i{width:6px;height:6px;flex:none;border-radius:50%;background:var(--accent)}
+.crBadge{width:clamp(34px,3vw,60px);aspect-ratio:1;flex:none;display:grid;place-items:center}
+.crBadge .crest,.crBadge .pnIcon{width:90%;height:auto}
+.crBadge .pnIcon{width:73%;color:#8799b5}
+.crTeam{display:grid;gap:var(--space)}
+.crItem small,.crHeading span{color:#a6b5cc}
+.crItem b{font-size:clamp(14px,1vw,20px)}
+.crItem>.icon:first-child,.crArchive>.icon:first-child{color:#acbdd7;font-size:17px}
+.crItem b.crHot{color:#ffcc76}
+.crItem>.icon:last-child,.crArchive>.icon:last-child{color:#8494aa}
+.crDuel .h2h{background:none;border:0;padding:var(--pad);gap:10px}
+.crDuel .h2h+.h2h{border-top:1px solid var(--edgeLine)}
+.crDuel .h2hHead{gap:10px;text-align:center}
+.crDuel .h2hHead span{text-align:left;overflow-wrap:anywhere}
+.crDuel .h2hHead span:last-child{text-align:right}
+.crDuel .h2hRow i{background:linear-gradient(90deg,var(--accent) var(--a),#53647c var(--a));border-radius:4px}
+.crArchive{height:55px}
+.crArchive span{margin-right:auto;font-size:1.1em;color:white}
+#menu #cBody #cRight{background:var(--box);border:1px solid var(--edgeLine);overflow:hidden;padding:0;gap:0}
+#menu #cBody #cRight .cTabs{padding:0 var(--pad);gap:clamp(14px,2vw,39px);min-height:clamp(49px,6.3vh,76px);border-bottom:1px solid var(--edgeLine);
+ justify-content:start;overflow-x:auto;scrollbar-width:thin}
+#cRight .cTabs button{font-size:clamp(13px,1.05vw,19px);letter-spacing:0;text-transform:none;flex:none}
+#cRight .cTabs [aria-pressed=true]:after{bottom:0;transform:none;height:3px;box-shadow:none;background:var(--accent)}
+#cRight>:not(.cTabs,.tableScroll){margin:var(--pad)}
+#cRight>.crHeading.crCaption{margin:0;border:0}
+#cRight .crLink{display:inline-flex;align-items:center;gap:.6em;font-weight:600;vertical-align:middle;min-height:1.4em}
+#cRight .crLink:hover{color:var(--ice);text-decoration:underline;text-underline-offset:4px}
+#cRight .crLink .crest{width:1.45em;height:1.45em}
+#cRight .cBar{margin:6px 0 0}
+#cRight .cTable td.cTeam{min-width:0}
+#cRight .tableScroll{max-height:none;min-height:0;flex:none}
+#cRight .cTable{font-size:clamp(13px,1vw,18px)}
+#cRight .cTable :is(td,th){padding:.72em .7em}
+#cRight .cTable th{background:#1c2636;color:#b5c1d4;z-index:1;font-size:.81em}
+#cRight .cTable :is(td,th):first-child{padding-left:var(--pad);color:#bbc7dc}
+#cRight .cTable :is(td,th):last-child{padding-right:var(--pad)}
+#cRight .cTable td:last-child{font-weight:700}
+#cRight .cTable tr.me{background:linear-gradient(100deg,#ff244633,#f7223814);box-shadow:inset 3px 0 var(--accent)}
+#cRight .cTable td.fl{color:#d592ff}
+#cRight .cTable i{height:1.2em;border-radius:1px;width:4px}
+#cRight .cRoundHead span{white-space:normal;line-height:1.45}
+#cRight .cRoundHead button{border-radius:7px}
+#cRight .cNum{color:color-mix(in srgb,var(--tc),white 34%)}
+#cRight .cStat i{background:linear-gradient(90deg,color-mix(in srgb,var(--tc),white 19%) var(--v),#2a3447 var(--v))}
+#cRight .cId{padding:1em;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--tc) 11%,#1f2939),#1d2636)}
+#cRight .cId p,#cRight .cCols p{font-size:clamp(13px,1vw,17px)}
+#cRight .cId h3{font-size:clamp(18px,1.5vw,30px);overflow-wrap:anywhere}
+#cRight .cStats{gap:10px}
+#cRight .cCols>div{padding:1em;border-radius:9px;background:#101824}
+#cRight .cpPanel details{background:#1b2636;padding:12px;border-radius:7px}
+#cRight .cpPanel summary{margin-bottom:0}
+#cRight .cpDecisions button{border-radius:7px}
+#cRight .cpStats{border-radius:9px;overflow:hidden}
+
+
+/* Creation and section pages use the same frame as the dashboard. */
+#careerBar .crBack{margin-left:auto;font-weight:700;color:#c5d2e6;font-size:14px;min-height:42px;padding:0 12px}
+#careerBar .crBack:hover{color:white}
+#menu #careerPage[data-desk=setup] #cBody{overflow-y:auto;align-items:start;gap:var(--space)}
+#menu #careerPage[data-desk=setup] .rack{overflow:visible;max-height:none;min-height:0;align-self:stretch;
+ border-radius:var(--radius);border:1px solid var(--edgeLine);background:var(--box);
+ padding:var(--pad);gap:clamp(13px,1.85vh,22px)}
+#careerPage .cSteps{gap:6px}
+#careerPage .cSteps span{padding:.85em .7em;border-radius:6px 6px 0 0;background:#202b3d;letter-spacing:.025em}
+#careerPage .cSteps .on{background:#392032}
+#careerPage .cSteps .done{border-color:#459988}
+#careerPage .cForm input,#careerPage .cForm select,#careerPage #cLaps label span{border-radius:6px}
+#careerPage .cForm input,#careerPage .cForm select{min-height:44px}
+#careerPage .cNew .f{grid-template-columns:auto 1fr}
+#careerPage .cNew .cStats{gap:8px}
+#careerPage .cNew .cStat i{height:5px}
+#careerPage .cOffers p,#careerPage .cNew p{font-size:clamp(13px,1.03vw,18px)}
+#careerPage .cOffers>p{max-width:65ch}
+#careerPage .cOfferList{gap:10px}
+#careerPage .cOfferList .tt{padding:clamp(12px,1vw,22px);gap:4px 16px;border-radius:8px}
+#careerPage .cOfferList :checked+.tt{border-color:var(--tc);background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 16%,#1c273a),#1b273c)}
+#careerPage .cOfferList .tt em,#careerPage .cOfferList .tt small{font-size:clamp(12px,.91vw,16px);line-height:1.35}
+#careerPage .cpPicker label>span{border-radius:9px}
+#careerPage .cpPicker label>span em{color:color-mix(in srgb,var(--tier) 75%,white)}
+#careerPage .cOffers .cBtns,#careerPage .ladderContinue{margin-top:auto;justify-content:space-between;padding-top:12px;border-top:1px solid var(--edgeLine)}
+#careerPage .cOffers .cBtns button:not(.pri),#cEdit,.crBack{min-height:42px;padding:0 18px;font-weight:bold;background:#243146;font-size:14px;border-radius:7px}
+#careerPage .cOffers [data-step]{margin-left:auto;min-width:140px}
+#careerPage .cOffers [data-step]:disabled{background:#2a3447;color:#b5c0d3;opacity:.9}
+#careerPage .marketMode .mkNav{border-bottom-color:#ffffff21;gap:var(--space)}
+#careerPage .marketMode .mkNav>button{border:1px solid #354156;background:#161f2d;color:#c7d4e9;border-radius:6px;
+ padding:.58em .94em;font-size:clamp(12px,.93vw,17px);font-weight:700;white-space:nowrap;flex:none}
+#careerPage .marketMode .mkNav>button:hover{background:#233145;color:white}
+#careerPage .mkNav .tabs button{text-transform:none;letter-spacing:0;font-size:clamp(13px,1vw,19px);padding:0 .25em}
+#careerPage .mkNav .tabs button:hover{background:none;color:white}
+#careerPage .mkNav .tabs button:after{transform:none;bottom:0;height:3px;box-shadow:none}
+#careerPage .mkNav .tabs{overflow-x:auto;scrollbar-width:thin;gap:clamp(10px,1.7vw,32px)}
+#careerPage .marketMode :is(.mkProfile,.mkPlannedSeat,.mkOffer,.mkAgent,.rdBoard,.rdDetail,.pnRail,#newsArticle,.hbLead,.hbGrid,.hbGraph,.hbDownloads>div){
+ border-radius:var(--radius)}
+#careerPage .marketMode :is(.mkProfile,.mkPlannedSeat,.mkOffer,.mkAgent,.rdBoard,.rdDetail,.pnRail,#newsArticle,.hbGrid){
+ background-color:var(--box);box-shadow:inset 0 0 0 1px var(--edgeLine)}
+#careerPage .marketMode :is(.pnRail,.mkPlannedSeat){overflow:hidden}
+#careerPage .marketMode :is(.mkLayout,.rdLayout,.pnLayout){gap:var(--space)}
+#careerPage .marketMode :is(select,.pnSearch,.mkSwitch button,.mkActions button,.mkOutline,.rdSwitch button,.hbSelect,.hbYear button,.mkTag){border-radius:6px}
+#careerPage .marketMode :is(.mkBar,.rdTitle) small{color:#bfcde1}
+#careerPage .mkProfile header,#careerPage .mkPlannedSeat header{border-radius:var(--radius) var(--radius) 0 0}
+#careerPage .mkNav .tabs button{flex:none;align-self:stretch}
+#careerPage .mkNav .tabs{min-height:44px;justify-content:flex-start}
+#careerPage .marketMode .mkScroll,#careerPage .marketMode .mkProfile{scrollbar-gutter:auto}
+#careerPage .marketMode .hbNav .tabs button{font-size:clamp(12px,.95vw,18px)}
+#careerPage :is(.mkBar,.rdTitle,.hbYear){gap:10px}
+#careerPage .mkNav select{min-height:35px}
+@media(max-width:1190px){
+ #menu #careerPage{--gutter:2.6vw}
+ #crNav{gap:1.35vw}
+ #crNav button{font-size:13px}
+ #crNav button .icon{display:none}
+ #careerBar{gap:1.45vw}
+ #careerBar .brand span{font-size:14px}
+ #careerPage .cNew .f{grid-template-columns:1fr}
+ #careerPage .cNew .cForm{grid-template-columns:1fr 1fr}
+ #cRight .cHead,#cRight .cStat{grid-template-columns:6em 1fr 3em 4.7em 4em;gap:8px}
+}
+@media(max-width:1000px){
+ #crNav span{display:none}
+ #crNav small{display:block}
+ #crNav button .icon{display:block}
+ #crNav button{font-size:12px;gap:.36em}
+ #crNav{gap:1.9vw}
+ #careerBar:has(#crNav) .brand span{display:none}
+ #careerPage .mkNav .tabs{gap:14px}
+ .crGrid{grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr)}
+ .crHeading h3{font-size:15px}
+ .crHeadline b{font-size:13px}
+ .crHeadline{padding-block:10px}
+ .crHeadline .crBadge{width:28px}
+ .crDuel .crHeading{gap:6px}
+ #careerPage .cCols{grid-template-columns:1fr}
+ #menu #careerPage[data-desk=setup] #cBody{grid-template-columns:1fr 1.12fr}
+ #careerPage .cNew #cLaps label span{font-size:12px;padding-inline:5px}
+ #careerPage .cNew .cForm label{font-size:10px}
+ #careerPage .cNew .cForm input,#careerPage .cNew .cForm select{padding:0 7px}
+}
+@media(max-width:900px){
+ #menu #careerPage[data-desk=setup] #cBody{display:flex;flex-direction:column;align-items:stretch;overflow-y:auto}
+ #menu #careerPage[data-desk=setup] .rack{flex:none}
+ #careerPage .cNew .f{grid-template-columns:auto 1fr}
+ #careerPage .cNew .cId h3{overflow-wrap:anywhere}
+ #careerPage .cNew .cId{gap:8px;padding-left:6px}
+ #careerPage .cNew .cStats,#careerPage .cNew .cStats+p,#careerPage .cNew>b:last-of-type{display:none}
+ #careerPage .cNew .cSteps span{min-width:0;text-align:center;font-size:10px}
+ #menu #careerPage[data-desk=setup] .cNew:has(#cEdit){display:grid;grid-template-columns:1fr auto;align-items:center}
+ #careerPage .cNew:has(#cEdit) .cSteps{grid-column:1/-1}
+ #careerPage .cNew:has(#cEdit)>b{display:none}
+ #cRight .cHead,#cRight .cStat{font-size:12px}
+}
+@container(max-width:650px){
+ .crCopy{width:64%;padding:21px 0 21px 4.2cqw}
+ .crPoster .crMap{right:3%;width:36%;top:11%}
+ .crPoster h3{font-size:7.7cqw}
+ .crPoster h3.crMedium{font-size:6.35cqw}
+ .crPoster h3.crLong{font-size:5.2cqw}
+ .crKicker{letter-spacing:.06em;gap:.65em}
+ .crKicker span{padding-left:.65em;letter-spacing:.03em}
+ .crPoster:after{background:linear-gradient(90deg,#0f1321 0%,#0f1321e3 34%,#1014219c 58%,transparent 85%),linear-gradient(transparent 60%,#080e1c80)}
+ .crArt{width:126%;left:-26%}
+ .crCopy>span{max-width:95%;font-size:12px}
+ .crActions{gap:4px;margin-top:14px}
+ .crPoster{min-height:214px}
+ .crFinal .crKicker{font-size:10px}
+ .crActions button:not(.pri){font-size:12px}
+}
+@media(max-width:790px) and (min-height:526px){
+ #menu #careerPage:has(#crNav){--bottom:calc(62px + env(safe-area-inset-bottom))}
+ #crNav{position:absolute;bottom:0;left:0;width:100%;height:var(--bottom);padding-bottom:env(safe-area-inset-bottom);
+  justify-content:space-evenly;gap:0;z-index:3;background:#101622;border-top:1px solid #364154;box-shadow:0 -3px 10px #0a0d1526}
+ #crNav button{flex:1;flex-direction:column;gap:4px;font-size:clamp(11px,2.85vw,13px)}
+ #crNav button .icon{width:21px;height:21px}
+ #crNav button i{position:absolute;top:4px;left:calc(50% + 8px);height:16px;padding-inline:3px;font-size:9px;border-radius:5px}
+ #crNav [aria-current=page]:after{inset:-1px 20% auto}
+ #careerBar:has(#crNav) .brand span{display:block}
+ .crPlayer span{max-width:38vw}
+ .crPlayer b,.crPlayer small{max-width:100%}
+}
+@media(max-width:790px){
+ #menu #careerPage{--rail:55px;--gutter:clamp(10px,3.2vw,24px);--space:12px;--pad:15px;--radius:10px}
+ #careerBar{gap:12px}
+ #careerBar .crPlayer{margin-left:auto;gap:8px}
+ #careerBar .brand .icon{width:32px}
+ #crMenu summary{width:35px;height:35px}
+ #careerPage .gh small{font-size:10px;letter-spacing:.06em}
+ #careerPage .gh small:before{display:none}
+ #careerPage>.gh{min-height:64px;padding-block:12px;gap:8px}
+ #careerPage .gh h2{font-size:19px}
+ #careerPage #cSub button{padding:0 2.2vw}
+ #careerPage #cSub button:last-child{padding-right:0}
+ #cSub b{font-size:17px}
+ #careerPage #cSub small{font-size:9px;letter-spacing:.035em}
+ .crGrid{grid-template-columns:1fr;grid-template-areas:"notice" "race" "side" "detail" "news" "duel" "archive"}
+ .crGrid:not(:has(.crAlert)){grid-template-areas:"race" "side" "detail" "news" "duel" "archive"}
+ .crGrid:has(.cpDecisions){grid-template-areas:"race" "detail" "side" "news" "duel" "archive"}
+ .crTeam{display:contents}
+ .crAlert{grid-area:notice;gap:7px;font-size:12px}
+ .crAlert .icon{height:1.1em}
+ .crWeekend{grid-area:race;min-width:0}
+ .crNews{grid-area:news}
+ .crDuel{grid-area:duel}
+ .crArchive{grid-area:archive}
+ #cRight{grid-area:detail;min-width:0}
+ .crBrief{grid-area:side}
+ .crHeading{min-height:45px}
+ .crHeadline,.crItem{gap:13px;padding-block:12px}
+ .crHeadline .crBadge{width:32px}
+ .crBrief .crItem{padding-block:9px}
+ .crHeadline b,.crItem b{font-size:14px}
+ .crItem b{margin-top:2px}
+ .crItem>.icon:first-child{font-size:15px}
+ #menu #cBody #cRight .cTabs{min-height:45px;gap:clamp(10px,3.7vw,26px)}
+ #cRight .tableScroll{max-height:58vh}
+ #cRight .cTable td,#cRight .cTable th{padding-inline:.48em}
+ #cRight .cTable :is(td,th):first-child{padding-left:12px}
+ #cRight .cTable :is(td,th):last-child{position:sticky;right:0;background:#192333;padding-right:10px;box-shadow:-1px 0 0 #ffffff10}
+ #cRight .cTable tr.me td:last-child{background:#382032}
+ #cRight .cId{padding:10px;gap:10px}
+ #cRight .cHead,#cRight .cStat{grid-template-columns:6em 1fr 3em 3.8em 3.7em;gap:4px}
+ #cRight .cHead span{font-size:9px;letter-spacing:-.015em}
+ #cRight .cOvr em{font-size:11px}
+ #cRight .cId p{font-size:12px}
+ #cRight .cId h3{font-size:17px}
+ #cRight .cStat em{font-size:11px}
+ #cRight .cTabs button{font-size:13px}
+ #cRight .cpRoute span{font-size:9px}
+ #careerPage .mkNav .tabs{gap:9px;min-height:42px;scrollbar-width:none}
+ #careerPage .mkNav .tabs button{font-size:12px;padding-inline:2px}
+ #careerPage .marketMode .mkNav{gap:8px;flex-wrap:wrap}
+ #careerPage .marketMode .mkNav>button{font-size:12px;min-height:36px;padding-inline:8px}
+ #careerPage .marketMode .mkNav .tabs{flex:1}
+ #careerPage .marketMode .mkNav:not(.hbNav)>button{width:34px;height:34px;overflow:hidden;padding:0;font-size:0}
+ #careerPage .marketMode .mkNav:not(.hbNav)>button:before{content:"‹";font-size:25px;line-height:1}
+ #careerPage .mkMarketNav .tabs{justify-content:space-between;gap:6px}
+ #careerPage .mkMarketNav .tabs button{padding-inline:0}
+ #careerPage .marketMode .mkNav .pnSearch{flex:1 0 100%}
+ #menu #careerPage #cBody.marketMode{padding-bottom:10px;gap:10px}
+}
+@container(max-width:470px){
+ .crPoster{min-height:208px}
+ .crPoster:after{background:linear-gradient(90deg,#101420ed 0%,#101420c4 40%,#10142083 57%,transparent 80%),linear-gradient(transparent 52%,#0a0f1dcb)}
+ .crPoster .crMap{top:14%;width:37%;right:2.6%;height:58%}
+ .crCopy{width:100%;padding:18px 4.6cqw}
+ .crPoster h3{font-size:8.7cqw;margin:.5em 0 .18em}
+ .crPoster h3.crMedium{font-size:7.15cqw}
+ .crPoster h3.crLong{font-size:6.25cqw;max-width:60%}
+ .crKicker{font-size:10px;gap:.7em}
+ .crCopy p{gap:.55em;font-size:clamp(12px,3.4cqw,14px);max-width:64%}
+ .crCopy>span{max-width:63%;font-size:12px}
+ .crActions{margin-top:16px;gap:8px;flex-wrap:nowrap}
+ #careerPage .crActions .pri{padding-inline:14px;font-size:13px;gap:12px;min-height:42px;flex:none}
+ .crFinal .crCopy{width:100%}
+ .crFinal .crCopy p{display:block}
+ .crFinal>.icon{width:24%;height:65%;right:7%}
+ .crPoster.crFinal h3{font-size:7.2cqw}
+ #crCalendar button{min-height:71px;flex-basis:max(16.6667%,48px)}
+ #crCalendar .crMap{height:1.75em}
+ .crPoster .crArt{width:146%;left:-46%}
+}
+@media(max-width:565px){
+ #careerPage #cSub button{padding-inline:2vw}
+ #careerPage #cSub button:nth-child(3),#careerPage #cSub button:nth-child(4){display:none}
+ #careerPage .gh h2{font-size:18px}
+ #careerPage .gh small{font-size:9px}
+ #careerPage #cSub{font-size:11px}
+ #careerPage .gh>span:not(:has(button)){display:none}
+ #menu #careerPage[data-desk=setup] #cBody{padding-bottom:25px}
+ #careerPage .cNew .f{grid-template-columns:1fr;gap:5px}
+ #careerPage .cNew #cLaps label span{min-height:40px;font-size:12px}
+ #careerPage .cNew .cSteps span{font-size:9px}
+ #careerPage .cOffers .cBtns [data-step]{min-width:0;padding:10px 16px;flex:1;overflow-wrap:anywhere}
+ #careerPage .cOffers p{font-size:13px}
+ #cRight .cTable :is(th,td){font-size:12px}
+ #cRight .cTable th{font-size:10px}
+ #cRight .cTabs button{font-size:12px}
+ #careerPage .crGrid #cRight .crHeading h3{font-size:15px}
+ #careerPage .mkMarketNav .tabs button{font-size:clamp(11px,3vw,12px)}
+ #careerPage .cNew .cForm input,#careerPage .cNew .cForm select{font-size:16px}
+ #careerPage .cOfferList .tt{padding:10px;gap:4px 10px}
+}
+@media(max-height:525px){
+ #menu #careerPage{--rail:43px;--space:9px;--gutter:2.2vw}
+ #careerPage>.gh{min-height:45px;padding:6px 0}
+ #careerPage .gh h2{margin:0;font-size:17px}
+ #careerPage .gh small,#careerPage #cSub small{font-size:9px}
+ #careerPage:not([data-desk=setup],[data-desk=home])>.gh{display:none}
+ #careerPage .mkNav .tabs{min-height:36px}
+ #careerPage .marketMode .mkNav{flex-wrap:nowrap}
+ #careerPage .marketMode .mkNav .pnSearch{flex:0 1 auto}
+ .crPoster{min-height:182px}
+ .crCopy{padding-block:12px}
+ .crActions{margin-top:9px}
+ .crGrid{grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);grid-template-areas:none!important}
+ .crGrid>.crAlert,.crGrid>.crWeekend,.crGrid>.crNews,.crGrid>#cRight,.crTeam>.crBrief,.crTeam>.crDuel,.crTeam>.crArchive{grid-area:auto}
+ .crGrid>.crAlert{grid-column:1/-1}
+ .crGrid>.crTeam{display:grid}
+ #crMenu summary{height:33px;width:35px}
+}
+@media(max-height:525px) and (max-width:790px){
+ #crNav button .icon{display:none}
+ #crNav{gap:1.3vw}
+ .crPlayer span{display:none}
+}
+@media(max-width:685px) and (max-height:525px){
+ .crGrid{display:flex;flex-direction:column;align-items:stretch}
+ #crNav button .icon{display:block}
+ #crNav button small,#crNav button i,#careerBar .crPlayer{display:none}
+ #crNav{gap:0;width:80%;justify-content:space-evenly}
+ #crNav button{padding:0 5px;font-size:13px}
+}
+
 
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -1783,6 +2191,7 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 <div class="rack board"><div class="trackView"><span id="venueID"></span><svg id="cMap" viewBox="0 0 300 190"></svg></div>
 <h3 id="cName"></h3><p id="cKind"></p><dl id="cFacts"></dl></div></div></section>
 <section id="careerPage" class="page stage" data-view="career" hidden>
+<header id="careerBar"></header>
 <div class="gh"><div><small id="cEyebrow">Career</small><h2 id="cTitle">Career</h2></div><span id="cSub"></span></div>
 <div class="columns" id="cBody"></div></section>
 <section id="garage" class="page stage" data-view="garage" hidden>
@@ -11594,17 +12003,18 @@ const LIVERIES = (() => {
   const teamById = id => allTeams.get(id);
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function careerTable(rows, me) {
+    const driverLink=careerUI.driverLinks();
     return '<div class="tableScroll"><table class="cTable cDrivers"><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n" title="Podiums">Pod</th><th class="n">Poles</th><th class="n" title="Fastest laps">FL</th><th class="n">Pts</th></tr>' +
       rows.map((d, k) => { const t = teamById(d.team);
-        return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (k + 1) + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(d.name) +
-          '</td><td class="dim">' + esc(t.name) + '</td><td class="n">' + d.wins + '</td><td class="n">' + (d.podiums || 0) + '</td><td class="n">' + (d.poles || 0) + '</td><td class="n">' + (d.fl || 0) + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+        return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (career.results.length?k+1:'–') + '</td><td><i style="background:' + css(t.col) + '"></i>' + driverLink(d.name) +
+          '</td><td class="dim">' + careerUI.clubLink(t) + '</td><td class="n">' + d.wins + '</td><td class="n">' + (d.podiums || 0) + '</td><td class="n">' + (d.poles || 0) + '</td><td class="n">' + (d.fl || 0) + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
   }
   // Teams' championship: each team's drivers together, a bar for its share of the leader's points
   function teamTable(rows, mine) {
     const top = Math.max(1, rows[0] ? rows[0].points : 0), last = n => n.split(' ').slice(1).join(' ') || n;
     return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Team</th><th>Drivers</th><th class="n">Wins</th><th class="n">Poles</th><th class="n">Pts</th></tr>' +
       rows.map((d, k) => { const t = teamById(d.team);
-        return '<tr class="' + (d.team === mine ? 'me' : '') + '"><td>' + (k + 1) + '</td><td class="cTeam"><i style="background:' + css(t.col) + '"></i>' + esc(t.name) +
+        return '<tr class="' + (d.team === mine ? 'me' : '') + '"><td>' + (career.results.length?k+1:'–') + '</td><td class="cTeam">' + careerUI.clubLink(t) +
           '<span class="cBar" style="--w:' + (100 * d.points / top).toFixed(1) + '%;--tc:' + css(t.col) + '"></span></td><td class="dim">' + d.drivers.map(n => esc(last(n))).join('  ·  ') +
           '</td><td class="n">' + d.wins + '</td><td class="n">' + d.poles + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
   }
@@ -11614,11 +12024,12 @@ const LIVERIES = (() => {
     const row = (label, a, b, lowWins) => { const A = a || 0, B = b || 0, show = v => lowWins ? (v ? 'P' + v : '–') : v, tot = lowWins ? 0 : A + B;
       const lead = lowWins ? (A && (!B || A < B) ? 1 : B && (!A || B < A) ? -1 : 0) : Math.sign(A - B), share = tot ? 100 * A / tot : lead > 0 ? 100 : lead < 0 ? 0 : 50;
       return '<div class="h2hRow"><b class="' + (lead > 0 ? 'lead' : '') + '">' + show(A) + '</b><span>' + label + '<i style="--a:' + share.toFixed(1) + '%"></i></span><b class="' + (lead < 0 ? 'lead' : '') + '">' + show(B) + '</b></div>'; };
-    return '<b>You vs your team-mate</b><div class="h2h" style="--tc:' + css(t.col) + '"><div class="h2hHead"><span>' + esc(last(career.name)) + '</span><em>' + (h.rounds ? h.rounds + (h.rounds === 1 ? ' round' : ' rounds') : 'No rounds yet') + '</em><span>' + esc(last(h.name || '')) + '</span></div>' +
+    return '<div class="h2h" style="--tc:' + css(t.col) + '"><div class="h2hHead"><span>' + esc(last(career.name)) + '</span><em>' + (h.rounds ? h.rounds + (h.rounds === 1 ? ' round' : ' rounds') : 'No rounds yet') + '</em><span>' + esc(last(h.name || '')) + '</span></div>' +
       row('Qualifying', h.me.quali, h.mate.quali) + row('Races', h.me.race, h.mate.race) + row('Points', h.me.points, h.mate.points) + row('Poles', h.me.poles, h.mate.poles) + row('Best finish', h.me.best, h.mate.best, true) + '</div>';
   }
   // One round's classification: grid and places gained, race time or gap, best lap (fastest in purple), points
   function roundTable(e) {
+    const driverLink=careerUI.driverLinks();
     const rows = e.rows, win = rows.find(r => r.pos === 1), fast = Math.min(...rows.map(r => r.best || Infinity)), full = rows.some(r => r.grid);
     const gap = r => { if (r.out) return esc(r.why || 'DNF'); if (!win || r.time == null) return win && win.laps > r.laps ? '+' + (win.laps - r.laps) + ' lap' + (win.laps - r.laps > 1 ? 's' : '') : 'Running';
       if (r === win) return fmt(r.time); const d = r.time - win.time, laps = win.laps - r.laps;
@@ -11626,11 +12037,11 @@ const LIVERIES = (() => {
     const moved = r => { if (!r.grid || !r.pos) return ''; const d = r.grid - r.pos; return d ? '<em class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</em>' : ''; };
     return '<div class="tableScroll"><table class="cTable cRound"><tr><th>Pos</th><th>Driver</th><th>Team</th>' + (full ? '<th class="n">Grid</th>' : '') + '<th class="n">Time / gap</th>' + (full ? '<th class="n">Best lap</th>' : '') + '<th class="n">Pts</th></tr>' +
       rows.map(r => { const t = teamById(r.team);
-        return '<tr class="' + (r.player ? 'me' : '') + (r.out ? ' out' : '') + '"><td>' + (r.pos || 'DNF') + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(r.name) + (r.pen ? ' <small class="cPen">+' + r.pen + 's</small>' : '') +
-          '</td><td class="dim">' + esc(t.name) + '</td>' + (full ? '<td class="n">' + (r.grid || '–') + moved(r) + '</td>' : '') + '<td class="n' + (r.est ? ' est' : '') + '">' + gap(r) + '</td>' +
-          (full ? '<td class="n' + (r.best && r.best === fast ? ' fl' : '') + '">' + (r.best ? fmt(r.best) : '–') + '</td>' : '') + '<td class="n">' + (r.points || '') + '</td></tr>'; }).join('') + '</table></div>';
+        return '<tr class="' + (r.player ? 'me' : '') + (r.out ? ' out' : '') + '"><td>' + (r.pos || 'DNF') + '</td><td><i style="background:' + css(t.col) + '"></i>' + driverLink(r.name) + (r.pen ? ' <small class="cPen">+' + r.pen + 's</small>' : '') +
+          '</td><td class="dim">' + careerUI.clubLink(t) + '</td>' + (full ? '<td class="n">' + (r.grid || '–') + moved(r) + '</td>' : '') + '<td class="n' + (r.est ? ' est' : '') + '">' + gap(r) + '</td>' +
+          (full ? '<td class="n' + (r.best && r.best === fast ? ' fl' : '') + '">' + (r.best ? fmt(r.best) : '–') + '</td>' : '') + '<td class="n">' + (r.points ?? '') + '</td></tr>'; }).join('') + '</table></div>';
   }
-  // the right-hand panel: Drivers / Teams / Results tabs; Results steps through this season's rounds
+  // Season detail stays in the dashboard as the player moves between tabs.
   let cView = NOF1?'path':'drivers', cRound = -1;
   function renderStandings(focus) {
     const box = $('cRight'); if (!box || !career) return;
@@ -11638,15 +12049,15 @@ const LIVERIES = (() => {
     if (cView === 'results' && !has) cView = 'drivers';
     if (cView === 'results' && !res.some(e => e.round === cRound)) cRound = res[res.length - 1].round;
     const tab = (v, label) => '<button data-cv="' + v + '" aria-pressed="' + (cView === v) + '"' + (v === 'results' && !has ? ' disabled' : '') + '>' + label + '</button>';
-    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + ((NOF1||career.history.some(h=>h.series&&h.series!=='f1'))?tab('path','Progress'):'') + tab('driver', 'My driver') + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Race results') + '</div>';
+    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + ((NOF1||career.history.some(h=>h.series&&h.series!=='f1'))?tab('path','Progress'):'') + tab('driver', 'My driver') + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Results') + '</div>';
     if(cView==='path')html+=ladder.panel();
     else if (cView === 'driver') html += driverPanel();
     else if (cView === 'drivers') {
       let st = SIM.career.standings(career);
       if (!st.length) st = SIM.career.roster(career).map((p, i) => ({ name: p.name, team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
-      html += '<b>Drivers\' championship</b>' + careerTable(st, career.name);
+      html += careerUI.tableTitle(has?"Drivers’ championship":"Starting grid") + careerTable(st, career.name);
     } else if (cView === 'teams') {
-      html += '<b>Teams\' championship</b>' + teamTable(SIM.career.teamStandings(career), career.team);
+      html += careerUI.tableTitle(has?"Teams’ championship":"Team line-ups") + teamTable(SIM.career.teamStandings(career), career.market.reserve ? null : career.team);
     } else {
       const k = res.findIndex(e => e.round === cRound), e = res[k], t = trackInfo(e.track), win = e.rows.find(r => r.pos === 1), me = e.rows.find(r => r.player);
       const fl = e.rows.filter(r => r.best).sort((a, b) => a.best - b.best)[0];
@@ -11656,13 +12067,16 @@ const LIVERIES = (() => {
     }
     box.innerHTML = html;
     if(focus)box.scrollTop=0;
+    careerUI.markResult(cView==='results'?cRound:-1);
     if (focus) (box.querySelector(focus + ':not(:disabled)') || box.querySelector('[aria-pressed=true]')).focus();
   }
   $('cBody').addEventListener('click', e => {
     const b = e.target.closest('[data-cv],[data-rv],[data-round]'); if (!b || !career) return;
+    if (b.dataset.round!=null)careerUI.endPreview();
     if (b.dataset.cv) { cView = b.dataset.cv; renderStandings('[data-cv=' + cView + ']'); }
     else if (b.dataset.rv) { const res = career.results, k = res.findIndex(x => x.round === cRound) + +b.dataset.rv; if (res[k]) cRound = res[k].round; renderStandings('[data-rv="' + b.dataset.rv + '"]'); }
     else { cView = 'results'; cRound = +b.dataset.round; renderStandings('[data-cv=results]'); }
+    if (!b.dataset.rv) careerUI.revealDetail();
   });
   // ---------- Your driver: creation page and the My driver panel ----------
   const PERF_LABEL = { pace: 'Pace', qualifying: 'Qualifying', racecraft: 'Racecraft', consistency: 'Consistency', tyres: 'Tyres', starts: 'Starts', experience: 'Experience' };
@@ -11732,6 +12146,7 @@ const LIVERIES = (() => {
     }
     function go(n) { step = n; draw(); }
     function draw() {
+      body.scrollTop=0;
       $('cEyebrow').textContent = 'Career  /  New career  /  Step ' + step + ' of 3';
       $('cSub').textContent=SIM.career.steps[d.series].name+'  /  Age '+SIM.career.steps[d.series].start+'  /  '+ladder.schedule(d.series);
       $('cTitle').textContent = ['Create your driver', 'Choose your programme', 'Choose your seat'][step - 1];
@@ -11747,8 +12162,8 @@ const LIVERIES = (() => {
         $('cNum').onchange = () => { d.num = +$('cNum').value; };
         document.querySelectorAll('input[name=careerLaps]').forEach(r => r.onchange = () => { d.laps = +r.value; });
         for(const radio of body.querySelectorAll('[name=careerSeries]'))radio.onchange=()=>{
-          const n=d.num;
-          changeSeries(radio.value);draw();
+          const n=d.num,offset=body.scrollTop;
+          changeSeries(radio.value);draw();body.scrollTop=offset;
           if(n!==d.num)$('cErr').textContent='Number '+n+' is taken in this series. Your new number is '+d.num+'.';
           body.querySelector('[name=careerSeries]:checked').focus({preventScroll:true});
         };
@@ -12012,23 +12427,16 @@ const LIVERIES = (() => {
         ${[['offers','My offers'+(m.offers.length?' ('+m.offers.length+')':'')],['plans','Team plans'],['seats','F1 seats'],['juniors','Juniors'],['news','Activity']].map(([k,n])=>`<button data-market="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}
         </div></div><div class="mkLayout">${({offers:inbox,plans,seats,juniors:prospects,news:activity})[tab]()}</div>`;
       if (prev) body.querySelector('.mkScroll').scrollTop=prev;
-      badge();
+      badge();careerUI.sync();
     }
     function back() {
       if (!tab) return false;
-      tab=''; renderCareer(); badge(); focusChoice($('mkOpen')); return true;
+      tab='';careerUI.restore('mkOpen');badge(); return true;
     }
-    function launch() {
+    function launch(start='offers') {
       selected=Math.max(0,career.market.grid.indexOf(career.driver.id));
-      club=career.team;offer=''; filter='all'; series='f2'; prospect=''; tab='offers'; draw();
-      focusChoice(document.querySelector('[data-market=offers]'));
-    }
-    function entry() {
-      const C=career, m=C.market, n=m.offers.length, signed=M.next(C,C.driver.id);
-      const warning=!!m.offers.find(o=>o.expires===C.round);
-      const status=n?n+' offer'+(n===1?'':'s')+(warning?' · Decide now':''):signed?teamById(signed.team).name+' · '+signed.start:
-        m.reserve?'Reserve':M.review(C,C.driver).pressure>=50 && C.driver.deal.end<=M.year(C)?'Seat at risk':'Through '+C.driver.deal.end;
-      return `<button id="mkOpen" class="${n?'hasBid':''}"><b>Driver market</b><span>${esc(status)} &nbsp; ›</span></button>`;
+      club=career.team;offer=''; filter='all'; series='f2'; prospect=''; tab=start; draw();
+      focusChoice(document.querySelector('.mkNav [data-market][aria-pressed=true]'));
     }
     $('cBody').addEventListener('change',e=>{
       if(tab==='plans'&&e.target.id==='mkClub'){
@@ -12037,7 +12445,6 @@ const LIVERIES = (() => {
     });
     $('cBody').addEventListener('click',e=>{
       const b=e.target.closest('button'); if (!b || !career) return;
-      if (b.id==='mkOpen') { launch(); return; }
       if (!tab) return;
       const d=b.dataset;
       let focus='',keep=false;
@@ -12083,7 +12490,7 @@ const LIVERIES = (() => {
       saveCareer();renderCareer();badge();
       focusChoice($(career.market.offers.length?'mkOpen':SIM.career.done(career)?'cNext':'cRace'));
     }
-    return {entry,back,advance,runReserve,reset:()=>{tab='';$('cBody').classList.remove('marketMode');}};
+    return {launch,back,advance,runReserve,reset:()=>{tab='';$('cBody').classList.remove('marketMode');}};
   })();
 
     // Career progression. The simulation owns thresholds, reviews and offers.
@@ -12092,7 +12499,6 @@ const LIVERIES = (() => {
     const colours={kart:'#51edab',f3:'#ffb84d',f2:'#73cdff',f1:'#ff4963'};
     const short=id=>id==='kart'?'OK':id.toUpperCase();
     const schedule=id=>steps[id].rounds.length+({kart:' finals',f3:' race weekends',f2:' race weekends',f1:' Grands Prix'})[id];
-    const trackLabel=i=>JR?(Math.floor(i/2)+1)+' · '+(i%2?'Feature':'Sprint'):String(i+1);
     const carArt=id=>{
       const kart=id==='kart',rear=id==='f1'?39:47,front=id==='f3'?164:175;
       const tyre=(x,r)=>`<g transform="translate(${x} ${62-r})">
@@ -12185,46 +12591,6 @@ const LIVERIES = (() => {
             <strong>${label} ›</strong></button>`;
         }).join('')}</div>`;
     }
-    function hub(){
-      const c=career,done=car.done(c),r=car.progress(c),team=teamById(c.team);
-      const t=!done&&trackInfo(car.trackOf(c)),format=car.format(c),feature=format==='feature';
-      const round=JR?Math.floor(c.round/2)+1:c.round+1, label=KART?'Final':feature?'Feature':'Sprint';
-      const year=2026+c.season;
-      $('cEyebrow').textContent=year+'  /  '+SNAME+'  /  '+c.name;
-      $('cTitle').textContent=done?'Season review':'Round '+round+' of '+steps[SER.id].rounds.length+'  /  '+label;
-      $('cSub').textContent=team.name+'  /  Age '+c.driver.age+'  /  '+c.driver.overall+' OVR';
-      const brief=KART?'One-shot qualifying and a rolling start. No pit stops.':feature?
-        'Your qualifying lap puts you P'+(c.featureGrid.indexOf(-1)+1)+'. '+(SER.mandatory?'Use two compounds and make a pit stop.':'No mandatory stop.'):
-        'Qualify once for both races. The top '+SER.reverse+' start in reverse order for the sprint.';
-      const winner=done&&car.standings(c)[0];
-      $('cBody').innerHTML=`<div class="rack cpLeft" style="--tier:${colours[SER.id]}">
-        <div class="cpTeam">${LIVERIES.crest(team.id)}<div><b>${esc(team.name)}</b><small>${esc(c.name)} · #${c.driver.num}</small></div>${carArt(SER.id)}</div>
-        ${done?`<b>Season ${c.season} · ${SNAME}</b><h3>${r.rank===1?'Champion':'Finished P'+r.rank}</h3>
-          <p>${c.driver.pts} points · ${r.rank===1?'You won the title.':esc(winner.name)+' won the title.'}</p>
-          <button class="pri" id="cpOffers">Review seats for ${year+1}</button>`:
-        `<b>Next race · ${label}</b><h3>${esc(t.name)}</h3>
-          <p>${esc(t.country)} · ${car.laps(c)} laps · ${SIM.DRIVERS.length} drivers</p><p>${brief}</p>
-          <button class="pri" id="cRace">${feature?'Plan feature race':'Qualify at '+esc(t.name)}</button>`}
-        ${newsroom.entry()}${historyBook.entry()}
-        <b>Season calendar</b><div class="tableScroll"><table class="cTable"><tr><th>Event</th><th>Circuit</th><th class="n">Pos</th><th class="n">Pts</th></tr>
-        ${CAL.map((id,i)=>{
-          const e=c.results[i],me=e?.rows.find(x=>x.player);
-          return `<tr class="${i===c.round?'next':''}"><td>${trackLabel(i)}</td>
-            <td>${e?`<button class="cLink" data-round="${i}">${esc(trackInfo(id).name)}</button>`:esc(trackInfo(id).name)}</td>
-            <td class="n">${me?me.out?'DNF':'P'+me.pos:'–'}</td><td class="n">${me?me.points:'–'}</td></tr>`;
-        }).join('')}</table></div>
-        <details><summary>Team-mate comparison</summary>${mateCard()}${SEATS===3?mateCard(1):''}</details>
-        <div class="cBtns"><button id="cQuit" class="cSecondary">Abandon career</button></div>
-        </div><div class="rack" id="cRight"></div>`;
-      renderStandings();
-      $('cBody').querySelector('tr.next')?.scrollIntoView({block:'nearest'});
-      if(!done)$('cRace').onclick=raceCareerRound;
-      else $('cpOffers').onclick=()=>{
-        cView='path';renderStandings();
-        $('cRight').querySelector('[data-contract]')?.focus();
-      };
-      $('cQuit').onclick=abandonCareer;
-    }
     $('cBody').addEventListener('click',e=>{
       const key=e.target.closest('[data-contract]')?.dataset.contract;
       if(!key||!career||!NOF1)return;
@@ -12238,7 +12604,7 @@ const LIVERIES = (() => {
       if(next.series!==SER.id){switchCareer(next.series);return;}
       career=next;cView='path';cRound=-1;renderCareer();badge();focusChoice($('cRace'));
     });
-    return {picker,short,schedule,panel,hub,carArt};
+    return {picker,short,schedule,panel,carArt};
   })();
 
     // F1 engineering desk. All displayed figures read from the active save.
@@ -12377,11 +12743,9 @@ const LIVERIES = (() => {
         <p class="rdInfo">${name(id)} reserved ${money(t.winter)} for the next car. Unused development funds can help winter research. New suppliers carry integration risk.</p>
         <p class="rdInfo">The 2027–30 engine calendar reflects published rules and announced plans. The freeze timing is compressed. V8 performance, supply limits, future chassis rules and factory projects are game assumptions.</p>`;
     }
-    function entry() {
-      const d=career.market.dev, t=d.teams[career.team], mine=!career.market.reserve;
-      const note=mine&&t?d.log.find(e=>e.year===d.year&&e.at===d.round+1&&(e.id===t.id||e.id===t.pu)):null;
-      const desc=note?note.name+' · '+note.status:mine&&t&&t.queue.length?'R'+t.queue[0].due+' · '+t.queue[0].name:D.rules(d.year).era;
-      return `<button id="rdOpen"><b>Car development</b><span>${esc(desc)} &nbsp; ›</span></button>`;
+    function open(start='car'){
+      id=career.team;tab=start;annual=false;all=false;draw();
+      focusChoice(document.querySelector('.mkNav [data-rd][aria-pressed=true]'));
     }
     function draw() {
       const d=career.market.dev, body=$('cBody'),rows=D.table(d),t=d.teams[id];
@@ -12397,11 +12761,10 @@ const LIVERIES = (() => {
     }
     function back() {
       if(!tab)return false;
-      renderCareer();focusChoice($('rdOpen'));return true;
+      careerUI.restore('rdOpen');return true;
     }
     $('cBody').addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!career||NOF1)return;
-      if(b.id==='rdOpen'){id=career.team;tab='car';annual=false;all=false;draw();focusChoice(document.querySelector('[data-rd=car]'));return;}
       if(!tab)return;
       if(b.id==='rdBack'){back();return;}
       const data=b.dataset;
@@ -12428,7 +12791,7 @@ const LIVERIES = (() => {
         }
       }
     });
-    return {entry,back,reset(){tab='';$('cBody').classList.remove('rdPage');}};
+    return {open,back,reset(){tab='';$('cBody').classList.remove('rdPage');}};
   })();
 
   // Editorial copy lives outside the simulation and its qualifying worker.
@@ -12790,11 +13153,11 @@ function createPaddockCopy() {
         a.team==='faston'?'#00ac93':a.team==='oddi'?'#ed2045':css(t.col);
     };
     const badge=a=>a.team&&teamById(a.team)?LIVERIES.crest(a.team):icon('flag');
-    function entry() {
-      const news=book().items.slice().sort(sortNews),lead=news[0];
-      if(!lead)return '';
-      return `<button id="newsOpen">${icon('news')}<span><b>Paddock news</b><span>${esc(desk.write(lead).title)}</span></span>
-        <em>${unseen()||'›'}</em></button>`;
+    function headlines(limit) {
+      return book().items.slice().sort(sortNews).slice(0,limit).map(a=>({
+        id:a.id,title:desk.write(a).title,type:a.verdict&&a.verdict!=='Open'?a.verdict:a.type,
+        time:when(a),tone:ink(a),badge:badge(a),read:a.read
+      }));
     }
     function art(a) {
       const team=teamById(a.team),tint=team?css(team.acc??0xffffff):'#ffcc36';
@@ -12892,6 +13255,7 @@ function createPaddockCopy() {
         <b>${esc(word(a).title)}</b></span><span class="pnState">${inFeed(a)?icon('star'):''}${!a.read?'<i aria-label="Unread"></i>':''}</span></button>`;
     }
     function refresh() {
+      careerUI.sync();
       $('cSub').textContent=unseen()+' unread   /   '+book().following.length+' followed';
       $('newsRead').disabled=!display.some(a=>!a.read);
       $('newsRead').textContent=view==='all'&&!section&&!needle?'Mark all read':'Mark filtered read';
@@ -12916,12 +13280,12 @@ function createPaddockCopy() {
       list();
       $('newsBack').textContent=mobile()&&a||history.length?'‹ Back':'‹ Career';
     }
-    function filter(read=true) {
+    function filter(read=true,story=0) {
       display=book().items.filter(matches).sort(sortNews);
       scroll=0;show=36;history=[];
-      showIssue(mobile()?0:display[0]?.id,read);
+      showIssue(story||(mobile()?0:display[0]?.id),read);
     }
-    function layout() {
+    function layout(story=0) {
       body.classList.add('marketMode','pnPage');
       $('cEyebrow').textContent='Career   /   '+(2026+career.season)+'   /   '+ladder.short(career.series);
       $('cTitle').textContent='Paddock news';
@@ -12938,11 +13302,11 @@ function createPaddockCopy() {
         </div>`;
       $('newsTopic').value=section;
       $('newsSearch').value=needle;
-      filter();
+      filter(true,story);
     }
-    function open(){
+    function open(story=0){
       issue=new Map(book().items.map(a=>[a.id,desk.write(a)]));
-      view='all';needle=section='';layout();
+      view='all';needle=section='';layout(story);
       $('newsBack').focus({preventScroll:true});
     }
     function back(){
@@ -12951,17 +13315,16 @@ function createPaddockCopy() {
         const h=history.pop();showIssue(h.id);$('newsArticle').scrollTop=h.top;
       }else if(mobile()&&selected){
         const k=selected;showIssue(0);body.querySelector('[data-story="'+k+'"]')?.focus({preventScroll:true});
-      }else {renderCareer();focusChoice($('newsOpen'));}
+      }else {careerUI.restore('newsOpen');}
       return true;
     }
     body.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b||!career)return;
-      if(b.id==='newsOpen'){open();return;}
       if(!view)return;
       const d=b.dataset;
       if(b.id==='newsBack'){back();return;}
-      if(d.route){renderCareer();$(d.route)?.click();return;}
+      if(d.route){$(d.route)?.click();return;}
       if(d.shelf){
         view=d.shelf;section=needle='';layout();
         body.querySelector('[data-shelf="'+view+'"]')?.focus({preventScroll:true});
@@ -13000,7 +13363,7 @@ function createPaddockCopy() {
       scroll=$('newsList').scrollTop;
       showIssue(selected||(!mobile()&&display[0]?.id));
     });
-    return {entry,back,reset(){view='';issue=null;history=[];display=[];body.classList.remove('pnPage','pnReading');}};
+    return {open,headlines,unseen,back,reset(){view='';issue=null;history=[];display=[];body.classList.remove('pnPage','pnReading');}};
   })();
 
   // Expand the compact archive only when reading or exporting it. Never read
@@ -13397,7 +13760,6 @@ function careerWorkbook(sheets) {
       moves:'Transfers',teams:'Teams',hall:'Hall of Fame',export:'Export'};
     const formats={gp:'GP',feature:'Feature',sprint:'Sprint',final:'Final'};
     let b,state,stack=[];
-    const entry=()=>`<button id="hbOpen"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z"/></svg><b>Career history</b><span>Stats &amp; records &nbsp;›</span></button>`;
     const series=s=>b.seriesName(s);
     const club=t=>b.team(t);
     const crest=t=>teamById(t)?LIVERIES.crest(t):'';
@@ -13703,11 +14065,14 @@ function careerWorkbook(sheets) {
       render();
       (save?$('hbBack'):$('hbJump').offsetWidth?$('hbJump'):body.querySelector('[data-hpage="'+p+'"]')).focus({preventScroll:true});
     }
-    function open(){
+    function open(start='seasons',subject){
       b=readCareerHistory(SIM,career);stack=[];
       state={page:'seasons',s:career.series,year:b.latest,group:'drivers',driver:b.player,team:career.team,
         compare:SIM.LADDER[career.series].find(t=>t.id!==career.team).id,matrix:'field',format:'main',metric:'points',duel:'total'};
-      render();$('hbBack').focus({preventScroll:true});
+      if(start==='seasons'){render();$('hbBack').focus({preventScroll:true});}
+      else if(start==='results'&&subject)navigate(start,{matrix:'driver',driver:subject,s:'all'},false);
+      else if(start==='teams'&&subject)navigate(start,{team:subject,s:b.category[subject]},false);
+      else navigate(start,start==='mates'?{s:'all'}:{},false);
     }
     function back(){
       if(!state)return false;
@@ -13717,7 +14082,7 @@ function careerWorkbook(sheets) {
         const table=body.querySelector('.hbGrid');
         if(table){table.scrollLeft=h.left;table.scrollTop=h.gridTop;}
         $('hbBack').focus({preventScroll:true});
-      }else{renderCareer();focusChoice($('hbOpen'));}
+      }else careerUI.restore('hbOpen');
       return true;
     }
     function download(kind){
@@ -13733,7 +14098,6 @@ function careerWorkbook(sheets) {
     body.addEventListener('click',e=>{
       const btn=e.target.closest('button');
       if(!btn||!career)return;
-      if(btn.id==='hbOpen'){open();return;}
       if(!state)return;
       const d=btn.dataset;
       if(btn.id==='hbBack'){back();return;}
@@ -13769,51 +14133,426 @@ function careerWorkbook(sheets) {
       state[k]=k==='year'?+e.target.value:e.target.value;
       render();body.querySelector('[data-hkey="'+k+'"]')?.focus({preventScroll:true});
     });
-    return {entry,back,reset(){b=state=null;stack=[];body.classList.remove('hbPage');}};
+    return {open,back,reset(){b=state=null;stack=[];body.classList.remove('hbPage');}};
+  })();
+
+    // Race posters are built once per selected venue. No canvas or per-frame work.
+  const careerArt=(()=>{
+    const venues={
+      // Sky, haze, horizon, landscape and race abbreviation.
+      sakheer:['#352955','#d7695a','#ffd283','desert','BAH'],
+      melbun:['#204074','#4db6ba','#ffcb89','lake','AUS'],
+      suzooka:['#472657','#e96987','#ffd29d','volcano','JPN'],
+      monoco:['#163783','#7385dd','#ffb97d','harbour','MON'],
+      montreel:['#2b3565','#bd5d78','#ffca86','bridge','CAN'],
+      silverstown:['#192f5c','#6496cc','#ffd3a6','stands','GBR'],
+      spa:['#173b50','#488c8b','#f8dd95','forest','BEL'],
+      sandfoort:['#502d54','#f27c43','#ffdb99','coast','NED'],
+      monzza:['#293a61','#ca7752','#ffd398','forest','ITA'],
+      marinabae:['#101b49','#6344a0','#fe7b76','night','SGP'],
+      interlagoon:['#153756','#35969c','#f8db82','hills','BRA'],
+      yasmarinaa:['#302056','#ab5098','#ffc578','hotel','UAE'],
+      lonnato:['#283c70','#dd846e','#ffdd95','forest','LON'],
+      ghenk:['#113246','#3c9089','#ffdca0','forest','GHE'],
+      brandum:['#293457','#7791c0','#f3ae83','stands','BRD']
+    };
+    const code=id=>venues[id]?.[4]||id.slice(0,3).toUpperCase();
+    const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+    function scene(id){
+      const [sky,haze,gold,style]=venues[id]||venues.sakheer;
+      const noise=i=>Math.abs(Math.sin((i+id.length)*7.638+1.6));
+      const water=['lake','bridge','night','hotel','harbour','coast'].includes(style);
+      const night=style==='night'||style==='hotel';
+      const towers=style==='bridge'||style==='harbour'||style==='night'||style==='lake';
+      const ink='#10172c',mid='#29243b';
+      let skyline='';
+      if(towers){
+        skyline=repeat(32,i=>{
+          const x=330+i*19,w=Math.round(9+noise(i)*16),h=Math.round(noise(i+10)*(style==='harbour'?40:81)+13);
+          return `<path d="M${x} 202v-${h}h${w}v${h}" fill="${i%3?'#242943':'#343850'}"/>
+            <path d="M${x+3} ${208-h}h${w-7}v${h-8}h-${w-7}Z" fill="url(#crWindows)"/>`;
+        });
+      }
+      if(style==='night'){
+        skyline+=`<g fill="#151c37">${[757,794,831].map(x=>`<path d="M${x} 201l4-107h23l-2 108Z"/><path fill="url(#crWindows)" d="M${x+5} 198l3-98h15v98Z"/>`).join('')}
+          <path d="M742 87q68 4 128-4l-10 14H753Z" stroke="#ee947d" stroke-width="1.1"/></g>`;
+      }
+      if(style==='night'||style==='volcano'){
+        skyline+=`<g transform="translate(${style==='night'?480:813} 147)" stroke="${night?'#ffc1fc':mid}" stroke-width="1.5" fill="none">
+          <circle r="48"/><circle r="43"/><path d="M-18 58L0 0L18 58" stroke-width="4" stroke="${ink}"/>
+          ${repeat(16,i=>`<g transform="rotate(${i*22.5})"><path d="M0 0V-47" opacity=".5"/><circle cy="-49" r="2.7" fill="${gold}" stroke="${ink}"/></g>`)}</g>`;
+      }
+      if(style==='bridge'){
+        skyline+=`<g stroke="#191e35" fill="none">
+          <path d="M334 171L900 158M501 193V114M783 191V96" stroke-width="7"/>
+          <path d="M355 170Q458 166 501 116Q640 201 783 99Q837 153 910 151" stroke-width="3"/>
+          ${repeat(13,i=>`<path d="M${512+22*i} 166v-${Math.round(10+Math.pow(i-5,2)*.99)}"/>`)}
+          </g><path d="M334 168L900 155" stroke="#ffcb89" stroke-width="2" stroke-dasharray="4 6"/>`;
+      }
+      if(style==='desert'){
+        skyline+=`<g fill="${ink}"><path d="M764 206V94h38v112ZM782 102V53h3v49Z"/>
+          ${repeat(8,i=>`<path d="M${738+i*3} ${88+i*14}h${90-i*6}l-8 7h-${74-i*6}Z" stroke="#ffb476" stroke-width="1.4"/>`)}
+          <circle cx="783" cy="53" r="2.2" fill="#fc5848"/></g>`;
+      }
+      if(style==='hotel')skyline+=`<path d="M517 198Q736 37 871 190L865 198Z" fill="#523388" stroke="#f7baff" stroke-width="3"/><path d="M517 198Q736 37 871 190L865 198Z" fill="url(#crWindows)"/>`;
+      if(style==='coast')skyline+=`<g transform="translate(802 137)" fill="${ink}"><path d="M-8 55l4-57h8l8 57Z"/>${repeat(4,i=>`<path d="M0 0L1-47H8L5-13Z" transform="rotate(${i*90+15})"/>`)}</g>`;
+      if(style==='forest'||style==='stands'||style==='volcano'){
+        skyline+=repeat(58,i=>{
+          const x=330+10*i,y=Math.round(175-21*Math.sin(i/6)-39*noise(i+7));
+          return `<path fill="${i%2?ink:'#1c2639'}" d="M${x} ${y}l-8 25h4l-9 21h6l-11 30h38l-10-30h6l-10-21h5Z"/>`;
+        });
+      }
+      if(style==='stands'||style==='hills'){
+        skyline+=`<path fill="${ink}" d="M624 94l276 41v72H636Z"/><path fill="url(#crWindows)" d="M635 105l265 40v38H636Z"/>
+          <path d="M609 91l291 42M620 96l280 42M634 143l266 27" stroke="${gold}" stroke-width="2"/>`;
+      }
+      const hills=(y,offset)=>`M0 225 L0 ${y} `+repeat(30,i=>`L${i*32} ${Math.floor(y+(Math.sin(i*.48+offset)*23)-noise(i+offset)*15)} `)+'V245H0Z';
+      return `<svg class="crArt" viewBox="0 0 900 290" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="crSky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".42" stop-color="${haze}"/><stop offset=".67" stop-color="${gold}"/><stop offset="1" stop-color="${ink}"/></linearGradient>
+          <radialGradient id="crSun"><stop stop-color="#fff5c6" stop-opacity=".91"/><stop offset=".3" stop-color="${gold}" stop-opacity=".52"/><stop offset="1" stop-color="${gold}" stop-opacity="0"/></radialGradient>
+          <pattern id="crWindows" width="11" height="9" patternUnits="userSpaceOnUse"><path d="M1 2h6M7 6h3" stroke="${night?'#fdd4fc':gold}" opacity=".8" stroke-width="1.5"/></pattern>
+          <radialGradient id="crLight"><stop stop-color="#fff"/><stop offset=".2" stop-color="#ffffcb" stop-opacity=".6"/><stop offset="1" stop-color="#eeeaff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path fill="url(#crSky)" d="M0 0H900V290H0Z"/>
+        ${night?repeat(50,i=>`<circle cx="${Math.round(365+530*noise(i*15))}" cy="${Math.round(110*noise(3*i))}" r="${i%3?.65:1}" fill="#fff9e8" opacity=".7"/>`):`<circle cx="542" cy="126" r="161" fill="url(#crSun)"/><circle cx="542" cy="126" r="39" fill="#fff9d6" opacity=".94"/>`}
+        <g fill="${gold}" opacity=".25">${repeat(12,i=>`<path d="M${Math.round(175+610*noise(i))} ${Math.round(32+i*6)}l${48+i*7}-4 71 2Z"/>`)}</g>
+        <path d="${hills(water?185:156,3)}" fill="${mid}" opacity=".34"/>
+        <path d="${hills(water?192:174,1)}" fill="${mid}" opacity=".54"/>
+        ${style==='volcano'?'<path d="M285 190L560 65h32l199 125Z" fill="#6a4a76"/><path d="M466 108L560 65H592L654 104 599 90 604 110 576 85 552 110 556 85Z" fill="#fff5eb" opacity=".85"/>':''}
+        ${skyline}<path d="M0 196H900V290H0Z" fill="${ink}"/>
+        ${water?`<path d="M0 198H900V255H0Z" fill="${haze}" opacity=".65"/>${repeat(42,i=>`<path d="M${Math.floor(349+517*noise(i+10))} ${197+i%31}h${5+i%14}" stroke="${gold}" opacity=".62"/>`)}`:''}
+        <path d="M0 174L398 174 586 202 721 213 900 208V290H0Z" fill="#151a2b"/>
+        <path d="M0 172L412 186 616 216 902 227M0 158L420 180 604 209" fill="none" stroke="#f9ad99" stroke-width="2" opacity=".55"/>
+        ${[0,1,2,3].map(i=>`<g transform="translate(${346+i*60} ${193+i*6}) scale(${1-i*.18})"><path d="M0 12V-138" stroke="#101328" stroke-width="5"/>
+          <path d="M-25-145H25V-131H-25Z" fill="#161b2f"/><circle cy="-140" r="58" fill="url(#crLight)"/>
+          <path d="M-22-141H22M-22-135H22" stroke="white" stroke-width="4" stroke-dasharray="6 2"/></g>`).join('')}
+        <path d="M900 212C402 214 398 233 811 311H188V240Q364 206 900 212" fill="#363149"/>
+        ${['#ff2751','#f96648','#ffbf74','#ffebc2','#ce2345','#ff4155'].map((color,i)=>`<path d="M918 ${212+i*.9}C${269+i*33} 211 ${429+i*31} 237 ${551+i*88} 302" stroke="${color}" stroke-width="${[8,4,2,1,5,10][i]}" fill="none"/>`).join('')}
+        <path d="M648 224Q840 227 900 227V257Z" fill="#e85647"/><path d="M640 224L902 241" stroke="#ffffdc" stroke-width="7" stroke-dasharray="24 17"/>
+      </svg>`;
+    }
+    function map(id,small=false){
+      const x=small?outline(id,78,38,3):outline(id,325,208,18);
+      return `<svg class="crMap" viewBox="0 0 ${small?'78 38':'325 208'}" aria-hidden="true">
+        <path d="${x.d}" fill="none" stroke="currentColor" stroke-width="${small?2.7:6.5}" stroke-linejoin="round"/>
+        ${small?'':`<circle cx="${x.s[0]}" cy="${x.s[1]}" r="8" fill="#fb284a" stroke="#fff" stroke-width="3"/>`}</svg>`;
+    }
+    return {scene,map,code};
+  })();
+
+  // One navigation bar and race calendar for every championship. Section modules
+  // keep their own filters and drill-downs until a different section is opened.
+  const careerUI=(()=>{
+    const car=SIM.career, pageNode=$('careerPage'), header=$('careerBar'), body=$('cBody');
+    const svg={
+      home:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+      news:'M4 5h13v15H5q-2 0-2-2V5ZM17 9h4v9q0 2-2 2h-3M7 9h6M7 13h6M7 17h3',
+      history:'M4 4v6h6M4.2 10a8.5 8.5 0 1 1 1.2 7M13 7v6l3 2',
+      market:'M3 7h17l-4-4m4 14H3l4 4M3 7l4 4m13 6-4-4',
+      car:'M3 7h5m4 0h9M3 17h10m4 0h4M8 4h4v6H8zM13 14h4v6h-4z',
+      arrow:'M4 12h16m-6-6 6 6-6 6',
+      menu:'M3 6h18M3 12h18M3 18h18',
+      note:'M6 3h9l4 4v14H5V3ZM14 3v6h5m-10 4h6m-6 4h4',
+      path:'M5 20v-4h5v-5h5V6h5M4 10l6-6M4 4h6v6'
+    };
+    const icon=(name)=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${svg[name]?`<path d="${svg[name]}"/>`:`<use href="#${name}"/>`}</svg>`;
+    const next=icon('chev'), year=()=>2026+career.season;
+    const pad=n=>String(n).padStart(2,'0'), round=i=>Math.floor(i/(JR?2:1))+1;
+    let active='',preview=-1,origin=null;
+    function driverLinks(){
+      // Results can include a driver who left the grid during the current season.
+      const ids=new Map(Object.entries(career.market.archive.names).map(([id,name])=>[name,id]));
+      for(const d of car.roster(career))ids.set(d.name,d.id);
+      return name=>ids.has(name)?
+        `<button class="crLink" data-section="history" data-target="results" data-subject="${esc(ids.get(name))}" title="View career results">${esc(name)}</button>`:esc(name);
+    }
+    const clubLink=t=>`<button class="crLink" data-section="history" data-target="teams" data-subject="${esc(t.id)}" title="View constructor performance">
+      ${LIVERIES.crest(t.id)}${esc(t.name)}</button>`;
+    const tableTitle=text=>`<div class="crHeading crCaption"><h3>${text}</h3><button data-section="history">All seasons ${next}</button></div>`;
+    function bar(){
+      const brand=`<button class="brand" data-home aria-label="Slipstream main menu"><svg aria-hidden="true" class="icon"><use href="#mark"/></svg><span>SLIPSTREAM</span></button>`;
+      if(!career){
+        header.innerHTML=brand+`<button class="crBack" data-previous>‹ &nbsp; Back</button>`;
+        return;
+      }
+      const link=(id,k,label,compact=label)=>`<button id="${id}" data-section="${k}" aria-label="${label}">
+        ${icon(k)}<span>${label}</span><small>${compact}</small>${['news','market'].includes(k)?'<i hidden></i>':''}</button>`;
+      header.innerHTML=brand+`<nav id="crNav" aria-label="Career">
+        ${link('crHome','home','Overview','Home')}${link('newsOpen','news','Paddock news','News')}
+        ${NOF1?link('crPath','path','Progress'):link('mkOpen','market','Driver market','Market')+link('rdOpen','car','Development','Car')}
+        ${link('hbOpen','history','History')}</nav>
+        <button class="crPlayer" data-detail="driver" title="My driver">
+          <span><b>${esc(career.name)}</b><small></small></span><i></i></button>
+        <details id="crMenu"><summary aria-label="Career options">${icon('menu')}</summary>
+          <div><button data-detail="driver">My driver</button>
+          <button data-settings>Settings</button><button data-home>Return to main menu</button>
+          <button id="cQuit">Abandon career</button></div>
+        </details>`;
+      sync();
+    }
+    function sync(){
+      body.querySelector('.mkNav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+      if(!career||!$('crNav'))return;
+      const reserve=career.market.reserve;
+      for(const b of $('crNav').children) {
+        const k=b.dataset.section;
+        b.setAttribute('aria-current',active===k?'page':'false');
+        const count=b.querySelector('i');
+        if(!count)continue;
+        const news=k==='news',n=news?newsroom.unseen():career.market.offers.length;
+        count.hidden=!n;count.textContent=n>99?'99+':n;
+        b.setAttribute('aria-label',(news?'Paddock news':'Driver market')+(n?', '+n+(news?' unread':' open'):''));
+      }
+      const player=header.querySelector('.crPlayer');
+      player.querySelector('small').textContent='#'+career.driver.num+'   ·   '+(reserve?'Reserve':teamById(career.team).name);
+      if(player.dataset.team!==(reserve?'reserve':career.team)){
+        player.dataset.team=reserve?'reserve':career.team;
+        player.lastElementChild.outerHTML=reserve?icon('helmet'):LIVERIES.crest(career.team);
+      }
+    }
+    function reset(id){
+      marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();
+      active=id;pageNode.dataset.desk=id;
+      body.scrollTop=pageNode.scrollTop=0;
+      preview=-1;
+    }
+    function open(id,target,source){
+      if(id==='home'){
+        home();focusChoice($('cRace')||$('cpOffers')||$('cNext'));return;
+      }
+      if(id==='path'){showDetail('path');return;}
+      if(NOF1&&(id==='market'||id==='car'))return;
+      if(active==='home'&&body.contains(source)){
+        const grid=body.querySelector('.tableScroll');
+        origin={top:body.scrollTop,row:grid?.scrollTop,left:grid?.scrollLeft,tab:cView,round:cRound,
+          target:[...body.querySelectorAll('[data-section]')].indexOf(source)};
+      }else origin=null;
+      reset(id);
+      if(id==='news')newsroom.open(+target||0);
+      if(id==='market')marketUI.launch(target);
+      if(id==='car')developmentUI.open(target);
+      if(id==='history')historyBook.open(target,source?.dataset.subject);
+      sync();
+    }
+    function restore(id){
+      const prev=origin;
+      home();
+      if(!prev){focusChoice($(id));return;}
+      if(cView!==prev.tab){cView=prev.tab;cRound=prev.round;renderStandings();}
+      const grid=body.querySelector('.tableScroll');
+      if(grid){grid.scrollTop=prev.row||0;grid.scrollLeft=prev.left||0;}
+      body.scrollTop=prev.top;
+      (body.querySelectorAll('[data-section]')[prev.target]||$(id)).focus({preventScroll:true});
+    }
+    function home(){
+      origin=null;
+      reset(career?'home':'setup');
+      bar();
+      if(!career){renderNewCareer(body);return;}
+      const C=career, table=car.standings(C), pos=table.findIndex(d=>d.name===C.name)+1,me=table[pos-1];
+      const done=car.done(C),reserve=C.market.reserve;
+      $('cEyebrow').textContent=year()+'   /   Season '+pad(C.season);
+      $('cTitle').textContent=done?'Season complete':SNAME;
+      const stat=(name,value,target)=>`<button data-detail="${target}"><small>${name}</small><b>${value}</b></button>`;
+      $('cSub').innerHTML=stat('Position',pos?'P'+pos:'–','drivers')+stat('Points',me?.points||0,'drivers')+
+        stat('Wins',me?.wins||0,'drivers')+stat('Podiums',me?.podiums||0,'drivers')+
+        stat('Overall',SIM.overall(C.driver),'driver');
+      const results=new Map(C.results.map(e=>[e.round,e]));
+      const due=!NOF1&&C.market.offers.filter(o=>o.expires<=C.round).length;
+      const alert=due?`<button class="crAlert" data-section="market">${icon('time')}
+        <b>${due===1?'One offer expires':due+' offers expire'} before ${done?'the season changes':'the next race'}</b>
+        <span>Review ${next}</span></button>`:'';
+      body.innerHTML=`<div class="crGrid">
+        ${alert}
+        <section class="crWeekend crBox" aria-label="Race weekend">
+          <div id="crEvent" aria-live="polite"></div>${calendar(results)}
+        </section>
+        ${news()}
+        <div class="rack crBox" id="cRight"></div>
+        <aside class="crTeam">
+          ${brief()}
+          ${reserve?'':`<section class="crBox crDuel">${heading('Team-mate comparison','Career','history','mates')}${mateCard()}${SEATS===3?mateCard(1):''}</section>`}
+          <button class="crArchive crBox" data-section="history">${icon('history')}<span>Season archive</span>
+            ${C.history.length+1} season${C.history.length?'s':''} ${next}</button>
+        </aside></div>`;
+      if(done&&NOF1)cView='path';
+      eventCard();
+      renderStandings();
+      body.scrollTop=0;
+      requestAnimationFrame(()=>{ if(active==='home')centreEvent(cView==='results'?cRound:C.round); });
+    }
+    const heading=(label,more,section,go='')=>`<div class="crHeading"><h3>${label}</h3>
+      <button data-section="${section}" data-target="${go}">${more} ${next}</button></div>`;
+    function news(){
+      const items=newsroom.headlines(3);
+      return `<section class="crNews crBox">
+        ${heading('Paddock news','View all','news')}
+        ${items.map(a=>`<button class="crHeadline" data-section="news" data-target="${a.id}">
+          <span class="crBadge">${a.badge}</span><span><small><em style="color:${a.tone}">${esc(a.type)}</em> &nbsp; ${esc(a.time)}</small>
+          <b>${esc(a.title)}</b></span>${a.read?'':`<i aria-label="Unread"></i>`}</button>`).join('')||
+          '<p>Stories will appear as the season unfolds.</p>'}</section>`;
+    }
+    function brief(){
+      const C=career, m=C.market;
+      const row=(symbol,label,detail,button,hot=false)=>`<button ${button} class="crItem">
+        ${icon(symbol)}<span><small>${label}</small><b ${hot?'class="crHot"':''}>${esc(detail)}</b></span>${next}</button>`;
+      let rows='';
+      if(NOF1){
+        const r=car.progress(C),n=car.done(C)?car.choices(C).length:0;
+        rows=row('path',n?'Next season':'Promotion target',n?n+' seat offer'+(n===1?'':'s'):'Top '+r.cut+' · Grade 65 · '+r.minimum+' finishes','data-detail="path"')+
+          row('helmet','Academy',r.supported?C.driver.academy+' · '+Math.floor(C.confidence)+'% confidence':'Racing independently','data-detail="path"',r.dropped);
+      }else{
+        const signed=car.market.next(C,C.driver.id),n=m.offers.length,end=C.driver.deal?.end;
+        const risk=!m.reserve&&!signed&&end<=year()&&car.market.review(C,C.driver).pressure>=50;
+        const status=n?n+' open offer'+(n===1?'':'s')+' · Review terms':signed?teamById(signed.team).name+' from '+signed.start:
+          m.reserve?'Reserve · See opportunities':risk?'Seat at risk · Review contract':car.done(C)&&end<=year()?'No deal for next season':'Signed through '+end;
+        rows=row('note','Contract',status,'data-section="market"',risk||n>0);
+        const d=m.dev,t=d.teams[C.team],job=t?.queue[0];
+        const note=t&&d.log.find(e=>e.year===d.year&&e.at===d.round+1&&(e.id===t.id||e.id===t.pu));
+        if(!m.reserve&&t){
+          const rank=car.development.table(d).findIndex(r=>r.id===C.team)+1;
+          const info=note?note.name+' · '+note.status:job?job.name+' · Round '+job.due:'Next season’s car in development';
+          rows+=row('car','Car development · P'+rank,info,'data-section="car" data-target="parts"');
+        }
+        rows+=row('people','Team plans',m.reserve?'Explore openings':'Scouting & seat plans','data-section="market" data-target="plans"');
+      }
+      return `<section class="crBrief crBox"><div class="crHeading"><h3>${NOF1?'Your targets':'Team briefing'}</h3>
+        <span>${m.reserve?'Reserve':esc(teamById(C.team).name)}</span></div>${rows}</section>`;
+    }
+    function calendar(results){
+      const on=career.round;
+      function cell(id,i){
+        const t=trackInfo(id),e=results.get(i),me=e?.rows.find(r=>r.player);
+        const fast=me&&me.name===car.fastest(e);
+        const tone=me?(me.out?'out':fast?'fastest':me.pos===1?'winner':me.points>0?'scored':''):'';
+      const result=me?(me.out?'DNF':'P'+me.pos):e?'–':i===on?'Next':'R'+pad(round(i));
+        const kind=JR?(i%2?'Feature':'Sprint'):KART?'Final':'Grand Prix';
+        const label='Round '+round(i)+' · '+t.name+' · '+kind+(e?me?' · '+result+' · '+me.points+' pts'+(fast?' · Fastest lap':''):' · Results':i===on?' · Next race':' · Preview');
+        return `<button ${e?'data-round':'data-preview'}="${i}" title="${esc(label)}" aria-label="${esc(label)}"
+          class="${i===on?'current':''} ${tone}" ${i===on?'aria-current="step"':''}>
+          ${careerArt.map(id,true)}<b>${careerArt.code(id)}${JR?'<span> · '+kind.charAt(0)+'</span>':''}</b>
+          <small>${result}</small></button>`;
+      }
+      return `<div class="crStrip"><div id="crCalendar" role="group" aria-label="Season calendar">${CAL.map(cell).join('')}</div>
+        <button data-shift="-1" aria-label="Earlier rounds">${next}</button><button data-shift="1" aria-label="Later rounds">${next}</button></div>`;
+    }
+    function centreEvent(i=career.round){
+      const track=$('crCalendar');if(!track)return;
+      const strip=track.parentElement;
+      strip.classList.remove('pannable');
+      strip.classList.toggle('pannable',track.scrollWidth>track.clientWidth+1);
+      const cell=track.children[Math.min(i,CAL.length-1)];
+      track.scrollLeft=cell.offsetLeft+(cell.offsetWidth-track.clientWidth)/2;
+      track.onscroll=scrollEdges;scrollEdges();
+    }
+    function scrollEdges(){
+      const track=$('crCalendar');if(!track)return;
+      const wrap=track.parentNode;
+      wrap.querySelector('[data-shift="-1"]').hidden=track.scrollLeft<2;
+      wrap.querySelector('[data-shift="1"]').hidden=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;
+    }
+    function eventCard(){
+      const C=career,done=car.done(C),reserve=C.market.reserve;
+      const stage=$('crEvent');
+      const action=(id,text,other='')=>`<button class="pri" id="${id}" ${other}>${text}${icon('arrow')}</button>`;
+      if(done){
+        const st=car.standings(C),champ=st[0],pos=st.findIndex(d=>d.name===C.name)+1;
+        const noDeal=!NOF1&&!car.market.next(C,C.driver.id)&&(!C.driver.deal||C.driver.deal.end<=year());
+        stage.innerHTML=`<div class="crPoster crFinal">
+          ${icon('cup')}<div class="crCopy"><div class="crKicker">${SNAME} &nbsp; / &nbsp; ${year()} &nbsp; / &nbsp; Final standings</div>
+          <h3>${pos===1?'Champion':pos?'Finished P'+pos:'Reserve season'}</h3>
+          <p>${champ?(pos===1?esc(teamById(champ.team).name)+' · '+champ.points+' pts':'Champion · '+esc(champ.name)+' · '+champ.points+' pts'):''}</p>
+          <span>${noDeal?'Check the market or continue as a reserve.':NOF1?'Choose your next seat.':pos===1?'You won the drivers’ title.':champ?esc(teamById(champ.team).name):''}</span>
+          <div class="crActions">${NOF1?action('cpOffers','Review '+(year()+1)+' seats'):action('cNext','Start '+(year()+1))}
+          ${noDeal?'<button data-section="market">Check offers</button>':''}</div></div></div>`;
+        if(NOF1)$('cpOffers').onclick=()=>showDetail('path');
+        else $('cNext').onclick=marketUI.advance;
+        return;
+      }
+      const i=preview<0?C.round:preview,id=CAL[i],t=trackInfo(id),feature=JR&&i%2;
+      const label=preview>=0?'Circuit preview':reserve?'Reserve duties':KART?'Final':JR?feature?'Feature race':'Sprint race':'Next race';
+      const tip=preview>=0?(JR?(feature?'Feature · ':'Sprint · '):'')+(t.kind||t.place):
+        reserve?'Test while the rest of the grid races.':KART?'One-shot qualifying · Rolling start · No stops':
+        feature?'Starting P'+(C.featureGrid.indexOf(-1)+1)+' · '+(SER.mandatory?'Pit stop and two compounds required':'No mandatory stop'):
+        JR?'One lap sets both grids · Top '+SER.reverse+' reversed for the sprint':'One-shot qualifying, then race strategy';
+      const laps=car.laps({round:i,laps:C.laps});
+      stage.innerHTML=`<div class="crPoster">${careerArt.scene(id)}${careerArt.map(id)}
+        <div class="crCopy"><div class="crKicker"><i></i>${label}<span>Round ${pad(round(i))} / ${pad(round(CAL.length-1))}</span></div>
+        <h3 class="${t.name.length>13?'crLong':t.name.length>9?'crMedium':''}">${esc(t.name)}</h3>
+        <p>${esc(t.country)} <i></i> ${(t.len/1000).toFixed(2)} km <i></i> ${laps} ${laps===1?'lap':'laps'}</p>
+        <span>${esc(tip)}</span>
+        <div class="crActions">${preview>=0?action('crReturn','Back to next race'):
+          action('cRace',reserve?'Test &amp; simulate':feature?'Plan feature race':'Start qualifying')}
+          ${reserve&&preview<0&&!C.market.offers.length?'<button id="mkSim">Skip to offer or season end</button>':''}</div>
+        </div></div>`;
+      if($('cRace'))$('cRace').onclick=reserve?marketUI.runReserve:raceCareerRound;
+      if($('mkSim'))$('mkSim').onclick=marketUI.runReserve;
+      if($('crReturn'))$('crReturn').onclick=()=>{select(-1);focusChoice($('cRace'));};
+    }
+    function select(i){
+      preview=i>career.round?i:-1;
+      eventCard();centreEvent(preview<0?career.round:preview);
+      markResult(preview<0&&cView==='results'?cRound:-1);
+      body.scrollTop=0;
+    }
+    function markResult(i){
+      const line=$('crCalendar');if(!line)return;
+      for(const button of line.children){
+        const match=button.dataset.round===String(i);
+        button.classList.toggle('picked',match||button.dataset.preview===String(preview));
+      }
+      if(i>=0)centreEvent(i);
+      else if(preview<0)centreEvent();
+    }
+    function revealDetail(){
+      const details=$('cRight'),panel=details.getBoundingClientRect(),bounds=body.getBoundingClientRect();
+      if(panel.top<bounds.top||panel.top+Math.min(panel.height,bounds.height*.8)>bounds.bottom)
+        body.scrollTop+=panel.top-bounds.top;
+    }
+    function showDetail(v){
+      if(active!=='home')home();
+      cView=v;renderStandings('[data-cv='+v+']');revealDetail();
+      if(v==='path'&&NOF1&&car.done(career))body.querySelector('[data-contract]')?.focus();
+    }
+    function back(){
+      if($('crMenu')?.open){$('crMenu').open=false;header.querySelector('summary').focus();return true;}
+      if(newCareerBack&&newCareerBack())return true;
+      if(preview>=0){$('crReturn').click();return true;}
+      return historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back();
+    }
+    function arrows(el,k,h,e){
+      const group=el.closest('#crNav,#crCalendar');
+      if(!h||!group)return false;
+      e.preventDefault();cycle(el,[...group.children],k);return true;
+    }
+    pageNode.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if($('crMenu'))$('crMenu').open=false;
+      const d=b.dataset;
+      if(d.home!=null)visit('home');
+      else if(d.previous!=null)backPage();
+      else if(d.settings!=null)visit('settings','career');
+      else if(b.id==='cQuit')abandonCareer();
+      else if(d.section)open(d.section,d.target||undefined,b);
+      else if(d.detail)showDetail(d.detail);
+      else if(d.preview!=null)select(+d.preview);
+      else if(d.shift){
+        const line=$('crCalendar');
+        line.scrollLeft+=+d.shift*line.firstElementChild.offsetWidth*Math.max(1,Math.floor(line.clientWidth/line.firstElementChild.offsetWidth)-1);
+      }
+    });
+    pageNode.addEventListener('pointerdown',e=>{
+      if(!e.target.closest('#crMenu')&&$('crMenu'))$('crMenu').open=false;
+    });
+    addEventListener('resize',()=>{if(page==='career'&&active==='home'&&career)centreEvent(preview<0?career.round:preview);});
+    return {home,back,restore,sync,arrows,markResult,revealDetail,tableTitle,driverLinks,clubLink,
+      endPreview(){if(preview>=0)select(-1);}};
   })();
 
   function renderCareer() {
-    marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();
-    const body = $('cBody');
-    newCareerBack = null;
-    if (!career) { renderNewCareer(body); return; }
-    if(NOF1){ladder.hub();return;}
-    const team = teamById(career.team), done = SIM.career.done(career), reserve = career.market.reserve;
-    let st = SIM.career.standings(career);
-    if (!st.length && !reserve) st = SIM.career.roster(career).map((d, i) => ({ name: d.name, team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
-    const myPos = st.findIndex(d => d.name === career.name) + 1, me = st[myPos - 1];
-    $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
-    $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
-    $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry()+historyBook.entry();
-    if (done) {
-      left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
-        (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
-        (!SIM.career.market.next(career, career.driver.id) && (!career.driver.deal || career.driver.deal.end <= SIM.career.market.year(career)) ? '<p>No deal for next season. Check the market before continuing as a reserve.</p>' : '') +
-        '<div class="cBtns"><button id="cNext" class="pri">Start season ' + (career.season + 1) + '</button></div>';
-    } else if (reserve) {
-      left += '<b>Reserve duties</b><h3>' + esc(trackInfo(SIM.career.trackOf(career)).name) + '</h3>' +
-        '<p>You have no race seat. Complete reserve tests to build your reputation while the field races without you.</p>' +
-        '<div class="cBtns"><button id="cRace" class="pri">Test &amp; simulate round</button>' +
-        (career.market.offers.length ? '' : '<button class="cSecondary" id="mkSim">Skip to offer or season end</button>') + '</div>';
-    } else {
-      const t = trackInfo(SIM.career.trackOf(career));
-      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + career.laps + (career.laps === 1 ? ' lap' : ' laps') + '</p><p>One-shot qualifying, then race strategy.</p>' +
-        '<div class="cBtns"><button id="cRace" class="pri">Qualify at ' + esc(t.name) + '</button></div>';
-    }
-    left += (reserve ? '' : mateCard()) + '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
-      CAL.map((id, k) => { const e = career.results.find(r => r.round === k), r = e && e.rows.find(x => x.player);
-        return '<tr class="' + (!done && k === career.round ? 'next' : '') + '"><td>' + (k + 1) + '</td><td>' + (e ? '<button class="cLink" data-round="' + k + '" title="Race result">' + esc(trackInfo(id).name) + '</button>' : esc(trackInfo(id).name)) + '</td><td class="n">' +
-          (r ? r.out ? 'DNF' : 'P' + r.pos : '–') + '</td><td class="n">' + (r ? r.points : '') + '</td></tr>'; }).join('') + '</table></div>';
-    if (career.history.length) left += '<b>Past seasons</b><div class="tableScroll"><table class="cTable"><tr><th>Season</th><th class="n">You</th><th class="n">Pts</th><th>Champion</th></tr>' +
-      career.history.map(h => '<tr><td>' + h.season + ' · '+ladder.short(h.series||'f1')+'</td><td class="n">' + (h.pos?'P'+h.pos:'–') + '</td><td class="n">' + h.points + '</td><td>' + esc(h.champion) + '</td></tr>').join('') + '</table></div>';
-    left += '<div class="cBtns"><button id="cQuit" class="cSecondary">Abandon career</button></div></div>';
-    body.innerHTML = left + '<div class="rack" id="cRight"></div>';
-    renderStandings();
-    if ($('mkSim')) $('mkSim').onclick = marketUI.runReserve;
-    if ($('cRace')) $('cRace').onclick = reserve ? marketUI.runReserve : raceCareerRound;
-    if ($('cNext')) $('cNext').onclick = marketUI.advance;
-    $('cQuit').onclick=abandonCareer;
+    newCareerBack=null;
+    careerUI.home();
   }
   function abandonCareer(){
     if(!confirm('Abandon this career? All its results are deleted.'))return;
@@ -13896,7 +14635,7 @@ function careerWorkbook(sheets) {
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&careerUI.back()?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -13925,7 +14664,7 @@ function careerWorkbook(sheets) {
     }
     if(e.repeat&&!h&&!v)return;
     if(page==='drivers' && driverBook.key(e))return;
-    if(k==='Escape'){if(page==='career'&&newCareerBack&&newCareerBack())return;if(page!=='home')backPage();return;}
+    if(k==='Escape'){if(page!=='home')backPage();return;}
     if(k==='Enter'&&active.matches('.choices input,.cpPicker input')){e.preventDefault();(page==='career'?document.querySelector('#careerPage [data-step]'):$('applyChoice'))?.click();return;}
     if(page==='livery'){
       if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
@@ -13936,17 +14675,19 @@ function careerWorkbook(sheets) {
       }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
       return;
     }
-    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,#mkClub,[data-hkey]'))return;
+    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,#mkClub,[data-hkey]')||
+      page==='career'&&active.matches('select,input:not([type=radio])'))return;
+    if(page==='career' && careerUI.arrows(active,k,h,e))return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
       e.preventDefault();
       if(h)$(k==='ArrowLeft'?'prevTeam':'nextTeam').click();
       else cycle(active,[...document.querySelectorAll('#modes button:enabled')],k);
     }else if(active.closest('.tabs')&&h){
-      e.preventDefault();cycle(active,[...active.parentElement.children],k);document.activeElement.click();
+      e.preventDefault();cycle(active,[...active.parentElement.children].filter(b=>!b.disabled),k);document.activeElement.click();
     }else if(v&&!active.closest('.choices,.cpPicker')){
       const main=document.querySelector('[data-view="'+page+'"]');
-      const els=[...main.querySelectorAll('button:enabled,input:not([type=radio]):enabled,input[type=radio]:checked,summary'),
+      const els=[...main.querySelectorAll('button:enabled,select:enabled,input:not([type=radio]):enabled,input[type=radio]:checked,summary'),
         $('applyChoice'),$('go')].filter(x=>x.getClientRects().length);
       if(els.length){e.preventDefault();cycle(active,els,k);}
     }
@@ -14858,6 +15599,7 @@ function careerWorkbook(sheets) {
     }
     if (document.hidden || ((paused || resultsFinal) && !redraw)) return;
     if (!race && !watch) {
+      if (page==='career') return;  // The career shell is fully opaque.
       if (redraw || (page==='home' && (dragging || !noMotion.matches && now-lastPreview>1000/30)) || lastPreview===-Infinity){
         gridCamera(now);lastPreview=now;redraw=false;
       }

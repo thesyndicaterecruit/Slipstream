@@ -1,0 +1,453 @@
+/* The career shell has its own navigation. Keep the main menu and race HUD independent. */
+#menu[data-page=career]{display:block;background:#0a0e16}
+#menu[data-page=career] :is(#mast,#foot),#menu[data-page=career]:before{display:none}
+#menu #careerPage{
+ --gutter:clamp(18px,3.5vw,84px);--space:clamp(12px,1.3vw,26px);--pad:clamp(16px,1.55vw,30px);
+ --rail:clamp(60px,7.65vh,86px);--box:#151c29;--muted:#a1aec4;--edgeLine:#ffffff19;--radius:12px;
+ --accent:#ff3554;--dim:#acb9cf;--bottom:0px;
+ height:100%;padding:0 0 var(--bottom);gap:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ background:radial-gradient(ellipse at 65% 5%,#1b24343b,transparent 65%),#0b101a;
+}
+#careerPage :focus-visible{outline:2px solid #aff3ff;outline-offset:-3px}
+#careerPage button:active{transform:none}
+#careerBar{
+ display:flex;align-items:center;flex:none;height:var(--rail);padding:0 var(--gutter);
+ gap:clamp(15px,1.5vw,36px);background:#0d121c;border-bottom:1px solid var(--edgeLine);z-index:4
+}
+#careerBar .brand{gap:.45em;flex:none}
+#careerBar .brand .icon{width:clamp(32px,3vw,56px)}
+#careerBar .brand span{font-size:clamp(15px,1.28vw,27px);letter-spacing:-.06em}
+#careerBar .brand:hover{opacity:.84}
+#crNav{margin:auto;display:flex;align-items:stretch;gap:clamp(9px,1.95vw,42px);height:100%}
+#crNav button{display:flex;align-items:center;justify-content:center;position:relative;gap:.6em;color:#acb6c9;white-space:nowrap;
+ font:700 clamp(13px,1vw,17px) var(--body)}
+#crNav [aria-current=page],#crNav button:hover{color:white}
+#crNav [aria-current=page]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--accent);border-radius:3px 3px 0 0}
+#crNav [aria-current=page] .icon{color:var(--accent)}
+#crNav small{display:none;font-size:inherit}
+#crNav i{display:grid;place-items:center;min-width:1.7em;height:1.7em;padding-inline:.45em;font:700 clamp(10px,.75vw,14px) var(--body);border-radius:6px;background:#303949;color:#f0f4ff}
+#crNav #mkOpen i{background:#ffcc64;color:#241904}
+#careerBar .crPlayer{display:flex;align-items:center;justify-content:end;gap:.9em;text-align:right}
+.crPlayer .crest,.crPlayer .icon{width:clamp(30px,2.6vw,52px);height:auto;flex:none}
+.crPlayer b,.crPlayer small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:16vw}
+.crPlayer b{font:700 clamp(13px,1.04vw,18px) var(--type);color:white}
+.crPlayer small{color:#a9b6ca;font:600 clamp(11px,.86vw,16px) var(--body);margin-top:2px}
+.crPlayer:hover b{color:var(--ice)}
+#crMenu{position:relative;flex:none}
+#crMenu summary{display:grid;place-items:center;border:1px solid var(--edgeLine);border-radius:8px;width:38px;height:38px;color:#ced9eb}
+#crMenu summary::-webkit-details-marker{display:none}
+#crMenu[open] summary,#crMenu summary:hover{background:#27354c;color:white}
+#crMenu>div{position:absolute;top:calc(100% + 10px);right:0;padding:5px;background:#1b2537;border:1px solid #47546a;
+ border-radius:10px;box-shadow:0 14px 35px #0009;width:220px}
+#crMenu button{display:block;width:100%;padding:12px;text-align:left;font-weight:600;font-size:14px;border-radius:6px}
+#crMenu button:hover{background:#314059}
+#crMenu #cQuit{border-top:1px solid var(--line);color:#ff919f}
+#careerPage>.gh{display:flex;gap:16px;min-height:clamp(74px,9.9vh,102px);margin-inline:var(--gutter);padding:12px 0}
+#careerPage .gh small{display:block;font:700 clamp(10px,.8vw,15px)/1.25 var(--body);letter-spacing:.135em;color:#a7b3c8}
+#careerPage .gh small:before{margin-right:9px;width:19px;background:var(--accent)}
+#careerPage .gh h2{font:800 clamp(21px,1.92vw,38px)/1.1 var(--type);letter-spacing:-.04em;text-transform:none;margin-top:4px}
+#careerPage #cSub{font:500 clamp(12px,.99vw,18px) var(--body)}
+#careerPage[data-desk=home] #cSub{display:flex;align-items:center}
+#cSub button{text-align:center;padding:0 clamp(18px,2.1vw,52px);border-left:1px solid #ffffff1c}
+#cSub button:first-child{border:0}
+#cSub button:last-child{padding-right:0}
+#careerPage #cSub small{font-size:clamp(10px,.72vw,14px);letter-spacing:.09em}
+#cSub small:before{display:none}
+#cSub b{display:block;color:#f6f9ff;font:800 clamp(19px,1.55vw,34px)/1.15 var(--type);margin-top:3px;letter-spacing:-.035em}
+#cSub button:hover b{color:var(--ice)}
+#menu #careerPage #cBody{min-height:0;flex:1;margin:0;padding:0 var(--gutter) var(--space);scrollbar-color:#39455b transparent}
+#menu #careerPage[data-desk=home] #cBody{overflow-y:auto;display:block;overscroll-behavior:contain}
+.crGrid{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(330px,1fr);gap:var(--space);align-items:start}
+.crBox{background:var(--box);border:1px solid var(--edgeLine);border-radius:var(--radius);overflow:hidden}
+.crAlert{grid-column:1/-1;display:flex;gap:12px;align-items:center;min-height:44px;padding:.7em var(--pad);text-align:left;
+ color:#ffd189;background:#392a1e;border:1px solid #ffbe524d;border-radius:9px;font-size:clamp(13px,1vw,19px)}
+.crAlert:hover{background:#523823}
+.crAlert span{margin-left:auto;white-space:nowrap;font-weight:bold}
+.crAlert span .icon{width:1em}
+/* Circuit poster */
+.crWeekend{align-self:stretch;display:flex;flex-direction:column;background:#121824;container-type:inline-size}
+#crEvent{display:flex;flex:1}
+.crPoster{position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;
+ width:100%;min-height:clamp(216px,29.4vh,360px);background:#141b2b}
+.crArt,.crPoster:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.crPoster:after{content:"";background:linear-gradient(92deg,#101420 1%,#101420ee 25%,#10142192 47%,#171e3226 67%,transparent),
+ linear-gradient(transparent 61%,#0c111a80);z-index:-1}
+.crPoster .crMap{position:absolute;right:5%;width:41%;height:80%;top:7%;color:white;filter:drop-shadow(0 3px 1px #111728cf) drop-shadow(0 0 10px #0c102983)}
+.crCopy{padding:clamp(20px,3.1cqw,42px) 0 clamp(20px,3.1cqw,42px) clamp(20px,3.6cqw,48px);width:58%;position:relative}
+.crKicker{display:flex;gap:.8em;align-items:center;text-transform:uppercase;
+ font:700 clamp(11px,1.37cqw,18px)/1.2 var(--type);letter-spacing:.115em;color:white}
+.crKicker i{width:1.68em;height:1.05em;background:repeating-conic-gradient(white 0% 25%,#ffffff25 25% 50%) 0 0/.68em .68em;transform:skewX(-14deg)}
+.crKicker span{color:#c6d2e5;letter-spacing:.065em;border-left:1px solid #ffffff66;padding-left:.88em}
+.crPoster h3{text-transform:uppercase;font:italic 900 clamp(34px,7.3cqw,104px)/1 var(--type);letter-spacing:-.06em;margin:.21em 0 .14em -.04em;color:white}
+.crPoster h3.crMedium{font-size:6.15cqw}
+.crPoster h3.crLong{font-size:4.6cqw;line-height:1.1}
+.crCopy p{font:600 clamp(14px,1.84cqw,25px)/1.4 var(--body);color:#f5f7ff;display:flex;align-items:center;gap:.65em}
+.crCopy p i{width:3px;height:3px;border-radius:50%;background:#afb9cd}
+.crCopy>span{display:block;font:500 clamp(13px,1.56cqw,22px)/1.4 var(--body);color:#c8d2e5;margin-top:.35em}
+.crActions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin-top:clamp(16px,2.7cqw,34px)}
+#careerPage .pri{background:#ed183d;border-radius:7px;font:700 clamp(14px,1.07vw,20px) var(--type);min-height:44px;letter-spacing:0;text-transform:none;line-height:1.26;padding:9px 20px}
+#careerPage .pri:enabled:hover{background:#ff3456}
+#careerPage .crActions .pri{min-height:clamp(44px,5.7cqw,68px);gap:1.5em;font-size:clamp(14px,1.8cqw,22px)}
+.crActions .icon{stroke-width:2.3}
+.crActions button:not(.pri){color:#e0e6f4;font-size:14px;text-decoration:underline;text-underline-offset:4px;min-height:36px}
+.crFinal{background:repeating-linear-gradient(-53deg,#ffffff08 0 2px,transparent 2px 12px),radial-gradient(circle at 80% 35%,#a47839,#322c32 40%,#131a27 76%)}
+.crFinal>.icon{position:absolute;width:29%;height:76%;right:7%;transform:rotate(11deg);stroke-width:.95;color:#ffdf96}
+.crFinal .crCopy{width:68%}
+.crPoster.crFinal h3{font-size:5.6cqw}
+/* Each race is a real button. Completed sessions open results, later ones preview the circuit. */
+.crStrip{position:relative}
+.crStrip.pannable{padding-inline:24px}
+.crStrip.pannable #crCalendar{scroll-snap-type:x proximity}
+.crStrip.pannable #crCalendar button{scroll-snap-align:start}
+#crCalendar{position:relative;display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+#crCalendar button{position:relative;flex:1 0 max(8.3333%,54px);display:grid;justify-items:center;gap:.25em;
+ font:700 clamp(11px,1.46cqw,16px) var(--body);letter-spacing:.05em;color:#a0acc2;padding:.9em .22em .7em;border-top:1px solid #ffffff0f}
+#crCalendar button+button:before{content:"";position:absolute;left:0;height:56%;top:22%;width:1px;background:#fff1}
+#crCalendar b{margin-top:.2em;font-family:var(--type)}
+#crCalendar small{font-size:.95em;font-weight:500}
+#crCalendar .crMap{height:2em;color:#748197;max-width:100%}
+#crCalendar [data-round]{color:#f8faff}
+#crCalendar [data-round] .crMap{color:#c4cfe2}
+#crCalendar [data-round] small{font-weight:700;color:#c8d1e3}
+#crCalendar .scored small{color:#79e9b6}
+#crCalendar .winner small{color:#ffcf58}
+#crCalendar .out small{color:#ff90a3}
+#crCalendar button.current{background:linear-gradient(#ff25412e,#ed20450d);box-shadow:inset 0 3px var(--accent);color:white}
+#crCalendar .current .crMap,#crCalendar .current small{color:#ff5872}
+#crCalendar button.picked{background:#27374f;color:white;box-shadow:inset 0 3px var(--ice)}
+#crCalendar button:hover{background-color:#273145;color:#fff}
+#crCalendar button:hover .crMap{color:white}
+#crCalendar button.fastest small{color:#d49afa}
+.crStrip>button{position:absolute;top:0;bottom:0;width:24px;background:#1d2736;font-size:12px}
+.crStrip>button[data-shift="-1"]{left:0}
+.crStrip>button[data-shift="-1"] svg{transform:rotate(180deg)}
+.crStrip>button[data-shift="1"]{right:0;transform:rotate(180deg)}
+.crStrip>button[data-shift="1"] svg{transform:rotate(180deg)}
+.crStrip>button:hover{background:#27374f}
+/* Briefing, headlines and season detail */
+.crNews{display:flex;flex-direction:column;align-self:stretch}
+.crHeading,.crHeadline,.crItem,.crArchive{display:flex;gap:clamp(9px,1vw,24px);align-items:center;padding-inline:var(--pad);text-align:left}
+.crHeading{justify-content:space-between;min-height:clamp(49px,6.3vh,76px);padding-block:5px;border-bottom:1px solid var(--edgeLine)}
+.crHeading h3,#careerPage .crGrid #cRight .crHeading h3{font:700 clamp(16px,1.24vw,24px) var(--type);letter-spacing:-.025em;color:white;text-transform:none}
+.crHeading button,.crHeading span,.crArchive{font:600 clamp(12px,.92vw,17px) var(--body);color:#b9c5da}
+.crHeading button{color:#d1dbed;display:flex;align-items:center;gap:.45em;min-height:36px}
+.crHeading button .icon,.crItem>.icon:last-child,.crArchive .icon:last-child{width:1em;height:1em;stroke-width:2.35}
+.crHeading button:hover{color:var(--ice)}
+.crHeadline,.crItem{width:100%;padding-block:clamp(11px,1.35vh,21px);flex:1}
+.crHeadline+.crHeadline,.crItem+.crItem{border-top:1px solid var(--edgeLine)}
+.crHeadline:hover,.crItem:hover,.crArchive:hover{background:#1e2a3d}
+.crHeadline small,.crItem small{display:block;font:700 clamp(10px,.73vw,14px)/1.32 var(--body);text-transform:uppercase;letter-spacing:.065em;color:var(--muted)}
+.crHeadline em{font-style:normal}
+.crHeadline b,.crItem b{display:block;font:700 clamp(14px,1.08vw,22px)/1.29 var(--body);margin-top:.25em;letter-spacing:-.01em;text-wrap:pretty}
+.crHeadline>span:nth-child(2),.crItem>span{flex:1}
+.crHeadline i{width:6px;height:6px;flex:none;border-radius:50%;background:var(--accent)}
+.crBadge{width:clamp(34px,3vw,60px);aspect-ratio:1;flex:none;display:grid;place-items:center}
+.crBadge .crest,.crBadge .pnIcon{width:90%;height:auto}
+.crBadge .pnIcon{width:73%;color:#8799b5}
+.crTeam{display:grid;gap:var(--space)}
+.crItem small,.crHeading span{color:#a6b5cc}
+.crItem b{font-size:clamp(14px,1vw,20px)}
+.crItem>.icon:first-child,.crArchive>.icon:first-child{color:#acbdd7;font-size:17px}
+.crItem b.crHot{color:#ffcc76}
+.crItem>.icon:last-child,.crArchive>.icon:last-child{color:#8494aa}
+.crDuel .h2h{background:none;border:0;padding:var(--pad);gap:10px}
+.crDuel .h2h+.h2h{border-top:1px solid var(--edgeLine)}
+.crDuel .h2hHead{gap:10px;text-align:center}
+.crDuel .h2hHead span{text-align:left;overflow-wrap:anywhere}
+.crDuel .h2hHead span:last-child{text-align:right}
+.crDuel .h2hRow i{background:linear-gradient(90deg,var(--accent) var(--a),#53647c var(--a));border-radius:4px}
+.crArchive{height:55px}
+.crArchive span{margin-right:auto;font-size:1.1em;color:white}
+#menu #cBody #cRight{background:var(--box);border:1px solid var(--edgeLine);overflow:hidden;padding:0;gap:0}
+#menu #cBody #cRight .cTabs{padding:0 var(--pad);gap:clamp(14px,2vw,39px);min-height:clamp(49px,6.3vh,76px);border-bottom:1px solid var(--edgeLine);
+ justify-content:start;overflow-x:auto;scrollbar-width:thin}
+#cRight .cTabs button{font-size:clamp(13px,1.05vw,19px);letter-spacing:0;text-transform:none;flex:none}
+#cRight .cTabs [aria-pressed=true]:after{bottom:0;transform:none;height:3px;box-shadow:none;background:var(--accent)}
+#cRight>:not(.cTabs,.tableScroll){margin:var(--pad)}
+#cRight>.crHeading.crCaption{margin:0;border:0}
+#cRight .crLink{display:inline-flex;align-items:center;gap:.6em;font-weight:600;vertical-align:middle;min-height:1.4em}
+#cRight .crLink:hover{color:var(--ice);text-decoration:underline;text-underline-offset:4px}
+#cRight .crLink .crest{width:1.45em;height:1.45em}
+#cRight .cBar{margin:6px 0 0}
+#cRight .cTable td.cTeam{min-width:0}
+#cRight .tableScroll{max-height:none;min-height:0;flex:none}
+#cRight .cTable{font-size:clamp(13px,1vw,18px)}
+#cRight .cTable :is(td,th){padding:.72em .7em}
+#cRight .cTable th{background:#1c2636;color:#b5c1d4;z-index:1;font-size:.81em}
+#cRight .cTable :is(td,th):first-child{padding-left:var(--pad);color:#bbc7dc}
+#cRight .cTable :is(td,th):last-child{padding-right:var(--pad)}
+#cRight .cTable td:last-child{font-weight:700}
+#cRight .cTable tr.me{background:linear-gradient(100deg,#ff244633,#f7223814);box-shadow:inset 3px 0 var(--accent)}
+#cRight .cTable td.fl{color:#d592ff}
+#cRight .cTable i{height:1.2em;border-radius:1px;width:4px}
+#cRight .cRoundHead span{white-space:normal;line-height:1.45}
+#cRight .cRoundHead button{border-radius:7px}
+#cRight .cNum{color:color-mix(in srgb,var(--tc),white 34%)}
+#cRight .cStat i{background:linear-gradient(90deg,color-mix(in srgb,var(--tc),white 19%) var(--v),#2a3447 var(--v))}
+#cRight .cId{padding:1em;border-radius:8px;background:linear-gradient(100deg,color-mix(in srgb,var(--tc) 11%,#1f2939),#1d2636)}
+#cRight .cId p,#cRight .cCols p{font-size:clamp(13px,1vw,17px)}
+#cRight .cId h3{font-size:clamp(18px,1.5vw,30px);overflow-wrap:anywhere}
+#cRight .cStats{gap:10px}
+#cRight .cCols>div{padding:1em;border-radius:9px;background:#101824}
+#cRight .cpPanel details{background:#1b2636;padding:12px;border-radius:7px}
+#cRight .cpPanel summary{margin-bottom:0}
+#cRight .cpDecisions button{border-radius:7px}
+#cRight .cpStats{border-radius:9px;overflow:hidden}
+
+
+/* Creation and section pages use the same frame as the dashboard. */
+#careerBar .crBack{margin-left:auto;font-weight:700;color:#c5d2e6;font-size:14px;min-height:42px;padding:0 12px}
+#careerBar .crBack:hover{color:white}
+#menu #careerPage[data-desk=setup] #cBody{overflow-y:auto;align-items:start;gap:var(--space)}
+#menu #careerPage[data-desk=setup] .rack{overflow:visible;max-height:none;min-height:0;align-self:stretch;
+ border-radius:var(--radius);border:1px solid var(--edgeLine);background:var(--box);
+ padding:var(--pad);gap:clamp(13px,1.85vh,22px)}
+#careerPage .cSteps{gap:6px}
+#careerPage .cSteps span{padding:.85em .7em;border-radius:6px 6px 0 0;background:#202b3d;letter-spacing:.025em}
+#careerPage .cSteps .on{background:#392032}
+#careerPage .cSteps .done{border-color:#459988}
+#careerPage .cForm input,#careerPage .cForm select,#careerPage #cLaps label span{border-radius:6px}
+#careerPage .cForm input,#careerPage .cForm select{min-height:44px}
+#careerPage .cNew .f{grid-template-columns:auto 1fr}
+#careerPage .cNew .cStats{gap:8px}
+#careerPage .cNew .cStat i{height:5px}
+#careerPage .cOffers p,#careerPage .cNew p{font-size:clamp(13px,1.03vw,18px)}
+#careerPage .cOffers>p{max-width:65ch}
+#careerPage .cOfferList{gap:10px}
+#careerPage .cOfferList .tt{padding:clamp(12px,1vw,22px);gap:4px 16px;border-radius:8px}
+#careerPage .cOfferList :checked+.tt{border-color:var(--tc);background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 16%,#1c273a),#1b273c)}
+#careerPage .cOfferList .tt em,#careerPage .cOfferList .tt small{font-size:clamp(12px,.91vw,16px);line-height:1.35}
+#careerPage .cpPicker label>span{border-radius:9px}
+#careerPage .cpPicker label>span em{color:color-mix(in srgb,var(--tier) 75%,white)}
+#careerPage .cOffers .cBtns,#careerPage .ladderContinue{margin-top:auto;justify-content:space-between;padding-top:12px;border-top:1px solid var(--edgeLine)}
+#careerPage .cOffers .cBtns button:not(.pri),#cEdit,.crBack{min-height:42px;padding:0 18px;font-weight:bold;background:#243146;font-size:14px;border-radius:7px}
+#careerPage .cOffers [data-step]{margin-left:auto;min-width:140px}
+#careerPage .cOffers [data-step]:disabled{background:#2a3447;color:#b5c0d3;opacity:.9}
+#careerPage .marketMode .mkNav{border-bottom-color:#ffffff21;gap:var(--space)}
+#careerPage .marketMode .mkNav>button{border:1px solid #354156;background:#161f2d;color:#c7d4e9;border-radius:6px;
+ padding:.58em .94em;font-size:clamp(12px,.93vw,17px);font-weight:700;white-space:nowrap;flex:none}
+#careerPage .marketMode .mkNav>button:hover{background:#233145;color:white}
+#careerPage .mkNav .tabs button{text-transform:none;letter-spacing:0;font-size:clamp(13px,1vw,19px);padding:0 .25em}
+#careerPage .mkNav .tabs button:hover{background:none;color:white}
+#careerPage .mkNav .tabs button:after{transform:none;bottom:0;height:3px;box-shadow:none}
+#careerPage .mkNav .tabs{overflow-x:auto;scrollbar-width:thin;gap:clamp(10px,1.7vw,32px)}
+#careerPage .marketMode :is(.mkProfile,.mkPlannedSeat,.mkOffer,.mkAgent,.rdBoard,.rdDetail,.pnRail,#newsArticle,.hbLead,.hbGrid,.hbGraph,.hbDownloads>div){
+ border-radius:var(--radius)}
+#careerPage .marketMode :is(.mkProfile,.mkPlannedSeat,.mkOffer,.mkAgent,.rdBoard,.rdDetail,.pnRail,#newsArticle,.hbGrid){
+ background-color:var(--box);box-shadow:inset 0 0 0 1px var(--edgeLine)}
+#careerPage .marketMode :is(.pnRail,.mkPlannedSeat){overflow:hidden}
+#careerPage .marketMode :is(.mkLayout,.rdLayout,.pnLayout){gap:var(--space)}
+#careerPage .marketMode :is(select,.pnSearch,.mkSwitch button,.mkActions button,.mkOutline,.rdSwitch button,.hbSelect,.hbYear button,.mkTag){border-radius:6px}
+#careerPage .marketMode :is(.mkBar,.rdTitle) small{color:#bfcde1}
+#careerPage .mkProfile header,#careerPage .mkPlannedSeat header{border-radius:var(--radius) var(--radius) 0 0}
+#careerPage .mkNav .tabs button{flex:none;align-self:stretch}
+#careerPage .mkNav .tabs{min-height:44px;justify-content:flex-start}
+#careerPage .marketMode .mkScroll,#careerPage .marketMode .mkProfile{scrollbar-gutter:auto}
+#careerPage .marketMode .hbNav .tabs button{font-size:clamp(12px,.95vw,18px)}
+#careerPage :is(.mkBar,.rdTitle,.hbYear){gap:10px}
+#careerPage .mkNav select{min-height:35px}
+@media(max-width:1190px){
+ #menu #careerPage{--gutter:2.6vw}
+ #crNav{gap:1.35vw}
+ #crNav button{font-size:13px}
+ #crNav button .icon{display:none}
+ #careerBar{gap:1.45vw}
+ #careerBar .brand span{font-size:14px}
+ #careerPage .cNew .f{grid-template-columns:1fr}
+ #careerPage .cNew .cForm{grid-template-columns:1fr 1fr}
+ #cRight .cHead,#cRight .cStat{grid-template-columns:6em 1fr 3em 4.7em 4em;gap:8px}
+}
+@media(max-width:1000px){
+ #crNav span{display:none}
+ #crNav small{display:block}
+ #crNav button .icon{display:block}
+ #crNav button{font-size:12px;gap:.36em}
+ #crNav{gap:1.9vw}
+ #careerBar:has(#crNav) .brand span{display:none}
+ #careerPage .mkNav .tabs{gap:14px}
+ .crGrid{grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr)}
+ .crHeading h3{font-size:15px}
+ .crHeadline b{font-size:13px}
+ .crHeadline{padding-block:10px}
+ .crHeadline .crBadge{width:28px}
+ .crDuel .crHeading{gap:6px}
+ #careerPage .cCols{grid-template-columns:1fr}
+ #menu #careerPage[data-desk=setup] #cBody{grid-template-columns:1fr 1.12fr}
+ #careerPage .cNew #cLaps label span{font-size:12px;padding-inline:5px}
+ #careerPage .cNew .cForm label{font-size:10px}
+ #careerPage .cNew .cForm input,#careerPage .cNew .cForm select{padding:0 7px}
+}
+@media(max-width:900px){
+ #menu #careerPage[data-desk=setup] #cBody{display:flex;flex-direction:column;align-items:stretch;overflow-y:auto}
+ #menu #careerPage[data-desk=setup] .rack{flex:none}
+ #careerPage .cNew .f{grid-template-columns:auto 1fr}
+ #careerPage .cNew .cId h3{overflow-wrap:anywhere}
+ #careerPage .cNew .cId{gap:8px;padding-left:6px}
+ #careerPage .cNew .cStats,#careerPage .cNew .cStats+p,#careerPage .cNew>b:last-of-type{display:none}
+ #careerPage .cNew .cSteps span{min-width:0;text-align:center;font-size:10px}
+ #menu #careerPage[data-desk=setup] .cNew:has(#cEdit){display:grid;grid-template-columns:1fr auto;align-items:center}
+ #careerPage .cNew:has(#cEdit) .cSteps{grid-column:1/-1}
+ #careerPage .cNew:has(#cEdit)>b{display:none}
+ #cRight .cHead,#cRight .cStat{font-size:12px}
+}
+@container(max-width:650px){
+ .crCopy{width:64%;padding:21px 0 21px 4.2cqw}
+ .crPoster .crMap{right:3%;width:36%;top:11%}
+ .crPoster h3{font-size:7.7cqw}
+ .crPoster h3.crMedium{font-size:6.35cqw}
+ .crPoster h3.crLong{font-size:5.2cqw}
+ .crKicker{letter-spacing:.06em;gap:.65em}
+ .crKicker span{padding-left:.65em;letter-spacing:.03em}
+ .crPoster:after{background:linear-gradient(90deg,#0f1321 0%,#0f1321e3 34%,#1014219c 58%,transparent 85%),linear-gradient(transparent 60%,#080e1c80)}
+ .crArt{width:126%;left:-26%}
+ .crCopy>span{max-width:95%;font-size:12px}
+ .crActions{gap:4px;margin-top:14px}
+ .crPoster{min-height:214px}
+ .crFinal .crKicker{font-size:10px}
+ .crActions button:not(.pri){font-size:12px}
+}
+@media(max-width:790px) and (min-height:526px){
+ #menu #careerPage:has(#crNav){--bottom:calc(62px + env(safe-area-inset-bottom))}
+ #crNav{position:absolute;bottom:0;left:0;width:100%;height:var(--bottom);padding-bottom:env(safe-area-inset-bottom);
+  justify-content:space-evenly;gap:0;z-index:3;background:#101622;border-top:1px solid #364154;box-shadow:0 -3px 10px #0a0d1526}
+ #crNav button{flex:1;flex-direction:column;gap:4px;font-size:clamp(11px,2.85vw,13px)}
+ #crNav button .icon{width:21px;height:21px}
+ #crNav button i{position:absolute;top:4px;left:calc(50% + 8px);height:16px;padding-inline:3px;font-size:9px;border-radius:5px}
+ #crNav [aria-current=page]:after{inset:-1px 20% auto}
+ #careerBar:has(#crNav) .brand span{display:block}
+ .crPlayer span{max-width:38vw}
+ .crPlayer b,.crPlayer small{max-width:100%}
+}
+@media(max-width:790px){
+ #menu #careerPage{--rail:55px;--gutter:clamp(10px,3.2vw,24px);--space:12px;--pad:15px;--radius:10px}
+ #careerBar{gap:12px}
+ #careerBar .crPlayer{margin-left:auto;gap:8px}
+ #careerBar .brand .icon{width:32px}
+ #crMenu summary{width:35px;height:35px}
+ #careerPage .gh small{font-size:10px;letter-spacing:.06em}
+ #careerPage .gh small:before{display:none}
+ #careerPage>.gh{min-height:64px;padding-block:12px;gap:8px}
+ #careerPage .gh h2{font-size:19px}
+ #careerPage #cSub button{padding:0 2.2vw}
+ #careerPage #cSub button:last-child{padding-right:0}
+ #cSub b{font-size:17px}
+ #careerPage #cSub small{font-size:9px;letter-spacing:.035em}
+ .crGrid{grid-template-columns:1fr;grid-template-areas:"notice" "race" "side" "detail" "news" "duel" "archive"}
+ .crGrid:not(:has(.crAlert)){grid-template-areas:"race" "side" "detail" "news" "duel" "archive"}
+ .crGrid:has(.cpDecisions){grid-template-areas:"race" "detail" "side" "news" "duel" "archive"}
+ .crTeam{display:contents}
+ .crAlert{grid-area:notice;gap:7px;font-size:12px}
+ .crAlert .icon{height:1.1em}
+ .crWeekend{grid-area:race;min-width:0}
+ .crNews{grid-area:news}
+ .crDuel{grid-area:duel}
+ .crArchive{grid-area:archive}
+ #cRight{grid-area:detail;min-width:0}
+ .crBrief{grid-area:side}
+ .crHeading{min-height:45px}
+ .crHeadline,.crItem{gap:13px;padding-block:12px}
+ .crHeadline .crBadge{width:32px}
+ .crBrief .crItem{padding-block:9px}
+ .crHeadline b,.crItem b{font-size:14px}
+ .crItem b{margin-top:2px}
+ .crItem>.icon:first-child{font-size:15px}
+ #menu #cBody #cRight .cTabs{min-height:45px;gap:clamp(10px,3.7vw,26px)}
+ #cRight .tableScroll{max-height:58vh}
+ #cRight .cTable td,#cRight .cTable th{padding-inline:.48em}
+ #cRight .cTable :is(td,th):first-child{padding-left:12px}
+ #cRight .cTable :is(td,th):last-child{position:sticky;right:0;background:#192333;padding-right:10px;box-shadow:-1px 0 0 #ffffff10}
+ #cRight .cTable tr.me td:last-child{background:#382032}
+ #cRight .cId{padding:10px;gap:10px}
+ #cRight .cHead,#cRight .cStat{grid-template-columns:6em 1fr 3em 3.8em 3.7em;gap:4px}
+ #cRight .cHead span{font-size:9px;letter-spacing:-.015em}
+ #cRight .cOvr em{font-size:11px}
+ #cRight .cId p{font-size:12px}
+ #cRight .cId h3{font-size:17px}
+ #cRight .cStat em{font-size:11px}
+ #cRight .cTabs button{font-size:13px}
+ #cRight .cpRoute span{font-size:9px}
+ #careerPage .mkNav .tabs{gap:9px;min-height:42px;scrollbar-width:none}
+ #careerPage .mkNav .tabs button{font-size:12px;padding-inline:2px}
+ #careerPage .marketMode .mkNav{gap:8px;flex-wrap:wrap}
+ #careerPage .marketMode .mkNav>button{font-size:12px;min-height:36px;padding-inline:8px}
+ #careerPage .marketMode .mkNav .tabs{flex:1}
+ #careerPage .marketMode .mkNav:not(.hbNav)>button{width:34px;height:34px;overflow:hidden;padding:0;font-size:0}
+ #careerPage .marketMode .mkNav:not(.hbNav)>button:before{content:"‹";font-size:25px;line-height:1}
+ #careerPage .mkMarketNav .tabs{justify-content:space-between;gap:6px}
+ #careerPage .mkMarketNav .tabs button{padding-inline:0}
+ #careerPage .marketMode .mkNav .pnSearch{flex:1 0 100%}
+ #menu #careerPage #cBody.marketMode{padding-bottom:10px;gap:10px}
+}
+@container(max-width:470px){
+ .crPoster{min-height:208px}
+ .crPoster:after{background:linear-gradient(90deg,#101420ed 0%,#101420c4 40%,#10142083 57%,transparent 80%),linear-gradient(transparent 52%,#0a0f1dcb)}
+ .crPoster .crMap{top:14%;width:37%;right:2.6%;height:58%}
+ .crCopy{width:100%;padding:18px 4.6cqw}
+ .crPoster h3{font-size:8.7cqw;margin:.5em 0 .18em}
+ .crPoster h3.crMedium{font-size:7.15cqw}
+ .crPoster h3.crLong{font-size:6.25cqw;max-width:60%}
+ .crKicker{font-size:10px;gap:.7em}
+ .crCopy p{gap:.55em;font-size:clamp(12px,3.4cqw,14px);max-width:64%}
+ .crCopy>span{max-width:63%;font-size:12px}
+ .crActions{margin-top:16px;gap:8px;flex-wrap:nowrap}
+ #careerPage .crActions .pri{padding-inline:14px;font-size:13px;gap:12px;min-height:42px;flex:none}
+ .crFinal .crCopy{width:100%}
+ .crFinal .crCopy p{display:block}
+ .crFinal>.icon{width:24%;height:65%;right:7%}
+ .crPoster.crFinal h3{font-size:7.2cqw}
+ #crCalendar button{min-height:71px;flex-basis:max(16.6667%,48px)}
+ #crCalendar .crMap{height:1.75em}
+ .crPoster .crArt{width:146%;left:-46%}
+}
+@media(max-width:565px){
+ #careerPage #cSub button{padding-inline:2vw}
+ #careerPage #cSub button:nth-child(3),#careerPage #cSub button:nth-child(4){display:none}
+ #careerPage .gh h2{font-size:18px}
+ #careerPage .gh small{font-size:9px}
+ #careerPage #cSub{font-size:11px}
+ #careerPage .gh>span:not(:has(button)){display:none}
+ #menu #careerPage[data-desk=setup] #cBody{padding-bottom:25px}
+ #careerPage .cNew .f{grid-template-columns:1fr;gap:5px}
+ #careerPage .cNew #cLaps label span{min-height:40px;font-size:12px}
+ #careerPage .cNew .cSteps span{font-size:9px}
+ #careerPage .cOffers .cBtns [data-step]{min-width:0;padding:10px 16px;flex:1;overflow-wrap:anywhere}
+ #careerPage .cOffers p{font-size:13px}
+ #cRight .cTable :is(th,td){font-size:12px}
+ #cRight .cTable th{font-size:10px}
+ #cRight .cTabs button{font-size:12px}
+ #careerPage .crGrid #cRight .crHeading h3{font-size:15px}
+ #careerPage .mkMarketNav .tabs button{font-size:clamp(11px,3vw,12px)}
+ #careerPage .cNew .cForm input,#careerPage .cNew .cForm select{font-size:16px}
+ #careerPage .cOfferList .tt{padding:10px;gap:4px 10px}
+}
+@media(max-height:525px){
+ #menu #careerPage{--rail:43px;--space:9px;--gutter:2.2vw}
+ #careerPage>.gh{min-height:45px;padding:6px 0}
+ #careerPage .gh h2{margin:0;font-size:17px}
+ #careerPage .gh small,#careerPage #cSub small{font-size:9px}
+ #careerPage:not([data-desk=setup],[data-desk=home])>.gh{display:none}
+ #careerPage .mkNav .tabs{min-height:36px}
+ #careerPage .marketMode .mkNav{flex-wrap:nowrap}
+ #careerPage .marketMode .mkNav .pnSearch{flex:0 1 auto}
+ .crPoster{min-height:182px}
+ .crCopy{padding-block:12px}
+ .crActions{margin-top:9px}
+ .crGrid{grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);grid-template-areas:none!important}
+ .crGrid>.crAlert,.crGrid>.crWeekend,.crGrid>.crNews,.crGrid>#cRight,.crTeam>.crBrief,.crTeam>.crDuel,.crTeam>.crArchive{grid-area:auto}
+ .crGrid>.crAlert{grid-column:1/-1}
+ .crGrid>.crTeam{display:grid}
+ #crMenu summary{height:33px;width:35px}
+}
+@media(max-height:525px) and (max-width:790px){
+ #crNav button .icon{display:none}
+ #crNav{gap:1.3vw}
+ .crPlayer span{display:none}
+}
+@media(max-width:685px) and (max-height:525px){
+ .crGrid{display:flex;flex-direction:column;align-items:stretch}
+ #crNav button .icon{display:block}
+ #crNav button small,#crNav button i,#careerBar .crPlayer{display:none}
+ #crNav{gap:0;width:80%;justify-content:space-evenly}
+ #crNav button{padding:0 5px;font-size:13px}
+}
+

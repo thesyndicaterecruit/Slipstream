@@ -208,23 +208,16 @@
         ${[['offers','My offers'+(m.offers.length?' ('+m.offers.length+')':'')],['plans','Team plans'],['seats','F1 seats'],['juniors','Juniors'],['news','Activity']].map(([k,n])=>`<button data-market="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}
         </div></div><div class="mkLayout">${({offers:inbox,plans,seats,juniors:prospects,news:activity})[tab]()}</div>`;
       if (prev) body.querySelector('.mkScroll').scrollTop=prev;
-      badge();
+      badge();careerUI.sync();
     }
     function back() {
       if (!tab) return false;
-      tab=''; renderCareer(); badge(); focusChoice($('mkOpen')); return true;
+      tab='';careerUI.restore('mkOpen');badge(); return true;
     }
-    function launch() {
+    function launch(start='offers') {
       selected=Math.max(0,career.market.grid.indexOf(career.driver.id));
-      club=career.team;offer=''; filter='all'; series='f2'; prospect=''; tab='offers'; draw();
-      focusChoice(document.querySelector('[data-market=offers]'));
-    }
-    function entry() {
-      const C=career, m=C.market, n=m.offers.length, signed=M.next(C,C.driver.id);
-      const warning=!!m.offers.find(o=>o.expires===C.round);
-      const status=n?n+' offer'+(n===1?'':'s')+(warning?' · Decide now':''):signed?teamById(signed.team).name+' · '+signed.start:
-        m.reserve?'Reserve':M.review(C,C.driver).pressure>=50 && C.driver.deal.end<=M.year(C)?'Seat at risk':'Through '+C.driver.deal.end;
-      return `<button id="mkOpen" class="${n?'hasBid':''}"><b>Driver market</b><span>${esc(status)} &nbsp; ›</span></button>`;
+      club=career.team;offer=''; filter='all'; series='f2'; prospect=''; tab=start; draw();
+      focusChoice(document.querySelector('.mkNav [data-market][aria-pressed=true]'));
     }
     $('cBody').addEventListener('change',e=>{
       if(tab==='plans'&&e.target.id==='mkClub'){
@@ -233,7 +226,6 @@
     });
     $('cBody').addEventListener('click',e=>{
       const b=e.target.closest('button'); if (!b || !career) return;
-      if (b.id==='mkOpen') { launch(); return; }
       if (!tab) return;
       const d=b.dataset;
       let focus='',keep=false;
@@ -279,5 +271,5 @@
       saveCareer();renderCareer();badge();
       focusChoice($(career.market.offers.length?'mkOpen':SIM.career.done(career)?'cNext':'cRace'));
     }
-    return {entry,back,advance,runReserve,reset:()=>{tab='';$('cBody').classList.remove('marketMode');}};
+    return {launch,back,advance,runReserve,reset:()=>{tab='';$('cBody').classList.remove('marketMode');}};
   })();

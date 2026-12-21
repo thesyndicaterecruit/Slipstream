@@ -21,8 +21,10 @@ game = game.replace('/*HISTORY*/', '\n'.join(Path(name).read_text(encoding='utf-
 game = game.replace('/*MARKET_UI*/', Path('market-ui.js').read_text(encoding='utf-8'))
 game = game.replace('/*LADDER_UI*/', Path('ladder-ui.js').read_text(encoding='utf-8'))
 game = game.replace('/*DEVELOPMENT_UI*/', Path('development-ui.js').read_text(encoding='utf-8'))
+game = game.replace('/*CAREER_UI*/', '\n'.join(Path(name).read_text(encoding='utf-8') for name in
+    ('career-art.js', 'career-ui.js')))
 sim = Path('sim.js').read_text(encoding='utf-8')
-style = Path('ui.css').read_text(encoding='utf-8')
+style = '\n'.join(Path(name).read_text(encoding='utf-8') for name in ('ui.css', 'career.css'))
 faces = []
 for cut, family, weight in [('Regular','Grid',400), ('Bold','Grid',700), ('Wide','GridWide',400)]:
     source = f'local("Formula1-Display-{cut}"),local("Formula1 Display {cut}")'

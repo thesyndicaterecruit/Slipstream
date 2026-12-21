@@ -4,7 +4,6 @@
       moves:'Transfers',teams:'Teams',hall:'Hall of Fame',export:'Export'};
     const formats={gp:'GP',feature:'Feature',sprint:'Sprint',final:'Final'};
     let b,state,stack=[];
-    const entry=()=>`<button id="hbOpen"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z"/></svg><b>Career history</b><span>Stats &amp; records &nbsp;›</span></button>`;
     const series=s=>b.seriesName(s);
     const club=t=>b.team(t);
     const crest=t=>teamById(t)?LIVERIES.crest(t):'';
@@ -310,11 +309,14 @@
       render();
       (save?$('hbBack'):$('hbJump').offsetWidth?$('hbJump'):body.querySelector('[data-hpage="'+p+'"]')).focus({preventScroll:true});
     }
-    function open(){
+    function open(start='seasons',subject){
       b=readCareerHistory(SIM,career);stack=[];
       state={page:'seasons',s:career.series,year:b.latest,group:'drivers',driver:b.player,team:career.team,
         compare:SIM.LADDER[career.series].find(t=>t.id!==career.team).id,matrix:'field',format:'main',metric:'points',duel:'total'};
-      render();$('hbBack').focus({preventScroll:true});
+      if(start==='seasons'){render();$('hbBack').focus({preventScroll:true});}
+      else if(start==='results'&&subject)navigate(start,{matrix:'driver',driver:subject,s:'all'},false);
+      else if(start==='teams'&&subject)navigate(start,{team:subject,s:b.category[subject]},false);
+      else navigate(start,start==='mates'?{s:'all'}:{},false);
     }
     function back(){
       if(!state)return false;
@@ -324,7 +326,7 @@
         const table=body.querySelector('.hbGrid');
         if(table){table.scrollLeft=h.left;table.scrollTop=h.gridTop;}
         $('hbBack').focus({preventScroll:true});
-      }else{renderCareer();focusChoice($('hbOpen'));}
+      }else careerUI.restore('hbOpen');
       return true;
     }
     function download(kind){
@@ -340,7 +342,6 @@
     body.addEventListener('click',e=>{
       const btn=e.target.closest('button');
       if(!btn||!career)return;
-      if(btn.id==='hbOpen'){open();return;}
       if(!state)return;
       const d=btn.dataset;
       if(btn.id==='hbBack'){back();return;}
@@ -376,5 +377,5 @@
       state[k]=k==='year'?+e.target.value:e.target.value;
       render();body.querySelector('[data-hkey="'+k+'"]')?.focus({preventScroll:true});
     });
-    return {entry,back,reset(){b=state=null;stack=[];body.classList.remove('hbPage');}};
+    return {open,back,reset(){b=state=null;stack=[];body.classList.remove('hbPage');}};
   })();

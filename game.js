@@ -3486,17 +3486,18 @@
   const teamById = id => allTeams.get(id);
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function careerTable(rows, me) {
+    const driverLink=careerUI.driverLinks();
     return '<div class="tableScroll"><table class="cTable cDrivers"><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="n">Wins</th><th class="n" title="Podiums">Pod</th><th class="n">Poles</th><th class="n" title="Fastest laps">FL</th><th class="n">Pts</th></tr>' +
       rows.map((d, k) => { const t = teamById(d.team);
-        return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (k + 1) + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(d.name) +
-          '</td><td class="dim">' + esc(t.name) + '</td><td class="n">' + d.wins + '</td><td class="n">' + (d.podiums || 0) + '</td><td class="n">' + (d.poles || 0) + '</td><td class="n">' + (d.fl || 0) + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
+        return '<tr class="' + (d.name === me ? 'me' : '') + '"><td>' + (career.results.length?k+1:'–') + '</td><td><i style="background:' + css(t.col) + '"></i>' + driverLink(d.name) +
+          '</td><td class="dim">' + careerUI.clubLink(t) + '</td><td class="n">' + d.wins + '</td><td class="n">' + (d.podiums || 0) + '</td><td class="n">' + (d.poles || 0) + '</td><td class="n">' + (d.fl || 0) + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
   }
   // Teams' championship: each team's drivers together, a bar for its share of the leader's points
   function teamTable(rows, mine) {
     const top = Math.max(1, rows[0] ? rows[0].points : 0), last = n => n.split(' ').slice(1).join(' ') || n;
     return '<div class="tableScroll"><table class="cTable"><tr><th>Pos</th><th>Team</th><th>Drivers</th><th class="n">Wins</th><th class="n">Poles</th><th class="n">Pts</th></tr>' +
       rows.map((d, k) => { const t = teamById(d.team);
-        return '<tr class="' + (d.team === mine ? 'me' : '') + '"><td>' + (k + 1) + '</td><td class="cTeam"><i style="background:' + css(t.col) + '"></i>' + esc(t.name) +
+        return '<tr class="' + (d.team === mine ? 'me' : '') + '"><td>' + (career.results.length?k+1:'–') + '</td><td class="cTeam">' + careerUI.clubLink(t) +
           '<span class="cBar" style="--w:' + (100 * d.points / top).toFixed(1) + '%;--tc:' + css(t.col) + '"></span></td><td class="dim">' + d.drivers.map(n => esc(last(n))).join('  ·  ') +
           '</td><td class="n">' + d.wins + '</td><td class="n">' + d.poles + '</td><td class="n">' + d.points + '</td></tr>'; }).join('') + '</table></div>';
   }
@@ -3506,11 +3507,12 @@
     const row = (label, a, b, lowWins) => { const A = a || 0, B = b || 0, show = v => lowWins ? (v ? 'P' + v : '–') : v, tot = lowWins ? 0 : A + B;
       const lead = lowWins ? (A && (!B || A < B) ? 1 : B && (!A || B < A) ? -1 : 0) : Math.sign(A - B), share = tot ? 100 * A / tot : lead > 0 ? 100 : lead < 0 ? 0 : 50;
       return '<div class="h2hRow"><b class="' + (lead > 0 ? 'lead' : '') + '">' + show(A) + '</b><span>' + label + '<i style="--a:' + share.toFixed(1) + '%"></i></span><b class="' + (lead < 0 ? 'lead' : '') + '">' + show(B) + '</b></div>'; };
-    return '<b>You vs your team-mate</b><div class="h2h" style="--tc:' + css(t.col) + '"><div class="h2hHead"><span>' + esc(last(career.name)) + '</span><em>' + (h.rounds ? h.rounds + (h.rounds === 1 ? ' round' : ' rounds') : 'No rounds yet') + '</em><span>' + esc(last(h.name || '')) + '</span></div>' +
+    return '<div class="h2h" style="--tc:' + css(t.col) + '"><div class="h2hHead"><span>' + esc(last(career.name)) + '</span><em>' + (h.rounds ? h.rounds + (h.rounds === 1 ? ' round' : ' rounds') : 'No rounds yet') + '</em><span>' + esc(last(h.name || '')) + '</span></div>' +
       row('Qualifying', h.me.quali, h.mate.quali) + row('Races', h.me.race, h.mate.race) + row('Points', h.me.points, h.mate.points) + row('Poles', h.me.poles, h.mate.poles) + row('Best finish', h.me.best, h.mate.best, true) + '</div>';
   }
   // One round's classification: grid and places gained, race time or gap, best lap (fastest in purple), points
   function roundTable(e) {
+    const driverLink=careerUI.driverLinks();
     const rows = e.rows, win = rows.find(r => r.pos === 1), fast = Math.min(...rows.map(r => r.best || Infinity)), full = rows.some(r => r.grid);
     const gap = r => { if (r.out) return esc(r.why || 'DNF'); if (!win || r.time == null) return win && win.laps > r.laps ? '+' + (win.laps - r.laps) + ' lap' + (win.laps - r.laps > 1 ? 's' : '') : 'Running';
       if (r === win) return fmt(r.time); const d = r.time - win.time, laps = win.laps - r.laps;
@@ -3518,11 +3520,11 @@
     const moved = r => { if (!r.grid || !r.pos) return ''; const d = r.grid - r.pos; return d ? '<em class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</em>' : ''; };
     return '<div class="tableScroll"><table class="cTable cRound"><tr><th>Pos</th><th>Driver</th><th>Team</th>' + (full ? '<th class="n">Grid</th>' : '') + '<th class="n">Time / gap</th>' + (full ? '<th class="n">Best lap</th>' : '') + '<th class="n">Pts</th></tr>' +
       rows.map(r => { const t = teamById(r.team);
-        return '<tr class="' + (r.player ? 'me' : '') + (r.out ? ' out' : '') + '"><td>' + (r.pos || 'DNF') + '</td><td><i style="background:' + css(t.col) + '"></i>' + esc(r.name) + (r.pen ? ' <small class="cPen">+' + r.pen + 's</small>' : '') +
-          '</td><td class="dim">' + esc(t.name) + '</td>' + (full ? '<td class="n">' + (r.grid || '–') + moved(r) + '</td>' : '') + '<td class="n' + (r.est ? ' est' : '') + '">' + gap(r) + '</td>' +
-          (full ? '<td class="n' + (r.best && r.best === fast ? ' fl' : '') + '">' + (r.best ? fmt(r.best) : '–') + '</td>' : '') + '<td class="n">' + (r.points || '') + '</td></tr>'; }).join('') + '</table></div>';
+        return '<tr class="' + (r.player ? 'me' : '') + (r.out ? ' out' : '') + '"><td>' + (r.pos || 'DNF') + '</td><td><i style="background:' + css(t.col) + '"></i>' + driverLink(r.name) + (r.pen ? ' <small class="cPen">+' + r.pen + 's</small>' : '') +
+          '</td><td class="dim">' + careerUI.clubLink(t) + '</td>' + (full ? '<td class="n">' + (r.grid || '–') + moved(r) + '</td>' : '') + '<td class="n' + (r.est ? ' est' : '') + '">' + gap(r) + '</td>' +
+          (full ? '<td class="n' + (r.best && r.best === fast ? ' fl' : '') + '">' + (r.best ? fmt(r.best) : '–') + '</td>' : '') + '<td class="n">' + (r.points ?? '') + '</td></tr>'; }).join('') + '</table></div>';
   }
-  // the right-hand panel: Drivers / Teams / Results tabs; Results steps through this season's rounds
+  // Season detail stays in the dashboard as the player moves between tabs.
   let cView = NOF1?'path':'drivers', cRound = -1;
   function renderStandings(focus) {
     const box = $('cRight'); if (!box || !career) return;
@@ -3530,15 +3532,15 @@
     if (cView === 'results' && !has) cView = 'drivers';
     if (cView === 'results' && !res.some(e => e.round === cRound)) cRound = res[res.length - 1].round;
     const tab = (v, label) => '<button data-cv="' + v + '" aria-pressed="' + (cView === v) + '"' + (v === 'results' && !has ? ' disabled' : '') + '>' + label + '</button>';
-    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + ((NOF1||career.history.some(h=>h.series&&h.series!=='f1'))?tab('path','Progress'):'') + tab('driver', 'My driver') + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Race results') + '</div>';
+    let html = '<div class="tabs cTabs" role="group" aria-label="Championship">' + ((NOF1||career.history.some(h=>h.series&&h.series!=='f1'))?tab('path','Progress'):'') + tab('driver', 'My driver') + tab('drivers', 'Drivers') + tab('teams', 'Teams') + tab('results', 'Results') + '</div>';
     if(cView==='path')html+=ladder.panel();
     else if (cView === 'driver') html += driverPanel();
     else if (cView === 'drivers') {
       let st = SIM.career.standings(career);
       if (!st.length) st = SIM.career.roster(career).map((p, i) => ({ name: p.name, team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
-      html += '<b>Drivers\' championship</b>' + careerTable(st, career.name);
+      html += careerUI.tableTitle(has?"Drivers’ championship":"Starting grid") + careerTable(st, career.name);
     } else if (cView === 'teams') {
-      html += '<b>Teams\' championship</b>' + teamTable(SIM.career.teamStandings(career), career.team);
+      html += careerUI.tableTitle(has?"Teams’ championship":"Team line-ups") + teamTable(SIM.career.teamStandings(career), career.market.reserve ? null : career.team);
     } else {
       const k = res.findIndex(e => e.round === cRound), e = res[k], t = trackInfo(e.track), win = e.rows.find(r => r.pos === 1), me = e.rows.find(r => r.player);
       const fl = e.rows.filter(r => r.best).sort((a, b) => a.best - b.best)[0];
@@ -3548,13 +3550,16 @@
     }
     box.innerHTML = html;
     if(focus)box.scrollTop=0;
+    careerUI.markResult(cView==='results'?cRound:-1);
     if (focus) (box.querySelector(focus + ':not(:disabled)') || box.querySelector('[aria-pressed=true]')).focus();
   }
   $('cBody').addEventListener('click', e => {
     const b = e.target.closest('[data-cv],[data-rv],[data-round]'); if (!b || !career) return;
+    if (b.dataset.round!=null)careerUI.endPreview();
     if (b.dataset.cv) { cView = b.dataset.cv; renderStandings('[data-cv=' + cView + ']'); }
     else if (b.dataset.rv) { const res = career.results, k = res.findIndex(x => x.round === cRound) + +b.dataset.rv; if (res[k]) cRound = res[k].round; renderStandings('[data-rv="' + b.dataset.rv + '"]'); }
     else { cView = 'results'; cRound = +b.dataset.round; renderStandings('[data-cv=results]'); }
+    if (!b.dataset.rv) careerUI.revealDetail();
   });
   // ---------- Your driver: creation page and the My driver panel ----------
   const PERF_LABEL = { pace: 'Pace', qualifying: 'Qualifying', racecraft: 'Racecraft', consistency: 'Consistency', tyres: 'Tyres', starts: 'Starts', experience: 'Experience' };
@@ -3624,6 +3629,7 @@
     }
     function go(n) { step = n; draw(); }
     function draw() {
+      body.scrollTop=0;
       $('cEyebrow').textContent = 'Career  /  New career  /  Step ' + step + ' of 3';
       $('cSub').textContent=SIM.career.steps[d.series].name+'  /  Age '+SIM.career.steps[d.series].start+'  /  '+ladder.schedule(d.series);
       $('cTitle').textContent = ['Create your driver', 'Choose your programme', 'Choose your seat'][step - 1];
@@ -3639,8 +3645,8 @@
         $('cNum').onchange = () => { d.num = +$('cNum').value; };
         document.querySelectorAll('input[name=careerLaps]').forEach(r => r.onchange = () => { d.laps = +r.value; });
         for(const radio of body.querySelectorAll('[name=careerSeries]'))radio.onchange=()=>{
-          const n=d.num;
-          changeSeries(radio.value);draw();
+          const n=d.num,offset=body.scrollTop;
+          changeSeries(radio.value);draw();body.scrollTop=offset;
           if(n!==d.num)$('cErr').textContent='Number '+n+' is taken in this series. Your new number is '+d.num+'.';
           body.querySelector('[name=careerSeries]:checked').focus({preventScroll:true});
         };
@@ -3700,48 +3706,10 @@
   /*NEWS_COPY*/
   /*NEWS_UI*/
   /*HISTORY*/
+  /*CAREER_UI*/
   function renderCareer() {
-    marketUI.reset();developmentUI.reset();newsroom.reset();historyBook.reset();
-    const body = $('cBody');
-    newCareerBack = null;
-    if (!career) { renderNewCareer(body); return; }
-    if(NOF1){ladder.hub();return;}
-    const team = teamById(career.team), done = SIM.career.done(career), reserve = career.market.reserve;
-    let st = SIM.career.standings(career);
-    if (!st.length && !reserve) st = SIM.career.roster(career).map((d, i) => ({ name: d.name, team: SIM.TEAMS[Math.floor(i / SEATS)].id, points: 0, wins: 0 }));
-    const myPos = st.findIndex(d => d.name === career.name) + 1, me = st[myPos - 1];
-    $('cEyebrow').textContent = 'Career  /  ' + career.name + '  /  ' + (reserve ? 'Reserve' : team.name);
-    $('cTitle').textContent = done ? 'Season ' + career.season + ' complete' : 'Season ' + career.season + '  /  Round ' + (career.round + 1) + ' of ' + CAL.length;
-    $('cSub').textContent = !myPos ? 'Reserve driver' : career.results.length ? 'P' + myPos + ' in the championship  /  ' + me.points + ' pts' : 'Season ' + career.season + ' starts at ' + trackInfo(CAL[0]).name;
-    let left = '<div class="rack">' + newsroom.entry()+marketUI.entry()+developmentUI.entry()+historyBook.entry();
-    if (done) {
-      left += '<b>Champion</b><h3>' + esc(st[0].name) + '</h3><p>' + esc(teamById(st[0].team).name) + '  /  ' + st[0].points + ' points</p>' +
-        (myPos ? '<p>You finished P' + myPos + ' with ' + me.points + ' points and ' + me.wins + (me.wins === 1 ? ' win' : ' wins') + '.</p>' : '<p>You spent this season as a reserve.</p>') +
-        (!SIM.career.market.next(career, career.driver.id) && (!career.driver.deal || career.driver.deal.end <= SIM.career.market.year(career)) ? '<p>No deal for next season. Check the market before continuing as a reserve.</p>' : '') +
-        '<div class="cBtns"><button id="cNext" class="pri">Start season ' + (career.season + 1) + '</button></div>';
-    } else if (reserve) {
-      left += '<b>Reserve duties</b><h3>' + esc(trackInfo(SIM.career.trackOf(career)).name) + '</h3>' +
-        '<p>You have no race seat. Complete reserve tests to build your reputation while the field races without you.</p>' +
-        '<div class="cBtns"><button id="cRace" class="pri">Test &amp; simulate round</button>' +
-        (career.market.offers.length ? '' : '<button class="cSecondary" id="mkSim">Skip to offer or season end</button>') + '</div>';
-    } else {
-      const t = trackInfo(SIM.career.trackOf(career));
-      left += '<b>Next race  /  Round ' + (career.round + 1) + '</b><h3>' + esc(t.place) + '</h3><p>' + esc(t.country) + '  /  ' + ((t.len || 0) / 1000).toFixed(2) + ' km  /  ' + career.laps + (career.laps === 1 ? ' lap' : ' laps') + '</p><p>One-shot qualifying, then race strategy.</p>' +
-        '<div class="cBtns"><button id="cRace" class="pri">Qualify at ' + esc(t.name) + '</button></div>';
-    }
-    left += (reserve ? '' : mateCard()) + '<b>Your season</b><div class="tableScroll"><table class="cTable"><tr><th>Rd</th><th>Circuit</th><th class="n">Result</th><th class="n">Pts</th></tr>' +
-      CAL.map((id, k) => { const e = career.results.find(r => r.round === k), r = e && e.rows.find(x => x.player);
-        return '<tr class="' + (!done && k === career.round ? 'next' : '') + '"><td>' + (k + 1) + '</td><td>' + (e ? '<button class="cLink" data-round="' + k + '" title="Race result">' + esc(trackInfo(id).name) + '</button>' : esc(trackInfo(id).name)) + '</td><td class="n">' +
-          (r ? r.out ? 'DNF' : 'P' + r.pos : '–') + '</td><td class="n">' + (r ? r.points : '') + '</td></tr>'; }).join('') + '</table></div>';
-    if (career.history.length) left += '<b>Past seasons</b><div class="tableScroll"><table class="cTable"><tr><th>Season</th><th class="n">You</th><th class="n">Pts</th><th>Champion</th></tr>' +
-      career.history.map(h => '<tr><td>' + h.season + ' · '+ladder.short(h.series||'f1')+'</td><td class="n">' + (h.pos?'P'+h.pos:'–') + '</td><td class="n">' + h.points + '</td><td>' + esc(h.champion) + '</td></tr>').join('') + '</table></div>';
-    left += '<div class="cBtns"><button id="cQuit" class="cSecondary">Abandon career</button></div></div>';
-    body.innerHTML = left + '<div class="rack" id="cRight"></div>';
-    renderStandings();
-    if ($('mkSim')) $('mkSim').onclick = marketUI.runReserve;
-    if ($('cRace')) $('cRace').onclick = reserve ? marketUI.runReserve : raceCareerRound;
-    if ($('cNext')) $('cNext').onclick = marketUI.advance;
-    $('cQuit').onclick=abandonCareer;
+    newCareerBack=null;
+    careerUI.home();
   }
   function abandonCareer(){
     if(!confirm('Abandon this career? All its results are deleted.'))return;
@@ -3824,7 +3792,7 @@
   document.querySelectorAll('[data-to]').forEach(e=>e.onclick=()=>visit(e.dataset.to,
     e.dataset.to!=='home'&&(page==='session'||previous==='session')?'session':'home'));
   document.querySelectorAll('[data-pick]').forEach(e=>e.onclick=()=>visit(e.dataset.pick,'session'));
-  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&(historyBook.back()||newsroom.back()||developmentUI.back()||marketUI.back())?true:visit(previous);
+  const backPage=()=>page==='drivers'?driverBook.back():page==='career'&&careerUI.back()?true:visit(previous);
   $('backGrid').onclick=backPage;
   $('applyChoice').onclick=()=>page==='drivers'?driverBook.takeSeat():visit(previous);
   for(const el of document.querySelectorAll('.mode:enabled')){
@@ -3853,7 +3821,7 @@
     }
     if(e.repeat&&!h&&!v)return;
     if(page==='drivers' && driverBook.key(e))return;
-    if(k==='Escape'){if(page==='career'&&newCareerBack&&newCareerBack())return;if(page!=='home')backPage();return;}
+    if(k==='Escape'){if(page!=='home')backPage();return;}
     if(k==='Enter'&&active.matches('.choices input,.cpPicker input')){e.preventDefault();(page==='career'?document.querySelector('#careerPage [data-step]'):$('applyChoice'))?.click();return;}
     if(page==='livery'){
       if(h){e.preventDefault();$(k==='ArrowLeft'?'lookPrev':'lookNext').click();}
@@ -3864,17 +3832,19 @@
       }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
       return;
     }
-    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,#mkClub,[data-hkey]'))return;
+    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,#mkClub,[data-hkey]')||
+      page==='career'&&active.matches('select,input:not([type=radio])'))return;
+    if(page==='career' && careerUI.arrows(active,k,h,e))return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
       e.preventDefault();
       if(h)$(k==='ArrowLeft'?'prevTeam':'nextTeam').click();
       else cycle(active,[...document.querySelectorAll('#modes button:enabled')],k);
     }else if(active.closest('.tabs')&&h){
-      e.preventDefault();cycle(active,[...active.parentElement.children],k);document.activeElement.click();
+      e.preventDefault();cycle(active,[...active.parentElement.children].filter(b=>!b.disabled),k);document.activeElement.click();
     }else if(v&&!active.closest('.choices,.cpPicker')){
       const main=document.querySelector('[data-view="'+page+'"]');
-      const els=[...main.querySelectorAll('button:enabled,input:not([type=radio]):enabled,input[type=radio]:checked,summary'),
+      const els=[...main.querySelectorAll('button:enabled,select:enabled,input:not([type=radio]):enabled,input[type=radio]:checked,summary'),
         $('applyChoice'),$('go')].filter(x=>x.getClientRects().length);
       if(els.length){e.preventDefault();cycle(active,els,k);}
     }
@@ -4540,6 +4510,7 @@
     }
     if (document.hidden || ((paused || resultsFinal) && !redraw)) return;
     if (!race && !watch) {
+      if (page==='career') return;  // The career shell is fully opaque.
       if (redraw || (page==='home' && (dragging || !noMotion.matches && now-lastPreview>1000/30)) || lastPreview===-Infinity){
         gridCamera(now);lastPreview=now;redraw=false;
       }

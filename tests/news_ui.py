@@ -72,8 +72,6 @@ with sync_playwright() as pw:
         page.click('[data-shelf='+view+']')
     def topic(label):
         page.select_option('#newsTopic',label)
-    def select(title):
-        page.locator('.pnItem').filter(has_text=title).first.click(timeout=6000)
 
     page.goto((ROOT/'test.html').as_uri())
     ready()
@@ -83,17 +81,25 @@ with sync_playwright() as pw:
     assert page.is_visible('.pnEmpty')
     tab('rumours')
     snap('Rumours')
-    before=sum(1 for i in saved()['market']['press']['items'] if i.get('read'))
-    page.fill('#newsSearch','bareman')
+    # The market can produce a different signing even with the same finishing
+    # order. Exercise a resolved story and its original report in this save.
+    items=saved()['market']['press']['items']
+    old,follow=next((a,b) for b in items for a in items
+        if a.get('outcome')==b['id'] and a['id'] in b.get('related',[])
+        and a['thread']==b['thread'] and a['data'].get('who')
+        and a['data']['who']==b['data'].get('who'))
+    query=old['data']['who'].lower()
+    before=sum(1 for i in items if i.get('read'))
+    page.fill('#newsSearch',query)
     assert sum(1 for i in saved()['market']['press']['items'] if i.get('read'))==before
     assert page.locator('.pnItem').count()>=2
     tab('all')
-    page.fill('#newsSearch','bareman')
-    select('Alpain')
+    page.fill('#newsSearch',query)
+    page.click(f'[data-story="{follow["id"]}"]')
     page.click('#newsFollow')
     assert len(saved()['market']['press']['following'])==1
-    snap('Signing')
-    page.locator('.pnThread button').filter(has_text='Calidac').last.click()
+    snap('FollowUp')
+    page.click(f'.pnThread [data-jump="{old["id"]}"]')
     assert page.locator('.pnVerdict').count()
     print('Old report',page.text_content('.pnVerdict'))
     page.click('.pnVerdict')

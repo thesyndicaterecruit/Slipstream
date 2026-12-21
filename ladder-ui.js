@@ -4,7 +4,6 @@
     const colours={kart:'#51edab',f3:'#ffb84d',f2:'#73cdff',f1:'#ff4963'};
     const short=id=>id==='kart'?'OK':id.toUpperCase();
     const schedule=id=>steps[id].rounds.length+({kart:' finals',f3:' race weekends',f2:' race weekends',f1:' Grands Prix'})[id];
-    const trackLabel=i=>JR?(Math.floor(i/2)+1)+' · '+(i%2?'Feature':'Sprint'):String(i+1);
     const carArt=id=>{
       const kart=id==='kart',rear=id==='f1'?39:47,front=id==='f3'?164:175;
       const tyre=(x,r)=>`<g transform="translate(${x} ${62-r})">
@@ -97,46 +96,6 @@
             <strong>${label} ›</strong></button>`;
         }).join('')}</div>`;
     }
-    function hub(){
-      const c=career,done=car.done(c),r=car.progress(c),team=teamById(c.team);
-      const t=!done&&trackInfo(car.trackOf(c)),format=car.format(c),feature=format==='feature';
-      const round=JR?Math.floor(c.round/2)+1:c.round+1, label=KART?'Final':feature?'Feature':'Sprint';
-      const year=2026+c.season;
-      $('cEyebrow').textContent=year+'  /  '+SNAME+'  /  '+c.name;
-      $('cTitle').textContent=done?'Season review':'Round '+round+' of '+steps[SER.id].rounds.length+'  /  '+label;
-      $('cSub').textContent=team.name+'  /  Age '+c.driver.age+'  /  '+c.driver.overall+' OVR';
-      const brief=KART?'One-shot qualifying and a rolling start. No pit stops.':feature?
-        'Your qualifying lap puts you P'+(c.featureGrid.indexOf(-1)+1)+'. '+(SER.mandatory?'Use two compounds and make a pit stop.':'No mandatory stop.'):
-        'Qualify once for both races. The top '+SER.reverse+' start in reverse order for the sprint.';
-      const winner=done&&car.standings(c)[0];
-      $('cBody').innerHTML=`<div class="rack cpLeft" style="--tier:${colours[SER.id]}">
-        <div class="cpTeam">${LIVERIES.crest(team.id)}<div><b>${esc(team.name)}</b><small>${esc(c.name)} · #${c.driver.num}</small></div>${carArt(SER.id)}</div>
-        ${done?`<b>Season ${c.season} · ${SNAME}</b><h3>${r.rank===1?'Champion':'Finished P'+r.rank}</h3>
-          <p>${c.driver.pts} points · ${r.rank===1?'You won the title.':esc(winner.name)+' won the title.'}</p>
-          <button class="pri" id="cpOffers">Review seats for ${year+1}</button>`:
-        `<b>Next race · ${label}</b><h3>${esc(t.name)}</h3>
-          <p>${esc(t.country)} · ${car.laps(c)} laps · ${SIM.DRIVERS.length} drivers</p><p>${brief}</p>
-          <button class="pri" id="cRace">${feature?'Plan feature race':'Qualify at '+esc(t.name)}</button>`}
-        ${newsroom.entry()}${historyBook.entry()}
-        <b>Season calendar</b><div class="tableScroll"><table class="cTable"><tr><th>Event</th><th>Circuit</th><th class="n">Pos</th><th class="n">Pts</th></tr>
-        ${CAL.map((id,i)=>{
-          const e=c.results[i],me=e?.rows.find(x=>x.player);
-          return `<tr class="${i===c.round?'next':''}"><td>${trackLabel(i)}</td>
-            <td>${e?`<button class="cLink" data-round="${i}">${esc(trackInfo(id).name)}</button>`:esc(trackInfo(id).name)}</td>
-            <td class="n">${me?me.out?'DNF':'P'+me.pos:'–'}</td><td class="n">${me?me.points:'–'}</td></tr>`;
-        }).join('')}</table></div>
-        <details><summary>Team-mate comparison</summary>${mateCard()}${SEATS===3?mateCard(1):''}</details>
-        <div class="cBtns"><button id="cQuit" class="cSecondary">Abandon career</button></div>
-        </div><div class="rack" id="cRight"></div>`;
-      renderStandings();
-      $('cBody').querySelector('tr.next')?.scrollIntoView({block:'nearest'});
-      if(!done)$('cRace').onclick=raceCareerRound;
-      else $('cpOffers').onclick=()=>{
-        cView='path';renderStandings();
-        $('cRight').querySelector('[data-contract]')?.focus();
-      };
-      $('cQuit').onclick=abandonCareer;
-    }
     $('cBody').addEventListener('click',e=>{
       const key=e.target.closest('[data-contract]')?.dataset.contract;
       if(!key||!career||!NOF1)return;
@@ -150,5 +109,5 @@
       if(next.series!==SER.id){switchCareer(next.series);return;}
       career=next;cView='path';cRound=-1;renderCareer();badge();focusChoice($('cRace'));
     });
-    return {picker,short,schedule,panel,hub,carArt};
+    return {picker,short,schedule,panel,carArt};
   })();

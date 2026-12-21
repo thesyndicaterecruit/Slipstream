@@ -134,11 +134,9 @@
         <p class="rdInfo">${name(id)} reserved ${money(t.winter)} for the next car. Unused development funds can help winter research. New suppliers carry integration risk.</p>
         <p class="rdInfo">The 2027–30 engine calendar reflects published rules and announced plans. The freeze timing is compressed. V8 performance, supply limits, future chassis rules and factory projects are game assumptions.</p>`;
     }
-    function entry() {
-      const d=career.market.dev, t=d.teams[career.team], mine=!career.market.reserve;
-      const note=mine&&t?d.log.find(e=>e.year===d.year&&e.at===d.round+1&&(e.id===t.id||e.id===t.pu)):null;
-      const desc=note?note.name+' · '+note.status:mine&&t&&t.queue.length?'R'+t.queue[0].due+' · '+t.queue[0].name:D.rules(d.year).era;
-      return `<button id="rdOpen"><b>Car development</b><span>${esc(desc)} &nbsp; ›</span></button>`;
+    function open(start='car'){
+      id=career.team;tab=start;annual=false;all=false;draw();
+      focusChoice(document.querySelector('.mkNav [data-rd][aria-pressed=true]'));
     }
     function draw() {
       const d=career.market.dev, body=$('cBody'),rows=D.table(d),t=d.teams[id];
@@ -154,11 +152,10 @@
     }
     function back() {
       if(!tab)return false;
-      renderCareer();focusChoice($('rdOpen'));return true;
+      careerUI.restore('rdOpen');return true;
     }
     $('cBody').addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!career||NOF1)return;
-      if(b.id==='rdOpen'){id=career.team;tab='car';annual=false;all=false;draw();focusChoice(document.querySelector('[data-rd=car]'));return;}
       if(!tab)return;
       if(b.id==='rdBack'){back();return;}
       const data=b.dataset;
@@ -185,5 +182,5 @@
         }
       }
     });
-    return {entry,back,reset(){tab='';$('cBody').classList.remove('rdPage');}};
+    return {open,back,reset(){tab='';$('cBody').classList.remove('rdPage');}};
   })();
