@@ -11,7 +11,7 @@
     const last=p=>p.name.split(' ').slice(1).join(' ');
     const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
       tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
-      aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability'};
+      aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability',wet:'Wet pace'};
     const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.org||t.id)?css(t.acc):css(t.col);
     const getDriver=id=>people.find(p=>p.id===id);
     const tabs=[...$('driverTabs').children];
@@ -81,8 +81,9 @@
     function attributes() {
       const p=selected;
       const attr=key=>{
-        const v=p[key], diff=v-compare[key];
-        return `<div class="dSkill"><span>${labels[key]}</span><i><s style="width:${v}%"></s><u style="left:${compare[key]}%"></u></i>
+        const value=d=>key==='wet'?SIM.weather.talent(d):d[key];
+        const v=value(p), diff=v-value(compare);
+        return `<div class="dSkill"><span>${labels[key]}</span><i><s style="width:${v}%"></s><u style="left:${value(compare)}%"></u></i>
           <strong>${v}</strong><b style="color:${diff===0?'var(--dim)':diff>0?'var(--grn)':'#ff8b94'}">${diff>0?'+':''}${diff}</b></div>`;
       };
       return `<div class="dControls"><b>Attributes</b>

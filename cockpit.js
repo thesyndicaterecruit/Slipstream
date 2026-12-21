@@ -318,6 +318,10 @@
           g.restore();
         }
         g.fillStyle='#81a5cb26';g.fillRect(0,0,256,64);
+        if(c.water>.04){
+          g.globalAlpha=.44*c.water;g.fillStyle=NIGHT?'#233147':'#899cae';g.fillRect(0,0,256,64);
+          g.globalAlpha=1;
+        }
         g.fillStyle='#ffffff3d';g.fillRect(0,0,256,2);g.restore();
       }
       map.needsUpdate=true;

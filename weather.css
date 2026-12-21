@@ -1,0 +1,70 @@
+/* Forecast, pit wall and water levels. Keep the centre of the windscreen clear. */
+#sWeather{min-height:clamp(32px,4.8vh,48px);border:1px solid #ffffff28;background:#26344c;color:#f0f6ff;padding:0 10px;width:100%;font:inherit;cursor:pointer}
+#session .rack{justify-content:safe space-evenly;gap:clamp(6px,1.2vh,13px)}
+.crWeather{display:block;color:#a3ddff;font-weight:650}
+#strategy{width:min(830px,96vw)}
+#wxDesk{margin:0 0 15px;background:linear-gradient(108deg,#192c43,#142236);border:1px solid #9ed2ff24;border-radius:7px;overflow:hidden}
+.wxLead,.wxLegend{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#bfd1e6;font:600 12px var(--body)}
+.wxLead b{color:#e7f4ff;text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+.wxLead span,.wxLegend span:last-child{margin-left:auto}
+.wxTiles{display:flex;padding:13px 0;border-block:1px solid #b4d5ff18;background:#00000021}
+.wxTile{display:flex;align-items:center;gap:10px;flex:1;padding:0 14px}
+.wxTile+.wxTile{border-left:1px solid #ffffff1a}
+.wxTile svg{color:var(--sky);width:33px;height:33px;flex:none}
+.wxTile div{display:grid;gap:4px}
+#strategy .wxTile small{font:700 10px var(--type);color:#90adc9;letter-spacing:.09em}
+.wxTile b{font:700 14px var(--type)}
+.wxTile span{font:500 12px var(--body);color:#bbcee2}
+.wxLegend b{font-size:11px;color:#99d7ff}
+#strategy .stint{grid-template-columns:1.15fr repeat(5,1fr);gap:5px}
+#strategy .stint button{gap:6px;padding:8px 6px}
+#strategy .stint button span small{font-size:11px;color:#c8d4e6}
+#strategy .stint label{gap:4px}
+#strategy .stint button:focus-visible{outline:2px solid white}
+#wxHud{background:linear-gradient(105deg,#173450ee,#14283dee);padding:.65em .9em;border-top:1px solid #a6cbf12b;font:600 .88em var(--body)}
+#wxHud>div:first-child,#wxSectors{display:flex;justify-content:space-between;gap:.34em}
+#wxFilm{color:#94dcff}
+#wxSectors{margin:.55em 0 .4em}
+#wxSectors i{font:700 .86em/1.7 var(--type);background:#0b1929c9;flex:1;text-align:center;color:#e7f3ff;white-space:nowrap}
+#wxSectors i:after{display:block;content:"";height:2px;background:linear-gradient(90deg,#58c8ff var(--water),#435365 var(--water))}
+#wxNext{color:#c3d9f2}
+#wxAdvice:not(:empty){margin-top:.35em;color:#ffda75;font-weight:700}
+#wxHud.wxDanger{background:#872539}
+#wxHud.wxDanger #wxAdvice{color:white}
+@media(max-width:760px){
+  .wxTile{padding:0 8px;gap:6px}
+  .wxTile svg{width:22px;height:22px}
+  .wxTile b{font-size:12px}
+  .wxTile span{font-size:11px}
+  #strategy .stint button{flex-direction:column;text-align:center;padding-inline:0;gap:4px}
+  #strategy .stint label{flex-direction:column}
+}
+@media(max-width:580px){
+  .wxLead,.wxLegend{font-size:11px;gap:6px;padding:9px 7px;flex-wrap:wrap}
+  .wxLegend b{font-size:10px}
+  .wxLegend span:last-child{margin-left:0}
+  .wxLead b{letter-spacing:.05em;font-size:10px}
+  .wxTiles{padding:8px 0}
+  .wxTile{flex-direction:column;text-align:center;padding:0 3px;gap:5px}
+  .wxTile b{font-size:11px}
+  .wxTile span{font-size:10px}
+  #strategy .stint{gap:3px}
+  #strategy .stint label{font-size:10px}
+  #strategy .stint button span small{display:none}
+  #strategy .stint button{font-size:10px}
+  #strategy .stint i{width:22px;height:22px;font-size:12px}
+  #strategy .stint select{padding:0 2px}
+  #strategy footer{font-size:11px}
+  #strategy #planTrack{font-size:10px;letter-spacing:.04em}
+  .crCopy>span .crWeather{font-size:11px}
+}
+@media(max-height:540px){
+  #sWeather{min-height:24px}
+  #session .rack{gap:6px}
+  #wxHud{padding:.4em .7em}
+  #wxSectors{margin:.2em 0}
+}
+@media(max-height:410px){
+  #wxSectors{display:none}
+  #timing:has(#wxHud:not([hidden])) .r:not(:first-child):not(#tPen,#tWarn){display:none}
+}

@@ -7,12 +7,13 @@
   const fmt = t => { if (!(t > 0)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 
   // ---------- settings ----------
-  const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, fps: 60, sound: true, vol: 80 };
+  const S = { weather:'dynamic', series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, fps: 60, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
   // ---------- series: the simulation was built for F1, F2 or F3 before this script ran (see shell.html) ----------
   // JR: a junior spec series (F2 or F3): no hybrid, DRS, Sprint and Feature races. KART: karting (no pits, rolling start). NOF1: no hybrid.
   const SER = SIM.SERIES, KART = SER.id === 'kart', JR = SER.id === 'f2' || SER.id === 'f3', NOF1 = SER.id !== 'f1', SNAME = { f1: 'Formula 1', f2: 'Formula 2', f3: 'Formula 3', kart: 'Karting' }[SER.id], SEATS = SIM.SEATS, RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
   S.series = SER.id;
+  if(!SIM.weather.modes.includes(S.weather))S.weather='dynamic';
   // each series remembers its own team and seat
   if (S['team_' + SER.id]) { S.team = S['team_' + SER.id]; S.seat = S['seat_' + SER.id] ?? S.seat; }
   if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = NOF1 ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
@@ -321,7 +322,11 @@
   }
   pavement.setAttribute('roadCoord', new THREE.Float32BufferAttribute(surface,4));
   const asphalt = std({map:asphaltMap,normalMap:asphaltNrm,normalScale:new THREE.Vector2(.24,.24),roughness:.83,envMapIntensity:.46});
+  /*RAIN_FX*/
   asphalt.onBeforeCompile = sh => {
+    sh.uniforms.wetSurface={value:rainFX.film};
+    sh.uniforms.lapLength={value:T.len};
+    sh.uniforms.wetSky=rainFX.sky;
     sh.uniforms.wear = {value:macroT};
     sh.uniforms.trackWidth = {value:W};
     sh.uniforms.flood = {value:NIGHT ? 1 : TH.lamps ? .45 : 0};
@@ -330,7 +335,9 @@
       .replace('#include <begin_vertex>','#include <begin_vertex>\nribbon=roadCoord;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`
       #include <common>
-      uniform sampler2D wear;
+      uniform sampler2D wear, wetSurface;
+      uniform float lapLength;
+      uniform vec3 wetSky;
       uniform float trackWidth, flood, interval;
       varying vec4 ribbon;`)
       .replace('#include <map_fragment>',`
@@ -348,10 +355,26 @@
         diffuseColor.rgb*=vec3(.89,.94,1.)*max(.45,1.04+m.x*1.6+grooves*2.5-.16*seam);
         diffuseColor.rgb*=1.-polish*(.28+.28*ribbon.z);
         diffuseColor.rgb*=.86+.14*smoothstep(-.4,.9,edge);
-        diffuseColor.rgb+=pool*vec3(.048,.056,.068);`)
+        diffuseColor.rgb+=pool*vec3(.048,.056,.068);
+        vec3 water=texture2D(wetSurface,vec2(z/lapLength+.5/256.,.5)).rgb;
+        float verge=smoothstep(.5,4.1,abs(x-ribbon.y+grooves*2.));
+        float depth=mix(water.r,water.g,verge);
+        float patches=smoothstep(.035,.8,depth+depth*(m.x*4.+grooves*2.));
+        float gloss=min(1.,patches+.32*smoothstep(.0,.22,depth));
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.41,.46,.52),gloss);`)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=clamp(.87-.18*polish+grooves-.13*pool,.46,.96);`);
+        roughnessFactor=mix(clamp(.87-.18*polish+grooves-.13*pool,.46,.96),.195+m.y*.36+.105*water.b,gloss);`)
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        normal=normalize(mix(normal,geometryNormal,.77*gloss));`)
+      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`
+        float grazing=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
+        float ripple=clamp(.42+grooves*1.7+m.y*.95,.22,.78);
+        outgoingLight=mix(outgoingLight,wetSky*ripple,gloss*(.09+.62*grazing));
+        float lamps=pow(max(0.,power),6.)*smoothstep(.46,.94,abs(x)/trackWidth);
+        outgoingLight+=gloss*flood*lamps*vec3(.29,.32,.39)*(.6+m.x+2.*grooves);
+        gl_FragColor = vec4(outgoingLight,diffuseColor.a);`);
   };
   add(pavement,asphalt);
   const decal = o => std({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,...o});
@@ -2082,7 +2105,7 @@
     if (!R) return;
     updateView();
     updateSC(R);
-    const now = performance.now(), blink = (now % 250) < 125;
+    const now = performance.now(), blink = R.weather?.restricted ? R.clock%.41<.27 : (now % 250)<125;
     const lodK=S.gfxAuto?lodScale[perf.level]:1, range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov)*(KART?.6:1)*lodK;
     let warm = null, closest = (range * 1.75) ** 2;
     for (const c of R.cars) {
@@ -2132,7 +2155,10 @@
       const rubber = c.pit?.compound || 'S';
       if (m.rubber !== rubber) {
         m.rubber=rubber;
-        for (const w of m.wheels) w.children[1].material=sidewalls[rubber];
+        for (const w of m.wheels) {
+          w.children[1].material=sidewalls[rubber];
+          w.children[0].material=rainFX.tread(rubber);
+        }
       }
       m.b.rotation.z = clamp(c.ay * 0.003, -0.03, 0.03); m.b.rotation.x = clamp(-c.ax * 0.002, -0.025, 0.025);
       for (let k = 0; k < 4; k++) {
@@ -2148,7 +2174,7 @@
         if (key === 'rw') { p.rotation.z = d * 0.14; p.rotation.x = -d * 0.22; }
         else { const sg = key === 'fwL' ? 1 : -1; p.rotation.x = d * 0.3; p.rotation.z = -sg * d * 0.18; p.position.y = 0.11 - d * 0.05; }
       }
-      const flash=c.u>35 && (c.in.brk>.05 || c.in.thr<.1 || c.ers.clip) && blink;
+      const flash=blink&&(c.water>.1 || c.u>35&&(c.in.brk>.05 || c.in.thr<.1 || c.ers.clip));
       m.flare.visible=flash;
       m.lightM.color.setHex(flash ? 0xff3929 : NIGHT ? 0xf71810 : 0x9c0910);
     }
@@ -2382,7 +2408,7 @@
       for (let k = 0; k < 4; k++) {
         if (c.dmg.off[k]) { if (c.scrape[k]) { const [x, z] = WPOS[k]; emit(c.x + sh * z + ch * x, 0.08 + T.y[c.idx], c.z + ch * z - sh * x, c.vx, c.vz, 3); } continue; }
         const [x, z] = WPOS[k], wx = c.x + sh * z + ch * x, wz = c.z + ch * z - sh * x;
-        if (c.sl[k] > 1.35 && sp > 2 && c.surf < 2 && Math.random() < budget * Math.min(1, (c.sl[k] - 1.35) * 1.2)) smoke.spawn(wx, 0.25 + T.y[c.idx], wz, c.vx * 0.25, c.vz * 0.25, 0.9);
+        if (!(c.water>.08) && c.sl[k] > 1.35 && sp > 2 && c.surf < 2 && Math.random() < budget * Math.min(1, (c.sl[k] - 1.35) * 1.2)) smoke.spawn(wx, 0.25 + T.y[c.idx], wz, c.vx * 0.25, c.vz * 0.25, 0.9);
         if (c.surf >= 2 && k >= 2 && sp > 4 && Math.random() < budget * 0.9) dust.spawn(wx, 0.3, wz, c.vx * 0.2, c.vz * 0.2, 1.2);
       }
       if (sp > 68 && c.surf === 1 && Math.random() < 0.5) emit(c.x - sh * 1.6, 0.05 + T.y[c.idx], c.z - ch * 1.6, c.vx * 0.7, c.vz * 0.7, 4);
@@ -2440,7 +2466,7 @@
       lineFrom = k0; lineMesh.instanceMatrix.needsUpdate = segP.needsUpdate = true;
     }
     for (let q = 0; q < span; q++) {
-      const k = (k0 + q) % NS, tgt = VP[k * SEG] * 0.97 * Math.sqrt(pc.pit?.grip || 1), over = u - tgt;
+      const k = (k0 + q) % NS, tgt = pc.wetMap ? .97*Math.min(VP[k*SEG],pc.wetMap[k*SEG]||Infinity) : VP[k * SEG] * .97 * Math.sqrt(pc.pit?.grip || 1), over = u - tgt;
       // green when you can push, blending through yellow to red as you get faster than the corner allows
       if (over < -6) lc.copy(GO); else if (over < 0) lc.copy(GO).lerp(EASE, (over + 6) / 6); else lc.copy(EASE).lerp(BRAKE, Math.min(1, over / 2.5));
       lineMesh.setColorAt(q, lc);
@@ -2729,6 +2755,7 @@
       P.sq = gain(0, dry); P.sq1 = filt('bandpass', 1300, 7, P.sq); P.sq2 = filt('bandpass', 2500, 9, P.sq); noise(P.sq1); noise(P.sq2);
       P.kerb = gain(0, dry); P.kerbO = osc('square', 60, filt('lowpass', 380, 0.7, P.kerb));
       P.grav = gain(0, dry); noise(filt('highpass', 1400, 0.7, P.grav)); P.grass = gain(0, dry); noise(filt('lowpass', 450, 0.7, P.grass));
+      P.rain=gain(0,dry);P.rainLp=filt('lowpass',2200,.6,P.rain);noise(P.rainLp);
       P.wind = gain(0, dry); P.windLp = filt('lowpass', 400, 0.5, P.wind); noise(P.windLp);
       P.scr = gain(0, dry); noise(filt('bandpass', 2900, 3, P.scr));
       // crowd: two broad bands of noise, louder near the grandstands and when they cheer
@@ -2750,7 +2777,7 @@
       // Fade the engine bus while retaining the menu click sounds.
       set(pv.out.gain, 0); set(crowd.gain, 0);
       for (const v of ai) { v.car = null; set(v.out.gain, 0); }
-      for (const key of ['sq','kerb','grav','grass','wind','scr']) set(P[key].gain, 0);
+      for (const key of ['sq','kerb','grav','grass','wind','rain','scr']) set(P[key].gain, 0);
     };
     A.init = (menu) => {
       if (!A.on) return;
@@ -2793,7 +2820,7 @@
       // crowd near the grandstands, swelling when they cheer
       let near2 = 0; for (const p of stands) { near2 = Math.max(near2, clamp(1 - Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z) / 260, 0, 1)); }
       cheer = Math.max(0, cheer - dt * 0.25); set(crowd.gain, (0.025 + cheer * 0.12) * near2 + cheer * 0.03, 0.2);
-      if (!pc) { for (const k of ['turbo', 'ers', 'sq', 'kerb', 'grav', 'grass', 'wind', 'scr']) set(P[k].gain, 0, 0.05); set(pv.out.gain, 0, 0.05); return; }
+      if (!pc) { for (const k of ['turbo', 'ers', 'sq', 'kerb', 'grav', 'grass', 'wind', 'rain', 'scr']) set(P[k].gain, 0, 0.05); set(pv.out.gain, 0, 0.05); return; }
       // the player's car
       const sp = Math.abs(pc.u), th = pc.out ? 0 : pc.ai ? pc.in.thr : (pc.gear === -1 && pc.auto ? pc.in.brk : pc.in.thr), onboard = camMode === 1 || camMode === 2;
       const d = place(pv.pan, pc.x, 0.6, pc.z);
@@ -2811,6 +2838,9 @@
       set(P.sq.gain, sq, 0.03); set(P.sq1.frequency, 1100 + slip * 180 + (pc.lockF ? 500 : 0), 0.05); set(P.sq2.frequency, 2300 + slip * 260, 0.05);
       set(P.kerb.gain, pc.surf === 1 && sp > 4 ? 0.2 : 0, 0.02); set(P.kerbO.frequency, clamp(sp * 2.2, 25, 160), 0.02);
       set(P.grav.gain, pc.surf === 3 && sp > 2 ? 0.08 + Math.random() * 0.1 : 0, 0.02); set(P.grass.gain, pc.surf === 2 && sp > 2 ? Math.min(0.18, sp * 0.004) : 0, 0.05);
+      const hiss=(pc.water||0)*clamp(sp/65,0,1);
+      set(P.rain.gain,(.044*(pc.rain||0)+.095*hiss)*(onboard?1:.72),.15);
+      set(P.rainLp.frequency,1850+1700*hiss,.1);
       set(P.wind.gain, Math.min(onboard ? 0.22 : 0.12, sp * sp * (onboard ? 0.000035 : 0.00002)), 0.1); set(P.windLp.frequency, 250 + sp * 14, 0.1);
       set(P.scr.gain, pc.scrape.some(Boolean) ? 0.12 + Math.random() * 0.1 : 0, 0.02);
       if (pc.sm !== lastSm) { burst(0.05, 'bandpass', pc.sm ? 2600 : 1800, 2, 0.22); lastSm = pc.sm; }
@@ -2870,6 +2900,7 @@
   }
   function drawMap(R) {
     mg.clearRect(0, 0, 360, 360); mg.drawImage(mapBase, 0, 0);
+    weatherUI.map(R.weather);
     if (R.mode==='osq' && ghost?.visible) {
       const [x,y]=mapF(ghost.position.x,ghost.position.z);
       mg.fillStyle='#77e1ff'; mg.beginPath(); mg.arc(x,y,8,0,7); mg.fill();
@@ -3697,7 +3728,7 @@
       '<div class="cHead"><span>Rating</span><span></span><span>Now</span><span>Last race</span><span>Season</span></div>' + statRows(D, last ? last.rate.d : {}, base) +
       '<div class="cCols"><div><b>Form</b><div class="cForm5">' + (form.length ? form.map(s => '<i class="' + (s >= 0 ? 'up' : 'down') + '" style="--h:' + Math.min(100, 12 + Math.abs(s) * 22).toFixed(0) + '%" title="' + signed(s, 2) + '"></i>').join('') : '<p class="cNote">Shows after your first race.</p>') + '</div>' +
       (last ? '<b>Last race  /  ' + esc(trackInfo(last.track).name) + '</b><ul class="cNotes">' + (last.rate.notes.length ? last.rate.notes : ['A quiet race']).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</div>' +
-      '<div><b>Personality</b><div class="cTraits">' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
+      '<div><b>Personality</b><div class="cTraits"><span>Wet pace<b>' + SIM.weather.talent(D) + '</b></span>' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
       '<b>Programme</b><p>' + esc(D.academy) + '</p></div></div></div>';
   }
   /*MARKET_UI*/
@@ -3859,6 +3890,7 @@
     document.querySelector('input[name=team][value="'+teams[(i+step+teams.length)%teams.length].id+'"]').click();
   };
   function boot2() { const d = document.createElement('div'); d.id = 'boot'; const t = SIM.TRACKS.find(x => x.id === S.track); d.innerHTML = `<div class="ld"><b>Slip<em>stream</em></b><span>Loading ${t ? t.name : ''}</span><i><s style="width:5%"></s></i></div>`; document.body.appendChild(d); }
+  /*WEATHER_UI*/
   // ---------- Strategy desk and live pit wall ----------
   const pitMenu=$('strategy'), pitActions=['box','tyre','wing'];
   const pitLabels={box:'Call or cancel',tyre:'Next tyres',wing:'Front wing'};
@@ -3926,7 +3958,7 @@
   pitMenu.onclose=()=>{binding=null;keys.clear();};
   const isRace=()=>S.mode==='race';
   // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule; F3 has no such rule)
-  const featureRule=()=>SER.mandatory&&isRace()&&eventFormat()==='feature'&&LAPS()>=2;
+  const featureRule=()=>SER.mandatory&&!weatherUI.declared&&isRace()&&eventFormat()==='feature'&&LAPS()>=2;
   const planTyres=p=>new Set([p.start,...p.stops.map(x=>x.compound)]).size;
   function featureFix(p){
     if(!featureRule())return p;
@@ -3941,10 +3973,15 @@
   function openPlan(){
     if (KART) { pitMenu.close?.(); startRace(); return; }   // no strategy in karting: one set of slicks, no pit lane
     const track=SIM.TRACKS.find(t=>t.id===S.track);
-    draftPlan=featureFix(SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS()));
+    const choice=weatherUI.desk();
+    const old=S.planLaps===LAPS()&&S.strategy;
+    const dryPlan=old&&!SIM.weather.wet(old.start)&&!old.stops?.some(s=>SIM.weather.wet(s.compound));
+    draftPlan=featureFix(SIM.cleanPlan(dryPlan?old:SIM.strategy(LAPS()),LAPS()));
     const previous=SIM.cleanPlan(S.strategy,LAPS());
     draftPlan.wing=previous.wing;draftPlan.assist=previous.assist;
     if(!isRace()){draftPlan.start=Object.hasOwn(SIM.COMPOUNDS,S.practiceTyre)?S.practiceTyre:'S';draftPlan.stops=[];}
+    if(SIM.weather.wet(choice)){draftPlan.start=choice;draftPlan.stops=[];}
+    else if(!isRace()&&SIM.weather.wet(draftPlan.start))draftPlan.start='S';
     $('planTitle').textContent=JR && careerRace?(eventFormat()==='sprint'?'Sprint strategy':'Feature strategy'):isRace()?'Race strategy':'Practice setup';
     const start=qualifying?.position;
     const gridPos=raceGridSlot(start);
@@ -3994,6 +4031,8 @@
     const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
     $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
     $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    const advice=weatherUI.advice(tyres[0]);
+    if(advice&&!illegal){$('planNote').textContent=advice;$('planNote').classList.toggle('warn',advice.includes('risk')||advice.includes('overheat')||advice.includes('too deep'));}
     const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};
     $('planHelp').textContent=(draftPlan.assist?'Auto turn-in for scheduled or called stops. ':'Reach the pit-side edge by the yellow BOX line for guided service. ')+wing[draftPlan.wing];
     if(stops.length)$('planHelp').textContent+=JR?' Allow 3–4s for a tyre change, plus lane travel.':' Allow 2–3s for a clean tyre change, plus lane travel.';
@@ -4085,7 +4124,7 @@
   if (NOF1) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = KART ? 'Front fairing' : 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
-    return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:LAPS(), diff:S.diff/100,
+    return {...weatherUI.config(),team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, format:JR?eventFormat():undefined, seed:1+Math.floor(Math.random()*1000000),
       designs:careerRace&&career?SIM.career.development.specs(career):undefined,
@@ -4129,7 +4168,8 @@
     const q = qualifying = {options:sessionOptions(), visible:S.qualifying==='ghost'};
     const {opp} = q.options;
     $('qVenue').textContent = T.name+'   /   '+diffName(S.diff)+' '+S.diff+'%';
-    $('qBrief').textContent = 'Five lights. One standing lap on softs. Your time starts at lights out. '+
+    const wx=SIM.weather, qw=wx.init(q.options,true), qt=wx.compound(qw.mean*.82+qw.max*.18);
+    $('qBrief').textContent = wx.label(qw.intensity)+' · One standing lap on '+SIM.COMPOUNDS[qt].name.toLowerCase()+' tyres. Your time starts at lights out. '+
       (q.visible ? 'Chase the fastest AI ghost.' : 'You have the track to yourself.');
     $('qCancel').textContent = careerRace ? 'Back to career' : 'Back to setup';
     $('qProgress').max = opp; $('qProgress').value = 0;
@@ -4229,7 +4269,7 @@
     $('qDriver').textContent=lead?.name || 'No time set';
     $('qDriver').style.borderColor=team?css(team.col):'var(--dim)';
     $('qTime').textContent=lead?fmt(lead.time):'–';
-    $('qStatus').textContent=ghostLabel()+'   ·   Soft tyres   ·   1 lap';
+    $('qStatus').textContent=ghostLabel()+'   ·   '+SIM.COMPOUNDS[race.player.pit.compound].name+' tyres   ·   1 lap';
     $('hint').textContent=(lead ? keyText(towerKey)+' Ghost   ·   ' : '')+'C Camera   ·   L Line   ·   Esc Pause';
   }
   function qualifyingEvent(R,e) {
@@ -4284,7 +4324,8 @@
     save(); clearInterval(resTimer);
     resultsFinal = false; resetSample(2); hudT = ersT = 0; meterTime = longest = meterFrames = 0; redraw = true;
     pitTimer=0;
-    const strategy=S.mode==='race'?featureFix(SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS())):
+    weatherUI.reset();
+    const strategy=KART?undefined:S.mode==='race'?SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS()):
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
@@ -4301,7 +4342,7 @@
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
-    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of slicks, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
+    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of tyres, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
     finishCareerRound();
@@ -4472,7 +4513,12 @@
   $('sMouse').value = S.mouseR; $('vMouse').textContent = S.mouseR + '%'; $('sMouse').oninput = e => { S.mouseR = +e.target.value; $('vMouse').textContent = S.mouseR + '%'; save(); };
   $('sDiff').value = S.diff; $('sDiff').oninput = e => { S.diff = +e.target.value; showText($('vDiff'), diffName(S.diff)+' '+S.diff+'%'); };
   for (const [id, k] of [['aAuto', 'auto'], ['aAbs', 'abs'], ['aTc', 'tc'], ['aSteer', 'steer'], ['aLine', 'line']]) { $(id).checked = !!S[k]; $(id).onchange = e => { S[k] = e.target.checked; }; }
-  $('go').onclick = () => isRace() && S.qualifying!=='off' ? beginQualifying() : openPlan();
+  $('sWeather').value=S.weather;
+  $('sWeather').onchange=e=>{S.weather=e.target.value;save();};
+  $('go').onclick = () => {
+    S.weatherSeed=Math.floor(Math.random()*4294967296);
+    if(isRace()&&S.qualifying!=='off')beginQualifying();else openPlan();
+  };
   document.querySelectorAll('button, .seg span, .chk label, .teams .tt, .rounds .rd').forEach(b => b.addEventListener('click', () => AU.click()));
   $('trkLen').textContent = (T.len / 1000).toFixed(2); $('trkName').textContent = T.name;
   syncMenu();
@@ -4533,13 +4579,14 @@
     if (!R) return;
     if (race) { updateCamera(race.player, dt, camMode);
       if (!race.playerDone || $('results').classList.contains('hidden')) {
-        updateLine(race.player); hud(dt); pitHud(race.player,dt);
+        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race);
       } else lineMesh.visible = false;
       AU.update(race, race.player, dt, camMode);
     }
 
     else { const lead = SIM.standings(attract)[0]; updateCamera(lead, dt, 3); AU.update(attract, null, dt, 3); }
     updateMeshes(R, dt);
+    rainFX.update(R,paused||resumeT>0?0:dt);
     if (R.mode==='osq') updateGhost(R);
     updateCrews(R);
     if(flagMat.userData.shader && !noMotion.matches)flagMat.userData.shader.uniforms.breeze.value+=dt*5;

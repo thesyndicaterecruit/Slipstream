@@ -231,14 +231,17 @@
       const label=preview>=0?'Circuit preview':reserve?'Reserve duties':KART?'Final':JR?feature?'Feature race':'Sprint race':'Next race';
       const tip=preview>=0?(JR?(feature?'Feature · ':'Sprint · '):'')+(t.kind||t.place):
         reserve?'Test while the rest of the grid races.':KART?'One-shot qualifying · Rolling start · No stops':
-        feature?'Starting P'+(C.featureGrid.indexOf(-1)+1)+' · '+(SER.mandatory?'Pit stop and two compounds required':'No mandatory stop'):
+        feature?'Starting P'+(C.featureGrid.indexOf(-1)+1)+' · '+(SER.mandatory?'Two compounds in a dry race':'No mandatory stop'):
         JR?'One lap sets both grids · Top '+SER.reverse+' reversed for the sprint':'One-shot qualifying, then race strategy';
       const laps=car.laps({round:i,laps:C.laps});
+      const wx=SIM.weather;
+      const outlook=wx.init(wx.event(C,id,laps)),later=wx.forecast(outlook,outlook.duration*.56);
+      const report=wx.label(outlook.intensity)+' start · '+later.chance+'% rain risk later';
       stage.innerHTML=`<div class="crPoster">${careerArt.scene(id)}${careerArt.map(id)}
         <div class="crCopy"><div class="crKicker"><i></i>${label}<span>Round ${pad(round(i))} / ${pad(round(CAL.length-1))}</span></div>
         <h3 class="${t.name.length>13?'crLong':t.name.length>9?'crMedium':''}">${esc(t.name)}</h3>
         <p>${esc(t.country)} <i></i> ${(t.len/1000).toFixed(2)} km <i></i> ${laps} ${laps===1?'lap':'laps'}</p>
-        <span>${esc(tip)}</span>
+        <span>${preview<0&&!reserve?'<b class="crWeather">'+report+'</b>':''}${esc(tip)}</span>
         <div class="crActions">${preview>=0?action('crReturn','Back to next race'):
           action('cRace',reserve?'Test &amp; simulate':feature?'Plan feature race':'Start qualifying')}
           ${reserve&&preview<0&&!C.market.offers.length?'<button id="mkSim">Skip to offer or season end</button>':''}</div>

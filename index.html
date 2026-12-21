@@ -2092,6 +2092,77 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
 }
 
 
+/* Forecast, pit wall and water levels. Keep the centre of the windscreen clear. */
+#sWeather{min-height:clamp(32px,4.8vh,48px);border:1px solid #ffffff28;background:#26344c;color:#f0f6ff;padding:0 10px;width:100%;font:inherit;cursor:pointer}
+#session .rack{justify-content:safe space-evenly;gap:clamp(6px,1.2vh,13px)}
+.crWeather{display:block;color:#a3ddff;font-weight:650}
+#strategy{width:min(830px,96vw)}
+#wxDesk{margin:0 0 15px;background:linear-gradient(108deg,#192c43,#142236);border:1px solid #9ed2ff24;border-radius:7px;overflow:hidden}
+.wxLead,.wxLegend{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#bfd1e6;font:600 12px var(--body)}
+.wxLead b{color:#e7f4ff;text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+.wxLead span,.wxLegend span:last-child{margin-left:auto}
+.wxTiles{display:flex;padding:13px 0;border-block:1px solid #b4d5ff18;background:#00000021}
+.wxTile{display:flex;align-items:center;gap:10px;flex:1;padding:0 14px}
+.wxTile+.wxTile{border-left:1px solid #ffffff1a}
+.wxTile svg{color:var(--sky);width:33px;height:33px;flex:none}
+.wxTile div{display:grid;gap:4px}
+#strategy .wxTile small{font:700 10px var(--type);color:#90adc9;letter-spacing:.09em}
+.wxTile b{font:700 14px var(--type)}
+.wxTile span{font:500 12px var(--body);color:#bbcee2}
+.wxLegend b{font-size:11px;color:#99d7ff}
+#strategy .stint{grid-template-columns:1.15fr repeat(5,1fr);gap:5px}
+#strategy .stint button{gap:6px;padding:8px 6px}
+#strategy .stint button span small{font-size:11px;color:#c8d4e6}
+#strategy .stint label{gap:4px}
+#strategy .stint button:focus-visible{outline:2px solid white}
+#wxHud{background:linear-gradient(105deg,#173450ee,#14283dee);padding:.65em .9em;border-top:1px solid #a6cbf12b;font:600 .88em var(--body)}
+#wxHud>div:first-child,#wxSectors{display:flex;justify-content:space-between;gap:.34em}
+#wxFilm{color:#94dcff}
+#wxSectors{margin:.55em 0 .4em}
+#wxSectors i{font:700 .86em/1.7 var(--type);background:#0b1929c9;flex:1;text-align:center;color:#e7f3ff;white-space:nowrap}
+#wxSectors i:after{display:block;content:"";height:2px;background:linear-gradient(90deg,#58c8ff var(--water),#435365 var(--water))}
+#wxNext{color:#c3d9f2}
+#wxAdvice:not(:empty){margin-top:.35em;color:#ffda75;font-weight:700}
+#wxHud.wxDanger{background:#872539}
+#wxHud.wxDanger #wxAdvice{color:white}
+@media(max-width:760px){
+  .wxTile{padding:0 8px;gap:6px}
+  .wxTile svg{width:22px;height:22px}
+  .wxTile b{font-size:12px}
+  .wxTile span{font-size:11px}
+  #strategy .stint button{flex-direction:column;text-align:center;padding-inline:0;gap:4px}
+  #strategy .stint label{flex-direction:column}
+}
+@media(max-width:580px){
+  .wxLead,.wxLegend{font-size:11px;gap:6px;padding:9px 7px;flex-wrap:wrap}
+  .wxLegend b{font-size:10px}
+  .wxLegend span:last-child{margin-left:0}
+  .wxLead b{letter-spacing:.05em;font-size:10px}
+  .wxTiles{padding:8px 0}
+  .wxTile{flex-direction:column;text-align:center;padding:0 3px;gap:5px}
+  .wxTile b{font-size:11px}
+  .wxTile span{font-size:10px}
+  #strategy .stint{gap:3px}
+  #strategy .stint label{font-size:10px}
+  #strategy .stint button span small{display:none}
+  #strategy .stint button{font-size:10px}
+  #strategy .stint i{width:22px;height:22px;font-size:12px}
+  #strategy .stint select{padding:0 2px}
+  #strategy footer{font-size:11px}
+  #strategy #planTrack{font-size:10px;letter-spacing:.04em}
+  .crCopy>span .crWeather{font-size:11px}
+}
+@media(max-height:540px){
+  #sWeather{min-height:24px}
+  #session .rack{gap:6px}
+  #wxHud{padding:.4em .7em}
+  #wxSectors{margin:.2em 0}
+}
+@media(max-height:410px){
+  #wxSectors{display:none}
+  #timing:has(#wxHud:not([hidden])) .r:not(:first-child):not(#tPen,#tWarn){display:none}
+}
+
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="vig"></div>
@@ -2176,6 +2247,12 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
           <label><input type="radio" name="qualifying" value="off" checked><span>Off</span></label>
           <label><input type="radio" name="qualifying" value="solo"><span>Solo</span></label>
           <label><input type="radio" name="qualifying" value="ghost"><span>Ghost</span></label></div></div>
+        <label class="f" for="sWeather"><span>Weather</span><select id="sWeather">
+          <option value="dynamic">Dynamic · local climate</option><option value="dry">Dry</option>
+          <option value="light">Light rain</option><option value="rain">Rain</option>
+          <option value="heavy">Heavy rain</option><option value="showers">Scattered showers</option>
+          <option value="front">Dry to wet</option><option value="drying">Wet to dry</option>
+        </select></label>
         <div class="f"><span>Damage</span><div class="seg">
           <label><input type="radio" name="dmg" value="0"><span>Off</span></label>
           <label><input type="radio" name="dmg" value="0.6"><span>Reduced</span></label>
@@ -2324,6 +2401,11 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
     <div id="secs"><i>S1</i><i>S2</i><i>S3</i></div>
     <div class="r hidden" id="tPen"><span>Penalties</span><b>+0 s</b></div>
     <div class="r hidden" id="tWarn"><span>Track limits</span><b>0 / 3</b></div>
+    <div id="wxHud" hidden>
+      <div><strong id="wxHere"></strong><b id="wxFilm"></b></div>
+      <div id="wxSectors" aria-label="Water on racing line by sector"><i></i><i></i><i></i></div>
+      <div id="wxNext"></div><div id="wxAdvice"></div>
+    </div>
   </div>
 
   <div id="map" class="pan"><canvas id="mapc" width="360" height="360"></canvas></div>
@@ -2350,6 +2432,7 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
     <button id="cancelPlan">Back</button>
   </header>
   <div id="planBody">
+    <section id="wxDesk" aria-label="Weather forecast"></section>
     <div id="stopCount" role="group" aria-label="Scheduled pit stops">
       <button data-stops="0">No stop</button><button data-stops="1">One stop</button><button data-stops="2">Two stops</button>
     </div>
@@ -3172,7 +3255,7 @@ function createSimulation(snapshot, seriesId) {
       cross = { lower: bi, upper: bj, h: cd.h };
       for (let q = -reach; q <= reach; q++) { const d = Math.abs(q * ds), t = d < cd.flat ? 1 : d > cd.flat + cd.ramp ? 0 : 1 - (d - cd.flat) / cd.ramp; y[w(bj + q)] = cross.h * t * t * (3 - 2 * t); }
     }
-    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
+    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, kl, sl, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
   }
   const taper = (v, ot) => v < (ot ? ERS.vOt : ERS.v0) ? 1 : clamp((ERS.v1 - v) / (ERS.v1 - (ot ? ERS.vOt : ERS.v0)), 0, 1);
 
@@ -3349,6 +3432,10 @@ function createSimulation(snapshot, seriesId) {
           if (surf > c.surf) c.surf = surf;
         }
       }
+      if(c.water>0) {
+        if(nearEdge&&smu<1)smu*=1-.24*c.water;
+        rr+=c.water*.009;
+      }
       c.scrape[k] = false;
       if (D.off[k]) { // corner dragging on the ground
         const sp = Math.hypot(vxb, vyb), f = 0.6 * Math.max(Fz[k], 600) / Math.max(sp, 0.6);
@@ -3356,7 +3443,7 @@ function createSimulation(snapshot, seriesId) {
       }
       const d = (k < 2 ? c.steer : 0) + toe[k] * D.susp[k], cd = Math.cos(d), sd = Math.sin(d);
       const vx = vxb * cd + vyb * sd, vy = -vxb * sd + vyb * cd;
-      const muFz = P.mu * (c.pit ? c.pit.grip : 1) * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
+      const muFz = P.mu * (c.pit ? c.pit.grip : 1) * (c.roadGrip ?? 1) * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
       const den = Math.max(Math.abs(vx), 4), sy = Math.atan(vy / den) / (k < 2 ? P.ap : P.apR);
 
       let Tw = 0, Iw = k < 2 ? P.IwF : P.IwR;
@@ -3514,7 +3601,7 @@ function createSimulation(snapshot, seriesId) {
   const wrapD = d => d > T.len / 2 ? d - T.len : d < -T.len / 2 ? d + T.len : d;
 
   function plan(c, cars, t) {
-    const A = c.ai, { n, ds, off } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.3 * SZ, u = Math.max(c.u, 5), tau = 0.9;
+    const A = c.ai, { n, ds, off } = T, vp = c.wetMap || c.prof.vb, i = c.idx, lim = W - 1.3 * SZ, u = Math.max(c.u, 5), tau = 0.9;
     const j = (i + Math.max(4, Math.round((u * tau + 8 * VL) / ds))) % n, ap = T.nextApex[i], dA = ((ap - i + n) % n) * ds;
     const inside = T.side[ap], cornerSoon = dA < 230 * VL && vp[ap] < c.u - 6 * VS, straight = !cornerSoon && vp[j] > 80 * VS;
     const curLat = off[j] + A.off;
@@ -3583,7 +3670,7 @@ function createSimulation(snapshot, seriesId) {
 
   const AIBRK = KART ? 1 : 1.045;
   function aiDrive(c, cars, t, dt, blk, bg, push) {
-    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
+    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.wetMap || c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
     if (c.out) {
 
       I.thr = 0;
@@ -3604,7 +3691,17 @@ function createSimulation(snapshot, seriesId) {
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
     vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || t - (c.rsT ?? -99) < 40 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 || t - (c.rsT ?? -99) < 8 ? 0.96 : 1);
-    if (c.pit) {
+    if(c.wetMap){
+
+      const wet=clamp(c.water*3.2,0,1);
+      const pace=A.skill*c.wetPace;
+
+
+      const excess=Math.max(0,pace-(T.runoff==='street'?.985:.998));
+      vt*=1+(c.wetPace-1-excess*.76)*wet;
+      if(braking&&c.lap>=2&&!A.attacking&&t-(c.rsT??-99)>=40&&!(blk&&bg<30*VL))vt/=1+(AIBRK-1)*wet*.7;
+      if(c.water>.08&&c.lat!==off[i])vt*=1-.036*wet*clamp(Math.abs(c.lat-off[i])/3,0,1);
+    } else if (c.pit) {
       const grip=c.pit.grip;
 
 
@@ -3707,7 +3804,8 @@ function createSimulation(snapshot, seriesId) {
     out.lostCtl = hv.slice(tb).some(ctl);
     out.brakeTest = !out.lostCtl && hv.slice(tb).some(e => e.brk > 0.6) && !e0.traffic && !v.dmg.off.some(Boolean) && (v.lastHit?.t ?? -9) < t0 - 1;
 
-    const react = 0.3, Pf = f.P, aF = vv => (KART ? 0.55 : 0.85) * (grip(vv, Pf) * 0.92 + Pf.kd * vv * vv / Pf.m);
+    const road=f.roadGrip??1;
+    const react = 0.3, Pf = f.P, aF = vv => (KART ? 0.55 : 0.85) * (grip(vv, Pf) * road * 0.92 + Pf.kd * vv * vv / Pf.m);
     const lead = tt => { if (tt >= R.t) return Math.max(0, v.u - Math.max(0, dec(n - 1)) * (tt - R.t)); let k = tb; while (k < n - 1 && hv[k].t < tt) k++; return hv[k].u; };
     let gap = Math.max(0, e0.tot - f0.tot - CARLEN), uf = f0.u, stop = false;
     for (let tt = t0, step = 0.02; tt < t0 + 5; tt += step) {
@@ -3723,7 +3821,7 @@ function createSimulation(snapshot, seriesId) {
       const tgt = e0.lat + sd * wd, need = Math.abs(tgt - f0.lat);
       if (Math.abs(tgt) > W - 0.6 * SZ) continue;
       if (R.cars.some(o => o !== f && o !== v && !o.gone && Math.abs(total(o) - f0.tot) < CARLEN * 2 && Math.abs(o.lat - tgt) < wd)) continue;
-      if (avail > react + Math.sqrt(2 * need / (0.6 * grip(Math.max(10, f0.u), Pf))) + 0.1) steer = true;
+      if (avail > react + Math.sqrt(2 * need / (0.6 * road * grip(Math.max(10, f0.u), Pf))) + 0.1) steer = true;
     }
     out.avoidable = stop || steer;
 
@@ -4047,7 +4145,7 @@ function createSimulation(snapshot, seriesId) {
 
 
     if (SERIES.drs && !c.pit?.phase) for (let k = 0; k < T.drs.length; k++) if (crossed(T.drs[k].det)) drsDetect(c, R, k);
-    const inSM = !KART && T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));   // karts have no moving aero
+    const inSM = !KART && !R.weather?.restricted && T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));   // karts have no moving aero
     if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
     if (c.osq) { qualifyingTiming(c, R, ps, dt); return; }
 
@@ -4075,7 +4173,7 @@ function createSimulation(snapshot, seriesId) {
     return { t: gap / Math.max(c.u, 10), who };
   }
   function drsDetect(c, R, k) {
-    const race = R.mode === 'race', open = !race || c.lap >= SERIES.drsLap;
+    const race = R.mode === 'race', open = !R.weather?.restricted && (!race || c.lap >= SERIES.drsLap);
     const { t, who } = race ? gapAhead(c, R) : { t: 0, who: null };
     const was = c.drsZone === k;
     c.drsZone = open && !c.scq && (!race || t < SERIES.drsGap) ? k : -1;
@@ -4096,7 +4194,7 @@ function createSimulation(snapshot, seriesId) {
     c.lapInv = false;
     if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
     if (R.mode === 'race' && k > R.laps && !c.finished) {
-      if (R.format === 'feature' && SERIES.mandatory && R.laps >= 2 && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
+      if (R.format === 'feature' && SERIES.mandatory && R.laps >= 2 && !R.weather?.declared && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
       if (c.fairing && R.rules.on) penalise(R, c, SERIES.fairing, 'Front fairing not in its correct position at the finish');
       c.finished = true; c.finishT = R.t; R.events.push({ type: 'finish', car: c });
       if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; }
@@ -4173,7 +4271,228 @@ function createSimulation(snapshot, seriesId) {
     M: {name:'Medium', colour:'#ffce37', life:3.65, grip:1.015},
     H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
   };
+  if(!KART)COMPOUNDS.I={name:'Inter',colour:'#31e481',life:6.5,grip:1};
+  COMPOUNDS.W={name:'Wet',colour:'#4ca1ff',life:KART?80:8.5,grip:1};
   const rubbers = ['S','M','H'];
+  const tyreChoices=KART?['S','W']:[...rubbers,'I','W'];
+
+
+  const weather = (() => {
+    const N=256, mask=N-1;
+    const climates={sakheer:.04,melbun:.31,suzooka:.42,monoco:.22,montreel:.36,silverstown:.51,
+      spa:.56,sandfoort:.43,monzza:.25,marinabae:.48,interlagoon:.52,yasmarinaa:.045};
+    const modes=['dynamic','dry','light','rain','heavy','showers','front','drying'];
+    const wet=k=>k==='I'||k==='W';
+    const label=r=>r<.04?'Dry':r<.35?'Light rain':r<.72?'Rain':'Heavy rain';
+    const talent=p=>Math.round(clamp(.36*p.adaptability+.26*p.tyres+.22*p.consistency+.16*p.racecraft+
+      21*(sh('wet/'+p.id)-.5),30,99));
+    const compound=d=>KART?(d>.205?'W':'S'):d>.52?'W':d>.164?'I':'S';
+    function event(C,track,laps) {
+      return {weather:'dynamic',weatherSeed:[C.market.dev?.seed??C.market.seed,SID,C.season,C.round,track].join('/'),track,laps};
+    }
+    function pattern(o,id) {
+      const key=(o.weatherSeed??o.seed??1)+'/'+id;
+      const pick=s=>sh(key+'/'+s);
+      let mode=modes.includes(o.weather)?o.weather:'dry';
+      if(mode==='dynamic'){
+        const r=pick('wet'),t=pick('type');
+        mode=r>(climates[id]??.4)?'dry':t<.24?'showers':t<.49?'front':t<.69?'drying':t<.81?'light':t<.93?'rain':'heavy';
+      }
+      return {mode,phase:pick('phase')*6.283,angle:pick('wind')*6.283,
+        arrival:.19+.19*pick('arrival'),peak:.64+.35*pick('strength'),
+        shift:pick('model')*6.283,drift:pick('drift')*6.283};
+    }
+    function band(w,p,x) {
+      const a=w.phase+p*8+x*3;
+      const wave=.055*Math.sin(a)+.038*Math.sin(.7*a+x*3);
+      switch(w.mode) {
+        case 'light':return .226+wave;
+        case 'rain':return .492+wave*1.45;
+        case 'heavy':return .916+wave*1.42;
+        case 'front':return smooth((p-w.arrival-.22*x+.13)/.31)*(w.peak+wave);
+        case 'drying':return (1-smooth((p-w.arrival-.18*x+.14)/.25))*(w.peak+wave);
+        case 'showers':{
+          const pos=(p-w.arrival)*3.25-.68;
+          const cell=smooth(1-Math.abs(x-pos)/1.16);
+          const tail=smooth(1-Math.abs(x+.42+pos-1.9)/.76);
+          return clamp(cell*(w.peak+.09)+tail*.45+wave*.48,0,1);
+        }
+        default:return 0;
+      }
+    }
+    function init(o,qualifying=false) {
+      const id=o.track||T.id, w=pattern(o,id), match=id===T.id;
+      const laps=Number.isFinite(o.laps)?Math.max(1,o.laps):4;
+
+      const def=match?T.def:OWN.find(t=>t.id===id)||T.def;
+      const pts=def.pts||def._pts||trace(def).pts;
+      const axis=new Float32Array(N),nx=Math.sin(w.angle),nz=Math.cos(w.angle);
+      let low=Infinity,high=-Infinity;
+      for(let j=0;j<N;j++){
+        const p=pts[Math.floor(j*pts.length/N)],i=Math.floor(j*T.n/N);
+        const v=match?T.px[i]*nx+T.pz[i]*nz:p[0]*nx+p[1]*nz;
+        axis[j]=v;low=Math.min(low,v);high=Math.max(high,v);
+      }
+      for(let j=0;j<N;j++)axis[j]=(axis[j]-low)/Math.max(1,high-low)*2-1;
+      const lapTime=match?T.est*1.13:(def.len||4000)/(KART?20:53);
+      const arr=()=>new Float32Array(N);
+      Object.assign(w,{axis,laps,lapTime,duration:lapTime*laps,qualifying,fixedDry:o.weather==='dry',
+        progress:qualifying?-.18:0,clock:0,elapsed:0,serial:0,rain:arr(),water:arr(),line:arr(),
+        pools:arr(),passes:arr(),sectors:[0,0,0],restricted:false});
+      const drainage=sh(id)*6;
+      for(let j=0;j<N;j++){
+        const q=6.283185*j/N;
+        w.pools[j]=Math.pow(.5+.31*Math.sin(13*q+drainage)+.19*Math.cos(21*q),4);
+      }
+      refresh(w,0);
+      return w;
+    }
+    function meanRain(w,p) {
+      let rain=0;
+      for(let j=0;j<N;j+=8)rain+=band(w,p,w.axis[j]);
+      return clamp(rain/32,0,1);
+    }
+
+
+    function forecast(w,seconds) {
+      const lead=Math.max(0,seconds)/w.duration;
+      if(w.fixedDry)return {rain:0,chance:0,confidence:100,label:'Dry'};
+      const f=clamp(lead*1.9,0,1), at=w.progress+lead;
+      const phase=at*5+w.progress*2;
+      const when=at+.165*f*Math.sin(w.shift+phase);
+      const rain=clamp(meanRain(w,when)+f*(.14*Math.sin(w.drift+phase*1.3)+.055*Math.cos(when*11)),0,1);
+      const confidence=Math.round(98-45*f-(w.mode==='showers'?9*f:0));
+      const chance=Math.round(clamp((rain+.012)*350,4+f*8,99-f*21));
+      return {rain,chance,confidence,label:label(rain)};
+    }
+    function flow(v,target,dt,dry,r) {
+      return clamp(v+dt*(target>v?(target-v)*3.25:-(v-target)*dry-(r<.05?.115:0)),0,1);
+    }
+    function refresh(w,elapsed) {
+      const dt=elapsed/w.lapTime;
+      let sum=0,rain=0,hi=0,lo=1;
+      w.sectors.fill(0);
+      for(let j=0;j<N;j++){
+        const r=w.rain[j]=clamp(band(w,w.progress,w.axis[j]),0,1);
+        const pool=w.pools[j], target=r*(.98+.27*pool),drain=1-.46*pool;
+        if(!elapsed){
+          w.water[j]=clamp(target*1.11,0,1);
+          w.line[j]=clamp(target*.95,0,1);
+        }else{
+          w.water[j]=flow(w.water[j],target,dt,.76*drain,r);
+          w.line[j]=Math.min(w.water[j],Math.max(0,flow(w.line[j],target,dt,1.22*drain,r)-w.passes[j]*(.004+.004*w.line[j])*(1-.67*r)));
+        }
+        w.passes[j]=0;
+        const v=w.line[j];
+        sum+=v;rain+=r;hi=Math.max(hi,v);lo=Math.min(lo,v);
+        w.sectors[Math.floor(3*j/N)]+=v;
+      }
+      for(let i=0;i<3;i++)w.sectors[i]/=i===0?86:85;
+      w.mean=sum/N;w.intensity=rain/N;w.max=hi;w.min=lo;
+      if(w.mean*.82+hi*.18>.155||hi>.49)w.declared=true;
+      w.restricted=hi>(w.restricted?.22:.33);
+      w.serial++;
+      if(w.serial%5===1||!elapsed)w.ahead=forecast(w,w.lapTime*.52);
+      w.call=w.mean*.69+hi*.13+w.ahead.rain*.18;
+    }
+    function tick(w,dt) {
+      w.clock+=dt;
+      if(w.clock-w.elapsed<.4)return;
+      const delta=w.clock-w.elapsed;
+      w.elapsed=w.clock;
+      w.progress=w.qualifying?-.18+.18*Math.min(1,w.clock/w.lapTime):w.clock/w.duration;
+      refresh(w,delta);
+    }
+    function sample(a,f) {
+      const i=Math.floor(f);
+      return a[i&mask]+(a[(i+1)&mask]-a[i&mask])*(f-i);
+    }
+    function factor(k,d) {
+      if(k==='W')return .71+.17*smooth(d/.45)-.094*smooth((d-.45)/.55);
+      if(k==='I')return .81+.135*smooth(d/.215)-.43*smooth((d-.295)/.75);
+      return 1-.66*(1-Math.exp(-1.85*d));
+    }
+    function aquaspeed(k,d) {
+      return VS*((k==='W'?73:k==='I'?57:37)+90*(1-d));
+    }
+    function exposure(c,w) {
+      const f=c.s*N/T.len,j=Math.floor(f)&mask;
+      const edge=smooth((Math.abs(c.lat-T.off[c.idx])/SZ-.5)/3.6);
+      const film=sample(w.line,f), outside=sample(w.water,f);
+      c.water=film+(outside-film)*edge;
+      c.rain=sample(w.rain,f);
+      if(j!==c.cell&&Math.abs(c.u)>7*VS)w.passes[j]+=1-edge;
+      c.cell=j;
+      if(!c.pit)return;
+      const k=c.pit.compound,depth=c.water;
+      const onset=aquaspeed(k,depth);
+      c.aqua=smooth((depth-.29)/.32)*smooth((Math.abs(c.u)-onset)/(20*VS));
+      c.roadGrip=factor(k,depth)*(1-.43*c.aqua);
+    }
+    return {N,modes,init,event,forecast,wet,label,talent,compound,tick,factor,exposure,aquaspeed,sample};
+  })();
+
+
+
+
+  function wetProfile(c,w) {
+    const p=c.pit,k=p.compound;
+    if(w.max<.012&&!weather.wet(k)){c.wetMap=null;return;}
+    const P=c.P,n=T.n,vc=c.prof.vc, ds=T.ds;
+    const map=c.wetMap||(c.wetMap=new Float32Array(n));
+    const span=Math.min(n-1,Math.ceil((KART?260:760)/ds));
+    let v=110;
+    for(let q=span;q>=0;q--){
+      const i=(c.idx+q)%n, d=weather.sample(w.line,i*weather.N/n);
+      const f=Math.min(1,p.grip*weather.factor(k,d)), speed=vc[i];
+      const limit=speed>109.9?110:speed*Math.sqrt(f/(1+(1-f)*speed*speed*P.kl/(P.m*G)*.86));
+      const a=grip(v,P)*f,b=v*v*T.kl[i];
+      const brake=.91*Math.sqrt(Math.max(0,a*a-b*b))+P.kd*v*v/P.m;
+      v=Math.min(limit,Math.sqrt(v*v+2*T.sl[i]*brake),d>.35?weather.aquaspeed(k,d)+2*VS:110);
+      map[i]=v;
+    }
+
+  }
+  function wetPlan(c,R,plan,manual) {
+    const w=R.weather;
+    if(!w)return;
+    const skill=weather.talent(c.driver);
+    c.wetRating=skill;
+    c.wetBias=(sh(c.driver.id+'/crossover')-.5)*(.042+.00065*(100-skill));
+    c.wetPace=clamp(1+(skill+LIFT*.65-83)*.00165,.952,1.022);
+    const k=weather.compound(w.mean*.82+w.max*.18+(c.ai?c.wetBias:0));
+    if(!manual&&(weather.wet(k)||KART||c.osq)){
+      plan.start=k;plan.stops=[];
+    }
+    c.cell=-1;c.mapTick=0;c.aqua=0;c.water=0;c.rain=0;c.roadGrip=1;
+  }
+
+  function wetPitCall(c,R) {
+    const w=R.weather,p=c.pit;
+    if(!w||!c.ai||c.player||c.osq||KART||c.lap<1||c.lap>=R.laps||p.skip||R.mode!=='race')return;
+    if(w.mean<.01&&w.max<.04&&w.ahead.rain<.05&&!weather.wet(p.compound)&&!p.weatherCall)return;
+
+
+    const d=clamp(w.call+c.wetBias,0,1), current=p.compound;
+    const remaining=R.laps-c.lap, dry=stintTyre(remaining);
+    let choice=weather.compound(d);
+    if(choice==='S')choice=dry;
+    const gain=weather.factor(choice,d)*COMPOUNDS[choice].grip-weather.factor(current,d)*p.grip;
+    const scheduled=p.plan[0]?.lap===c.lap;
+    const urgent=p.wear>.92||c.dmg.fwL+c.dmg.fwR>.64;
+    const cost=(c.flag==='sc'?6:13)*SERIES.pitScale;
+    const switchNow=choice!==current && (weather.wet(choice)||weather.wet(current)) &&
+      (gain*Math.min(remaining,3)*w.lapTime*.81>cost || gain>.23 || (p.weatherCall&&gain>.048));
+    const needDry=R.format==='feature'&&SERIES.mandatory&&remaining===1&&!w.declared&&compoundsUsed(c)<2;
+    p.weatherCall=switchNow;
+    p.call=scheduled||urgent||switchNow||needDry;
+    if(!p.call)return;
+    if(needDry&&choice===current)choice=current==='S'?'M':'S';
+    if(weather.wet(choice)||weather.wet(current)||switchNow)p.plan.length=0;
+    p.next=p.plan[0]?.lap===c.lap?p.plan[0].compound:choice;
+  }
+
+
   const stintTyre = F3 ? n => rubbers.find(k => COMPOUNDS[k].life >= n) || 'H' : n => n <= 2 ? 'S' : n <= 3 ? 'M' : 'H';
   function strategy(laps, count = F3 ? (laps <= COMPOUNDS.H.life ? 0 : 1) : laps < 4 ? 0 : 1, reverse = false) {
     count = clamp(count, 0, Math.min(2,laps-1));
@@ -4194,9 +4513,9 @@ function createSimulation(snapshot, seriesId) {
     if (Array.isArray(value.stops)) for (const s of value.stops) {
       if (stops.length === 2) break;
       if (s && Number.isInteger(s.lap) && s.lap > (stops.length ? stops[0].lap : 0) &&
-          s.lap < laps && rubbers.includes(s.compound)) stops.push({lap:s.lap,compound:s.compound});
+          s.lap < laps && tyreChoices.includes(s.compound)) stops.push({lap:s.lap,compound:s.compound});
     }
-    return {start:rubbers.includes(value.start) ? value.start : 'M', stops,
+    return {start:tyreChoices.includes(value.start) ? value.start : 'M', stops,
       wing:['auto','change','keep'].includes(value.wing) ? value.wing : 'auto', assist:value.assist !== false};
   }
 
@@ -4250,7 +4569,7 @@ function createSimulation(snapshot, seriesId) {
   }
   function setupPit(c,R,plan) {
     c.pit={plan:plan.stops, compound:plan.start, next:plan.stops[0]?.compound || 'S', selected:false,
-      wing:plan.wing, assist:plan.assist, wear:0, age:0, grip:1, tick:0, distance:0,
+      wing:plan.wing, assist:plan.assist, wear:0, heat:0, age:0, grip:1, tick:0, distance:0,
       box:T.pit.boxes[teamIds.indexOf(c.team.id)], phase:'', d:0, call:false, skip:false,
       history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
   }
@@ -4268,7 +4587,8 @@ function createSimulation(snapshot, seriesId) {
     }
     if (!['','entry','lane','queue'].includes(p.phase)) return false;
     if (action==='tyre') {
-      p.next = rubbers[(rubbers.indexOf(p.next)+1)%3];
+      if(!R.weather)R.weather=weather.init({weather:'dry',laps:R.laps});
+      p.next = tyreChoices[(tyreChoices.indexOf(p.next)+1)%tyreChoices.length];
 
       p.selected=true;
     }
@@ -4277,7 +4597,19 @@ function createSimulation(snapshot, seriesId) {
     return true;
   }
   function tyreTick(c, R, dt) {
-    const p=c.pit;
+    const p=c.pit,w=R.weather;
+    if(w){
+      if(c.mapTick==null)wetPlan(c,R,{},true);
+      c.mapTick-=dt;
+      if(c.mapTick<=0){
+        wetProfile(c,w);
+        c.mapTick=.19+(c.id%5)*.009;
+      }
+      if((c.surfaceTick=(c.surfaceTick||0)-dt)<=0){
+        c.surfaceTick=1/50;
+        weather.exposure(c,w);
+      }
+    }
     p.tick+=dt;
     if (p.tick<.05) return;
     const laps=Math.abs(c.u)*p.tick/T.len, spec=COMPOUNDS[p.compound];
@@ -4288,12 +4620,23 @@ function createSimulation(snapshot, seriesId) {
       if(c.player)R.events.push({type:'derate',car:c});
     }
     p.age+=laps;
-    p.wear=Math.min(1,p.wear+laps*c.P.wearFactor*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+
+
+    const hot=p.compound==='W'?1-smooth(c.water/.46):p.compound==='I'?1-smooth(c.water/.19):0;
+    const targetHeat=hot*clamp(Math.abs(c.u)/(35*VS),0,1);
+    p.heat+=(targetHeat-p.heat)*(targetHeat>p.heat?.005:.013);
+    const heat=1+p.heat*(p.compound==='W'?5.25:3.7);
+    p.wear=Math.min(1,p.wear+laps*heat*c.P.wearFactor*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
-    p.grip=spec.grip-.058*p.wear-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
+    p.grip=spec.grip-.058*p.wear-.068*p.heat-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
+    if(w&&c.strategySerial!==w.serial){
+      c.strategySerial=w.serial;
+      wetPitCall(c,R);
+    }
     if (SERIES.noPits || c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
 
     if (p.wear>.92 || c.dmg.fwL+c.dmg.fwR>.64) {
+      if(w&&(w.max>.04||weather.wet(p.compound))){wetPitCall(c,R);return;}
       p.call=true;
       if (p.plan[0]?.lap===c.lap+1) p.plan.shift();
       p.next=stintTyre((p.plan[0]?.lap || R.laps)-c.lap);
@@ -4312,6 +4655,7 @@ function createSimulation(snapshot, seriesId) {
     if (c.u < 1 || (!p.assist && a.side*c.lat < W-1.8)) {
       p.call=false; p.skip=true; pitEvent(R,c,'missed'); return;
     }
+    p.weatherCall=false;
     p.phase='entry'; p.d=p.from=c.s-T.len; p.startLat=c.lat; p.startSpeed=c.u;
     p.startTime=R.t; p.serial=++R.pitSerial; p.fitted=false;
     p.wait=p.elapsed=p.service=0; p.change=false; p.call=false;
@@ -4337,7 +4681,8 @@ function createSimulation(snapshot, seriesId) {
   }
   function fitTyres(c) {
     const p=c.pit;
-    p.compound=p.next; p.age=p.wear=p.tick=0; p.grip=COMPOUNDS[p.compound].grip-SERIES.cold;
+    c.mapTick=c.surfaceTick=0;c.wetMap=null;
+    p.compound=p.next; p.age=p.wear=p.tick=p.heat=0; p.grip=COMPOUNDS[p.compound].grip-SERIES.cold;
     p.fitted=true; p.selected=false; c.tcF=1; c.ab.fill(1);
   }
   function finishService(c,R) {
@@ -4462,6 +4807,9 @@ function createSimulation(snapshot, seriesId) {
     const osq = o.mode === 'osq', attract = o.mode === 'attract', race = o.mode === 'race' || attract || osq;
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fl: { zones: [], outs: [], sc: null, red: null, onT: 0, nSC: 0, restarts: 0 }, goT: 0, restart: false, fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
+    const rainy=(o.weather&&o.weather!=='dry')||weather.wet(o.strategy?.start)||
+      (Array.isArray(o.strategy?.stops)&&o.strategy.stops.some(s=>weather.wet(s?.compound)));
+    R.weather=rainy&&!attract?weather.init({...o,track:T.id},osq):null;
     R.pitSeed=o.seed || 1; R.pitSerial=0;
     R.series = SERIES.id; R.format = JR && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
 
@@ -4519,10 +4867,12 @@ function createSimulation(snapshot, seriesId) {
       c.hold = R.state !== 'run' && !R.rolling;
       if (R.rolling) { c.u = SERIES.pace; c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
       else if (!c.hold) { c.u = 0; }
-      if (!attract && (race || o.strategy)) {
+      if (!attract && (race || o.strategy || R.weather)) {
         const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed,R.format);
+        wetPlan(c,R,plan,isP&&!osq&&!!o.strategy);
         if (!race || SERIES.noPits) plan.stops=[];
         setupPit(c,R,plan);
+        if(R.weather)weather.exposure(c,R.weather);
         if (plan.stops[0]?.lap===1) c.pit.call=true;
       }
       if (osq && !isP) qualifyingRivals.push(c);
@@ -4560,6 +4910,7 @@ function createSimulation(snapshot, seriesId) {
       if (R.lightT >= R.goAt) { lightsOut(R); for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
     }
     const cars = R.cars, L = T.len;
+    if(R.weather&&R.state==='run')weather.tick(R.weather,dt);
     R.clock += dt;
     for (const c of cars) {
       if (c.gone) continue;
@@ -4637,7 +4988,9 @@ function createSimulation(snapshot, seriesId) {
     for (const c of rivals) {
 
 
-      const R = {...base, cars:[c], player:null, lightT:base.goAt, events:[], incs:[]};
+
+      const R = {...base, cars:[c], player:null, lightT:base.goAt, events:[], incs:[],
+        weather:base.weather?weather.init({...options,track:T.id},true):null};
       const path = [c.x, c.z, c.h, 0];
       for (let i=1; !c.finished && !c.out && R.t < 300; i++) {
         update(R, H);
@@ -7187,7 +7540,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
+    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
 }
 
 const SLIPSTREAM_SERIES = (() => {
@@ -7900,12 +8253,13 @@ const LIVERIES = (() => {
   const fmt = t => { if (!(t > 0)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 
   // ---------- settings ----------
-  const S = { series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, fps: 60, sound: true, vol: 80 };
+  const S = { weather:'dynamic', series:'f1', f2format:'feature', qualifying:'off', towerSize:'compact', gapMode:'interval', mode: 'race', track: 'monzza', team: 'alpain', seat: 1, steerIn: 'keys', mouseR: 28, opp: 21, laps: 3, diff: 93, auto: true, abs: true, tc: true, steer: true, line: true, damage: 1, stewards: 1, gfx: 'medium', gfxAuto: true, fps: 60, sound: true, vol: 80 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('slipstream-hyper') || '{}')); } catch (e) {}
   // ---------- series: the simulation was built for F1, F2 or F3 before this script ran (see shell.html) ----------
   // JR: a junior spec series (F2 or F3): no hybrid, DRS, Sprint and Feature races. KART: karting (no pits, rolling start). NOF1: no hybrid.
   const SER = SIM.SERIES, KART = SER.id === 'kart', JR = SER.id === 'f2' || SER.id === 'f3', NOF1 = SER.id !== 'f1', SNAME = { f1: 'Formula 1', f2: 'Formula 2', f3: 'Formula 3', kart: 'Karting' }[SER.id], SEATS = SIM.SEATS, RL = SIM.P.lim / 12000;   // RL scales F1 rev bands to this engine
   S.series = SER.id;
+  if(!SIM.weather.modes.includes(S.weather))S.weather='dynamic';
   // each series remembers its own team and seat
   if (S['team_' + SER.id]) { S.team = S['team_' + SER.id]; S.seat = S['seat_' + SER.id] ?? S.seat; }
   if (!SIM.TEAMS.some(t => t.id === S.team)) { S.team = NOF1 ? SIM.TEAMS[2].id : 'alpain'; S.seat = 0; }
@@ -8214,7 +8568,257 @@ const LIVERIES = (() => {
   }
   pavement.setAttribute('roadCoord', new THREE.Float32BufferAttribute(surface,4));
   const asphalt = std({map:asphaltMap,normalMap:asphaltNrm,normalScale:new THREE.Vector2(.24,.24),roughness:.83,envMapIntensity:.46});
+    // One tiny texture carries the same water film used by the tyre model. No
+  // reflected-scene pass, screen capture, or per-car particle systems.
+  const rainFX=(()=>{
+    const count=SIM.weather.N, bytes=new Uint8Array(count*4);
+    const film=new THREE.DataTexture(bytes,count,1,THREE.RGBAFormat);
+    film.minFilter=film.magFilter=THREE.LinearFilter;
+    film.wrapS=THREE.RepeatWrapping;film.needsUpdate=true;
+    const sky={value:HAZE.clone()}, dry={zen:L(SK.zen),hor:HAZE.clone(),lit:L(SK.lit),hs:L(SK.hs),pearl:L(SK.cl[0]),slate:L(SK.cl[1])};
+    const storm={zen:L(NIGHT?0x070c1d:0x3e516c),hor:L(NIGHT?0x29354a:0xa7b4c0),lit:L(0xc8dcf5),hs:L(0xe1ebfe),
+      pearl:L(NIGHT?0x314260:0x9eabba),slate:L(NIGHT?0x12192b:0x394558)};
+    const treads={};
+    function tread(k){
+      if(!SIM.weather.wet(k))return MC.tyre;
+      if(!treads[k]){
+        const full=k==='W';
+        const map=pix(512,256,(x,y,i,p)=>{
+          const d=Math.abs(y-127.5),ch=(x+(full?.81:.54)*d)%32;
+          const grooves=Math.abs(d-51)<5||Math.abs(d-93)<4||(full&&d<4);
+          const cut=ch<(full?7:4)&&d>(full?8:29);
+          const v=grooves||cut?13:42+26*hAg[i]+(ch<10?7:0);
+          p[0]=v;p[1]=v+1;p[2]=v+4;
+        });
+        treads[k]=std({map,roughness:.37,metalness:.08,envMapIntensity:.66});
+      }
+      return treads[k];
+    }
+    function rainSheet(){
+      // World-space rain, wrapped around the camera. The exposure follows the
+      // car for onboard cameras and stays vertical on static trackside shots.
+      const n=6200,rand=rng(95),points=new Float32Array(n*6),tip=new Float32Array(n*2);
+      for(let i=0;i<n;i++){
+        for(let j=0;j<3;j++)points[i*6+j]=points[i*6+3+j]=rand();
+        tip[i*2+1]=1;
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(points,3));
+      g.setAttribute('tip',new THREE.BufferAttribute(tip,1));
+      const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+        uniforms:{clock:{value:0},speed:{value:new V3()},opacity:{value:0}},
+        vertexShader:`
+          attribute float tip;uniform float clock,opacity;uniform vec3 speed;
+          varying float a;
+          void main(){
+            vec3 box=vec3(28.,14.,28.);
+            vec3 wind=vec3(2.4,-15.-position.x*5.,1.8);
+            vec3 d=mod(position*box+wind*clock-cameraPosition,box)-box*.5;
+            vec3 p=d+cameraPosition;
+            float dist=length(d);
+            a=opacity*(.21+tip*.79)*smoothstep(.6,2.2,dist)*(1.-smoothstep(8.,14.,dist))*smoothstep(.1,.7,p.y);
+            p+=tip*(wind-speed)*(.011+.013*position.y);
+            gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+          }`,
+        fragmentShader:'varying float a;void main(){gl_FragColor=vec4(.74,.84,.97,a);}'});
+      const mesh=new THREE.LineSegments(g,mat);mesh.frustumCulled=false;mesh.renderOrder=4;scene.add(mesh);
+      return (r,c,t,low)=>{
+        mesh.visible=r>.015;
+        if(!mesh.visible)return;
+        const u=mat.uniforms;
+        u.clock.value=t;u.opacity.value=.115+.23*r;
+        if(camMode!==3)u.speed.value.set(c.vx,0,c.vz);else u.speed.value.set(0,0,0);
+        g.setDrawRange(0,2*Math.floor(n*r*(low?.63:1)));
+      };
+    }
+    function visor(){
+      const n=220,rand=rng(144),points=new Float32Array(3*n);
+      for(let j=0;j<points.length;j++)points[j]=rand();
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(points,3));
+      const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,
+        uniforms:{time:{value:0},pixels:{value:1},speed:{value:0}},
+        vertexShader:`
+          uniform float time,pixels,speed;
+          varying float opacity;
+          void main(){
+            vec2 p=position.xy*2.-1.;
+            float t=fract(time*(.2+.42*position.z)+position.x*11.);
+            p+=t*t*t*(p*speed*.35+vec2(.007,-.08));
+            opacity=smoothstep(.12,.6,length(p))*smoothstep(0.,.14,t)*(1.-smoothstep(.73,1.,t));
+            gl_Position=vec4(p,0.,1.);
+            gl_PointSize=pixels*(2.+position.z*position.z*8.);
+          }`,
+        fragmentShader:`
+          varying float opacity;
+          void main(){
+            vec2 p=gl_PointCoord*2.-1.;
+            float f=length(p);
+            float a=1.-smoothstep(.7,1.,f);
+            float spec=1.-smoothstep(.04,.43,length(p-vec2(-.28,-.4)));
+            vec3 col=mix(vec3(.06,.1,.15),vec3(.88,.94,1.),spec+smoothstep(.0,.68,p.y));
+            gl_FragColor=vec4(col,opacity*a*(.18+f*.32+spec*.55));
+          }`});
+      const mesh=new THREE.Points(g,mat);mesh.frustumCulled=false;mesh.renderOrder=12;scene.add(mesh);
+      return (r,c,t)=>{
+        mesh.visible=r>.025&&(camMode===1||camMode===2);
+        if(!mesh.visible)return;
+        mat.uniforms.time.value=t;
+        mat.uniforms.speed.value=Math.min(1,Math.abs(c.u)/80);
+        mat.uniforms.pixels.value=Math.max(.78,renderer.domElement.height/760);
+        g.setDrawRange(0,Math.floor(n*r));
+      };
+    }
+    function mist(){
+      const size=920;
+      const pos=new Float32Array(size*3),state=new Float32Array(size*2),vel=new Float32Array(size*3),age=new Float32Array(size);
+      const strength=new Float32Array(size);
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      g.setAttribute('waft',new THREE.BufferAttribute(state,2));
+      const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tex:{value:softDot},scale:{value:500},tint:{value:L(NIGHT?0x97aaca:0xc9d2dd)}},
+        vertexShader:`
+          attribute vec2 waft;uniform float scale;varying float a;
+          void main(){
+            vec4 p=modelViewMatrix*vec4(position,1.);
+            a=waft.y*smoothstep(.8,4.,-p.z);
+            gl_PointSize=clamp(waft.x*scale/max(-p.z,.5),1.,180.);
+            gl_Position=projectionMatrix*p;
+          }`,
+        fragmentShader:`
+          varying float a;uniform sampler2D tex;uniform vec3 tint;
+          void main(){
+            float k=texture2D(tex,gl_PointCoord).a*a;
+            if(k<.004)discard;
+            gl_FragColor=vec4(tint,k);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+          }`});
+      const mesh=new THREE.Points(g,mat);mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);
+      let head=0,emit=0,prev;
+      const random=rng(173);
+      return (R,dt,low)=>{
+        if(prev!==R){strength.fill(0);state.fill(0);prev=R;}
+        emit+=dt;
+        if(emit>(low?.052:.032)){
+          emit=0;
+          for(const c of R.cars){
+            if(c.gone||c.pit?.phase||c.u<6||c.water<.045||Math.abs(cam.position.x-c.x)>155||Math.abs(cam.position.z-c.z)>155)continue;
+            const sn=Math.sin(c.h),cs=Math.cos(c.h), car=KART?.5:1;
+            const a=clamp(c.u/(KART?24:55),0,1)*Math.sqrt(c.water);
+            for(let j=-1;j<=1;j+=2){
+              const i=head++%size,k=i*3;
+              pos[k]=c.x-car*(sn*2.1+cs*j*.77);pos[k+1]=T.y[c.idx]+.24;pos[k+2]=c.z-car*(cs*2.1-sn*j*.77);
+              vel[k]=c.vx*.32-cs*j*(1+random()*2);vel[k+1]=(.55+random()*1.8)*a;vel[k+2]=c.vz*.32+sn*j*(1+random()*2);
+              strength[i]=a*(c.player&&camMode===0?.34:1)*(low?.56:.36);
+              age[i]=0;
+            }
+          }
+        }
+        let active=false;
+        const fade=Math.exp(-dt*2.8);
+        for(let i=0;i<size;i++){
+          if(!strength[i])continue;
+          const t=age[i]+=dt,k=3*i;
+          if(t>1.05){strength[i]=state[i*2+1]=0;continue;}
+          active=true;
+          vel[k]*=fade;vel[k+2]*=fade;
+          pos[k]+=vel[k]*dt;pos[k+1]+=vel[k+1]*dt;pos[k+2]+=vel[k+2]*dt;
+          state[i*2]=(KART?.38:.68)+t*(KART?3:6);
+          state[i*2+1]=strength[i]*(1-t/1.05);
+        }
+        mesh.visible=active;
+        if(active){
+          g.attributes.position.needsUpdate=g.attributes.waft.needsUpdate=true;
+          mat.uniforms.scale.value=renderer.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));
+        }
+      };
+    }
+    // Project light streaks from the rear lamps onto the road towards the camera.
+    // A single instanced strip batch shares the asphalt's breakup texture.
+    function reflections(){
+      const shape=new THREE.PlaneGeometry(1,1);
+      shape.rotateX(-Math.PI/2);
+      const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+        uniforms:{grain:{value:macroT}},
+        vertexShader:`varying vec2 st;varying vec3 worldPos;
+          void main(){
+            st=uv;
+            vec4 p=instanceMatrix*vec4(position,1.);
+            worldPos=p.xyz;
+            gl_Position=projectionMatrix*viewMatrix*p;
+          }`,
+        fragmentShader:`uniform sampler2D grain;varying vec2 st;varying vec3 worldPos;
+          void main(){
+            float v=texture2D(grain,worldPos.xz*vec2(.29,1.8)).g;
+            float x=abs(st.x-.5+(v-.5)*.2);
+            float fade=smoothstep(0.,.14,st.y)*(1.-smoothstep(.15,1.,st.y));
+            float glow=exp(-x*8.)+.33*exp(-x*26.);
+            gl_FragColor=vec4(1.,.093,.045,clamp(glow*fade*(v*.96+.17),0.,1.));
+          }`});
+      const mesh=new THREE.InstancedMesh(shape,mat,SIM.DRIVERS.length);
+      mesh.frustumCulled=false;mesh.renderOrder=1;scene.add(mesh);
+      const pose=new THREE.Object3D();
+      return (R)=>{
+        mesh.count=0;
+        for(const c of R.cars){
+          if(c.gone||c.water<.13||c.pit?.phase||c.surf>=2||!meshes.get(c)?.flare?.visible)continue;
+          const sn=Math.sin(c.h),cs=Math.cos(c.h),x=c.x-sn*2.32,z=c.z-cs*2.32;
+          const dx=cam.position.x-x,dz=cam.position.z-z,d=Math.hypot(dx,dz);
+          if(d>100||d<.25||dx*sn+dz*cs>-.1*d)continue;
+          const y=T.y[c.idx];
+          const length=clamp(d*.8/Math.max(.7,cam.position.y-y),.3,6)*Math.sqrt(c.water);
+          pose.position.set(x+dx*length/(2*d),y+.037,z+dz*length/(2*d));
+          pose.scale.set(.4+c.water,1,length);
+          pose.rotation.y=Math.atan2(-dx,-dz);
+          pose.updateMatrix();mesh.setMatrixAt(mesh.count++,pose.matrix);
+        }
+        mesh.visible=mesh.count>0;
+        if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
+      };
+    }
+    let sheet,drops,spray,lights,prior,last=-1,cloud=0,r=0;
+    function update(R,dt){
+      const w=R.weather,c=R.player,low=Q===QUAL.low||perf.level>=2;
+      if(w!==prior||w&&last!==w.serial){
+        if(w){
+          for(let i=0;i<count;i++){
+            bytes[i*4]=Math.round(w.line[i]*255);bytes[i*4+1]=Math.round(w.water[i]*255);
+            bytes[i*4+2]=Math.round(w.rain[i]*255);
+          }
+          last=w.serial;
+        }else bytes.fill(0);
+        film.needsUpdate=true;
+      }
+      if(!w&&!prior)return;
+      const local=w&&c?SIM.weather.sample(w.rain,c.s*count/T.len):0;
+      const cover=w?clamp(Math.sqrt(local)*.72+Math.sqrt(w.intensity)*.34+.20*w.ahead.rain,0,1):0;
+      const mix=w!==prior?1:Math.min(1,dt*2.8);
+      cloud+=(cover-cloud)*mix;r+=(local-r)*mix;
+      prior=w;
+      const u=skyMat.uniforms;
+      for(const key of ['zen','hor','pearl','slate'])u[key].value.copy(dry[key]).lerp(storm[key],cloud);
+      sky.value.copy(u.hor.value);
+      scene.fog.color.copy(sky.value);
+      scene.fog.near=SK.fog[0]*.23*(1-.94*cloud);
+      scene.fog.far=SK.fog[1]*.76/(1+cloud*1.9+r*r*5.5);
+      u.density.value=SK.cloud+(.33-SK.cloud)*cloud;
+      u.solar.value=(NIGHT?0:TH.sky==='overcast'?.13:1)*(1-cloud);
+      u.dusk.value=+DUSK*(1-cloud);
+      sun.color.copy(dry.lit).lerp(storm.lit,cloud);
+      sun.intensity=SK.si*(1-cloud*(NIGHT?.24:.79));
+      hemi.color.copy(dry.hs).lerp(storm.hs,cloud);
+      hemi.intensity=SK.hi+cloud*(NIGHT?.12:.48);
+      if(!sheet&&w&&(w.max>.015||r>.015)){sheet=rainSheet();drops=visor();spray=mist();if(!KART)lights=reflections();}
+      if(sheet){sheet(r,c,R.clock,low);drops(r,c,R.clock);spray(R,dt,low);if(lights)lights(R);}
+    }
+    return {film,sky,tread,update};
+  })();
+
   asphalt.onBeforeCompile = sh => {
+    sh.uniforms.wetSurface={value:rainFX.film};
+    sh.uniforms.lapLength={value:T.len};
+    sh.uniforms.wetSky=rainFX.sky;
     sh.uniforms.wear = {value:macroT};
     sh.uniforms.trackWidth = {value:W};
     sh.uniforms.flood = {value:NIGHT ? 1 : TH.lamps ? .45 : 0};
@@ -8223,7 +8827,9 @@ const LIVERIES = (() => {
       .replace('#include <begin_vertex>','#include <begin_vertex>\nribbon=roadCoord;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`
       #include <common>
-      uniform sampler2D wear;
+      uniform sampler2D wear, wetSurface;
+      uniform float lapLength;
+      uniform vec3 wetSky;
       uniform float trackWidth, flood, interval;
       varying vec4 ribbon;`)
       .replace('#include <map_fragment>',`
@@ -8241,10 +8847,26 @@ const LIVERIES = (() => {
         diffuseColor.rgb*=vec3(.89,.94,1.)*max(.45,1.04+m.x*1.6+grooves*2.5-.16*seam);
         diffuseColor.rgb*=1.-polish*(.28+.28*ribbon.z);
         diffuseColor.rgb*=.86+.14*smoothstep(-.4,.9,edge);
-        diffuseColor.rgb+=pool*vec3(.048,.056,.068);`)
+        diffuseColor.rgb+=pool*vec3(.048,.056,.068);
+        vec3 water=texture2D(wetSurface,vec2(z/lapLength+.5/256.,.5)).rgb;
+        float verge=smoothstep(.5,4.1,abs(x-ribbon.y+grooves*2.));
+        float depth=mix(water.r,water.g,verge);
+        float patches=smoothstep(.035,.8,depth+depth*(m.x*4.+grooves*2.));
+        float gloss=min(1.,patches+.32*smoothstep(.0,.22,depth));
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.41,.46,.52),gloss);`)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=clamp(.87-.18*polish+grooves-.13*pool,.46,.96);`);
+        roughnessFactor=mix(clamp(.87-.18*polish+grooves-.13*pool,.46,.96),.195+m.y*.36+.105*water.b,gloss);`)
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        normal=normalize(mix(normal,geometryNormal,.77*gloss));`)
+      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`
+        float grazing=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
+        float ripple=clamp(.42+grooves*1.7+m.y*.95,.22,.78);
+        outgoingLight=mix(outgoingLight,wetSky*ripple,gloss*(.09+.62*grazing));
+        float lamps=pow(max(0.,power),6.)*smoothstep(.46,.94,abs(x)/trackWidth);
+        outgoingLight+=gloss*flood*lamps*vec3(.29,.32,.39)*(.6+m.x+2.*grooves);
+        gl_FragColor = vec4(outgoingLight,diffuseColor.a);`);
   };
   add(pavement,asphalt);
   const decal = o => std({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,...o});
@@ -9898,6 +10520,10 @@ const LIVERIES = (() => {
           g.restore();
         }
         g.fillStyle='#81a5cb26';g.fillRect(0,0,256,64);
+        if(c.water>.04){
+          g.globalAlpha=.44*c.water;g.fillStyle=NIGHT?'#233147':'#899cae';g.fillRect(0,0,256,64);
+          g.globalAlpha=1;
+        }
         g.fillStyle='#ffffff3d';g.fillRect(0,0,256,2);g.restore();
       }
       map.needsUpdate=true;
@@ -10599,7 +11225,7 @@ const LIVERIES = (() => {
     if (!R) return;
     updateView();
     updateSC(R);
-    const now = performance.now(), blink = (now % 250) < 125;
+    const now = performance.now(), blink = R.weather?.restricted ? R.clock%.41<.27 : (now % 250)<125;
     const lodK=S.gfxAuto?lodScale[perf.level]:1, range=(Q===QUAL.low?34:Q===QUAL.medium?53:80)*Math.max(1,48/cam.fov)*(KART?.6:1)*lodK;
     let warm = null, closest = (range * 1.75) ** 2;
     for (const c of R.cars) {
@@ -10649,7 +11275,10 @@ const LIVERIES = (() => {
       const rubber = c.pit?.compound || 'S';
       if (m.rubber !== rubber) {
         m.rubber=rubber;
-        for (const w of m.wheels) w.children[1].material=sidewalls[rubber];
+        for (const w of m.wheels) {
+          w.children[1].material=sidewalls[rubber];
+          w.children[0].material=rainFX.tread(rubber);
+        }
       }
       m.b.rotation.z = clamp(c.ay * 0.003, -0.03, 0.03); m.b.rotation.x = clamp(-c.ax * 0.002, -0.025, 0.025);
       for (let k = 0; k < 4; k++) {
@@ -10665,7 +11294,7 @@ const LIVERIES = (() => {
         if (key === 'rw') { p.rotation.z = d * 0.14; p.rotation.x = -d * 0.22; }
         else { const sg = key === 'fwL' ? 1 : -1; p.rotation.x = d * 0.3; p.rotation.z = -sg * d * 0.18; p.position.y = 0.11 - d * 0.05; }
       }
-      const flash=c.u>35 && (c.in.brk>.05 || c.in.thr<.1 || c.ers.clip) && blink;
+      const flash=blink&&(c.water>.1 || c.u>35&&(c.in.brk>.05 || c.in.thr<.1 || c.ers.clip));
       m.flare.visible=flash;
       m.lightM.color.setHex(flash ? 0xff3929 : NIGHT ? 0xf71810 : 0x9c0910);
     }
@@ -10899,7 +11528,7 @@ const LIVERIES = (() => {
       for (let k = 0; k < 4; k++) {
         if (c.dmg.off[k]) { if (c.scrape[k]) { const [x, z] = WPOS[k]; emit(c.x + sh * z + ch * x, 0.08 + T.y[c.idx], c.z + ch * z - sh * x, c.vx, c.vz, 3); } continue; }
         const [x, z] = WPOS[k], wx = c.x + sh * z + ch * x, wz = c.z + ch * z - sh * x;
-        if (c.sl[k] > 1.35 && sp > 2 && c.surf < 2 && Math.random() < budget * Math.min(1, (c.sl[k] - 1.35) * 1.2)) smoke.spawn(wx, 0.25 + T.y[c.idx], wz, c.vx * 0.25, c.vz * 0.25, 0.9);
+        if (!(c.water>.08) && c.sl[k] > 1.35 && sp > 2 && c.surf < 2 && Math.random() < budget * Math.min(1, (c.sl[k] - 1.35) * 1.2)) smoke.spawn(wx, 0.25 + T.y[c.idx], wz, c.vx * 0.25, c.vz * 0.25, 0.9);
         if (c.surf >= 2 && k >= 2 && sp > 4 && Math.random() < budget * 0.9) dust.spawn(wx, 0.3, wz, c.vx * 0.2, c.vz * 0.2, 1.2);
       }
       if (sp > 68 && c.surf === 1 && Math.random() < 0.5) emit(c.x - sh * 1.6, 0.05 + T.y[c.idx], c.z - ch * 1.6, c.vx * 0.7, c.vz * 0.7, 4);
@@ -10957,7 +11586,7 @@ const LIVERIES = (() => {
       lineFrom = k0; lineMesh.instanceMatrix.needsUpdate = segP.needsUpdate = true;
     }
     for (let q = 0; q < span; q++) {
-      const k = (k0 + q) % NS, tgt = VP[k * SEG] * 0.97 * Math.sqrt(pc.pit?.grip || 1), over = u - tgt;
+      const k = (k0 + q) % NS, tgt = pc.wetMap ? .97*Math.min(VP[k*SEG],pc.wetMap[k*SEG]||Infinity) : VP[k * SEG] * .97 * Math.sqrt(pc.pit?.grip || 1), over = u - tgt;
       // green when you can push, blending through yellow to red as you get faster than the corner allows
       if (over < -6) lc.copy(GO); else if (over < 0) lc.copy(GO).lerp(EASE, (over + 6) / 6); else lc.copy(EASE).lerp(BRAKE, Math.min(1, over / 2.5));
       lineMesh.setColorAt(q, lc);
@@ -11246,6 +11875,7 @@ const LIVERIES = (() => {
       P.sq = gain(0, dry); P.sq1 = filt('bandpass', 1300, 7, P.sq); P.sq2 = filt('bandpass', 2500, 9, P.sq); noise(P.sq1); noise(P.sq2);
       P.kerb = gain(0, dry); P.kerbO = osc('square', 60, filt('lowpass', 380, 0.7, P.kerb));
       P.grav = gain(0, dry); noise(filt('highpass', 1400, 0.7, P.grav)); P.grass = gain(0, dry); noise(filt('lowpass', 450, 0.7, P.grass));
+      P.rain=gain(0,dry);P.rainLp=filt('lowpass',2200,.6,P.rain);noise(P.rainLp);
       P.wind = gain(0, dry); P.windLp = filt('lowpass', 400, 0.5, P.wind); noise(P.windLp);
       P.scr = gain(0, dry); noise(filt('bandpass', 2900, 3, P.scr));
       // crowd: two broad bands of noise, louder near the grandstands and when they cheer
@@ -11267,7 +11897,7 @@ const LIVERIES = (() => {
       // Fade the engine bus while retaining the menu click sounds.
       set(pv.out.gain, 0); set(crowd.gain, 0);
       for (const v of ai) { v.car = null; set(v.out.gain, 0); }
-      for (const key of ['sq','kerb','grav','grass','wind','scr']) set(P[key].gain, 0);
+      for (const key of ['sq','kerb','grav','grass','wind','rain','scr']) set(P[key].gain, 0);
     };
     A.init = (menu) => {
       if (!A.on) return;
@@ -11310,7 +11940,7 @@ const LIVERIES = (() => {
       // crowd near the grandstands, swelling when they cheer
       let near2 = 0; for (const p of stands) { near2 = Math.max(near2, clamp(1 - Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z) / 260, 0, 1)); }
       cheer = Math.max(0, cheer - dt * 0.25); set(crowd.gain, (0.025 + cheer * 0.12) * near2 + cheer * 0.03, 0.2);
-      if (!pc) { for (const k of ['turbo', 'ers', 'sq', 'kerb', 'grav', 'grass', 'wind', 'scr']) set(P[k].gain, 0, 0.05); set(pv.out.gain, 0, 0.05); return; }
+      if (!pc) { for (const k of ['turbo', 'ers', 'sq', 'kerb', 'grav', 'grass', 'wind', 'rain', 'scr']) set(P[k].gain, 0, 0.05); set(pv.out.gain, 0, 0.05); return; }
       // the player's car
       const sp = Math.abs(pc.u), th = pc.out ? 0 : pc.ai ? pc.in.thr : (pc.gear === -1 && pc.auto ? pc.in.brk : pc.in.thr), onboard = camMode === 1 || camMode === 2;
       const d = place(pv.pan, pc.x, 0.6, pc.z);
@@ -11328,6 +11958,9 @@ const LIVERIES = (() => {
       set(P.sq.gain, sq, 0.03); set(P.sq1.frequency, 1100 + slip * 180 + (pc.lockF ? 500 : 0), 0.05); set(P.sq2.frequency, 2300 + slip * 260, 0.05);
       set(P.kerb.gain, pc.surf === 1 && sp > 4 ? 0.2 : 0, 0.02); set(P.kerbO.frequency, clamp(sp * 2.2, 25, 160), 0.02);
       set(P.grav.gain, pc.surf === 3 && sp > 2 ? 0.08 + Math.random() * 0.1 : 0, 0.02); set(P.grass.gain, pc.surf === 2 && sp > 2 ? Math.min(0.18, sp * 0.004) : 0, 0.05);
+      const hiss=(pc.water||0)*clamp(sp/65,0,1);
+      set(P.rain.gain,(.044*(pc.rain||0)+.095*hiss)*(onboard?1:.72),.15);
+      set(P.rainLp.frequency,1850+1700*hiss,.1);
       set(P.wind.gain, Math.min(onboard ? 0.22 : 0.12, sp * sp * (onboard ? 0.000035 : 0.00002)), 0.1); set(P.windLp.frequency, 250 + sp * 14, 0.1);
       set(P.scr.gain, pc.scrape.some(Boolean) ? 0.12 + Math.random() * 0.1 : 0, 0.02);
       if (pc.sm !== lastSm) { burst(0.05, 'bandpass', pc.sm ? 2600 : 1800, 2, 0.22); lastSm = pc.sm; }
@@ -11387,6 +12020,7 @@ const LIVERIES = (() => {
   }
   function drawMap(R) {
     mg.clearRect(0, 0, 360, 360); mg.drawImage(mapBase, 0, 0);
+    weatherUI.map(R.weather);
     if (R.mode==='osq' && ghost?.visible) {
       const [x,y]=mapF(ghost.position.x,ghost.position.z);
       mg.fillStyle='#77e1ff'; mg.beginPath(); mg.arc(x,y,8,0,7); mg.fill();
@@ -12214,7 +12848,7 @@ const LIVERIES = (() => {
       '<div class="cHead"><span>Rating</span><span></span><span>Now</span><span>Last race</span><span>Season</span></div>' + statRows(D, last ? last.rate.d : {}, base) +
       '<div class="cCols"><div><b>Form</b><div class="cForm5">' + (form.length ? form.map(s => '<i class="' + (s >= 0 ? 'up' : 'down') + '" style="--h:' + Math.min(100, 12 + Math.abs(s) * 22).toFixed(0) + '%" title="' + signed(s, 2) + '"></i>').join('') : '<p class="cNote">Shows after your first race.</p>') + '</div>' +
       (last ? '<b>Last race  /  ' + esc(trackInfo(last.track).name) + '</b><ul class="cNotes">' + (last.rate.notes.length ? last.rate.notes : ['A quiet race']).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</div>' +
-      '<div><b>Personality</b><div class="cTraits">' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
+      '<div><b>Personality</b><div class="cTraits"><span>Wet pace<b>' + SIM.weather.talent(D) + '</b></span>' + trait.map(k => '<span>' + k[0].toUpperCase() + k.slice(1) + '<b>' + Math.round(D[k]) + '</b></span>').join('') + '</div>' +
       '<b>Programme</b><p>' + esc(D.academy) + '</p></div></div></div>';
   }
     // Driver market inside Career. All commitments are validated by SIM before saving.
@@ -14474,14 +15108,17 @@ function careerWorkbook(sheets) {
       const label=preview>=0?'Circuit preview':reserve?'Reserve duties':KART?'Final':JR?feature?'Feature race':'Sprint race':'Next race';
       const tip=preview>=0?(JR?(feature?'Feature · ':'Sprint · '):'')+(t.kind||t.place):
         reserve?'Test while the rest of the grid races.':KART?'One-shot qualifying · Rolling start · No stops':
-        feature?'Starting P'+(C.featureGrid.indexOf(-1)+1)+' · '+(SER.mandatory?'Pit stop and two compounds required':'No mandatory stop'):
+        feature?'Starting P'+(C.featureGrid.indexOf(-1)+1)+' · '+(SER.mandatory?'Two compounds in a dry race':'No mandatory stop'):
         JR?'One lap sets both grids · Top '+SER.reverse+' reversed for the sprint':'One-shot qualifying, then race strategy';
       const laps=car.laps({round:i,laps:C.laps});
+      const wx=SIM.weather;
+      const outlook=wx.init(wx.event(C,id,laps)),later=wx.forecast(outlook,outlook.duration*.56);
+      const report=wx.label(outlook.intensity)+' start · '+later.chance+'% rain risk later';
       stage.innerHTML=`<div class="crPoster">${careerArt.scene(id)}${careerArt.map(id)}
         <div class="crCopy"><div class="crKicker"><i></i>${label}<span>Round ${pad(round(i))} / ${pad(round(CAL.length-1))}</span></div>
         <h3 class="${t.name.length>13?'crLong':t.name.length>9?'crMedium':''}">${esc(t.name)}</h3>
         <p>${esc(t.country)} <i></i> ${(t.len/1000).toFixed(2)} km <i></i> ${laps} ${laps===1?'lap':'laps'}</p>
-        <span>${esc(tip)}</span>
+        <span>${preview<0&&!reserve?'<b class="crWeather">'+report+'</b>':''}${esc(tip)}</span>
         <div class="crActions">${preview>=0?action('crReturn','Back to next race'):
           action('cRace',reserve?'Test &amp; simulate':feature?'Plan feature race':'Start qualifying')}
           ${reserve&&preview<0&&!C.market.offers.length?'<button id="mkSim">Skip to offer or season end</button>':''}</div>
@@ -14702,6 +15339,109 @@ function careerWorkbook(sheets) {
     document.querySelector('input[name=team][value="'+teams[(i+step+teams.length)%teams.length].id+'"]').click();
   };
   function boot2() { const d = document.createElement('div'); d.id = 'boot'; const t = SIM.TRACKS.find(x => x.id === S.track); d.innerHTML = `<div class="ld"><b>Slip<em>stream</em></b><span>Loading ${t ? t.name : ''}</span><i><s style="width:5%"></s></i></div>`; document.body.appendChild(d); }
+    // The pre-grid desk and the pit wall read the same forecasts as the teams.
+  const weatherUI=(()=>{
+    const api=SIM.weather;
+    const condition=d=>d<.04?'Dry':d<.16?'Damp':d<.55?'Wet':'Standing water';
+    const pct=v=>Math.round(v*100)+'%';
+    const symbol=r=>'<svg aria-hidden="true" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'+
+      (r<.04?'<circle cx="15" cy="15" r="5.6"/><path d="M15 2v3m0 20v3M2 15h3m20 0h3M6 6l2 2m14 14 2 2M6 24l2-2M22 8l2-2"/>':
+      '<path d="M9 18H7a5 5 0 0 1-.2-10 7.4 7.4 0 0 1 14.4 1A4.5 4.5 0 1 1 23 18h-3"/><path d="M16 16l-2 4'+
+        (r>.21?'M10 21l-2 4M22 21l-2 4':'')+(r>.65?'M15 24l-1 2M6 21l-1 2M26 21l-1 2':'')+'"/>')+'</svg>';
+    let preview, lastHud=-1, lastAdvice='', lastMap,serial;
+    const trackOverlay=document.createElement('canvas');
+    trackOverlay.width=trackOverlay.height=360;
+    const g=trackOverlay.getContext('2d');
+    function config() {
+      return careerRace?api.event(career,S.track,LAPS()):
+        {weather:S.weather,weatherSeed:S.weatherSeed,track:S.track,laps:isRace()?LAPS():5};
+    }
+    function desk() {
+      const w=preview=api.init(config());
+      const pick=api.compound(w.mean*.82+w.max*.18);
+      const tile=(title,r,text)=>'<div class="wxTile" style="--sky:'+(r<.04?'#ffd984':r<.35?'#8de5ee':'#8ebaff')+'">'+
+        symbol(r)+'<div><small>'+title+'</small><b>'+api.label(r)+'</b><span>'+text+'</span></div></div>';
+      const grid=tile(isRace()?'Grid':'Pit exit',w.intensity,condition(w.mean)+' · '+pct(w.mean));
+      const periods=isRace()?(LAPS()===2?[.3,.8]:LAPS()===3?[.5,.89]:[.34,.64,.91]):[.25,.5,.8];
+      const outlook=periods.filter(f=>!isRace()||LAPS()>1).map(f=>{
+        const lead=w.duration*f,a=api.forecast(w,lead);
+        return tile(isRace()?'L'+Math.min(LAPS(),Math.floor(f*LAPS())+1):'+'+Math.round(lead)+' s',a.rain,a.chance+'% rain');
+      });
+      $('wxDesk').innerHTML='<div class="wxLead"><b>Track forecast</b><span>Suggested &nbsp;<strong style="color:'+SIM.COMPOUNDS[pick].colour+'">'+
+        (pick==='S'?'Slicks':pick==='I'?'Intermediates':'Full wets')+'</strong></span></div>'+
+        '<div class="wxTiles">'+grid+outlook.join('')+'</div>'+
+        '<div class="wxLegend"><span>Water on line</span>'+w.sectors.map((s,i)=>'<b>S'+(i+1)+' &nbsp;'+pct(s)+'</b>').join('')+
+        '<span>Forecast confidence &nbsp;'+api.forecast(w,w.duration*.8).confidence+'%</span></div>';
+      return pick;
+    }
+    function advice(tyre) {
+      const w=preview;
+      if(!w)return '';
+      const wet=api.wet(tyre);
+      if(!wet&&w.max>.38)return 'Slicks risk aquaplaning in the wettest sections. Brake earlier and avoid standing water.';
+      if(tyre==='I'&&w.mean>.57)return 'Water is too deep for intermediates in places. Full wets clear more water at speed.';
+      if(wet&&w.mean<(tyre==='W'?.25:.075))return 'This tread will overheat on the dry line. Expect less grip and rapid wear.';
+      if(w.declared&&SER.mandatory&&eventFormat()==='feature'&&isRace())return 'Wet race declared. The two-compound rule is waived. Watch the line as it dries.';
+      if(wet)return 'Rain tyres wear quickly as the road dries. Check the blue sections on your map before switching.';
+      return '';
+    }
+    function hud(R) {
+      const w=R.weather,c=R.player,p=c.pit;
+      const panel=$('wxHud');
+      panel.hidden=!w||!p||c.finished||c.out;
+      if(panel.hidden||w.clock-lastHud<.15&&w.clock>=lastHud)return;
+      lastHud=w.clock;
+      showText($('wxHere'),api.label(c.rain));
+      showText($('wxFilm'),pct(c.water)+' water');
+      w.sectors.forEach((d,i)=>{
+        const cell=$('wxSectors').children[i];
+        showText(cell,'S'+(i+1)+' '+pct(d));
+        cell.style.setProperty('--water',pct(d));
+      });
+      const ahead=w.ahead;
+      showText($('wxNext'),'+'+Math.round(.52*w.lapTime)+'s · '+ahead.label+' · '+ahead.chance+'% rain');
+      const suggested=api.compound(w.call),k=p.compound;
+      const change=api.wet(k)||api.wet(suggested)?k!==suggested:false;
+      const canBox=!KART&&!c.osq&&!p.phase&&c.lap<R.laps;
+      let msg='';
+      if(c.aqua>.035)msg='Aquaplaning · lift gently';
+      else if(c.water>(k==='I'?.64:.32)&&k!=='W')msg='Standing water · lift early';
+      else if(p.heat>.57)msg='Tyres overheating';
+      else if(change&&canBox)msg='Consider '+(suggested==='S'?'slicks':suggested==='I'?'inters':'full wets');
+      else if(KART)msg=SIM.COMPOUNDS[k].name+' tyres';
+      else if(JR&&w.restricted)msg='DRS suspended';
+      showText($('wxAdvice'),msg);
+      panel.classList.toggle('wxDanger',c.aqua>.035);
+      if(canBox&&R.state==='run'&&c.lap>0&&w.clock>12){
+        const hint=change?suggested:'';
+        if(hint&&lastAdvice!==hint&&w.clock-(w.lastRadio??-50)>30){
+          const choice=hint==='S'?'slicks':hint==='I'?'intermediates':'full wets';
+          toast('Pit wall · Consider '+choice,2600);
+          w.lastRadio=w.clock;
+        }
+        lastAdvice=hint;
+      }
+    }
+    function map(w) {
+      if(!w||w.max<.04)return;
+      if(w!==lastMap||w.serial!==serial){
+        lastMap=w;serial=w.serial;
+        g.clearRect(0,0,360,360);
+        g.lineCap='round';
+        for(let i=0;i<api.N;i++){
+          const d=w.line[i];
+          if(d<.04)continue;
+          const a=Math.floor(i*T.n/api.N),b=Math.floor((i+1)*T.n/api.N)%T.n;
+          g.lineWidth=6+9*d;g.strokeStyle=d<.165?'#99e8e9':d<.52?'#52c4ff':'#5284ff';
+          g.beginPath();g.moveTo(...mapF(T.px[a],T.pz[a]));g.lineTo(...mapF(T.px[b],T.pz[b]));g.stroke();
+        }
+      }
+      mg.drawImage(trackOverlay,0,0);
+    }
+    return {config,desk,advice,map,hud,get declared(){return preview?.declared;},
+      reset(){lastHud=-1;lastAdvice='';}};
+  })();
+
   // ---------- Strategy desk and live pit wall ----------
   const pitMenu=$('strategy'), pitActions=['box','tyre','wing'];
   const pitLabels={box:'Call or cancel',tyre:'Next tyres',wing:'Front wing'};
@@ -14769,7 +15509,7 @@ function careerWorkbook(sheets) {
   pitMenu.onclose=()=>{binding=null;keys.clear();};
   const isRace=()=>S.mode==='race';
   // F2 Feature Race: at least one stop and both a dry compound change (FIA F2 sporting rule; F3 has no such rule)
-  const featureRule=()=>SER.mandatory&&isRace()&&eventFormat()==='feature'&&LAPS()>=2;
+  const featureRule=()=>SER.mandatory&&!weatherUI.declared&&isRace()&&eventFormat()==='feature'&&LAPS()>=2;
   const planTyres=p=>new Set([p.start,...p.stops.map(x=>x.compound)]).size;
   function featureFix(p){
     if(!featureRule())return p;
@@ -14784,10 +15524,15 @@ function careerWorkbook(sheets) {
   function openPlan(){
     if (KART) { pitMenu.close?.(); startRace(); return; }   // no strategy in karting: one set of slicks, no pit lane
     const track=SIM.TRACKS.find(t=>t.id===S.track);
-    draftPlan=featureFix(SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS()));
+    const choice=weatherUI.desk();
+    const old=S.planLaps===LAPS()&&S.strategy;
+    const dryPlan=old&&!SIM.weather.wet(old.start)&&!old.stops?.some(s=>SIM.weather.wet(s.compound));
+    draftPlan=featureFix(SIM.cleanPlan(dryPlan?old:SIM.strategy(LAPS()),LAPS()));
     const previous=SIM.cleanPlan(S.strategy,LAPS());
     draftPlan.wing=previous.wing;draftPlan.assist=previous.assist;
     if(!isRace()){draftPlan.start=Object.hasOwn(SIM.COMPOUNDS,S.practiceTyre)?S.practiceTyre:'S';draftPlan.stops=[];}
+    if(SIM.weather.wet(choice)){draftPlan.start=choice;draftPlan.stops=[];}
+    else if(!isRace()&&SIM.weather.wet(draftPlan.start))draftPlan.start='S';
     $('planTitle').textContent=JR && careerRace?(eventFormat()==='sprint'?'Sprint strategy':'Feature strategy'):isRace()?'Race strategy':'Practice setup';
     const start=qualifying?.position;
     const gridPos=raceGridSlot(start);
@@ -14837,6 +15582,8 @@ function careerWorkbook(sheets) {
     const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
     $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
     $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    const advice=weatherUI.advice(tyres[0]);
+    if(advice&&!illegal){$('planNote').textContent=advice;$('planNote').classList.toggle('warn',advice.includes('risk')||advice.includes('overheat')||advice.includes('too deep'));}
     const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};
     $('planHelp').textContent=(draftPlan.assist?'Auto turn-in for scheduled or called stops. ':'Reach the pit-side edge by the yellow BOX line for guided service. ')+wing[draftPlan.wing];
     if(stops.length)$('planHelp').textContent+=JR?' Allow 3–4s for a tyre change, plus lane travel.':' Allow 2–3s for a clean tyre change, plus lane travel.';
@@ -14928,7 +15675,7 @@ function careerWorkbook(sheets) {
   if (NOF1) { $('hint').textContent = 'C Camera · L Line · R Rejoin · Esc Pause'; $('ers').style.display = 'none'; $('aids').children[2].title = KART ? 'Front fairing' : 'DRS'; }
   const qLoad = $('qLoad'), normalHint = $('hint').textContent;
   function sessionOptions() {
-    return {team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, laps:LAPS(), diff:S.diff/100,
+    return {...weatherUI.config(),team:S.team, seat:+S.seat, opp:careerRace?SIM.DRIVERS.length-1:+S.opp, diff:S.diff/100,
       auto:S.auto, assist:{abs:S.abs,tc:S.tc,steer:S.steer}, damage:+S.damage,
       stewards:+S.stewards, format:JR?eventFormat():undefined, seed:1+Math.floor(Math.random()*1000000),
       designs:careerRace&&career?SIM.career.development.specs(career):undefined,
@@ -14972,7 +15719,8 @@ function careerWorkbook(sheets) {
     const q = qualifying = {options:sessionOptions(), visible:S.qualifying==='ghost'};
     const {opp} = q.options;
     $('qVenue').textContent = T.name+'   /   '+diffName(S.diff)+' '+S.diff+'%';
-    $('qBrief').textContent = 'Five lights. One standing lap on softs. Your time starts at lights out. '+
+    const wx=SIM.weather, qw=wx.init(q.options,true), qt=wx.compound(qw.mean*.82+qw.max*.18);
+    $('qBrief').textContent = wx.label(qw.intensity)+' · One standing lap on '+SIM.COMPOUNDS[qt].name.toLowerCase()+' tyres. Your time starts at lights out. '+
       (q.visible ? 'Chase the fastest AI ghost.' : 'You have the track to yourself.');
     $('qCancel').textContent = careerRace ? 'Back to career' : 'Back to setup';
     $('qProgress').max = opp; $('qProgress').value = 0;
@@ -15072,7 +15820,7 @@ function careerWorkbook(sheets) {
     $('qDriver').textContent=lead?.name || 'No time set';
     $('qDriver').style.borderColor=team?css(team.col):'var(--dim)';
     $('qTime').textContent=lead?fmt(lead.time):'–';
-    $('qStatus').textContent=ghostLabel()+'   ·   Soft tyres   ·   1 lap';
+    $('qStatus').textContent=ghostLabel()+'   ·   '+SIM.COMPOUNDS[race.player.pit.compound].name+' tyres   ·   1 lap';
     $('hint').textContent=(lead ? keyText(towerKey)+' Ghost   ·   ' : '')+'C Camera   ·   L Line   ·   Esc Pause';
   }
   function qualifyingEvent(R,e) {
@@ -15127,7 +15875,8 @@ function careerWorkbook(sheets) {
     save(); clearInterval(resTimer);
     resultsFinal = false; resetSample(2); hudT = ersT = 0; meterTime = longest = meterFrames = 0; redraw = true;
     pitTimer=0;
-    const strategy=S.mode==='race'?featureFix(SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS())):
+    weatherUI.reset();
+    const strategy=KART?undefined:S.mode==='race'?SIM.cleanPlan(S.planLaps===LAPS()?S.strategy:SIM.strategy(LAPS()),LAPS()):
       {...S.strategy,start:S.practiceTyre||'S',stops:[]};
     const opts=qualifying?.options || sessionOptions();
     race = SIM.createRace({...opts, mode:osq?'osq':S.mode, strategy, grid:qualifying?.grid});
@@ -15144,7 +15893,7 @@ function careerWorkbook(sheets) {
     ['menu', 'pause', 'results'].forEach(id => $(id).classList.add('hidden')); $('hud').classList.remove('hidden');
     $('toast').classList.remove('show'); toastT = 0;
     AU.init(false); AU.menu(false); AU.reset();
-    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of slicks, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
+    if (S.mode !== 'race') toast('Practice · lap timing starts at the line · '+(KART?'one set of tyres, no pit lane':JR?'DRS free in the zones':'Overtake always armed'), 2400);
   }
   function toMenu() {
     finishCareerRound();
@@ -15219,7 +15968,7 @@ function careerWorkbook(sheets) {
     const last=p=>p.name.split(' ').slice(1).join(' ');
     const labels={pace:'Race pace',qualifying:'Qualifying',racecraft:'Racecraft',consistency:'Consistency',
       tyres:'Tyre care',starts:'Starts',experience:'Experience',feedback:'Feedback',
-      aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability'};
+      aggression:'Aggression',ambition:'Ambition',loyalty:'Loyalty',adaptability:'Adaptability',wet:'Wet pace'};
     const teamColour=t=>['invincta','damms','rodent','calidac','redbulb','faston','racingbulbs','oddi','haaz','mercedeez'].includes(t.org||t.id)?css(t.acc):css(t.col);
     const getDriver=id=>people.find(p=>p.id===id);
     const tabs=[...$('driverTabs').children];
@@ -15289,8 +16038,9 @@ function careerWorkbook(sheets) {
     function attributes() {
       const p=selected;
       const attr=key=>{
-        const v=p[key], diff=v-compare[key];
-        return `<div class="dSkill"><span>${labels[key]}</span><i><s style="width:${v}%"></s><u style="left:${compare[key]}%"></u></i>
+        const value=d=>key==='wet'?SIM.weather.talent(d):d[key];
+        const v=value(p), diff=v-value(compare);
+        return `<div class="dSkill"><span>${labels[key]}</span><i><s style="width:${v}%"></s><u style="left:${value(compare)}%"></u></i>
           <strong>${v}</strong><b style="color:${diff===0?'var(--dim)':diff>0?'var(--grn)':'#ff8b94'}">${diff>0?'+':''}${diff}</b></div>`;
       };
       return `<div class="dControls"><b>Attributes</b>
@@ -15561,7 +16311,12 @@ function careerWorkbook(sheets) {
   $('sMouse').value = S.mouseR; $('vMouse').textContent = S.mouseR + '%'; $('sMouse').oninput = e => { S.mouseR = +e.target.value; $('vMouse').textContent = S.mouseR + '%'; save(); };
   $('sDiff').value = S.diff; $('sDiff').oninput = e => { S.diff = +e.target.value; showText($('vDiff'), diffName(S.diff)+' '+S.diff+'%'); };
   for (const [id, k] of [['aAuto', 'auto'], ['aAbs', 'abs'], ['aTc', 'tc'], ['aSteer', 'steer'], ['aLine', 'line']]) { $(id).checked = !!S[k]; $(id).onchange = e => { S[k] = e.target.checked; }; }
-  $('go').onclick = () => isRace() && S.qualifying!=='off' ? beginQualifying() : openPlan();
+  $('sWeather').value=S.weather;
+  $('sWeather').onchange=e=>{S.weather=e.target.value;save();};
+  $('go').onclick = () => {
+    S.weatherSeed=Math.floor(Math.random()*4294967296);
+    if(isRace()&&S.qualifying!=='off')beginQualifying();else openPlan();
+  };
   document.querySelectorAll('button, .seg span, .chk label, .teams .tt, .rounds .rd').forEach(b => b.addEventListener('click', () => AU.click()));
   $('trkLen').textContent = (T.len / 1000).toFixed(2); $('trkName').textContent = T.name;
   syncMenu();
@@ -15622,13 +16377,14 @@ function careerWorkbook(sheets) {
     if (!R) return;
     if (race) { updateCamera(race.player, dt, camMode);
       if (!race.playerDone || $('results').classList.contains('hidden')) {
-        updateLine(race.player); hud(dt); pitHud(race.player,dt);
+        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race);
       } else lineMesh.visible = false;
       AU.update(race, race.player, dt, camMode);
     }
 
     else { const lead = SIM.standings(attract)[0]; updateCamera(lead, dt, 3); AU.update(attract, null, dt, 3); }
     updateMeshes(R, dt);
+    rainFX.update(R,paused||resumeT>0?0:dt);
     if (R.mode==='osq') updateGhost(R);
     updateCrews(R);
     if(flagMat.userData.shader && !noMotion.matches)flagMat.userData.shader.uniforms.breeze.value+=dt*5;

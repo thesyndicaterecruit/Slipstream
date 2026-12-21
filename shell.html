@@ -93,6 +93,12 @@
           <label><input type="radio" name="qualifying" value="off" checked><span>Off</span></label>
           <label><input type="radio" name="qualifying" value="solo"><span>Solo</span></label>
           <label><input type="radio" name="qualifying" value="ghost"><span>Ghost</span></label></div></div>
+        <label class="f" for="sWeather"><span>Weather</span><select id="sWeather">
+          <option value="dynamic">Dynamic · local climate</option><option value="dry">Dry</option>
+          <option value="light">Light rain</option><option value="rain">Rain</option>
+          <option value="heavy">Heavy rain</option><option value="showers">Scattered showers</option>
+          <option value="front">Dry to wet</option><option value="drying">Wet to dry</option>
+        </select></label>
         <div class="f"><span>Damage</span><div class="seg">
           <label><input type="radio" name="dmg" value="0"><span>Off</span></label>
           <label><input type="radio" name="dmg" value="0.6"><span>Reduced</span></label>
@@ -241,6 +247,11 @@
     <div id="secs"><i>S1</i><i>S2</i><i>S3</i></div>
     <div class="r hidden" id="tPen"><span>Penalties</span><b>+0 s</b></div>
     <div class="r hidden" id="tWarn"><span>Track limits</span><b>0 / 3</b></div>
+    <div id="wxHud" hidden>
+      <div><strong id="wxHere"></strong><b id="wxFilm"></b></div>
+      <div id="wxSectors" aria-label="Water on racing line by sector"><i></i><i></i><i></i></div>
+      <div id="wxNext"></div><div id="wxAdvice"></div>
+    </div>
   </div>
 
   <div id="map" class="pan"><canvas id="mapc" width="360" height="360"></canvas></div>
@@ -267,6 +278,7 @@
     <button id="cancelPlan">Back</button>
   </header>
   <div id="planBody">
+    <section id="wxDesk" aria-label="Weather forecast"></section>
     <div id="stopCount" role="group" aria-label="Scheduled pit stops">
       <button data-stops="0">No stop</button><button data-stops="1">One stop</button><button data-stops="2">Two stops</button>
     </div>

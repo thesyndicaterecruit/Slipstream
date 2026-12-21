@@ -796,7 +796,7 @@ function createSimulation(snapshot, seriesId) {
       cross = { lower: bi, upper: bj, h: cd.h };
       for (let q = -reach; q <= reach; q++) { const d = Math.abs(q * ds), t = d < cd.flat ? 1 : d > cd.flat + cd.ramp ? 0 : 1 - (d - cd.flat) / cd.ramp; y[w(bj + q)] = cross.h * t * t * (3 - 2 * t); }
     }
-    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
+    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, kl, sl, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
   }
   const taper = (v, ot) => v < (ot ? ERS.vOt : ERS.v0) ? 1 : clamp((ERS.v1 - v) / (ERS.v1 - (ot ? ERS.vOt : ERS.v0)), 0, 1);
   // ---------- Cars ----------
@@ -973,6 +973,10 @@ function createSimulation(snapshot, seriesId) {
           if (surf > c.surf) c.surf = surf;
         }
       }
+      if(c.water>0) {
+        if(nearEdge&&smu<1)smu*=1-.24*c.water;
+        rr+=c.water*.009;
+      }
       c.scrape[k] = false;
       if (D.off[k]) { // corner dragging on the ground
         const sp = Math.hypot(vxb, vyb), f = 0.6 * Math.max(Fz[k], 600) / Math.max(sp, 0.6);
@@ -980,7 +984,7 @@ function createSimulation(snapshot, seriesId) {
       }
       const d = (k < 2 ? c.steer : 0) + toe[k] * D.susp[k], cd = Math.cos(d), sd = Math.sin(d);
       const vx = vxb * cd + vyb * sd, vy = -vxb * sd + vyb * cd;
-      const muFz = P.mu * (c.pit ? c.pit.grip : 1) * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
+      const muFz = P.mu * (c.pit ? c.pit.grip : 1) * (c.roadGrip ?? 1) * (k < 2 ? 1 : P.muR) * smu * Math.max(0.5, 1 - P.ls * (Fz[k] / P.Fz0 - 1)) * (1 - 0.25 * D.susp[k]) * Fz[k];
       const den = Math.max(Math.abs(vx), 4), sy = Math.atan(vy / den) / (k < 2 ? P.ap : P.apR);
       // wheel spin: drive, brake and tyre torque, integrated implicitly so it stays stable
       let Tw = 0, Iw = k < 2 ? P.IwF : P.IwR;
@@ -1138,7 +1142,7 @@ function createSimulation(snapshot, seriesId) {
   const wrapD = d => d > T.len / 2 ? d - T.len : d < -T.len / 2 ? d + T.len : d;
   // choose where to be across the track a second from now: racing line vs traffic vs attacking or covering the inside
   function plan(c, cars, t) {
-    const A = c.ai, { n, ds, off } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.3 * SZ, u = Math.max(c.u, 5), tau = 0.9;
+    const A = c.ai, { n, ds, off } = T, vp = c.wetMap || c.prof.vb, i = c.idx, lim = W - 1.3 * SZ, u = Math.max(c.u, 5), tau = 0.9;
     const j = (i + Math.max(4, Math.round((u * tau + 8 * VL) / ds))) % n, ap = T.nextApex[i], dA = ((ap - i + n) % n) * ds;
     const inside = T.side[ap], cornerSoon = dA < 230 * VL && vp[ap] < c.u - 6 * VS, straight = !cornerSoon && vp[j] > 80 * VS;
     const curLat = off[j] + A.off;
@@ -1207,7 +1211,7 @@ function createSimulation(snapshot, seriesId) {
   // attacking (that has its own late-braking margin) or with a car close ahead, where it only causes pile-ups. Karts, rear brakes only, could not.
   const AIBRK = KART ? 1 : 1.045;
   function aiDrive(c, cars, t, dt, blk, bg, push) {
-    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
+    const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.wetMap || c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
     if (c.out) {
       // a car that is out pulls off the racing surface before it stops, if it still can
       I.thr = 0;
@@ -1228,7 +1232,17 @@ function createSimulation(snapshot, seriesId) {
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
     vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || t - (c.rsT ?? -99) < 40 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 || t - (c.rsT ?? -99) < 8 ? 0.96 : 1);
-    if (c.pit) {
+    if(c.wetMap){
+      // No extra adhesion. Raincraft affects the driver's margin, not the car.
+      const wet=clamp(c.water*3.2,0,1);
+      const pace=A.skill*c.wetPace;
+      // Keep aggressive difficulty settings competitive without planning for
+      // more grip than a wet street circuit can supply.
+      const excess=Math.max(0,pace-(T.runoff==='street'?.985:.998));
+      vt*=1+(c.wetPace-1-excess*.76)*wet;
+      if(braking&&c.lap>=2&&!A.attacking&&t-(c.rsT??-99)>=40&&!(blk&&bg<30*VL))vt/=1+(AIBRK-1)*wet*.7;
+      if(c.water>.08&&c.lat!==off[i])vt*=1-.036*wet*clamp(Math.abs(c.lat-off[i])/3,0,1);
+    } else if (c.pit) {
       const grip=c.pit.grip;
       // Back off sooner on worn tyres, but don't exceed the car's straight-line speed.
       // Leave a margin for dirty air and side-by-side approaches on fresh softs.
@@ -1331,7 +1345,8 @@ function createSimulation(snapshot, seriesId) {
     out.lostCtl = hv.slice(tb).some(ctl);
     out.brakeTest = !out.lostCtl && hv.slice(tb).some(e => e.brk > 0.6) && !e0.traffic && !v.dmg.off.some(Boolean) && (v.lastHit?.t ?? -9) < t0 - 1;
     // could it stop? Follower holds its speed for a reaction time, then brakes at what its grip allows; the lead slows as it did
-    const react = 0.3, Pf = f.P, aF = vv => (KART ? 0.55 : 0.85) * (grip(vv, Pf) * 0.92 + Pf.kd * vv * vv / Pf.m);
+    const road=f.roadGrip??1;
+    const react = 0.3, Pf = f.P, aF = vv => (KART ? 0.55 : 0.85) * (grip(vv, Pf) * road * 0.92 + Pf.kd * vv * vv / Pf.m);
     const lead = tt => { if (tt >= R.t) return Math.max(0, v.u - Math.max(0, dec(n - 1)) * (tt - R.t)); let k = tb; while (k < n - 1 && hv[k].t < tt) k++; return hv[k].u; };
     let gap = Math.max(0, e0.tot - f0.tot - CARLEN), uf = f0.u, stop = false;
     for (let tt = t0, step = 0.02; tt < t0 + 5; tt += step) {
@@ -1347,7 +1362,7 @@ function createSimulation(snapshot, seriesId) {
       const tgt = e0.lat + sd * wd, need = Math.abs(tgt - f0.lat);
       if (Math.abs(tgt) > W - 0.6 * SZ) continue;
       if (R.cars.some(o => o !== f && o !== v && !o.gone && Math.abs(total(o) - f0.tot) < CARLEN * 2 && Math.abs(o.lat - tgt) < wd)) continue;
-      if (avail > react + Math.sqrt(2 * need / (0.6 * grip(Math.max(10, f0.u), Pf))) + 0.1) steer = true;
+      if (avail > react + Math.sqrt(2 * need / (0.6 * road * grip(Math.max(10, f0.u), Pf))) + 0.1) steer = true;
     }
     out.avoidable = stop || steer;
     // avoiding action: hard on the brakes, or a clear move sideways, after the reaction time
@@ -1671,7 +1686,7 @@ function createSimulation(snapshot, seriesId) {
     // F1 Straight Mode: every car, every lap, on the designated straights; braking puts the wings back to Corner Mode.
     // F2 DRS: the same zones, but only for a car that was within a second of the one ahead at the zone's detection point.
     if (SERIES.drs && !c.pit?.phase) for (let k = 0; k < T.drs.length; k++) if (crossed(T.drs[k].det)) drsDetect(c, R, k);
-    const inSM = !KART && T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));   // karts have no moving aero
+    const inSM = !KART && !R.weather?.restricted && T.drs.some((z, k) => inZ(s, z.a, z.b) && (!SERIES.drs || c.drsZone === k));   // karts have no moving aero
     if (!inSM || c.in.brk >= 0.1 || c.surf >= 2) c.sm = false; else if (c.in.brk < 0.05 && !c.sm && c.u > 30) c.sm = true;
     if (c.osq) { qualifyingTiming(c, R, ps, dt); return; }
     // Overtake detection line: within a second of the car ahead arms Overtake for the next lap
@@ -1699,7 +1714,7 @@ function createSimulation(snapshot, seriesId) {
     return { t: gap / Math.max(c.u, 10), who };
   }
   function drsDetect(c, R, k) {
-    const race = R.mode === 'race', open = !race || c.lap >= SERIES.drsLap;
+    const race = R.mode === 'race', open = !R.weather?.restricted && (!race || c.lap >= SERIES.drsLap);
     const { t, who } = race ? gapAhead(c, R) : { t: 0, who: null };
     const was = c.drsZone === k;
     c.drsZone = open && !c.scq && (!race || t < SERIES.drsGap) ? k : -1;
@@ -1720,7 +1735,7 @@ function createSimulation(snapshot, seriesId) {
     c.lapInv = false;
     if (c.trace) { c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); c.bin = -1; }
     if (R.mode === 'race' && k > R.laps && !c.finished) {
-      if (R.format === 'feature' && SERIES.mandatory && R.laps >= 2 && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
+      if (R.format === 'feature' && SERIES.mandatory && R.laps >= 2 && !R.weather?.declared && c.pit && compoundsUsed(c) < 2) penalise(R, c, 30, 'Feature Race: mandatory stop not served, both compounds must be used');
       if (c.fairing && R.rules.on) penalise(R, c, SERIES.fairing, 'Front fairing not in its correct position at the finish');
       c.finished = true; c.finishT = R.t; R.events.push({ type: 'finish', car: c });
       if (c.player) { c.ai = newAI(0.8, 0); c.auto = true; R.playerDone = true; }
@@ -1797,7 +1812,228 @@ function createSimulation(snapshot, seriesId) {
     M: {name:'Medium', colour:'#ffce37', life:3.65, grip:1.015},
     H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
   };
+  if(!KART)COMPOUNDS.I={name:'Inter',colour:'#31e481',life:6.5,grip:1};
+  COMPOUNDS.W={name:'Wet',colour:'#4ca1ff',life:KART?80:8.5,grip:1};
   const rubbers = ['S','M','H'];
+  const tyreChoices=KART?['S','W']:[...rubbers,'I','W'];
+  // Weather runs on the session clock, never the leader's lap count or the frame rate.
+  // Rain follows a front in world space, water drains separately along each stretch of road.
+  const weather = (() => {
+    const N=256, mask=N-1;
+    const climates={sakheer:.04,melbun:.31,suzooka:.42,monoco:.22,montreel:.36,silverstown:.51,
+      spa:.56,sandfoort:.43,monzza:.25,marinabae:.48,interlagoon:.52,yasmarinaa:.045};
+    const modes=['dynamic','dry','light','rain','heavy','showers','front','drying'];
+    const wet=k=>k==='I'||k==='W';
+    const label=r=>r<.04?'Dry':r<.35?'Light rain':r<.72?'Rain':'Heavy rain';
+    const talent=p=>Math.round(clamp(.36*p.adaptability+.26*p.tyres+.22*p.consistency+.16*p.racecraft+
+      21*(sh('wet/'+p.id)-.5),30,99));
+    const compound=d=>KART?(d>.205?'W':'S'):d>.52?'W':d>.164?'I':'S';
+    function event(C,track,laps) {
+      return {weather:'dynamic',weatherSeed:[C.market.dev?.seed??C.market.seed,SID,C.season,C.round,track].join('/'),track,laps};
+    }
+    function pattern(o,id) {
+      const key=(o.weatherSeed??o.seed??1)+'/'+id;
+      const pick=s=>sh(key+'/'+s);
+      let mode=modes.includes(o.weather)?o.weather:'dry';
+      if(mode==='dynamic'){
+        const r=pick('wet'),t=pick('type');
+        mode=r>(climates[id]??.4)?'dry':t<.24?'showers':t<.49?'front':t<.69?'drying':t<.81?'light':t<.93?'rain':'heavy';
+      }
+      return {mode,phase:pick('phase')*6.283,angle:pick('wind')*6.283,
+        arrival:.19+.19*pick('arrival'),peak:.64+.35*pick('strength'),
+        shift:pick('model')*6.283,drift:pick('drift')*6.283};
+    }
+    function band(w,p,x) {
+      const a=w.phase+p*8+x*3;
+      const wave=.055*Math.sin(a)+.038*Math.sin(.7*a+x*3);
+      switch(w.mode) {
+        case 'light':return .226+wave;
+        case 'rain':return .492+wave*1.45;
+        case 'heavy':return .916+wave*1.42;
+        case 'front':return smooth((p-w.arrival-.22*x+.13)/.31)*(w.peak+wave);
+        case 'drying':return (1-smooth((p-w.arrival-.18*x+.14)/.25))*(w.peak+wave);
+        case 'showers':{
+          const pos=(p-w.arrival)*3.25-.68;
+          const cell=smooth(1-Math.abs(x-pos)/1.16);
+          const tail=smooth(1-Math.abs(x+.42+pos-1.9)/.76);
+          return clamp(cell*(w.peak+.09)+tail*.45+wave*.48,0,1);
+        }
+        default:return 0;
+      }
+    }
+    function init(o,qualifying=false) {
+      const id=o.track||T.id, w=pattern(o,id), match=id===T.id;
+      const laps=Number.isFinite(o.laps)?Math.max(1,o.laps):4;
+      // Only forecasts for other venues need the unsampled outline.
+      const def=match?T.def:OWN.find(t=>t.id===id)||T.def;
+      const pts=def.pts||def._pts||trace(def).pts;
+      const axis=new Float32Array(N),nx=Math.sin(w.angle),nz=Math.cos(w.angle);
+      let low=Infinity,high=-Infinity;
+      for(let j=0;j<N;j++){
+        const p=pts[Math.floor(j*pts.length/N)],i=Math.floor(j*T.n/N);
+        const v=match?T.px[i]*nx+T.pz[i]*nz:p[0]*nx+p[1]*nz;
+        axis[j]=v;low=Math.min(low,v);high=Math.max(high,v);
+      }
+      for(let j=0;j<N;j++)axis[j]=(axis[j]-low)/Math.max(1,high-low)*2-1;
+      const lapTime=match?T.est*1.13:(def.len||4000)/(KART?20:53);
+      const arr=()=>new Float32Array(N);
+      Object.assign(w,{axis,laps,lapTime,duration:lapTime*laps,qualifying,fixedDry:o.weather==='dry',
+        progress:qualifying?-.18:0,clock:0,elapsed:0,serial:0,rain:arr(),water:arr(),line:arr(),
+        pools:arr(),passes:arr(),sectors:[0,0,0],restricted:false});
+      const drainage=sh(id)*6;
+      for(let j=0;j<N;j++){
+        const q=6.283185*j/N;
+        w.pools[j]=Math.pow(.5+.31*Math.sin(13*q+drainage)+.19*Math.cos(21*q),4);
+      }
+      refresh(w,0);
+      return w;
+    }
+    function meanRain(w,p) {
+      let rain=0;
+      for(let j=0;j<N;j+=8)rain+=band(w,p,w.axis[j]);
+      return clamp(rain/32,0,1);
+    }
+    // Timing and intensity errors correlate between updates and decrease towards
+    // actual observations. Teams see this estimate, not the future water levels.
+    function forecast(w,seconds) {
+      const lead=Math.max(0,seconds)/w.duration;
+      if(w.fixedDry)return {rain:0,chance:0,confidence:100,label:'Dry'};
+      const f=clamp(lead*1.9,0,1), at=w.progress+lead;
+      const phase=at*5+w.progress*2;
+      const when=at+.165*f*Math.sin(w.shift+phase);
+      const rain=clamp(meanRain(w,when)+f*(.14*Math.sin(w.drift+phase*1.3)+.055*Math.cos(when*11)),0,1);
+      const confidence=Math.round(98-45*f-(w.mode==='showers'?9*f:0));
+      const chance=Math.round(clamp((rain+.012)*350,4+f*8,99-f*21));
+      return {rain,chance,confidence,label:label(rain)};
+    }
+    function flow(v,target,dt,dry,r) {
+      return clamp(v+dt*(target>v?(target-v)*3.25:-(v-target)*dry-(r<.05?.115:0)),0,1);
+    }
+    function refresh(w,elapsed) {
+      const dt=elapsed/w.lapTime;
+      let sum=0,rain=0,hi=0,lo=1;
+      w.sectors.fill(0);
+      for(let j=0;j<N;j++){
+        const r=w.rain[j]=clamp(band(w,w.progress,w.axis[j]),0,1);
+        const pool=w.pools[j], target=r*(.98+.27*pool),drain=1-.46*pool;
+        if(!elapsed){
+          w.water[j]=clamp(target*1.11,0,1);
+          w.line[j]=clamp(target*.95,0,1);
+        }else{
+          w.water[j]=flow(w.water[j],target,dt,.76*drain,r);
+          w.line[j]=Math.min(w.water[j],Math.max(0,flow(w.line[j],target,dt,1.22*drain,r)-w.passes[j]*(.004+.004*w.line[j])*(1-.67*r)));
+        }
+        w.passes[j]=0;
+        const v=w.line[j];
+        sum+=v;rain+=r;hi=Math.max(hi,v);lo=Math.min(lo,v);
+        w.sectors[Math.floor(3*j/N)]+=v;
+      }
+      for(let i=0;i<3;i++)w.sectors[i]/=i===0?86:85;
+      w.mean=sum/N;w.intensity=rain/N;w.max=hi;w.min=lo;
+      if(w.mean*.82+hi*.18>.155||hi>.49)w.declared=true;
+      w.restricted=hi>(w.restricted?.22:.33);
+      w.serial++;
+      if(w.serial%5===1||!elapsed)w.ahead=forecast(w,w.lapTime*.52);
+      w.call=w.mean*.69+hi*.13+w.ahead.rain*.18;
+    }
+    function tick(w,dt) {
+      w.clock+=dt;
+      if(w.clock-w.elapsed<.4)return;
+      const delta=w.clock-w.elapsed;
+      w.elapsed=w.clock;
+      w.progress=w.qualifying?-.18+.18*Math.min(1,w.clock/w.lapTime):w.clock/w.duration;
+      refresh(w,delta);
+    }
+    function sample(a,f) {
+      const i=Math.floor(f);
+      return a[i&mask]+(a[(i+1)&mask]-a[i&mask])*(f-i);
+    }
+    function factor(k,d) {
+      if(k==='W')return .71+.17*smooth(d/.45)-.094*smooth((d-.45)/.55);
+      if(k==='I')return .81+.135*smooth(d/.215)-.43*smooth((d-.295)/.75);
+      return 1-.66*(1-Math.exp(-1.85*d));
+    }
+    function aquaspeed(k,d) {
+      return VS*((k==='W'?73:k==='I'?57:37)+90*(1-d));
+    }
+    function exposure(c,w) {
+      const f=c.s*N/T.len,j=Math.floor(f)&mask;
+      const edge=smooth((Math.abs(c.lat-T.off[c.idx])/SZ-.5)/3.6);
+      const film=sample(w.line,f), outside=sample(w.water,f);
+      c.water=film+(outside-film)*edge;
+      c.rain=sample(w.rain,f);
+      if(j!==c.cell&&Math.abs(c.u)>7*VS)w.passes[j]+=1-edge;
+      c.cell=j;
+      if(!c.pit)return;
+      const k=c.pit.compound,depth=c.water;
+      const onset=aquaspeed(k,depth);
+      c.aqua=smooth((depth-.29)/.32)*smooth((Math.abs(c.u)-onset)/(20*VS));
+      c.roadGrip=factor(k,depth)*(1-.43*c.aqua);
+    }
+    return {N,modes,init,event,forecast,wet,label,talent,compound,tick,factor,exposure,aquaspeed,sample};
+  })();
+
+  // Recompute only the next braking window, about five times a second per car.
+  // Work backwards from each corner's lateral limit through the grip available on
+  // the approach. The player's coloured braking guide uses exactly the same map.
+  function wetProfile(c,w) {
+    const p=c.pit,k=p.compound;
+    if(w.max<.012&&!weather.wet(k)){c.wetMap=null;return;}
+    const P=c.P,n=T.n,vc=c.prof.vc, ds=T.ds;
+    const map=c.wetMap||(c.wetMap=new Float32Array(n));
+    const span=Math.min(n-1,Math.ceil((KART?260:760)/ds));
+    let v=110;
+    for(let q=span;q>=0;q--){
+      const i=(c.idx+q)%n, d=weather.sample(w.line,i*weather.N/n);
+      const f=Math.min(1,p.grip*weather.factor(k,d)), speed=vc[i];
+      const limit=speed>109.9?110:speed*Math.sqrt(f/(1+(1-f)*speed*speed*P.kl/(P.m*G)*.86));
+      const a=grip(v,P)*f,b=v*v*T.kl[i];
+      const brake=.91*Math.sqrt(Math.max(0,a*a-b*b))+P.kd*v*v/P.m;
+      v=Math.min(limit,Math.sqrt(v*v+2*T.sl[i]*brake),d>.35?weather.aquaspeed(k,d)+2*VS:110);
+      map[i]=v;
+    }
+
+  }
+  function wetPlan(c,R,plan,manual) {
+    const w=R.weather;
+    if(!w)return;
+    const skill=weather.talent(c.driver);
+    c.wetRating=skill;
+    c.wetBias=(sh(c.driver.id+'/crossover')-.5)*(.042+.00065*(100-skill));
+    c.wetPace=clamp(1+(skill+LIFT*.65-83)*.00165,.952,1.022);
+    const k=weather.compound(w.mean*.82+w.max*.18+(c.ai?c.wetBias:0));
+    if(!manual&&(weather.wet(k)||KART||c.osq)){
+      plan.start=k;plan.stops=[];
+    }
+    c.cell=-1;c.mapTick=0;c.aqua=0;c.water=0;c.rain=0;c.roadGrip=1;
+  }
+
+  function wetPitCall(c,R) {
+    const w=R.weather,p=c.pit;
+    if(!w||!c.ai||c.player||c.osq||KART||c.lap<1||c.lap>=R.laps||p.skip||R.mode!=='race')return;
+    if(w.mean<.01&&w.max<.04&&w.ahead.rain<.05&&!weather.wet(p.compound)&&!p.weatherCall)return;
+    // A team's marginal call can differ from its neighbour's. Weigh the loss
+    // against laps left and the cost of a stop. A planned visit costs no extra.
+    const d=clamp(w.call+c.wetBias,0,1), current=p.compound;
+    const remaining=R.laps-c.lap, dry=stintTyre(remaining);
+    let choice=weather.compound(d);
+    if(choice==='S')choice=dry;
+    const gain=weather.factor(choice,d)*COMPOUNDS[choice].grip-weather.factor(current,d)*p.grip;
+    const scheduled=p.plan[0]?.lap===c.lap;
+    const urgent=p.wear>.92||c.dmg.fwL+c.dmg.fwR>.64;
+    const cost=(c.flag==='sc'?6:13)*SERIES.pitScale;
+    const switchNow=choice!==current && (weather.wet(choice)||weather.wet(current)) &&
+      (gain*Math.min(remaining,3)*w.lapTime*.81>cost || gain>.23 || (p.weatherCall&&gain>.048));
+    const needDry=R.format==='feature'&&SERIES.mandatory&&remaining===1&&!w.declared&&compoundsUsed(c)<2;
+    p.weatherCall=switchNow;
+    p.call=scheduled||urgent||switchNow||needDry;
+    if(!p.call)return;
+    if(needDry&&choice===current)choice=current==='S'?'M':'S';
+    if(weather.wet(choice)||weather.wet(current)||switchNow)p.plan.length=0;
+    p.next=p.plan[0]?.lap===c.lap?p.plan[0].compound:choice;
+  }
+
+
   const stintTyre = F3 ? n => rubbers.find(k => COMPOUNDS[k].life >= n) || 'H' : n => n <= 2 ? 'S' : n <= 3 ? 'M' : 'H';
   function strategy(laps, count = F3 ? (laps <= COMPOUNDS.H.life ? 0 : 1) : laps < 4 ? 0 : 1, reverse = false) {
     count = clamp(count, 0, Math.min(2,laps-1));
@@ -1818,9 +2054,9 @@ function createSimulation(snapshot, seriesId) {
     if (Array.isArray(value.stops)) for (const s of value.stops) {
       if (stops.length === 2) break;
       if (s && Number.isInteger(s.lap) && s.lap > (stops.length ? stops[0].lap : 0) &&
-          s.lap < laps && rubbers.includes(s.compound)) stops.push({lap:s.lap,compound:s.compound});
+          s.lap < laps && tyreChoices.includes(s.compound)) stops.push({lap:s.lap,compound:s.compound});
     }
-    return {start:rubbers.includes(value.start) ? value.start : 'M', stops,
+    return {start:tyreChoices.includes(value.start) ? value.start : 'M', stops,
       wing:['auto','change','keep'].includes(value.wing) ? value.wing : 'auto', assist:value.assist !== false};
   }
   // Signed metres from start/finish, with all service bays BEFORE the timing line.
@@ -1874,7 +2110,7 @@ function createSimulation(snapshot, seriesId) {
   }
   function setupPit(c,R,plan) {
     c.pit={plan:plan.stops, compound:plan.start, next:plan.stops[0]?.compound || 'S', selected:false,
-      wing:plan.wing, assist:plan.assist, wear:0, age:0, grip:1, tick:0, distance:0,
+      wing:plan.wing, assist:plan.assist, wear:0, heat:0, age:0, grip:1, tick:0, distance:0,
       box:T.pit.boxes[teamIds.indexOf(c.team.id)], phase:'', d:0, call:false, skip:false,
       history:[], service:0, elapsed:0, wait:0, last:0, change:false, fitted:false, serial:0};
   }
@@ -1892,7 +2128,8 @@ function createSimulation(snapshot, seriesId) {
     }
     if (!['','entry','lane','queue'].includes(p.phase)) return false;
     if (action==='tyre') {
-      p.next = rubbers[(rubbers.indexOf(p.next)+1)%3];
+      if(!R.weather)R.weather=weather.init({weather:'dry',laps:R.laps});
+      p.next = tyreChoices[(tyreChoices.indexOf(p.next)+1)%tyreChoices.length];
       // A radio choice lasts until the next actual visit, even across a lap line.
       p.selected=true;
     }
@@ -1901,7 +2138,19 @@ function createSimulation(snapshot, seriesId) {
     return true;
   }
   function tyreTick(c, R, dt) {
-    const p=c.pit;
+    const p=c.pit,w=R.weather;
+    if(w){
+      if(c.mapTick==null)wetPlan(c,R,{},true);
+      c.mapTick-=dt;
+      if(c.mapTick<=0){
+        wetProfile(c,w);
+        c.mapTick=.19+(c.id%5)*.009;
+      }
+      if((c.surfaceTick=(c.surfaceTick||0)-dt)<=0){
+        c.surfaceTick=1/50;
+        weather.exposure(c,w);
+      }
+    }
     p.tick+=dt;
     if (p.tick<.05) return;
     const laps=Math.abs(c.u)*p.tick/T.len, spec=COMPOUNDS[p.compound];
@@ -1912,12 +2161,23 @@ function createSimulation(snapshot, seriesId) {
       if(c.player)R.events.push({type:'derate',car:c});
     }
     p.age+=laps;
-    p.wear=Math.min(1,p.wear+laps*c.P.wearFactor*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
+    // Tread temperature responds over several seconds. Crossing one wet patch
+    // cools a rain tyre gradually and cannot reverse existing heat damage.
+    const hot=p.compound==='W'?1-smooth(c.water/.46):p.compound==='I'?1-smooth(c.water/.19):0;
+    const targetHeat=hot*clamp(Math.abs(c.u)/(35*VS),0,1);
+    p.heat+=(targetHeat-p.heat)*(targetHeat>p.heat?.005:.013);
+    const heat=1+p.heat*(p.compound==='W'?5.25:3.7);
+    p.wear=Math.min(1,p.wear+laps*heat*c.P.wearFactor*(c.ai?.wearRate ?? 1)*(1+.38*stress+(c.surf>=2 ? .45 : 0))/spec.life);
     const fade=clamp((p.wear-.55)/.45,0,1);
-    p.grip=spec.grip-.058*p.wear-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
+    p.grip=spec.grip-.058*p.wear-.068*p.heat-.205*fade*fade-SERIES.cold*Math.max(0,1-p.age*SERIES.warm);
+    if(w&&c.strategySerial!==w.serial){
+      c.strategySerial=w.serial;
+      wetPitCall(c,R);
+    }
     if (SERIES.noPits || c.player || c.lap<1 || c.lap>=R.laps || p.call || p.skip || c.out || c.finished) return;
     // A broken nose or a set going off can bring the next scheduled stop forward.
     if (p.wear>.92 || c.dmg.fwL+c.dmg.fwR>.64) {
+      if(w&&(w.max>.04||weather.wet(p.compound))){wetPitCall(c,R);return;}
       p.call=true;
       if (p.plan[0]?.lap===c.lap+1) p.plan.shift();
       p.next=stintTyre((p.plan[0]?.lap || R.laps)-c.lap);
@@ -1936,6 +2196,7 @@ function createSimulation(snapshot, seriesId) {
     if (c.u < 1 || (!p.assist && a.side*c.lat < W-1.8)) {
       p.call=false; p.skip=true; pitEvent(R,c,'missed'); return;
     }
+    p.weatherCall=false;
     p.phase='entry'; p.d=p.from=c.s-T.len; p.startLat=c.lat; p.startSpeed=c.u;
     p.startTime=R.t; p.serial=++R.pitSerial; p.fitted=false;
     p.wait=p.elapsed=p.service=0; p.change=false; p.call=false;
@@ -1961,7 +2222,8 @@ function createSimulation(snapshot, seriesId) {
   }
   function fitTyres(c) {
     const p=c.pit;
-    p.compound=p.next; p.age=p.wear=p.tick=0; p.grip=COMPOUNDS[p.compound].grip-SERIES.cold;
+    c.mapTick=c.surfaceTick=0;c.wetMap=null;
+    p.compound=p.next; p.age=p.wear=p.tick=p.heat=0; p.grip=COMPOUNDS[p.compound].grip-SERIES.cold;
     p.fitted=true; p.selected=false; c.tcF=1; c.ab.fill(1);
   }
   function finishService(c,R) {
@@ -2086,6 +2348,9 @@ function createSimulation(snapshot, seriesId) {
     const osq = o.mode === 'osq', attract = o.mode === 'attract', race = o.mode === 'race' || attract || osq;
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], rules: rulesFor(o), fl: { zones: [], outs: [], sc: null, red: null, onT: 0, nSC: 0, restarts: 0 }, goT: 0, restart: false, fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
+    const rainy=(o.weather&&o.weather!=='dry')||weather.wet(o.strategy?.start)||
+      (Array.isArray(o.strategy?.stops)&&o.strategy.stops.some(s=>weather.wet(s?.compound)));
+    R.weather=rainy&&!attract?weather.init({...o,track:T.id},osq):null;
     R.pitSeed=o.seed || 1; R.pitSerial=0;
     R.series = SERIES.id; R.format = JR && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
     // Karting starts rolling: the field forms up two by two behind the pole-sitter at a set pace, red light on,
@@ -2143,10 +2408,12 @@ function createSimulation(snapshot, seriesId) {
       c.hold = R.state !== 'run' && !R.rolling;
       if (R.rolling) { c.u = SERIES.pace; c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
       else if (!c.hold) { c.u = 0; }
-      if (!attract && (race || o.strategy)) {
+      if (!attract && (race || o.strategy || R.weather)) {
         const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed,R.format);
+        wetPlan(c,R,plan,isP&&!osq&&!!o.strategy);
         if (!race || SERIES.noPits) plan.stops=[];
         setupPit(c,R,plan);
+        if(R.weather)weather.exposure(c,R.weather);
         if (plan.stops[0]?.lap===1) c.pit.call=true;
       }
       if (osq && !isP) qualifyingRivals.push(c);
@@ -2184,6 +2451,7 @@ function createSimulation(snapshot, seriesId) {
       if (R.lightT >= R.goAt) { lightsOut(R); for (const c of R.cars) { if (c.ai) c.holdT = c.ai.react; else c.hold = false; } R.events.push({ type: 'go' }); }
     }
     const cars = R.cars, L = T.len;
+    if(R.weather&&R.state==='run')weather.tick(R.weather,dt);
     R.clock += dt;
     for (const c of cars) {
       if (c.gone) continue;
@@ -2261,7 +2529,9 @@ function createSimulation(snapshot, seriesId) {
     for (const c of rivals) {
       // Each rival drives alone from the identical start. Skip only the wait
       // at the red lights. update() still applies each driver's reaction time.
-      const R = {...base, cars:[c], player:null, lightT:base.goAt, events:[], incs:[]};
+      // Never let a previous qualifying run dry the road for the next entry.
+      const R = {...base, cars:[c], player:null, lightT:base.goAt, events:[], incs:[],
+        weather:base.weather?weather.init({...options,track:T.id},true):null};
       const path = [c.x, c.z, c.h, 0];
       for (let i=1; !c.finished && !c.out && R.t < 300; i++) {
         update(R, H);
@@ -4811,7 +5081,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
+    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), tq, offAll, turnOf, carStats, carP, profFor };
 }
 // The series (F1, F2 or F3) is picked at page load: the hash `series=` wins, then the saved settings.
 const SLIPSTREAM_SERIES = (() => {
