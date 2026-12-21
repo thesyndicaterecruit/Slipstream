@@ -39,5 +39,9 @@ if debug:
     });''')
     game = game.replace('if (race) { updateCamera(',
                         'if (race) { if (!window.__camLock) updateCamera(')
+else:
+    # Keep the single-page release small. Preserve the original line numbers
+    # and all comments in the debug output and in the source.
+    sim = '\n'.join('' if line.lstrip().startswith('//') else line for line in sim.split('\n'))
 output = Path(args.output if debug else 'index.html')
 output.write_text(shell.replace('/*LIVERIES*/', liveries).replace('/*SIM*/', sim).replace('/*GAME*/', game), encoding='utf-8')

@@ -1,7 +1,7 @@
   // Driver market inside Career. All commitments are validated by SIM before saving.
   const marketUI = (() => {
     const M = SIM.career.market;
-    let tab = '', selected = 0, series = 'f2', prospect = '', offer = '', filter = 'all';
+    let tab = '', club = '', selected = 0, series = 'f2', prospect = '', offer = '', filter = 'all';
     const crest = t => `<span class="mkLogo">${LIVERIES.crest(t.id)}</span>`;
     const tint = t => `style="--mc:${css(t.col)};--ma:${css(t.acc)}"`;
     const price = pay => '$' + pay.toFixed(1) + 'm';
@@ -21,6 +21,7 @@
     }
     function driverCard(p,full) {
       const C=career, t=teamById(p.team), r=M.review(C,p), pol=M.policies[t.id];
+      const record=M.trackRecord(C,p.id),training=M.coaching(C,p);
       const next=M.next(C,p.id), other=C.market.signed[C.market.grid.indexOf(p.id)];
       const note=p.retiring ? 'Retires at the end of this season.' : next ? 'Signed for '+teamById(next.team).name+' from '+next.start+' through '+next.end+'.' :
         other ? 'Replaced next season by '+other.name+'.' :
@@ -35,7 +36,13 @@
         </header>
         <div class="mkBody">
         ${p.deal?`<div class="mkDeal"><div><small>${esc(p.deal.basis)}</small><b>${p.deal.end}</b></div><div><small>Salary / year</small><b>${price(p.deal.pay)}</b></div></div>`:''}
+        ${p.deal?.role?`<p><b>Agreed role · ${esc(p.deal.role)}</b></p>`:''}
         <p class="mkNote">${esc(note)}</p>
+        <button data-club="${p.team}" class="mkClubLink">${esc(t.name)} · Team plans ›</button>
+        ${record?.starts?`<div class="mkCut"><small>Previous three seasons · F1</small>
+          <p>${record.starts} starts · ${record.wins} wins · ${record.titles} titles<br>Beat teammate in ${record.beat} of ${record.duels} shared finishes</p></div>`:''}
+        ${p!==C.driver?`<div class="mkCut"><small>Coaching focus</small><h4>${esc(training.label)}</h4>
+          ${training.mentor?`<p>Mentor · ${esc(training.mentor)}</p>`:''}</div>`:''}
         ${full?`<div class="mkCut"><small>Recruitment policy</small><h4>${pol.title}</h4><p>${pol.text}</p>
           ${gauge('Patience',pol.patience)}${gauge('Youth',pol.youth)}${gauge('Experience',pol.experience)}${gauge('Academy',pol.academy)}</div>`:
           `<div class="mkCut"><small>Driver report</small>
@@ -43,6 +50,58 @@
           <p>${esc(p.academy)} · ${p.deal ? 'Expected P'+Math.round(r.target) : 'On standby'}</p></div>`}
         <p class="mkFine">Salary and scouting grades are game estimates.</p></div></section>`;
     }
+    function plans(){
+      const C=career,m=C.market,t=teamById(club),d=m.dev.teams[club],pol=M.policies[club];
+      const {project:a,slots,agent}=M.report(C,club),year=M.year(C)+1;
+      const header=`<section class="mkProfile mkPlanClub" ${tint(t)}>
+        <header><div class="mkTitle">${crest(t)}<label for="mkClub">Team plans · ${year}</label></div>
+          <select id="mkClub" aria-label="Select a team">${SIM.LADDER.f1.map(o=>`<option value="${o.id}" ${club===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
+          <div class="mkMeta">${esc(t.boss)}</div>
+          <div class="mkStats">${label('Car rank','P'+a.rank)}${label('Since launch',signed(a.progress))}${label('Last year','P'+d.last)}</div></header>
+        <div class="mkBody"><small>Board priority</small><h4>${esc(a.priority)}</h4>
+          <p>${esc(pol.text)}</p>
+          <div class="mkCut"><small>Driver salaries · ${year}</small>
+            <h4>${price(a.spent)} of ${price(a.payroll)}</h4>
+            <div class="mkPayBar"><i style="width:${clamp(a.spent/a.payroll*100,0,100)}%"></i></div>
+            <p>${price(Math.max(0,a.payroll-a.spent))} left after contracts and open offers. The team reserves funds for both seats.</p>
+          </div><div class="mkCut"><small>Engineering</small><h4>${esc(SIM.career.development.names[d.pu])} power</h4>
+            <p>${d.fitted} upgrades fitted · ${d.failed} rejected</p>
+            ${d.review?`<p>${esc(d.review.reason)}. ${esc(d.review.detail)}</p>`:''}
+            <p>${year} · ${esc(m.dev.change.title)}</p></div>
+        </div></section>`;
+      const last=m.scouts.enquiry,live=m.offers.find(o=>o.team===club),reply=last&&last.team===club&&last.round===C.round;
+      const action=live?`<button class="mkPrimary" data-market="offers" data-review="${live.key}">Review offer ›</button>`:
+        `<button class="mkPrimary" id="mkContact" ${agent.blocked?'disabled':''}>Ask agent to approach</button>`;
+      const response=reply&&!live&&!m.passed[club]&&!M.next(C,C.driver.id)?last.message:agent.message;
+      const agentBox=`<article class="mkOffer mkAgent" ${tint(t)}>
+        <div><small>${reply?'Agent reply · R'+C.round:'Your prospects · '+esc(t.name)}</small>
+        <h4>${live?'Offer received':agent.ready?'Open to talks':agent.v?'Outside the shortlist':'No approach available'}</h4>
+        <p role="status">${esc(response)}</p>
+        ${agent.ready?`<p class="mkAgentRole">${esc(agent.v.role)} · Estimated salary ${price(agent.v.wage)}</p>`:''}</div>
+        <div class="mkActions">${action}${!live?`<span>${esc(agent.blocked&&agent.blocked!==response?agent.blocked:agent.blocked?'':'One approach every two rounds.')}</span>`:''}</div>
+        </article>`;
+      const seat=({i,p,signed:deal,offer,open,list,role,review:r})=>{
+        const next=deal?.name||offer&&C.name||p.name;
+        const title=deal?deal.id===p.id?'Renewed':'Signed':offer?'Offer out':!open?'Under contract':
+          p.retiring||M.next(C,p.id)?'Vacancy':r.pressure>=50?'At risk':'In review';
+        const current=`<header><div><small>Seat ${i%2+1} · Current driver</small>${pill(title,open?r.pressure>=50?'hot':'warm':'ok')}</div>
+          <button data-seat-id="${i}">${esc(p.name)} ›</button>
+          <span>${p.overall} OVR · Age ${p.age} · Through ${p.deal.end}</span></header>`;
+        const status=`<div class="mkAssignment"><small>${year} · ${open?'Looking for':offer?'Offer sent to':'Confirmed'}</small>
+          <h4>${esc(open?role:next)}</h4>${!open?`<span>${esc(deal?.role||offer?.role||p.deal?.role||'')}</span>`:''}</div>`;
+        const rows=list.map((r,j)=>`<li><strong>${j+1}</strong><div><b>${esc(r.name)}</b>
+          <span>${esc(r.home?'Renewal · ':r.series==='f2'?'F2 · ':'')}${esc(r.reason)}</span></div>
+          <div class="mkSeen"><b>${r.confidence}%</b><span>${r.looks?r.looks+' review'+(r.looks===1?'':'s'):'Initial'}</span></div></li>`).join('');
+        return `<article class="mkPlannedSeat">${current}${status}${open?
+          `<div class="mkCandidates"><small>Shortlist <span>Scout confidence</span></small>${rows?`<ol>${rows}</ol>`:'<p>No available candidate currently meets the brief.</p>'}</div>`:
+          `<p>${offer?'Waiting for your decision.':price(deal?.pay??p.deal.pay)+' per season · Through '+(deal?.end??p.deal.end)}</p>`}</article>`;
+      };
+      return header+`<section class="mkScroll mkPlan" ${tint(t)}>${agentBox}<div class="mkBar"><b>Seat plans · ${year}</b>
+        <span>${slots.filter(o=>o.open).length} open</span></div>
+        <div class="mkPair">${slots.map(seat).join('')}</div>
+        <p class="mkFine">Shortlists show AI candidates. Confidence measures how well scouts know a driver. Your agent reports on your own chances separately.</p></section>`;
+    }
+
     function offerCard(o) {
       const C=career,t=teamById(o.team), m=C.market, open=o.key===offer, mine=o.replaces===C.driver.id;
       const D=SIM.career.development, design=m.dev.teams[o.team], next=design.next||design.programme;
@@ -59,6 +118,7 @@
         ${open?`<div class="mkDetail">
           <p>${esc(t.boss)} offers ${o.now?'an immediate start':n+' season'+(n>1?'s':'')+' starting in '+o.start}. ${mine?'':'You would replace '+esc(M.grid(C)[o.slot].name)+'. '}Other seat${m.signed[o.slot^1]?' confirmed':' currently held'} by ${esc(other)}.</p>
           <p>Car index ${pace[rank].score.toFixed(1)} · ${signed(pace[rank].score-design.start)} since launch · ${esc(D.names[design.pu])} power${next?' · '+esc(D.names[next.pu||next.id])+' from '+(next.year||m.dev.year+1):''}</p>
+          ${o.role?`<p><b>Proposed role · ${esc(o.role)}</b></p>`:''}
           <p>${M.policies[t.id].text}</p>
           ${o.now?'':o.counter?`<p class="mkReply" role="status">${esc(o.counter)}</p>`:`<small>One counteroffer available</small><div class="mkActions">${btn('term','Request extra year') }${btn('pay','Request +15% pay')}</div>`}
           <div class="mkActions">${btn('sign','Sign contract','mkPrimary') }${btn('pass','Decline','mkDecline')}</div>
@@ -76,10 +136,10 @@
           locked?'Other teams can approach you in your final contract year.':
           m.reserve?'Complete reserve tests to improve your chances. Teams can offer a seat during the year or for next season.':
           SIM.career.done(C)?'No deal is in place for next season. Continue as a reserve to work towards a return.':
-          C.round<5?'Teams start making offers after round 5. They compare each result with the car’s pace and your team-mate.':
+          C.round<5?'Teams make offers from round 5. Use Team plans to ask your agent for an introduction from round 4.':
           'No active approaches. Teams review performance and remaining vacancies after rounds 5, 7, 9, 11 and 12.';
         body=`<article class="mkOffer mkEmpty" ${tint(t)}><div class="mkOfferHead">${crest(t)}<div><small>${locked?'Under contract':'Negotiations'}</small><h3>${signed?esc(t.name)+' · '+period(signed):locked?'Signed through '+deal.end:'No open offers'}</h3></div></div>
-          <p>${esc(message)}</p>${signed?`<div class="mkTerms">${label('Annual salary',price(signed.pay))}${label('Start',signed.start)}${label('Through',signed.end)}</div>`:''}</article>`;
+          <p>${esc(message)}</p>${signed?.role?`<p><b>Agreed role · ${esc(signed.role)}</b></p>`:''}${signed?`<div class="mkTerms">${label('Annual salary',price(signed.pay))}${label('Start',signed.start)}${label('Through',signed.end)}</div>`:''}</article>`;
       }
       return `${driverCard(p,false)}<div class="mkScroll" id="mkInbox"><div class="mkBar"><b>Contract offers</b><span>${list.length} open</span></div>
         ${body}<div class="mkBar"><b>Latest activity</b><button data-market="news">View all ›</button></div>${news(m.news.slice(0,3))}</div>`;
@@ -144,9 +204,9 @@
       $('cTitle').textContent='Driver market';
       $('cEyebrow').textContent='Career   /   '+M.year(C)+'   /   '+(C.round?'After round '+C.round:'Pre-season');
       $('cSub').textContent='';
-      body.innerHTML=`<div class="mkNav"><button id="mkBack">‹ Career</button><div class="tabs" aria-label="Driver market">
-        ${[['offers','My offers'+(m.offers.length?' ('+m.offers.length+')':'')],['seats','F1 seats'],['juniors','Juniors'],['news','Activity']].map(([k,n])=>`<button data-market="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}
-        </div></div><div class="mkLayout">${({offers:inbox,seats,juniors:prospects,news:activity})[tab]()}</div>`;
+      body.innerHTML=`<div class="mkNav mkMarketNav"><button id="mkBack">‹ Career</button><div class="tabs" aria-label="Driver market">
+        ${[['offers','My offers'+(m.offers.length?' ('+m.offers.length+')':'')],['plans','Team plans'],['seats','F1 seats'],['juniors','Juniors'],['news','Activity']].map(([k,n])=>`<button data-market="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}
+        </div></div><div class="mkLayout">${({offers:inbox,plans,seats,juniors:prospects,news:activity})[tab]()}</div>`;
       if (prev) body.querySelector('.mkScroll').scrollTop=prev;
       badge();
     }
@@ -156,7 +216,7 @@
     }
     function launch() {
       selected=Math.max(0,career.market.grid.indexOf(career.driver.id));
-      offer=''; filter='all'; series='f2'; prospect=''; tab='offers'; draw();
+      club=career.team;offer=''; filter='all'; series='f2'; prospect=''; tab='offers'; draw();
       focusChoice(document.querySelector('[data-market=offers]'));
     }
     function entry() {
@@ -166,6 +226,11 @@
         m.reserve?'Reserve':M.review(C,C.driver).pressure>=50 && C.driver.deal.end<=M.year(C)?'Seat at risk':'Through '+C.driver.deal.end;
       return `<button id="mkOpen" class="${n?'hasBid':''}"><b>Driver market</b><span>${esc(status)} &nbsp; ›</span></button>`;
     }
+    $('cBody').addEventListener('change',e=>{
+      if(tab==='plans'&&e.target.id==='mkClub'){
+        club=e.target.value;draw();$('mkClub').focus({preventScroll:true});
+      }
+    });
     $('cBody').addEventListener('click',e=>{
       const b=e.target.closest('button'); if (!b || !career) return;
       if (b.id==='mkOpen') { launch(); return; }
@@ -173,8 +238,19 @@
       const d=b.dataset;
       let focus='',keep=false;
       if (b.id==='mkBack') { back(); return; }
-      if (d.market) { tab=d.market; offer=''; focus='[data-market='+tab+']'; }
-      else if (d.seatId!=null) { selected=+d.seatId;keep=true;focus='[data-seat-id="'+selected+'"]'; }
+      if (d.market) { tab=d.market; offer=d.review||''; focus='[data-market='+tab+']'; }
+      else if (d.club) {club=d.club;tab='plans';focus='#mkClub';}
+      else if (b.id==='mkContact') {
+        const old=career.market.scouts.enquiry,count=career.market.offers.length,news=career.market.news.slice();
+        const result=M.contact(career,club,true);
+        if(!result||result.blocked)return;
+        if(!saveCareer()){
+          career.market.scouts.enquiry=old;career.market.offers.length=count;career.market.news=news;
+          alert('Could not save this approach.');return;
+        }
+        focus='#mkClub';
+      }
+      else if (d.seatId!=null) { selected=+d.seatId;keep=tab==='seats';tab='seats';focus='[data-seat-id="'+selected+'"]'; }
       else if (d.jr) { series=d.jr;prospect='';focus='[data-jr='+series+']'; }
       else if (d.prospect) { prospect=d.prospect;keep=true;focus='[data-prospect="'+prospect+'"]'; }
       else if (d.filter) { filter=d.filter;focus='[data-filter='+filter+']'; }

@@ -85,6 +85,7 @@
         <div class="rdBudget">${[t.running,t.winter,t.spent].map(v=>`<i style="width:${100*v/t.limit}%"></i>`).join('')}</div>
         <div class="rdLegend"><span>Operations ${money(t.running)}</span><span>Next car ${money(t.winter)}</span><span>Parts ${money(t.spent)}</span></div>
         <p class="rdInfo">${money(t.limit)} available under the cap. Testing allocation ${t.early}% at launch, ${d.round>=6?t.atr+'% after the review':'review after R6'}. New projects focus on ${d.year+1} from R${t.stop}.</p>
+        ${t.review?`<p class="rdInfo"><b>R6 · ${esc(t.review.reason)}</b> &nbsp; ${esc(t.review.detail)}</p>`:''}
         ${title('In production',t.fitted+' fitted · '+t.failed+' rejected')}
         <div class="rdJobs">${t.queue.length?t.queue.map(p=>`<div><small>R${p.due} / ${esc(trackInfo(CAL[p.due-1]).name)}</small>
           <h4>${p.name}</h4><p>${D.fields[p.field]} +${p.planned.toFixed(1)} planned</p>

@@ -1606,3 +1606,67 @@ button:is(.mkSeat,.mkJunior).picked{background:#2d405e;box-shadow:inset 0 0 0 1p
  .hbSelect span{display:none}
  .hbLead{display:none}
 }
+
+/* Career recruitment and agent reports */
+.mkMarketNav .tabs{min-width:0;overflow-x:auto;scrollbar-width:thin}
+.mkMarketNav .tabs button{white-space:nowrap;flex:none}
+.mkMarketNav #mkBack{flex:none}
+.mkClubLink{color:var(--ice);font-weight:bold;text-align:left}
+#mkClub{width:100%;font:700 clamp(18px,1.7vw,29px) var(--type);color:white;background:#17253b;border:1px solid #52627b;padding:.4em}
+.mkPlanClub .mkTitle{margin-bottom:.68em}
+.mkPlanClub .mkStats strong{font-size:1.34em}
+.mkPayBar{height:6px;background:#2d3a51;margin:1em 0}
+.mkPayBar i{display:block;height:100%;background:var(--ice)}
+.mkPlanClub .mkBody p{margin-bottom:.75em}
+.mkPlan .mkAgent{display:flex;align-items:center;justify-content:space-between;gap:1.3em;padding:1.35em 1.55em;margin-bottom:1.45em}
+.mkAgent h4{font-size:1.47em}
+.mkAgent .mkActions{margin:0;flex-direction:column;flex:none;gap:6px;max-width:40%;text-align:center}
+.mkAgent .mkActions span,.mkPlannedSeat span,.mkPlannedSeat p{color:#acbdd4;font-size:.94em;line-height:1.42}
+.mkAgent .mkActions span{font-size:.87em;max-width:25em}
+.mkAgent .mkActions button:disabled{opacity:.58;background:#354661;border-color:#526581;cursor:default}
+.mkAgent p{margin-top:.45em}
+.mkAgent .mkAgentRole{color:var(--ice)}
+.mkPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+.mkPlannedSeat{background:#162339;overflow-wrap:anywhere}
+.mkPlannedSeat>header{border-top:3px solid var(--mc);background:linear-gradient(110deg,color-mix(in srgb,var(--mc),#1b2940 80%),#23304a);padding:1.15em 1.38em}
+.mkPlannedSeat header div,.mkCandidates small{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.mkPlannedSeat header button{display:block;text-align:left;font:700 clamp(16px,1.35vw,23px) var(--type);padding:.4em 0 .25em}
+.mkPlannedSeat header button:hover{color:var(--ice)}
+.mkPlannedSeat header .mkTag{font-size:10px;line-height:1.25}
+.mkPlannedSeat header span{color:#d7e2f4}
+.mkAssignment,.mkCandidates,.mkPlannedSeat>p{padding:1em 1.38em}
+.mkAssignment{border-bottom:1px solid #ffffff15}
+.mkAssignment h4{margin:.3em 0 0;font-size:1.17em}
+.mkCandidates ol{list-style:none;padding:0;margin:.65em 0 0}
+.mkCandidates li{display:grid;grid-template-columns:1.5em 1fr auto;gap:.7em;align-items:center;border-top:1px solid #ffffff0f;padding:.8em 0}
+.mkCandidates li:last-child{padding-bottom:.4em}
+.mkCandidates li strong{display:grid;place-items:center;aspect-ratio:1;background:#2b3b56;font:bold 1em var(--type);color:#d1e0f3}
+.mkCandidates li:first-child strong{background:var(--ice);color:#091424}
+.mkCandidates li span{display:block;font-size:.88em}
+.mkSeen{text-align:right}
+.mkPlan .mkFine{padding:0 1px;line-height:1.45}
+@media(max-width:1150px){
+ .mkAgent .mkActions .mkPrimary{padding:9px 12px}
+ .mkPlanClub .mkStats{display:flex}
+ .mkPlannedSeat>header,.mkAssignment,.mkCandidates,.mkPlannedSeat>p{padding:.9em}
+ .mkCandidates li{gap:.45em}
+}
+@media(max-width:960px){
+ .mkPair{grid-template-columns:1fr}
+ .mkPlan .mkAgent{align-items:start;flex-direction:column;gap:.75em;padding:1em}
+ .mkAgent .mkActions{max-width:100%;align-items:start;text-align:left}
+}
+@media(max-width:699px){
+ .mkMarketNav .tabs{gap:8px;min-height:32px}
+ .mkMarketNav .tabs button{font-size:clamp(9px,2.4vw,10px);letter-spacing:0}
+ .mkLayout:has(.mkPlan){display:block;overflow:auto}
+ .mkLayout .mkPlanClub,.mkLayout .mkPlan{max-height:none;overflow:visible}
+ .mkPlanClub .mkBody{padding:1em}
+ .mkLayout .mkPlanClub header{min-height:auto}
+ .mkPlanClub .mkBody .mkCut:last-child{display:none}
+ .mkPlanClub .mkBody p{margin:.35em 0}
+ .mkPlanClub .mkBody .mkCut{padding-top:.65em;margin-top:.85em}
+ .mkPlan .mkAgent{margin:1em 0}
+ .mkAgent .mkActions{flex-direction:row;align-items:center;gap:.8em}
+ .mkAgent .mkActions span{max-width:12em}
+}

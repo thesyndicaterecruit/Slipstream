@@ -4,6 +4,10 @@ In **Career → Car development**, choose any constructor. **Performance** shows
 
 When you hold an F1 seat, you can ask the factory to prioritise one area under **Upgrades → Driver feedback**. This preference lasts until you change it or the season ends. It influences the choice of new work. The team still needs money, a free slot and time to build it. You can review progress during a reserve spell. Check car rank, gain since launch and incoming power suppliers when weighing up contract offers.
 
+At round six, each team reassesses uncommitted funds. A title challenge or a close battle for position can justify another package. Failed upgrades, an upcoming regulation change or a new supplier can shift resources into winter development. Existing project costs and deadlines stay in place. The engineering priority compares the car with the rest of the field and accounts for parts already in production. Your chosen driver feedback takes precedence over the automatic preference.
+
+The decision appears under **Upgrades** and **Driver market → Team plans**. The salary budget for the two drivers is separate from this development allocation.
+
 ## An example from one save
 
 These are simulated events in the browser test's 2027 Faston Martins career, with seed 9 and controlled race finishes. Neither the team nor the engine maker has a fixed upgrade schedule.

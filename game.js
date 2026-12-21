@@ -3864,7 +3864,7 @@
       }else if(k==='Equal'||k==='Minus')zoom(k==='Equal'?.15:-.15);
       return;
     }
-    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,[data-hkey]'))return;
+    if(!h&&!v||active.matches('#newsTopic,#newsSearch,#hbJump,#mkClub,[data-hkey]'))return;
     if(active.closest('#nav')&&h){e.preventDefault();cycle(active,[...$('nav').children],k);return;}
     if(page==='home'){
       e.preventDefault();

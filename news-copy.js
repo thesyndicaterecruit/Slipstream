@@ -312,7 +312,10 @@ function createPaddockCopy() {
     const fill=s=>s.replace(/\{(\w+)\}/g,(_,key)=>String(f[key])).trim();
     const title=fill(t.heads[v%t.heads.length]);
     const lead=fill(t.lead[Math.floor(v/2)%t.lead.length]);
-    const text=fill(t.colour[v%t.colour.length]);
+    let text=fill(t.colour[v%t.colour.length]);
+    if(d.contest)text+=' '+d.contest;
+    if(d.role)text+=' The team sees '+d.who+' as a'+(/^[aeiou]/i.test(d.role)?'n':'')+' '+d.role.toLowerCase()+'.';
+    if(d.decision)text+=' '+d.team+' also reviewed its development plan. '+d.decision;
     const written={title,lead,text,by:a.section==='Titles'&&a.type==='Official'?'Championship desk':desks[a.type]};
     if(replies[a.k]){
       const i=(v+a.id*3)%handles.length;

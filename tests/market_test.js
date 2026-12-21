@@ -104,6 +104,8 @@ assert(M.standing(deal,'f3').every(p=>p.rounds===10));
 car.nextSeason(deal); valid(deal);
 assert.equal(deal.team,bid.team); assert.equal(deal.driver.deal.end,bid.end);
 assert.equal(deal.driver.deal.pay,bid.pay); assert.equal(deal.driver.age,20);
+assert.equal(deal.driver.deal.role,bid.role);
+assert.equal(deal.market.archive.years.at(-1).moves.find(a=>a.id===deal.driver.id).role,bid.role);
 assert.equal(deal.market.people.ver.deal.end,hold);
 assert(!deal.market.juniors.f2.some(p=>p.id===champ.id));
 assert(deal.market.juniors.f2.some(p=>p.id===f3winner.id));
@@ -147,8 +149,86 @@ for(let i=0;i<48 && !returned;i++) {
 }
 assert(returned,'Reserve test performances can earn a new drive');
 
+// Every dashboard view is read-only. An approach moves the timing forward
+// but never overrides seat protection or the team's sporting requirements.
+seed=145;
+const agent=create();
+assert(M.contact(agent,'haaz',true).blocked);
+for(const pos of [11,9,7,10])play(agent,{you:pos,had:19,ver:1,law:6});
+const before=JSON.stringify(agent);
+for(const t of SIM.TEAMS) {
+  const plan=M.report(agent,t.id);
+  assert.equal(plan.slots.length,2);
+  for(const s of plan.slots) {
+    assert(s.list.every(a=>a.confidence>0&&a.confidence<=100));
+    if(!s.open)assert.equal(s.list.length,0);
+  }
+}
+assert.deepEqual(M.report(agent,'haaz').slots.map(s=>s.role),['Development leader','Young challenger']);
+assert.equal(JSON.stringify(agent),before);
+const rejected=stable(agent);
+assert(M.contact(rejected,'mclaran',true).blocked);
+assert.equal(rejected.market.scouts.enquiry,null);
+assert(!M.contact(rejected,'mercedeez',true).ready);
+assert.equal(rejected.market.offers.length,0);
+assert(M.contact(stable(rejected),'haaz',true).blocked);
+assert(M.contact(agent,'haaz',true).ready);
+assert.equal(agent.market.offers[0].role,'Young challenger');
+assert.equal(agent.market.offers[0].team,'haaz');
+assert(M.contact(agent,'alpain',true).blocked);
+assert.deepEqual(stable(agent).market.scouts,agent.market.scouts);
+const preAI=stable(agent);delete preAI.market.scouts;
+const upgraded=stable(preAI);
+assert.equal(upgraded.market.scouts.year,2027);
+assert.deepEqual(upgraded.market.offers,agent.market.offers);
+assert.deepEqual(upgraded.market.grid,agent.market.grid);
+
+// Discarding a rumour is not a sporting event. A long-running one-sided
+// rivalry affects willingness to stay, while an equal battle is healthy.
+const trial=stable(agent), pair=trial.market.press.pairs;
+const key=JSON.stringify(['f1','haaz',...[trial.name,trial.market.people.bea.name].sort()]);
+const inclination=()=>M.value(trial,trial.driver,team('haaz'),trial.market.people.bea).desire;
+pair[key]={count:[2,2],heat:90};
+const settled=inclination();
+pair[key].count=[0,4];
+assert(inclination()<settled);
+const untouched=inclination();
+trial.market.press.items=[];trial.market.press.tips=[];
+assert.equal(inclination(),untouched);
+
+// Mid-year reinvestment moves money between the two existing allocations.
+const plan=stable(agent);
+const budget=Object.fromEntries(Object.entries(plan.market.dev.teams).map(([id,d])=>[id,d.funds+d.winter]));
+plan.market.dev.change.major=true;
+for(let i=0;i<2;i++)play(plan,{you:10});
+const cars=Object.values(plan.market.dev.teams);
+assert(cars.some(d=>d.review.delta>0)&&cars.some(d=>d.review.delta<0));
+for(const d of cars){
+  assert(Math.abs(d.funds+d.winter-budget[d.id])<.001);
+  assert(d.spent<=d.funds&&d.running+d.winter+d.funds<d.limit+.001);
+}
+assert.deepEqual(stable(plan).market.dev.teams,plan.market.dev.teams);
+
+// A new season must carry the previous championship into the live scouting
+// grades. No reliance on current driver placements or the news archive.
+while(!car.done(plan))play(plan,{you:9});
+const previous=car.standings(plan),roster=Object.fromEntries(M.grid(plan).map(p=>[p.name,p.id]));
+car.nextSeason(plan);
+for(const [i,d] of previous.entries()){
+  if(!roster[d.name])continue;
+  const record=M.trackRecord(plan,roster[d.name]);
+  assert.equal(record.wins,d.wins);
+  assert.equal(record.starts,d.starts);
+  assert.equal(record.titles,+!i);
+}
+const champion=M.grid(plan).find(p=>p.name===previous[0].name);
+assert(champion);
+assert(M.value(plan,champion,team(champion.team)).credit>0);
+assert.deepEqual(M.trackRecord(stable(plan),champion.id),M.trackRecord(plan,champion.id));
+
+
 // Stress repeated transitions, unsigned players, rebids, active grid and feeder turnover.
-let mid=0,winter=0,promoted=0,seasons=0;
+let mid=0,winter=0,promoted=0,seasons=0,competing=0,emergency=0;
 for(let j=0;j<Number(process.env.ROUNDS_OF_TESTING||3);j++) {
   seed=145+j;
   let test=create('haaz',1,'Test Driver '+j);
@@ -160,11 +240,27 @@ for(let j=0;j<Number(process.env.ROUNDS_OF_TESTING||3);j++) {
     }
     const prior=test.market.grid.slice(), junior=test.market.juniors.f2.map(p=>p.id);
     mid+=test.market.changes;
+    const budgets={};
+    for(const t of SIM.TEAMS){
+      const {project}=M.report(test,t.id);
+      budgets[t.id]=project.payroll;
+      assert(project.spent<=project.payroll,t.id+' exceeded the driver budget');
+    }
     car.nextSeason(test);test=stable(test);valid(test);seasons++;
+    for(const [i,d] of M.grid(test).entries())if(i%2){
+      const total=d.deal.pay+M.grid(test)[i-1].deal.pay;
+      assert(total<=budgets[d.team]+.001,d.team+' spent more than allocated at rollover');
+    }
+    const decisions=test.market.press.items.filter(a=>a.year===M.year(test)-1&&a.type==='Official');
+    competing+=decisions.filter(a=>a.data.contest).length;
+    emergency+=decisions.filter(a=>a.data.reason==='International reserve call-up').length;
+    assert.equal(test.market.scouts.enquiry,null);
+    assert.deepEqual(test.market.scouts.seats,{});
     winter+=prior.filter((id,i)=>test.market.grid[i]!==id).length;
     promoted+=test.market.grid.filter(id=>junior.includes(id)).length;
   }
 }
 assert(winter>mid*3 && mid>0 && promoted>0);
+assert(competing>0 && emergency<seasons*.1);
 assert.equal(JSON.stringify(SIM.profiles),db,'Quick Race profiles remain unchanged');
-console.log('Driver market passed', {seasons,midSeasonEvents:mid,winterSeatChanges:winter,F2promotions:promoted});
+console.log('Driver market passed', {seasons,midSeasonEvents:mid,winterSeatChanges:winter,F2promotions:promoted,competing,emergency});

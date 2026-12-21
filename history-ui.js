@@ -203,10 +203,10 @@
           `<div class="hbSpells">${spells.map(v=>`<div><small>${v.start}${v.start===v.end?'':'–'+v.end}</small>${side(v.t)}</div>`).join('')}</div>`;
       }
       if(!rows.length)return timeline+empty('No changes recorded for this selection.');
-      return timeline+table(['Effective','Driver','From','To','Move','Signed','Through'],rows.map(m=>
+      return timeline+table(['Effective','Driver','From','To','Move','Signed','Through','Agreed role'],rows.map(m=>
         `<tr${player(m.id)}><td>${m.year} · ${m.round?'R'+m.round:'Winter'}</td><td>${name(m.id)}</td><td>${side(m.from)}</td><td>${side(m.to)}</td>
           <td><b class="${m.pending?'warn':m.kind==='Promotion'?'pass':''}">${m.pending?'Future · ':''}${esc(m.kind)}</b></td>
-          <td>${m.signed?m.year-1+' R'+m.signed:'—'}</td><td>${m.end||'—'}</td></tr>`))+
+          <td>${m.signed?m.year-1+' R'+m.signed:'—'}</td><td>${m.end||'—'}</td><td>${esc(m.role||'—')}</td></tr>`))+
         note('Future deals take effect next season. Mid-season changes show the first round with the new team. The starting grid of a new archive is its baseline.');
     }
     function constructors(){

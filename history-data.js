@@ -114,7 +114,7 @@ function readCareerHistory(SIM,C) {
   const current=book.years.at(-1);
   for(const [id,deal] of Object.entries(current.deals)){
     const from=book.seats[id],to=deal.team;
-    moves.push({id,name:names[id],year:latest+1,round:0,signed:deal.round,end:deal.end,from,to,pending:true,
+    moves.push({id,name:names[id],year:latest+1,round:0,signed:deal.round,end:deal.end,role:deal.role,from,to,pending:true,
       kind:from===to?'Renewal':category[from]==='f2'?'Promotion':'Signing'});
   }
   // Pre-archive careers kept just a personal summary plus a champion's name.

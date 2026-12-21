@@ -30,6 +30,7 @@ F1 teams race and sign drivers in the background throughout your junior career. 
 Open **Career → Driver market** once in F1. Starting directly in F1 replaces one driver with your rookie and moves the displaced driver into the reserve pool.
 
 - **My offers** shows salary, duration, proposed start, car rank and expiry. For a future deal you can counter once for another season or a 15% raise. A rejected counter leaves the original offer open. Declining or missing the deadline removes that team from your offers for the rest of the season.
+- **Team plans** lets you inspect all eleven teams, compare seat requirements, see who is being scouted and ask your agent for an introduction. A scout’s confidence reflects their knowledge of a driver’s potential. The list shows AI candidates. Your own assessment appears separately.
 - **F1 seats** shows the current driver, the current contract and who has signed for the following year. Select a driver to see the team's recruitment policy. The loyalty score is a personal tendency. A team bond measures the relationship with one specific employer.
 - **Juniors** shows the three background competitions. F2 and F3 have annual seats and race weekends. The background karting simulation uses a single world final and sends prospects to regional training. The playable karting season uses all three circuits and compresses regional training into the move to F3.
 - **Activity** records approaches, transfers, renewals, releases, promotions and retirements. The latest 160 notices stay in the save.
@@ -37,6 +38,18 @@ Open **Career → Driver market** once in F1. Starting directly in F1 replaces o
 Teams assess up to six recent starts in the same car, with more weight on newer results. They compare qualifying and race results to the car's expected positions and the other driver in that team. A DNF carries a smaller penalty here than in the player's overall rating. Repeated defeats can trigger action. The lead driver is assessed by pace, relationships and head-to-head results, independently of seat order.
 
 Normal approaches begin after round five. AI teams negotiate over the second half of the calendar. An accepted future deal leaves the current grid intact. Mid-season reviews run after rounds four, six and eight. One in-season change event per season is allowed, including a two-car swap or a replacement chain. The current implementation protects signed future commitments and existing multi-year deals. An out-of-contract player without a seat can test as a reserve and simulate rounds until an offer arrives or the season finishes.
+
+## How the teams make decisions
+
+From rounds 4 through 11 you can use **Team plans → Ask agent to approach** once every two rounds. An introduction can bring an offer forward. The agent uses the same performance tests as the normal inbox. A refusal gives a reason, and the team may reconsider as your form changes. You cannot approach a team whose seats are already committed. Declining an actual offer closes talks with that team for the year.
+
+Teams keep their own policies as the competitive order changes. Their current car rank, progress since launch, last season’s finish, failed upgrades and upcoming rule or engine changes affect the brief. Teams consider both seats, including drivers who have already signed for next year. A team building a new car around a rookie may target an experienced development leader for the other seat. The role written into a new contract reflects the driver actually hired. Lead drivers and race winners face higher expectations. The extra patience given to prospects depends on the team.
+
+The archive supplies up to three completed seasons of evidence, with greater weight on recent results. Scouts consider performance against the car, shared finishes with teammates, wins, titles, rating changes, previous service and strong junior results. Unavailable history gives no bonus or penalty. Scouts revisit their shortlists after rounds 3, 5, 7, 9 and 11. Viewing a report adds no observations. A less familiar driver has more uncertainty around their potential.
+
+Teams bid in rounds 6, 8, 10 and 11, then fill the remaining seats in winter. Each team prioritises one vacancy at a time. Drivers compare competing approaches before signing. Pay, term, prospective role, car development, ambition and ties to the team all matter. Losing bidders reassess availability and the other seat. Each team sets an annual salary budget separate from car development, honours existing contracts and leaves room for both salaries. Pending player offers reserve funds until resolved.
+
+AI coaches use the season’s qualifying, race and penalty record to choose training. Experienced teammates can mentor rookies. Reserves receive periodic test work. In the junior series, established backers can withdraw after a poor campaign and independent prospects can attract programmes short of drivers in their age group. Academy and sister-team links matter when junior teams fill vacancies. A seat the player has accepted is held before the other placements are made.
 
 ## Contract research
 
@@ -73,3 +86,5 @@ The market lives in `SIM.career.market` within `sim.js`. State belongs to the ca
 Build with `python build.py` and `python build.py test.html`. The second build includes test hooks. After installing the existing Three.js dependency, run `node tests/market_test.js` and `node tests/career_test.js`. Set `ROUNDS_OF_TESTING=20` for the 400-season synthetic test. With Python Playwright installed, run `python tests/market_ui.py` and `python tests/career_ui.py`. The market UI test seeds race results for repeatability and uses the real market decisions, menus and save system. Screenshots go to the ignored shots directory.
 
 Run `node tests/ladder_test.js` to check scoring, promotion, team renewals, loss and recovery of support, reserve offers, repeat seasons and save compatibility. Run `python tests/ladder_ui.py` to follow one driver from karting into F1 using controlled finishes in the real menus. Set `WEEKEND=kart`, `WEEKEND=f3` or `WEEKEND=f2` to exercise qualifying, race starts, retirements and the saved feature grid where applicable.
+
+Run `python tests/recruitment_ui.py` for the agent, team plans, role and saved offer checks in the release build. Set `AUTO=1` to test automatic graphics selection.

@@ -2676,7 +2676,7 @@ function createSimulation(snapshot, seriesId) {
     const eligible=onCourse && career.done(C) && finishes>=minimum;
     const retained=rank>0 && rank<=target && grade>=45 && !dropped;
     const scout=!supported && career.done(C) && grade>=75 && rank>0 && rank<=rules.cut+2 ?
-      Object.keys(routes).sort((a,b)=>sh(C.market.seed+C.season+a)-sh(C.market.seed+C.season+b))[0]:null;
+      career.market.academy(C,C.driver):null;
     return {rank,scored,grade,finishes,minimum,target,retained,beaten:sum('beaten'),duels:sum('duels'),
       supported,dropped,scout,cut:rules.cut,up,onCourse,eligible};
   }
@@ -2858,7 +2858,7 @@ function createSimulation(snapshot, seriesId) {
       for(let i=0;i<fields.length;i++) {
         const repeat=t.queue.some(p=>p.field===i)||t.lastPart===i;
         const value=pick(i)*1.4+(82-t.car[i])*.036+(i===profile[0]?.56:i===profile[1]?.34:0)
-          +(t.request===i?.88:0)-(repeat?1.2:0);
+          +(t.request===i?.88:t.request<0&&t.review?.focus===i?.74:0)-(repeat?1.2:0);
         if(value>high){high=value;field=i;}
       }
       const available=round(t.funds-t.spent), big=available>=6.8 && pick('size')<profile[2]+(t.funds-28)*.008;
@@ -2920,6 +2920,7 @@ function createSimulation(snapshot, seriesId) {
       t.winter=round(budget*(.20+.24*ph[3]+(reset?.19:0)+noise(d,t.id,'share')*.07));
       t.funds=round(budget-t.winter);t.spent=0;
       t.stop=clamp(Math.round(10-ph[3]*2-(reset?2:0)+noise(d,t.id,'stop')*2),5,10);
+      delete t.review;
       t.startCar=t.car.slice();t.queue=[];t.serial=0;t.request=-1;t.failed=0;t.fitted=0;
       commission(d,t,0);commission(d,t,0);
     }
@@ -3077,6 +3078,36 @@ function createSimulation(snapshot, seriesId) {
       const results=C.series==='f1'?C.results:m.results||[];
       for(let i=1;i<=results.length;i++)complete({...C,round:i,results:results.slice(0,i)});
     }
+    // Re-evaluate only uncommitted money at the halfway review. Signed-off
+    // projects keep their test dates and the cap stays exactly the same.
+    function reviewProjects(C,rank) {
+      const d=C.market.dev,points=Object.fromEntries(ids.map(id=>[id,0]));
+      for(const e of C.results)for(const r of e.rows)if(r.team in points)points[r.team]+=r.points;
+      const average=fields.map((_,k)=>ids.reduce((n,id)=>n+d.teams[id].car[k],0)/ids.length);
+      for(const [i,id] of rank.entries()){
+        const t=d.teams[id],integration=t.next&&t.next.pu!==t.pu;
+        const gap=points[rank[0]]-points[id],close=i>0&&points[rank[i-1]]-points[id]<=12&&points[rank[i-1]]>0||
+          i+1<rank.length&&points[id]>0&&points[id]-points[rank[i+1]]<=12;
+        const title=i<3&&gap<=36;
+        const reset=d.change.major||integration;
+        const push=title||close&&!reset&&t.failed<2&&t.atr>=85;
+        const bank=!push&&(reset||t.failed>=2||i+1>=t.last+3||points[id]===0);
+        let delta=push?Math.min(t.winter*.19,title?4:2):bank?-Math.min(t.funds-t.spent,reset?4:2.5):0;
+        delta=round(delta);
+        t.winter=round(t.winter-delta);t.funds=round(t.funds+delta);
+        if(delta>0)t.stop=Math.min(11,Math.max(8,t.stop+1));
+        if(delta<0)t.stop=Math.max(6,t.stop-1);
+        const deficits=t.car.map((v,k)=>average[k]-v-(t.queue.some(p=>p.field===k)?4:0));
+        const focus=deficits.indexOf(Math.max(...deficits));
+        const reason=title?'Title fight':push?'Close points battle':!bank?'Hold the current programme':
+          reset?'Prepare for next year’s rule or engine change':t.failed>=2?'Reassess failed upgrades':'Prioritise next season';
+        const change=delta?'$'+Math.abs(delta).toFixed(2)+'m moved to '+(push?'in-season upgrades':'winter development'):'Funding unchanged';
+        const detail=change+'. '+fields[focus]+' is the engineering priority.';
+        t.review={reason,focus,delta,detail};
+        event(d,6,id,'Strategy',reason,detail,'Review');
+      }
+    }
+
     function complete(C) {
       const d=C.market.dev, at=C.round;
       if(at!==d.round+1 || at>12 || d.year!==2026+C.season)return;
@@ -3086,6 +3117,7 @@ function createSimulation(snapshot, seriesId) {
       if(at===6) {
         const rank=classification(C);
         for(const t of Object.values(d.teams))t.atr=atr(rank.indexOf(t.id)+1);
+        reviewProjects(C,rank);
         event(d,at,'all','Rules','Testing limits revised','The next three aero periods use the mid-season constructors’ order.');
       }
       if(at===12)return;
@@ -3195,7 +3227,7 @@ function createSimulation(snapshot, seriesId) {
         const kind=from===to?'Renewal':!to?last?.retiring.includes(id)?'Retirement':'Left the grid':
           to==='reserve'?'Reserve':to==='regional'?'Regional training':!from?'Debut':
           from==='reserve'?'Call-up':from==='regional'||a!==b?'Promotion':'Transfer';
-        y.moves.push({id,round,from,to,kind,...(deal?{signed:deal.round,end:deal.end}:{})});
+        y.moves.push({id,round,from,to,kind,...(deal?{signed:deal.round,end:deal.end,role:deal.role}:{})});
       }
       book.seats=next;
     }
@@ -3236,6 +3268,7 @@ function createSimulation(snapshot, seriesId) {
     }
     function start(C) {
       const m=C.market, year=2026+C.season;
+      if(m.scouts?.year!==year)m.scouts={year,seats:{},enquiry:null};
       if(m.archive?.v===1&&m.archive.years.at(-1)?.year===year)return C;
       const book=m.archive??={v:1,years:[],names:{},seats:null};
       const groups={};
@@ -3260,11 +3293,11 @@ function createSimulation(snapshot, seriesId) {
           }
         }
       }
-      for(const d of Object.values(m.signed))y.deals[d.id]={team:d.team,end:d.end,round:null};
+      for(const d of Object.values(m.signed))y.deals[d.id]={team:d.team,end:d.end,round:null,role:d.role};
       return C;
     }
     function sign(C,p,deal) {
-      now(C).deals[p.id]={round:C.round,team:deal.team,end:deal.end};
+      now(C).deals[p.id]={round:C.round,team:deal.team,end:deal.end,role:deal.role};
     }
     function finish(C) {
       const y=now(C);
@@ -3351,11 +3384,149 @@ function createSimulation(snapshot, seriesId) {
       development.setup(C,seed);
       log(C,'Grid',C.team,mine.name+' joins '+teamAt(slot).name,'Contract through '+mine.deal.end+'. The first performance review follows round 3.');
       for (let r=1;r<=C.round;r++) feederRound(C,r);
-      if (C.round >= 5) talks(C);
+      if (C.round >= 5) {archive.start(press.start(C));talks(C);}
       return archive.start(press.start(C));
     }
 
-    // Compare to the car's expected position and the actual team-mate at each event.
+    // Only completed seasons are cached. Saves, reloading and a switch of
+    // series all rebuild the same report from the race-time driver/team IDs.
+    const reports=new WeakMap();
+    function trackRecord(C,id) {
+      const years=C.market.archive?.years, key=years?.at(-1);
+      if(!key || years.length<2)return null;
+      if(reports.has(key))return reports.get(key).get(id);
+      const all=new Map();
+      const get=id=>{
+        if(!all.has(id))all.set(id,{starts:0,wins:0,titles:0,podiums:0,duels:0,beat:0,
+          form:0,weight:0,junior:0,service:{},first:null,last:null});
+        return all.get(id);
+      };
+      for(const y of years.slice(-4,-1)){
+        const weight=.64**(key.year-y.year-1);
+        for(const s of ['kart','f3','f2','f1']){
+          const g=y.groups[s],rank=new Map();
+          for(const [pid,pts] of g.prior||[])rank.set(pid,{id:pid,pts,wins:0,best:99});
+          for(const [i,e] of g.races.entries()){
+            if(!e)continue;
+            const field=[],cars=new Map();
+            for(let k=0;k<e.rows.length;k+=4){
+              const p=g.drivers[e.rows[k]],pos=e.rows[k+2],r=get(p.id);
+              if(p.values){r.first??=p.values[0];r.last=p.values[0];}
+              if(!rank.has(p.id))rank.set(p.id,{id:p.id,pts:0,wins:0,best:99});
+              const row=rank.get(p.id);
+              row.pts+=e.rows[k+3];row.wins+=+(pos===1);row.best=Math.min(row.best,pos||99);
+              if(s!=='f1')continue;
+              r.starts++;r.wins+=+(pos===1);r.podiums+=+(pos>0&&pos<=3);
+              r.service[p.team]=(r.service[p.team]||0)+1;
+              const car={r,pos,team:p.team,grid:Math.abs(e.rows[k+1])};
+              field.push(car);
+              if(!cars.has(p.team))cars.set(p.team,[]);
+              cars.get(p.team).push(car);
+            }
+            // A P9 in the ninth fastest car counts for more than a P9 in
+            // the quickest one. Do not award a duel for a rival's retirement.
+            for(const car of field){
+              const {r,pos,team,grid}=car,mate=cars.get(team).find(o=>o!==car);
+              const pace=y.trend?.[i],at=development.ids.indexOf(team);
+              const target=pace?1.5+2*pace.filter(v=>v>pace[at]).length:null;
+              const both=pos&&mate?.pos;
+              if(both){r.duels++;r.beat+=+(pos<mate.pos);}
+              const delta=target&&pos?clamp((target-pos)/7,-1,1):0;
+              const duel=both?clamp((mate.pos-pos)/4,-1,1):0;
+              const quali=grid&&mate?.grid?Math.sign(mate.grid-grid):0;
+              r.form+=weight*(.48*delta+.37*duel+.15*quali);r.weight+=weight;
+            }
+          }
+          const order=[...rank.values()].sort((a,b)=>b.pts-a.pts||b.wins-a.wins||a.best-b.best||
+            C.market.archive.names[a.id].localeCompare(C.market.archive.names[b.id]));
+          if(s==='f1'&&order.length&&g.races.filter(Boolean).length===g.rounds.length)get(order[0].id).titles++;
+          if(s!=='f1')for(const [i,p] of order.slice(0,4).entries())if(p.pts)
+            get(p.id).junior=Math.max(get(p.id).junior,weight*(4-i)*(s==='f2'?1:s==='f3'?.6:.25));
+        }
+      }
+      for(const r of all.values()){
+        r.form/=Math.max(6,r.weight);
+        r.growth=r.first==null?0:r.last-r.first;
+        r.credit=clamp(r.form*6+Math.min(2,r.titles)*1.25+Math.min(1.4,r.wins*.16)+
+          r.junior*.54+clamp(r.growth*.18,-1.8,1.5),-5,6);
+      }
+      reports.set(key,all);
+      return all.get(id);
+    }
+    // The board sets a driver payroll separately from the capped car budget.
+    // Honour protected contracts and pending player offers before bidding.
+    const cash=x=>Math.round(x*10)/10;
+    const prestige=(C,id)=>C.market.dev.teams[id]?.prestige??teamPlans[id][0];
+    function plan(C,t){
+      const m=C.market,dev=m.dev,d=dev.teams[t.id],pol=policies[t.id],i=development.ids.indexOf(t.id);
+      const latest=dev.trend.at(-1),rank=1+latest.filter(v=>v>latest[i]).length;
+      const progress=latest[i]-d.start;
+      const rankGain=d.last-rank;
+      const standing=prestige(C,t.id);
+      const contender=rank<=3&&(standing>=81||d.last<=4||dev.round>=6);
+      const change=dev.change.major||!!(d.next&&d.next.pu!==d.pu);
+      const technical=change||d.failed>=2||rankGain<=-3;
+      const priority=contender?'Title challenge':technical?'Technical rebuild':
+        pol.youth>=90?'Develop juniors':rankGain>=2?'Move up the grid':rank<=6?'Fight for podiums':'Build a points team';
+      const target=clamp(Math.round(pol.threshold+.24*(standing-teamPlans[t.id][0])+
+        clamp(rankGain*.42,-2,2)+(contender&&pol.threshold<82?3:0)),68,92);
+      const slots=[i*2,i*2+1];
+      // A team can fall out of the top three after signing a contract.
+      // Its annual salary allocation stays fixed until the winter review.
+      const base=d.budget*.16+Math.max(0,standing-60)*.78+(d.last<=3?4:0);
+      const fixed=slots.map(i=>person(C,m.grid[i]).deal).filter(a=>a?.end>year(C));
+      // The team must honour the contracts it wrote before a budget cut.
+      // Ring-fence the cost of a replacement instead of promising the
+      // entire payroll to the first driver in a two-seat recruitment cycle.
+      const protectedPay=fixed.reduce((sum,a)=>sum+a.pay,0);
+      const payroll=cash(Math.max(base,protectedPay+(2-fixed.length)*6));
+      const committed=slot=>m.signed[slot]?.pay??m.offers.find(o=>o.slot===slot&&!o.now)?.pay??
+        (person(C,m.grid[slot]).deal?.end>year(C)?person(C,m.grid[slot]).deal.pay:0);
+      const spent=cash(committed(slots[0])+committed(slots[1]));
+      const appeal=clamp((6-rank)*1.18+rankGain*.84+clamp(progress-2,-2,3)-d.failed*.6,-9,10);
+      // Pick a benchmark for the pair, including any incoming driver.
+      // A newly signed rookie therefore changes the brief for the other car.
+      const leadership=p=>p.overall*.57+p.experience*.25+p.feedback*.18;
+      const leaderScore=i=>{
+        const driver=partner(C,i^1);
+        if(!driver)return -100;
+        if(m.offers.some(o=>o.slot===i&&!o.now))return leadership(C.driver);
+        if(!committed(i)&&(driver.retiring||next(C,driver.id)))return -100;
+        return leadership(driver)+(committed(i)&&driver.experience>=55?2:0);
+      };
+      const anchor=leaderScore(slots[0])>=leaderScore(slots[1])?slots[0]:slots[1];
+      return {rank,rankGain,priority,progress,contender,technical,change,target,payroll,spent,appeal,slots,anchor,
+        room:slot=>cash(Math.max(0,Math.min(payroll*(t.id==='redbulb'?.83:.77),payroll-Math.max(6,committed(slot^1)))))};
+    }
+    function seatRole(t,other,plan,slot){
+      if(t.id==='racingbulbs')return 'Academy prospect';
+      if(t.id==='mclaran')return 'Equal partner';
+      const lead=slot==null?!other||other.overall<87:slot===plan.anchor;
+      if(t.id==='redbulb')return lead?'Lead driver':'Support driver';
+      if(lead&&(!other||other.experience<50||plan.technical||policies[t.id].experience>=80&&!plan.contender))
+        return 'Development leader';
+      if(plan.contender)return lead?'Lead driver':'Race winner';
+      if(!lead&&policies[t.id].youth>=60)return 'Young challenger';
+      return 'Points scorer';
+    }
+    function offerRole(brief,p){
+      const young=p.experience<50||p.age<=22;
+      if(brief==='Development leader'&&(p.experience<55||p.feedback<76)||
+        (brief==='Lead driver'||brief==='Race winner')&&p.overall<85)
+        return young?'Young challenger':'Points scorer';
+      if((brief==='Young challenger'||brief==='Academy prospect')&&p.age>26)
+        return p.experience>=75&&p.feedback>=83?'Experienced partner':'Points scorer';
+      return brief;
+    }
+    function chemistry(C,p,t,other){
+      if(!other||!p.deal||p.team!==t.id||other.team!==t.id)return 0;
+      const pair=C.market.press?.pairs[JSON.stringify(['f1',t.id,...[p.name,other.name].sort()])];
+      // A close, productive rivalry is healthy. Persistent one-sided defeats
+      // in a tense garage can give the losing driver a reason to move.
+      if(!pair||pair.heat<55)return 0;
+      const index=p.name<other.name?0:1,deficit=pair.count[1-index]-pair.count[index];
+      return deficit>=3?-Math.min(8,(pair.heat-50)*.18):t.id==='mclaran'?3:0;
+    }
     // A DNF alone cannot trigger a dismissal. Only the last six starts with this team count.
     function review(C,p,team=p.team) {
       const m=C.market, policy=policies[team], order=m.order;
@@ -3377,7 +3548,11 @@ function createSimulation(snapshot, seriesId) {
       const wins=count('win'), losses=count('loss'), poor=count('poor'), rookie=p.age<=23||p.experience<42;
       const mate=grid(C).find(d=>d.team===team && d.id!==p.id);
       const lead=!!mate && (wins-losses)*4 + (p.overall-mate.overall) + ((p.links[team]||50)-(mate.links[team]||50))*.05>0;
-      const grace=rookie ? policy.patience*.13 : 0;
+      const history=trackRecord(C,p.id);
+      const role=p.deal?.role;
+      const expectation=role==='Young challenger'||role==='Academy prospect'?policy.patience*.06:
+        role==='Lead driver'||role==='Race winner'?-4:0;
+      const grace=(rookie?policy.patience*.13:0)+expectation+clamp((history?.credit||0)*policy.patience*.022,-6,10);
       const protection=team==='redbulb' ? (lead?32:-13) : team==='faston' && p.links[team]>=95 ? 18 : 0;
       const pressure=n<3 ? 0 : Math.round(clamp(((-form*70 + poor*7 + (losses-wins)*3) + 19-policy.patience*.45-grace-protection)*Math.min(1,n/4),0,100));
       return {form,n,wins,losses,poor,lead,pressure,target,starts:recent.length,qs:rows.filter(x=>x.dq>0).length,
@@ -3396,7 +3571,7 @@ function createSimulation(snapshot, seriesId) {
       return grid.sort((a,b)=>b.pts-a.pts||(b.bestResult||0)-(a.bestResult||0)||b.overall-a.overall||a.id.localeCompare(b.id));
     }
     function evidence(C,p) {
-      if (!policies[p.team] && p.series!=="f2") return {n:0,form:0,rank:p.graduate};
+      if(!policies[p.team]&&p.series!=='f2')return {n:p.tests||0,form:Math.min(.54,(p.tests||0)*.055),rank:p.graduate};
       if (p.series==='f2') {
         const rank=standing(C,'f2').findIndex(d=>d.id===p.id)+1;
         return {n:p.rounds,form:p.rounds?clamp((6-rank)/9,-.6,.6):0,rank};
@@ -3404,43 +3579,67 @@ function createSimulation(snapshot, seriesId) {
       const f=review(C,p);
       if (!p.deal && p.tests) {
         f.n=Math.max(f.n,p.tests);
-        f.form=Math.max(f.form,Math.min(.54,p.tests*.055));
+        f.form=Math.max(f.form,Math.min(p===C.driver?.54:.18,p.tests*.055));
       }
       return f;
     }
-    // Separate the team's appraisal from a driver's willingness to leave. Values are
-    // game scouting grades, not percentages. Loyalty influences both sides of renewals.
-    const prestige=(C,id)=>C.market.dev.teams[id]?.prestige??teamPlans[id][0];
-    function value(C,p,t,partner=null) {
-      const pol=policies[t.id], m=C.market, f=evidence(C,p), junior=p.series==='f2', home=p.team===t.id && !!p.deal;
-      const young=clamp((32-p.age)/10,0,1), upside=young*Math.min(16,Math.max(0,p.potential-p.overall));
-      const tied=academyFit(p,t.id), link=p.links[t.id]??50;
-      const budget=m.dev.teams[t.id].budget;
-      const base=driverMarket(p,t,{currentReputation:p.deal?prestige(C,p.team):36,reputation:prestige(C,t.id),budget});
-      const form=f.form*Math.min(1,f.n/4), ageTax=Math.max(0,p.age-33)*(.37+pol.youth*.009);
-      const pace=p.overall + form*(p.custom?19:10);
-      const worth=pace + young*1.8 + upside*(.12+pol.youth*.0035) - ageTax;
-      // Wealth, fit and competition for a prospect affect the actual offer.
-      const bidFactor=.76+budget/1500+(home ? .025 : 0)+(tied ? .05 : 0)+clamp((pace-pol.threshold)*.009,-.07,.14);
-      const wage=Math.round(10*price(p,p.overall+form*4)*bidFactor)/10;
-      const expense=Math.max(0,wage-budget*.085)*.64;
-      const veteran=(p.experience-60)*.078 + (p.feedback-70)*.062;
-      const balance=partner && (partner.experience<50 ? (p.experience>=70?2:-3) : (young>.65?pol.youth*.024:0));
+    // Scouting confidence comes from observations. Knowledge of a junior's
+    // ceiling is weaker outside their academy and improves as they race.
+    function value(C,p,t,other=null,slot=null,project=plan(C,t)) {
+      const pol=policies[t.id],m=C.market,f=evidence(C,p),junior=p.series==='f2',home=p.team===t.id&&!!p.deal;
+      const tied=academyFit(p,t.id),link=p.links[t.id]??50,history=trackRecord(C,p.id);
+      const service=history?.service[t.id]||0,d=m.dev.teams[t.id];
+      const confidence=clamp(26+(tied?24:0)+(home?35:0)+Math.min(35,f.n*5)+Math.min(32,(history?.starts||0)*2)+
+        (p.experience>70?15:0),25,100);
+      const error=(sh([m.dev.seed,t.id,p.id,year(C),'scout'].join('/'))-.5)*(100-confidence)*.19;
+      const ceiling=clamp(Math.round(p.potential+error),p.overall,99);
+      const young=clamp((32-p.age)/10,0,1),upside=young*Math.min(16,ceiling-p.overall);
+      const base=driverMarket(p,t,{currentReputation:p.deal?prestige(C,p.team):36,reputation:prestige(C,t.id),
+        standard:project.target+3,budget:d.budget});
+      const form=f.form*Math.min(1,f.n/4),ageTax=Math.max(0,p.age-33)*(.37+pol.youth*.009);
+      const pace=p.overall+form*(p.custom?19:10);
+      const credit=history?.credit||0;
+      const worth=pace+young*1.8+upside*(.12+pol.youth*.0035)-ageTax+credit;
+      const role=seatRole(t,other,project,slot);
+      const fit=role==='Development leader'?clamp((p.feedback-77)*.14+(p.experience-60)*.084,-7,5):
+        role==='Equal partner'?clamp(3-Math.abs((other?.overall??p.overall)-pace)*.41,-4,3):
+        role==='Support driver'?clamp((p.consistency-80)*.13+(p.racecraft-80)*.09,-3,3):
+        role==='Lead driver'||role==='Race winner'?clamp((pace-88)*.34+(history?.wins?1:0),-6,4):
+        role==='Young challenger'||role==='Academy prospect'?young*2.2+(tied?1:0)-Math.max(0,p.age-28)*.25:
+        clamp((p.consistency-80)*.1,-2,1.5);
+      const rate=price(p,p.overall+form*4+credit*.33);
+      const market=cash(rate*(.76+d.budget/1500+(home?.025:0)+(tied?.05:0)+clamp((pace-project.target)*.009,-.07,.14)));
+      const room=slot==null?project.payroll:project.room(slot);
+      const wage=Math.min(room,market),ratio=wage/Math.max(.1,market);
+      const expense=Math.max(0,wage-d.budget*.085)*.57;
+      const veteran=(p.experience-60)*.078+(p.feedback-70)*.062;
+      const balance=other&&(other.experience<50?(p.experience>=70?2:-3):(young>.65?pol.youth*.024:0));
       const backing=tied?pol.academy*.049:0;
-      const continuity=home?pol.loyalty*.038 + (p.loyalty-65)*.067:0;
-      const role=t.id==='racingbulbs' && p.age>25 ? -16 : t.id==='redbulb' && p.team==='racingbulbs' ? 5 :
-        t.id==='faston' && home && link>=95 ? 10 : t.id==='mercedeez' ? (p.qualifying-80)*.11 :
-        t.id==='willyams' ? (p.consistency-80)*.13 : t.id==='ferrarei' && f.best===1 ? 2 : 0;
-      const score=worth + veteran*pol.experience*.012 + (balance||0) + backing + continuity + role +
-        (link-55)*.056 + (base.teamWants-50)*.045 - expense - (junior?2:0) - (f.pressure||0)*.083;
-      const desire=base.driverWants + (home?5:0) + (p.deal?0:24) + (tied?5:0) +
-        (!home && p.deal ? (prestige(C,t.id)-prestige(C,p.team))*(p.ambition-50)*.006-(p.loyalty-65)*.21:0);
-      const reason=home && form>.25?'Strong recent results':tied?'Academy connection':
-        form>.3?'Beating car expectations':pol.experience>=70 && p.experience>80?'Technical experience':
-        upside>7?'Long-term potential':home?'Continuity':base.teamReason;
-      return {score,desire,worth,wage,reason,form,pace,tied,rank:f.rank};
+      const continuity=home?pol.loyalty*.038+(p.loyalty-65)*.067+Math.min(1.5,service*.06):0;
+      const tradition=t.id==='racingbulbs'&&p.age>25?-16:t.id==='redbulb'&&p.team==='racingbulbs'?5:
+        t.id==='faston'&&home&&link>=95?10:t.id==='mercedeez'?(p.qualifying-80)*.11:
+        t.id==='willyams'?(p.consistency-80)*.13:t.id==='ferrarei'&&f.best===1?2:0;
+      const garage=chemistry(C,p,t,other);
+      const support=clamp(((m.press?.mood[p.series+'/'+p.name]??50)-50)*.018,-.75,.75);
+      const study=m.scouts?.seats?.[slot]?.find(a=>a.id===p.id);
+      const familiarity=Math.min(1.7,(study?.looks||0)*.42);
+      const score=worth+veteran*pol.experience*.012+(balance||0)+backing+continuity+tradition+fit+
+        (link-55)*.056+(base.teamWants-50)*.045-expense-(junior?2:0)-(f.pressure||0)*.083+
+        support+garage*.21+familiarity-(1-ratio)*10;
+      const blocked=role==='Support driver'&&p.ambition>=85&&p.overall>=87;
+      const attraction=project.appeal*(.52+p.ambition*.007)+(project.change?(p.adaptability-75)*.09:0);
+      const desire=base.driverWants+(home?5:0)+(p.deal?0:24)+(tied?5:0)+garage+attraction-(blocked?15:0)-
+        (1-ratio)*52+(home?-(f.pressure||0)*.38:0)+
+        (!home&&p.deal?(prestige(C,t.id)-prestige(C,p.team))*(p.ambition-50)*.006-(p.loyalty-65)*.21+
+          (f.pressure||0)*.31:0);
+      const reason=home&&form>.25?'Strong recent results':history?.titles&&credit>1?'Championship record':
+        role==='Development leader'&&fit>2?'Technical leadership':tied?'Academy connection':
+        form>.3?'Beating car expectations':credit>2?'Results across seasons':
+        pol.experience>=70&&p.experience>80?'Technical experience':upside>7?'Long-term potential':
+        home?'Continuity':base.teamWants>=60?base.teamReason:'Squad depth';
+      return {score,desire,worth,wage,market,affordable:ratio>=(home?.65:.75)&&wage>=.5,role:offerRole(role,p),brief:role,fit,credit,
+        garage,confidence,ceiling,reason,form,pace,tied,rank:f.rank,room};
     }
-
     // Feeder championships run in the background. The OK world final is a single event.
     // Race order, results, offers and signings are saved, never shared with Quick Race.
     function feederRound(C,r) {
@@ -3504,19 +3703,79 @@ function createSimulation(snapshot, seriesId) {
         'New intake for the '+year(C)+' season.',{});
       return {...p,age,pts:0,rounds:0,seasons:0};
     }
+    // Academies scout according to the pipeline they already have. A thin
+    // age group or an ageing F1 pairing creates demand for a prospect.
+    function academy(C,p){
+      const m=C.market,candidates=Object.keys(routes);
+      const drivers=Object.values(m.juniors).flat(),seniors=grid(C);
+      const score=id=>{
+        const policy=policies[id],t=m.dev.teams[id];
+        const depth=drivers.filter(q=>q!==p&&q.academyId===id&&q.series===p.series).length;
+        const pairing=seniors.filter(q=>q.team===id);
+        return .14*policy.youth+.08*policy.academy+(p.links[id]-50)*.29-
+          6*depth+(partnersFor(p.series,id).includes(p.team)?13:0)+
+          (pairing.some(q=>q.age>=34||q.retiring)?6:0)+(t.last>=8?3:0)+
+          dice(C,'sponsor/'+p.id+'/'+id)*7;
+      };
+      return candidates.map(id=>({id,score:score(id)})).sort((a,b)=>b.score-a.score)[0].id;
+    }
     function developJunior(C,p) {
-      const rank=standing(C,p.series).findIndex(d=>d.id===p.id);
-      const improved=developDriver(p,{training:.6,form:1-rank/30,starts:p.rounds?17:0});
-      // Staying in a feeder category brings diminishing returns, especially at the top.
-      const gain=p.series==='f2' ? (p.overall>=75?1:3) : 4;
-      for (const k of PERF) if (k!=='experience') improved[k]=Math.min(improved[k],p[k]+gain);
+      const grid=standing(C,p.series),rank=grid.findIndex(d=>d.id===p.id);
+      const backed=p.academyId!=='independent',patient=policies[p.academyId]?.patience||60;
+      const enough=p.rounds>=(p.series==='kart'?1:5);
+      const lost=backed&&enough&&rank>=grid.length*(.57+patient*.003)&&
+        (p.seasons||p.pts===0||patient<45);
+      const joined=!backed&&enough&&rank>=0&&rank<=2?academy(C,p):null;
+      const improved=developDriver(p,{training:backed?.77:.43,form:1-rank/grid.length,starts:p.rounds?17:0});
+      if(lost||joined){
+        const id=joined||'independent';
+        improved.academyId=id;improved.academy=academies[id];
+        if(lost)improved.links[p.academyId]=Math.max(15,(p.links[p.academyId]||65)-19);
+        if(joined)improved.links[id]=Math.max(improved.links[id]||0,83);
+        log(C,'Academy',joined||p.academyId,p.name+(lost?' loses backing':' joins '+academies[id]),
+          'P'+(rank+1)+' in '+(p.series==='kart'?'karting':p.series.toUpperCase())+'.');
+      }
+      const gain=p.series==='f2'?(p.overall>=75?1:3):4;
+      for(const k of PERF)if(k!=='experience')improved[k]=Math.min(improved[k],p[k]+gain);
       improved.overall=overall(improved);
       return {...improved,pts:0,bestResult:0,rounds:0,seasons:p.seasons+1};
     }
+    function coaching(C,p){
+      const d=C.market.dev.teams[p.team],f=evidence(C,p);
+      if(!p.deal)return {field:'experience',label:'Simulator work',training:.36+Math.min(.32,(p.tests||0)*.03)};
+      const duels=C.results.flatMap(e=>{
+        const a=e.rows.find(r=>r.name===p.name&&r.team===p.team);
+        const b=e.rows.find(r=>r.name!==p.name&&r.team===p.team);
+        return a&&b?[{a,b}]:[];
+      });
+      const results=duels.length,losses=duels.filter(({a,b})=>a.grid>b.grid).length;
+      const errors=duels.filter(({a})=>a.pen).length;
+      const plan=errors>=2?['consistency','Clean racing']:
+        results>=3&&losses>=results*.65?['qualifying','Qualifying pace']:
+        f.losses>=3?['racecraft','Racecraft']:
+        d.failed>=2||C.market.dev.change.major?['feedback','Technical feedback']:
+        d.car[5]<75?['tyres','Tyre management']:['pace','Race pace'];
+      const tutor=grid(C).find(q=>q!==p&&q.team===p.team);
+      const mentor=tutor&&tutor.experience>=80&&p.experience<60;
+      const training=clamp(.48+.26*d.tech+(mentor?.13:0)+(academyFit(p,p.team)?.07:0),.42,.97);
+      return {field:plan[0],label:plan[1],mentor:mentor?tutor.name:null,training};
+    }
+    function developSenior(C,p){
+      const f=evidence(C,p),work=coaching(C,p);
+      const starts=p.deal?(f.starts||0)*1.7:Math.min(9,p.tests||0);
+      const result=developDriver(p,{form:.5+f.form*.5,starts,training:work.training});
+      if(p.deal&&starts>=8&&p.age<33&&result.overall<p.potential){
+        const field=work.field;
+        result[field]=Math.min(99,result[field]+1);
+        result.overall=overall(result);
+      }
+      return result;
+    }
+
     // Between championships there is a compressed regional step between karts and F3.
     // Champions leave F2/F3 even without an immediate seat. Other graduates are matched
     // to partner teams, with some places taken by new regional or international entrants.
-    function resetJuniors(C) {
+    function resetJuniors(C,placement) {
       const m=C.market;
       // Preserve the real finishing positions when the player occupies a
       // place in the top four. Their own decision is handled by takeSeat.
@@ -3531,11 +3790,19 @@ function createSimulation(snapshot, seriesId) {
       const assigned=new Set();
       const fill=(s,rows)=>{
         const count=LADDER[s].length*jrCount[s], result=Array(count).fill(null);
-        for (const p of rows.slice(0,count)) {
+        // Reserve the actual seat before choosing AI placements. Filling
+        // all seats first would silently evict an already placed graduate.
+        const reserved=placement?.series===s?LADDER[s].findIndex(t=>t.id===placement.team)*jrCount[s]+placement.seat:-1;
+        if(reserved>=0)result[reserved]=C.driver;
+        for (const p of rows.slice(0,count-(reserved>=0?1:0))) {
           const idx=result.map((e,i)=>i).filter(i=>!result[i]).sort((a,b)=>{
             const fit=i=>{
               const t=juniorTeam(s,i);
-              return (p.links[t.id]||50)+(p.team===t.id ? p.loyalty/5 : 0)+(t.org===p.team?10:0)+dice(C,p.id+t.id)*18;
+              const sister=LADDER.f3.some(a=>a.id===p.team&&a.org===t.id);
+              const pathway=partnersFor(s,p.academyId).includes(t.id);
+              const need=result.some(q=>q&&q.team===t.id&&q.experience<21)&&p.experience>=30;
+              return (p.links[t.id]||50)+(p.team===t.id?p.loyalty/5:0)+(sister?12:0)+
+                (pathway?20:0)+(need?6:0)+dice(C,p.id+t.id)*13;
             };
             return fit(b)-fit(a);
           })[0];
@@ -3617,7 +3884,7 @@ function createSimulation(snapshot, seriesId) {
       return list[0]?.d || null;
     }
     function shortlist(C,i,now=false,final=false) {
-      const m=C.market,t=teamAt(i), other=partner(C,i),pol=policies[t.id], current=m.grid[i];
+      const m=C.market,t=teamAt(i),other=partner(C,i),project=plan(C,t),current=m.grid[i];
       const pool=Object.values(m.people).concat(m.juniors.f2);
       const list=[];
       for (const p of pool) {
@@ -3625,10 +3892,12 @@ function createSimulation(snapshot, seriesId) {
         if (now && m.offers.some(o=>o.replaces===p.id)) continue;
         if (now && p.deal && !(t.id==='redbulb' && p.team==='racingbulbs') && !recall(C,i,p)) continue;
         if (!now && p.team===t.id && p.deal && p.id!==current) continue;
-        const v=value(C,p,t,other), home=p.id===current;
-        if (p.deal && !home && v.desire<42 && !now) continue;
+        const home=p.id===current;
+        if(!home&&!p.deal&&p.team===t.id&&p.freeSince===year(C)&&m.archive?.years.at(-1).moves.some(a=>a.id===p.id&&a.round&&a.from===t.id))continue;
+        const v=value(C,p,t,other,now?null:i,project);
+        if(!now&&(!v.affordable||v.desire<(final?30:42)))continue;
         if (!p.deal && p.age>=40 && !home) continue;
-        if (!home && !final && v.pace<pol.threshold-5 && !v.tied) continue;
+        if (!home && !final && v.pace<project.target-5 && !v.tied) continue;
         if ((p.series==='f2' || (!p.deal && !policies[p.team])) && prestige(C,t.id)>=90 && (v.rank!==1 || p.overall<80)) continue;
         if (p.series==='f2' && t.id==='racingbulbs' && v.tied) v.score+=4;
         if (p.series==='f2' && !v.tied) v.score-=3;
@@ -3637,7 +3906,7 @@ function createSimulation(snapshot, seriesId) {
         if (!home && p.deal) v.score-=Math.max(0,70-v.desire)*.19;
         if (home && p.age>=37) v.score-=(p.age-36)*.75;
         if (p.graduate && !p.deal && p.team && !policies[p.team]) v.score+=Math.max(0,4-p.graduate);
-        v.score+=dice(C,'interview'+p.id+t.id)*3;
+        v.score+=dice(C,'interview'+p.id+t.id)*1.8;
         list.push({p,v});
       }
       return list.sort((a,b)=>b.v.score-a.v.score || a.p.id.localeCompare(b.p.id));
@@ -3647,91 +3916,185 @@ function createSimulation(snapshot, seriesId) {
       const m=C.market,t=teamAt(slot),y=year(C), p=C.driver, start=now?y:y+1;
       const years=now?1:length(C,t,p,v);
       const offer={key:y+'-'+C.round+'-'+slot+'-'+start,slot,team:t.id,start,end:start+years-1,now,pay:v.wage,
-        reason:v.reason,expires:Math.min(career.calendar().length,C.round+(now?0:2)),
-        margin:Math.round(v.score-policies[t.id].threshold),replaces:m.grid[slot]};
+        reason:v.reason,role:v.role,expires:Math.min(career.calendar().length,C.round+(now?0:2)),
+        margin:Math.round(v.score-plan(C,t).target),replaces:m.grid[slot]};
       m.offers.push(offer);
       log(C,'Offer',t.id,t.name+(now?' wants you immediately':t.id===C.team && !m.reserve?' offers a renewal':' makes an approach'),
         v.reason+'. '+(now?'Decide before the next round.':'Proposed start in '+start+'.'));
     }
-    function talks(C) {
-      const m=C.market, p=C.driver, y=year(C), f=evidence(C,p);
-      if (!available(C,p) || f.n<4 || m.offers.some(o=>o.now)) return;
-      const options=[];
-      for (const t of TEAMS_F1) {
-        if (m.passed[t.id] || m.offers.some(o=>o.team===t.id)) continue;
-        const home=p.deal && p.team===t.id, pol=policies[t.id];
-        const seats=m.grid.map((id,i)=>i).filter(i=>teamAt(i)===t && freeSlot(C,i) &&
-          (!home || m.grid[i]===p.id));
-        if (!seats.length) continue;
-        const keep=i=>{
-          const d=person(C,m.grid[i]);
-          return d.retiring || next(C,d.id) ? -1 : value(C,d,t).score;
-        };
-        const i=seats.sort((a,b)=>keep(a)-keep(b))[0];
-        const v=value(C,p,t,partner(C,i)), target=person(C,m.grid[i]), opposition=shortlist(C,i)[0];
-        const incumbent=value(C,target,t);
-        // A rookie can earn a better drive with results. A famous badge alone never earns a seat.
-        if (home) {
-          if (f.pressure>56 || v.form<-.26 || (p.overall<pol.threshold-10 && v.form<.03)) continue;
-          if (v.score<pol.threshold-3 && v.form<.05) continue;
-          if (opposition && opposition.v.score>v.score+7+pol.patience*.08 && v.form<.2) continue;
-        } else {
-          const elite=prestige(C,t.id)>=90;
-          if (m.reserve && (elite || (m.order.indexOf(t.id)<5 && !v.tied))) continue;
-          if (v.form<(elite ? .32 : .10) || (elite && (v.pace<pol.threshold-1 || f.n<6 || (p.overall<81 && f.best>5)))) continue;
-          if (v.score<pol.threshold || v.pace<pol.threshold-5 || (t.id==='racingbulbs' && p.age>26)) continue;
-          const reserveTrial=m.reserve && p.tests>=8 && m.order.indexOf(t.id)>=6 && p.age<34;
-          if (!next(C,target.id) && !target.retiring && v.score+(reserveTrial?4:1)<incumbent.score) continue;
-          if (opposition && v.score+(reserveTrial?7:3)<opposition.v.score) continue;
-          if (p.deal && v.desire<32) continue;
-        }
-        options.push({i,v,priority:home?200:prestige(C,t.id)+(v.tied?12:0)+dice(C,t.id+y)*4});
+    // The inbox, a direct approach and the scouting screen use one test.
+    // A player inquiry can change the timing, never a driver's grade.
+    function assessment(C,t){
+      const m=C.market,p=C.driver,project=plan(C,t),home=!!p.deal&&p.team===t.id;
+      const refuse=message=>({message});
+      if(m.passed[t.id])return refuse('Talks closed for the season.');
+      if(m.offers.some(o=>o.team===t.id))return refuse('An offer is waiting in your inbox.');
+      if(!available(C,p))return refuse('Your contract is already settled for next season.');
+      const seats=project.slots.filter(i=>freeSlot(C,i)&&(!home||m.grid[i]===p.id));
+      if(!seats.length)return refuse('Both seats are committed for next season.');
+      const keep=i=>{
+        const d=person(C,m.grid[i]);
+        return d.retiring||next(C,d.id)?-1:value(C,d,t,partner(C,i),i,project).score;
+      };
+      const i=seats.sort((a,b)=>keep(a)-keep(b))[0],v=value(C,p,t,partner(C,i),i,project);
+      const f=evidence(C,p),target=person(C,m.grid[i]),opposition=shortlist(C,i)[0];
+      const no=message=>({i,v,message});
+      if(f.n<4)return no('The team needs '+(4-f.n)+' more starts or tests to judge your form.');
+      if(!v.affordable)return no('The remaining salary budget falls short of your asking price.');
+      if(home){
+        if(f.pressure>56||v.form<-.26)return no('Your seat is under review. Beat your teammate to strengthen your case.');
+        if((p.overall<project.target-10&&v.form<.03)||(v.score<project.target-3&&v.form<.05))
+          return no('The team needs more finishes above the car’s expected position.');
+        if(opposition&&opposition.v.score>v.score+7+policies[t.id].patience*.08&&v.form<.2)
+          return no(opposition.p.name+' is ahead in the team’s plans.');
+      }else{
+        const elite=prestige(C,t.id)>=90;
+        if(m.reserve&&(elite||m.order.indexOf(t.id)<5&&!v.tied))return no('The team wants recent race experience in this seat.');
+        if(t.id==='racingbulbs'&&p.age>26)return no('This seat is for a junior driver.');
+        if(v.form<(elite?.32:.10))return no('Improve your recent results against the car and your teammate.');
+        if(elite&&(f.n<6||p.overall<81&&f.best>5))return no('They want six starts and evidence of front-running pace.');
+        if(v.score<project.target||v.pace<project.target-(elite?1:5))return no('Your current performance falls short of the '+v.brief.toLowerCase()+' brief.');
+        const trial=m.reserve&&p.tests>=8&&m.order.indexOf(t.id)>=6&&p.age<34;
+        if(!next(C,target.id)&&!target.retiring&&v.score+(trial?4:1)<keep(i))
+          return no('They prefer to retain '+target.name+' on current form.');
+        if(opposition&&v.score+(trial?7:3)<opposition.v.score)return no(opposition.p.name+' leads the shortlist for this seat.');
+        if(p.deal&&v.desire<32)return no('Your agent sees little sporting benefit in this move.');
       }
-      for (const o of options.sort((a,b)=>b.priority-a.priority).slice(0,Math.max(0,3-m.offers.length))) propose(C,o.i,o.v);
+      return {i,v,ready:true,message:home?'Ready to discuss a renewal.':'Ready to discuss the '+v.role.toLowerCase()+' role.',
+        priority:home?200:prestige(C,t.id)+(v.tied?12:0)+project.appeal*.4+dice(C,t.id+year(C))*4};
     }
+    function talks(C){
+      const m=C.market;
+      if(!available(C,C.driver)||m.offers.some(o=>o.now)||m.offers.length>=3)return;
+      const options=TEAMS_F1.map(t=>assessment(C,t)).filter(o=>o.ready);
+      for(const o of options.sort((a,b)=>b.priority-a.priority).slice(0,3-m.offers.length))propose(C,o.i,o.v);
+    }
+    function contact(C,id,send=false){
+      const m=C.market,t=TEAMS_F1.find(team=>team.id===id);
+      if(!t||C.series!=='f1')return null;
+      const result=assessment(C,t),last=m.scouts.enquiry;
+      const blocked=result.i==null?result.message:
+        C.round<4?'Introductions start after round 4.':C.round>=12?'The deadline for introductions has passed.':
+        m.offers.length>=3||m.offers.some(o=>o.now)?'Resolve your open offers first.':
+        last&&C.round<last.round+2?'Agent available after round '+(last.round+2)+'.':'';
+      if(send&&!blocked){
+        m.scouts.enquiry={team:id,round:C.round,message:result.message};
+        if(result.ready)propose(C,result.i,result.v);
+        else log(C,'Agent',id,t.name+' declines talks',result.message);
+      }
+      return {...result,blocked};
+    }
+    function report(C,id){
+      const t=TEAMS_F1.find(team=>team.id===id),m=C.market,project=plan(C,t);
+      const slots=project.slots.map(i=>{
+        const p=person(C,m.grid[i]),signed=m.signed[i],offer=m.offers.find(o=>o.slot===i&&!o.now);
+        const open=freeSlot(C,i)&&!offer;
+        const list=open?shortlist(C,i).slice(0,3).map(({p,v})=>({name:p.name,series:p.series,home:m.grid[i]===p.id,
+          rating:Math.round(v.score),confidence:v.confidence,reason:v.reason,looks:m.scouts.seats[i]?.find(r=>r.id===p.id)?.looks||0})):[];
+        return {i,p,signed,offer,open,list,role:seatRole(t,partner(C,i),project,i),review:review(C,p)};
+      });
+      return {project,slots,agent:contact(C,id)};
+    }
+
     function sign(C,i,p,offer) {
       const m=C.market, t=teamAt(i), y=year(C), home=m.grid[i]===p.id;
       if (!freeSlot(C,i) || !available(C,p)) return false;
       m.signed[i]={id:p.id,name:p.name,team:t.id,end:offer.end,pay:offer.pay,start:y+1,slot:i};
+      if(offer.role)m.signed[i].role=offer.role;
+      const contest=offer.rival?p.name+' chose '+t.name+' over '+offer.rival+' for '+(offer.preference==='higher salary'||offer.preference==='longer contract'?'a ':'')+offer.preference+'.':'';
       archive.sign(C,p,m.signed[i]);
       press.announcement(C,i,p,person(C,m.grid[i]),home?'renew':p.series==='f2'?'promote':'sign',
-        {end:offer.end,reason:offer.reason||'Graduate placement',origin:p.deal?TEAMS_F1.find(t=>t.id===p.team)?.name:null});
+        {end:offer.end,contest,role:offer.role,reason:offer.reason||'Graduate placement',origin:p.deal?TEAMS_F1.find(t=>t.id===p.team)?.name:null});
       log(C,home?'Renewal':p.series==='f2'?'Academy':'Signing',t.id,
         p.name+(home?' stays at ':' signs for ')+t.name,
         (p.series==='f2'?'Formula 2 promotion. ':home?'':p.deal?'Leaves '+TEAMS_F1.find(a=>a.id===p.team).name+' after this season. ':'')+
-        'Signed through '+offer.end+'. '+offer.reason+'.');
+        'Signed through '+offer.end+'. '+offer.reason+'.'+(contest?' '+contest:''));
       return true;
     }
-    // Fill vacancies in order of team appeal. Senior promotions open junior seats.
-    // A multi-year contract or accepted offer reserves exactly one seat until its end.
-    function negotiateAI(C,final=false) {
-      const m=C.market,y=year(C);
-      const slots=m.grid.map((_,i)=>i).sort((a,b)=>prestige(C,teamAt(b).id)-prestige(C,teamAt(a).id) || a-b);
-      for (const i of slots) {
-        if (!freeSlot(C,i) || m.offers.some(o=>o.slot===i)) continue;
-        const incumbent=person(C,m.grid[i]), t=teamAt(i), pol=policies[t.id];
-        if (!final && incumbent===C.driver && !next(C,incumbent.id)) continue;
-        if (!final && m.offers.some(o=>o.now && o.team===t.id)) continue;
-        const best=shortlist(C,i,false,final)[0];
-        if (!best) {
-          if (!final) continue;
-          // In a depleted long save there can be fewer willing free agents than vacancies.
-          const p=intake(C,'f2'); p.team='invincta'; p.series='f1'; p.debut=y+1;
-          m.people[p.id]=p;
-          sign(C,i,p,{end:y+1,pay:price(p),reason:'International reserve call-up'});
-          continue;
-        }
-        const {p,v}=best, renewal=p.id===incumbent.id;
-        if (!final) {
-          const chance=renewal ? (.06+pol.loyalty*.0016+p.loyalty*.0015) : .065;
-          if (dice(C,'talk'+C.round+'/'+i)>chance+(C.round>=10 ? .17 : 0)) continue;
-          if (renewal && (v.form<-.24 || v.desire<42 || v.score<pol.threshold)) continue;
-          if (!renewal && (v.desire<54 || v.score<pol.threshold || (p.series==='f2' && C.round<10))) continue;
-          if (!renewal && !incumbent.retiring && !next(C,incumbent.id) && v.score<value(C,incumbent,t).score+4) continue;
-        }
-        sign(C,i,p,{end:y+length(C,t,p,v),pay:v.wage,reason:v.reason});
+    // Reports persist across the approaches window. No observations are
+    // credited by opening a menu, loading a save, or reading a rumour.
+    function scout(C){
+      const m=C.market;
+      for(let i=0;i<m.grid.length;i++){
+        if(!freeSlot(C,i)){delete m.scouts.seats[i];continue;}
+        const prev=m.scouts.seats[i]||[];
+        m.scouts.seats[i]=shortlist(C,i).slice(0,3).map(({p})=>{
+          const old=prev.find(a=>a.id===p.id);
+          return {id:p.id,first:old?.first??C.round,looks:(old?.looks||0)+1};
+        });
       }
     }
+    // Each team can bid on one seat at a time. Drivers compare all bids for
+    // the same window before anyone signs. Losing teams return to their list.
+    function bid(C,i,final) {
+      const m=C.market,t=teamAt(i),incumbent=person(C,m.grid[i]);
+      if(!freeSlot(C,i)||m.offers.some(o=>o.slot===i))return null;
+      if(!final&&incumbent===C.driver&&!next(C,incumbent.id))return null;
+      if(!final&&m.offers.some(o=>o.now&&o.team===t.id))return null;
+      const project=plan(C,t),pol=policies[t.id],vacant=incumbent.retiring||!!next(C,incumbent.id);
+      const list=shortlist(C,i,false,final),best=list[0];
+      if(!best)return final?{i,t,project,urgent:-100}:null;
+      const {p,v}=best,home=p===incumbent;
+      const incumbentValue=vacant?0:value(C,incumbent,t,partner(C,i),i,project).score;
+      if(!final){
+        const patience=pol.patience/100;
+        const studied=m.scouts.seats[i]?.find(a=>a.id===p.id)?.looks||0;
+        const timing=(C.round>=10?.22:.065)+(home?pol.loyalty*.0015+p.loyalty*.0013:0)+
+          (vacant?.12:0)+Math.min(.09,studied*.021)+(v.score>project.target+10?.04:0);
+        if(dice(C,'talk'+C.round+'/'+i)>timing)return null;
+        if(v.desire<(home?42:53)||v.score<project.target-(home?5:0))return null;
+        if(home&&v.form<-.19-patience*.1)return null;
+        if(!home&&!vacant&&v.score<incumbentValue+2+patience*3)return null;
+        if(p.series==='f2'&&C.round<10)return null;
+      }
+      const years=length(C,t,p,v);
+      const role=v.role==='Lead driver'||v.role==='Equal partner'?3:v.role==='Support driver'?-2:0;
+      const terms=(years-1)*(p.age>31?3.5:1.6)+clamp((v.wage/(p.deal?.pay||v.market)-1)*13,-6,6);
+      const utility=v.desire+terms+role;
+      const urgent=(vacant?28:home?6:0)+Math.min(20,v.score-incumbentValue)+(v.score-project.target)*.38;
+      return {i,t,project,p,v,years,utility,urgent};
+    }
+    function settleBids(C,bids){
+      const offers=new Map();
+      for(const b of bids){
+        if(!b.p)continue;
+        if(!offers.has(b.p.id))offers.set(b.p.id,[]);
+        offers.get(b.p.id).push(b);
+      }
+      let count=0;
+      for(const choices of offers.values()){
+        choices.sort((a,b)=>b.utility-a.utility||b.years-a.years||b.v.wage-a.v.wage||a.i-b.i);
+        const {i,t,p,v,years}=choices[0],second=choices[1];
+        const preference=second?(v.wage>second.v.wage*1.1?'higher salary':years>second.years?'longer contract':
+          p.team===t.id?'continuity':choices[0].project.appeal>second.project.appeal?'car prospects':'career fit'):'';
+        const rival=second?.t.name;
+        const terms={end:year(C)+years,pay:v.wage,reason:v.reason,role:v.role,rival,preference};
+        if(sign(C,i,p,terms))count++;
+      }
+      return count;
+    }
+    function negotiateAI(C,final=false) {
+      const m=C.market;
+      // Reassess team balance, wages and availability after every wave.
+      // An empty shortlist waits until every real candidate has been placed.
+      for(let wave=0;wave<(final?m.grid.length:1);wave++){
+        const bids=[];
+        for(let i=0;i<m.grid.length;i+=2){
+          const team=[bid(C,i,final),bid(C,i+1,final)].filter(Boolean);
+          if(team.length)bids.push(team.sort((a,b)=>b.urgent-a.urgent||a.i-b.i)[0]);
+        }
+        if(!bids.length)return;
+        if(settleBids(C,bids))continue;
+        if(!final)return;
+        for(const {i,project} of bids){
+          // Last resort when every eligible driver has signed or declined.
+          const p=intake(C,'f2');p.team='invincta';p.series='f1';p.debut=year(C)+1;
+          m.people[p.id]=p;
+          sign(C,i,p,{end:year(C)+1,pay:Math.max(.5,Math.min(project.room(i),price(p))),reason:'International reserve call-up'});
+        }
+      }
+    }
+
     function release(C,p) {
       p.links[p.team]=clamp(p.links[p.team]-16,1,99);
       p.deal=null; p.freeSince=year(C); p.seat=-1;
@@ -3809,7 +4172,7 @@ function createSimulation(snapshot, seriesId) {
       } else if (['term','pay'].includes(kind) && !o.counter && !o.now) {
         const t=teamAt(o.slot);
         const ok=kind==='term' ? o.end-o.start<4 && p.age<34 && o.margin>=6 && policies[o.team].patience+o.margin*3>=60 :
-          o.margin>=3 && o.pay*1.15<t.budget*.135;
+          o.margin>=3 && cash(o.pay*1.15)<=plan(C,t).room(o.slot) && o.pay*1.15<m.dev.teams[t.id].budget*.135;
         if (ok && kind==='term') o.end++;
         if (ok && kind==='pay') o.pay=Math.round(o.pay*11.5)/10;
         o.counter=ok?(kind==='term'?'Extra season agreed.':'15% raise agreed.'):'Counter declined. Original terms stand.';
@@ -3824,6 +4187,9 @@ function createSimulation(snapshot, seriesId) {
       m.press.day++;
       m.order=e.order || m.order;
       feederRound(C,C.round);
+      // A released driver can earn another chance through reserve work.
+      if(C.round%3===0)for(const p of Object.values(m.people))if(!p.deal&&!p.retiring&&p.age<40&&!next(C,p.id))
+        p.tests=Math.min(5,(p.tests||0)+1);
       for (const o of m.offers) if (o.expires<C.round) {
         m.passed[o.team]=true;
         log(C,'Offer',o.team,teamAt(o.slot).name+' withdraws offer','The decision deadline passed.');
@@ -3843,6 +4209,7 @@ function createSimulation(snapshot, seriesId) {
         }
       }
       midSeason(C);
+      if([3,5,7,9,11].includes(C.round))scout(C);
       if (C.series==='f1' && [5,7,9,11,12].includes(C.round)) talks(C);
       if ([6,8,10,11].includes(C.round)) negotiateAI(C);
       development.complete(C);
@@ -3902,14 +4269,15 @@ function createSimulation(snapshot, seriesId) {
           return old.retiring || next(w,old.id)?0:value(w,old,t).score;
         };
         const slot=open.sort((a,b)=>keep(a)-keep(b))[0];
-        const v=value(w,p,t,partner(w,slot)),comp=shortlist(w,slot)[0];
+        const v=value(w,p,t,partner(w,slot),slot),comp=shortlist(w,slot)[0];
+        if(!v.affordable)continue;
         const bid=v.score+(5-record.rank)*2+record.grade*.045;
         const opposition=Math.max(pol.threshold,Math.min(94,Math.max(keep(slot),comp?.v.score||0))-6);
         // An outstanding title campaign attracts at least a development team
         // if a contract has actually expired. A marginal season needs a fit.
         if(record.rank!==1 && (bid<opposition || v.pace<pol.threshold-5))continue;
         const reason=v.tied?'Academy placement':record.rank===1?'F2 champion':pol.title;
-        options.push({series:'f1',team:t.id,slot,seat:slot%2,reason,pay:v.wage,
+        options.push({series:'f1',team:t.id,slot,seat:slot%2,reason,pay:v.wage,role:v.role,
           score:bid-opposition+pol.youth*.06+(v.tied?5:0)});
       }
       return options.sort((a,b)=>b.score-a.score).slice(0,record.rank===1?2:1);
@@ -3918,11 +4286,11 @@ function createSimulation(snapshot, seriesId) {
       const w=world(C);
       if(offer.series==='f1' && !offer.reserve &&
          !sign(w,offer.slot,C.driver,{...offer,end:year(C)+1}))return false;
-      close(w);
+      close(w,offer);
       C.market.results=[];
       return true;
     }
-    function close(C) {
+    function close(C,placement) {
       const m=C.market, y=year(C);
       m.offers=[];
       m.press.day++;
@@ -3932,9 +4300,10 @@ function createSimulation(snapshot, seriesId) {
       const old=grid(C), incoming=old.map((p,i)=>m.signed[i]?m.signed[i].id:p.id);
       const juniors=new Set(m.juniors.f2.map(p=>p.id));
       const all=Object.values(m.people), departures=[];
-      for (const p of all) {
-        const f=evidence(C,p);
-        Object.assign(p,developDriver(p,{form:.5+f.form*.5,starts:(f.starts||0)*1.7,training:p.deal ? .73 : .35}));
+      // All coaches assess the same end-of-season roster before anyone ages.
+      const training=all.map(p=>developSenior(C,p));
+      for (const [index,p] of all.entries()) {
+        Object.assign(p,training[index]);
         if (!incoming.includes(p.id)) {
           if (p.deal && !p.retiring) {
             press.released(C,p);
@@ -3959,14 +4328,14 @@ function createSimulation(snapshot, seriesId) {
         const promoted=bringUp(C,id,false);
         Object.assign(promoted,developDriver(promoted,{training:.9,form:.86,starts:20}));
       }
-      resetJuniors(C);
+      resetJuniors(C,placement);
       incoming.forEach((id,i)=>{
         const p=person(C,id), s=m.signed[i]; delete p.warned;
         if (!old.includes(p)) p.newNumber=true;
         if (s) {
           if (p.graduate && !policies[p.team]) p.debut=y+1;
           if (old[i]===p) p.loyalty=clamp(p.loyalty+2,1,99);
-          place(C,i,p,{end:s.end,pay:s.pay,basis:'Career contract'});
+          place(C,i,p,{end:s.end,pay:s.pay,basis:'Career contract',role:s.role});
         }
       });
       for (const id of departures) delete m.people[id];
@@ -4349,7 +4718,7 @@ function createSimulation(snapshot, seriesId) {
         }
         if(C.round===6) {
           const t=C.series==='f1'&&!C.market.reserve?d.teams[C.team]:Object.values(d.teams).sort((a,b)=>distance(b.atr,b.early)-distance(a.atr,a.early))[0];
-          publish(C,'testing','Rules',t.id,'rules',{before:t.early,after:t.atr},52,'f1','Bulletin');
+          publish(C,'testing','Rules',t.id,'rules',{before:t.early,after:t.atr,plan:t.review?.reason,decision:t.review?.detail},52,'f1','Bulletin');
         }
         if(C.round===8)regulations(C,true);
         if(C.round===11) {
@@ -4428,7 +4797,8 @@ function createSimulation(snapshot, seriesId) {
 
 
     const takenName=name=>[profilesF1,profilesF2,profilesF3,profilesKart].some(s=>s.some(p=>p.name.toLowerCase()===name.toLowerCase()));
-    return {press,takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,reserveRound,finishRound,close,background,graduateSeats,rollover};
+    return {press,takenName,policies,terms,setup,year,grid,review,value,evidence,standing,next,action,
+      trackRecord,report,contact,academy,coaching,reserveRound,finishRound,close,background,graduateSeats,rollover};
   }
   career.market=makeMarket();
 

@@ -47,7 +47,7 @@ function historyExport(b,kind) {
     Matrix:[[...tags,'Driver','Format','Teams','Rank','Points',...tracks.map(t=>b.labels[t])]],
     Results:results,
     Ratings:[[...tags,'Driver ID','Driver','Teams','Age',...skills,'Overall change']],
-    Transfers:[['Effective year','Round','Driver ID','Driver','From','To','Move','Signed in round','Through','Status']],
+    Transfers:[['Effective year','Round','Driver ID','Driver','From','To','Move','Signed in round','Through','Status','Agreed role']],
     Teammates:[[...tags,'Team','Driver A','Driver B','Shared','Quali A','Quali B','Races A','Races B','Points A','Points B']],
     'All-time drivers':[['Series','Driver ID','Name','Seasons',...cols,'Best','Partial']],
     'All-time teams':[['Series','Team ID','Name','Seasons',...cols,'Best','Partial']],
@@ -84,7 +84,7 @@ function historyExport(b,kind) {
     sheets['Car development'].push([g.year,team(t.id),t.engine,...Array(11).fill(null),t.pace[0]]);
   for(const h of b.legacy)sheets['Player history'].push([...key(h),h.pos?team(h.team):'Reserve',h.pos||null,h.points,h.wins,h.champion,h.overall,'Summary']);
   for(const r of b.ratings)sheets.Ratings.push([...key(r),r.id,r.name,r.teams.map(team).join(' / '),r.age,...skills.map((_,i)=>r.values[i]),r.change]);
-  for(const r of b.moves)sheets.Transfers.push([r.year,r.round||'Winter',r.id,r.name,team(r.from),team(r.to),r.kind,r.signed,r.end,r.pending?'Future':'Effective']);
+  for(const r of b.moves)sheets.Transfers.push([r.year,r.round||'Winter',r.id,r.name,team(r.from),team(r.to),r.kind,r.signed,r.end,r.pending?'Future':'Effective',r.role]);
   for(const d of pairs.values())sheets.Teammates.push([...key(d),team(d.team),b.identify(d.a),b.identify(d.b),d.shared,d.qa,d.qb,d.wa,d.wb,d.pa,d.pb]);
   for(const v of all){
     for(const k of ['drivers','constructors'])for(const d of v[k])
