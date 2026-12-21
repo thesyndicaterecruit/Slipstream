@@ -52,11 +52,13 @@ with sync_playwright() as pw:
             request.abort()
 
     page.route('**/*', route)
-    page.add_init_script("""localStorage.setItem('slipstream-hyper',JSON.stringify({gfx:'low',gfxAuto:AUTO,sound:false}));
-      if(!localStorage.getItem('slipstream-career'))localStorage.setItem('slipstream-career',SAVE);
-      const raf=requestAnimationFrame.bind(window);
+    # Stored once, from another file: storage opened by the very first script of a file:// page can come up empty or old
+    page.goto((ROOT / 'package.json').as_uri())
+    page.evaluate("""([auto,save])=>{localStorage.setItem('slipstream-hyper',JSON.stringify({gfx:'low',gfxAuto:auto,sound:false}));
+      localStorage.setItem('slipstream-career',save);}""", [bool(os.getenv('AUTO')), saves['race']])
+    page.add_init_script("""const raf=requestAnimationFrame.bind(window);
       requestAnimationFrame=fn=>fn.name==='frame'?raf(t=>{if(!window.firstFrame){window.firstFrame=true;fn(t)}}):raf(fn);
-    """.replace('AUTO', 'true' if os.getenv('AUTO') else 'false').replace('SAVE', json.dumps(saves['race'])))
+    """)
 
     def click(selector):
         page.locator(selector).first.click(timeout=10000)

@@ -35,7 +35,7 @@ def check(browser, circuit, quality):
     page.add_init_script("""
         window.requestAnimationFrame = fn => { window.paintFrame = fn; };
         localStorage.setItem('slipstream-hyper',JSON.stringify({
-          gfx: '%s', gfxAuto: %s, sound: false, opp: 21, line: true
+          gfx: '%s', gfxAuto: %s, sound: false, opp: 21, line: true, fps: 0
         }));
     """ % ('medium' if quality == 'auto' else quality, str(quality == 'auto').lower()))
     page.goto((ROOT / 'test.html').as_uri() + '#track=' + circuit + '&go=race')
@@ -88,7 +88,7 @@ def check(browser, circuit, quality):
           const stable = sample(100,1/60);
           const busy = sample(400,1/30);
           drawFrame();
-          const recovered = sample(3600,1/60);
+          const recovered = sample(6000,1/60);   // several seconds of steady running for every level on the way back
           drawFrame();
           document.querySelector('input[name=gfx][value=medium]').click();
           const manual = sample(500,1/30);

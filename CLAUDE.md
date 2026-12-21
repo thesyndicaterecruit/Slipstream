@@ -82,7 +82,7 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
   not stored, season end and season 2. Screenshots go to `shots/`.
 - `python tests/f3_ui.py`: Formula 3 through the menus: three seats, team ties grouped by series, no-stop strategy, race HUD.
   Screenshots go to `shots/f3_*.png`.
-- `python tests/f2_ui.py`: switches to Formula 2 from the home screen, checks the garage, drivers, career notice,
+- `python tests/f2_ui.py`: switches to Formula 2 from the home screen, checks the garage, drivers, a career starting in F2,
   Feature Race strategy rule and race HUD. Screenshots go to `shots/f2_*.png`.
 - `python tests/kart_ui.py` (needs `test.html`): Karting through the menus: showroom kart, three seats, ties down to F1, three circuits,
   no strategy screen, rolling start, HUD without ERS/DRS/pit widget. Screenshots go to `shots/kart_*.png`.
@@ -102,6 +102,11 @@ Browser tests use Playwright for Python (`pip install playwright`, then `playwri
   track to `shots/`. Look at them after any scenery change.
 
 Set the `CHROME` environment variable to a Chrome path to use it in place of Playwright's own Chromium.
+
+Two traps when writing one. If the very first script of a `file://` page opens `localStorage`, Chromium now and then hands it an
+empty or old copy. An `add_init_script` is that first script, so in tests that reload store settings and saves from another file
+(open `package.json`, then `evaluate`). The game itself waits for three.js before it reads and is not affected. A test that paints
+frames itself needs `fps: 0` in the settings, or the frame limit drops frames painted close together.
 
 ## Key systems
 

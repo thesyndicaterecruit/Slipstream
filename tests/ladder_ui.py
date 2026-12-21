@@ -49,9 +49,10 @@ with sync_playwright() as pw:
             route.abort()
 
     pg.route('**/*',handle)
-    pg.add_init_script("""if(!localStorage.getItem('slipstream-hyper'))
-      localStorage.setItem('slipstream-hyper', JSON.stringify({gfx:'low',gfxAuto:false,sound:false,laps:3,team:'alpain'}));
-    // Keep SwiftShader from spending the entire test drawing the garage.
+    # Stored once, from another file: storage opened by the very first script of a file:// page can come up empty or old
+    pg.goto((ROOT/'package.json').as_uri())
+    pg.evaluate("localStorage.setItem('slipstream-hyper', JSON.stringify({gfx:'low',gfxAuto:false,sound:false,laps:3,team:'alpain'}))")
+    pg.add_init_script("""// Keep SwiftShader from spending the entire test drawing the garage.
     const raf=requestAnimationFrame.bind(window);
     requestAnimationFrame=fn=>fn.name!=='frame'?raf(fn):raf(function pump(t){
       if(window.__dbg && !__dbg().race && window.sawGarage)return raf(pump);

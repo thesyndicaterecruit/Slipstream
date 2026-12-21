@@ -31,7 +31,8 @@ async def main():
         print('F2 loaded, teams:', await pg.evaluate("SIM.TEAMS.map(t=>t.name).join(', ')"))
         await pg.wait_for_timeout(800); await pg.screenshot(path='shots/f2_home.png')
         await pg.click('#careerMode'); await pg.wait_for_timeout(400)
-        assert 'Formula 1 only' in await pg.text_content('#cTitle')
+        assert 'Create your driver' in await pg.text_content('#cTitle')
+        assert await pg.evaluate("document.querySelector('input[name=careerSeries]:checked').value") == 'f2', 'a career starts in the series you are in'
         await pg.screenshot(path='shots/f2_career.png')
         await pg.click('[data-to="home"]') if await pg.locator('[data-to="home"]:visible').count() else await pg.keyboard.press('Escape')
         await pg.wait_for_timeout(300)

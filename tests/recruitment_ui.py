@@ -43,11 +43,12 @@ with sync_playwright() as pw:
         elif r.request.url.startswith('file:'):r.continue_()
         else:r.abort()
     page.route('**/*',route)
-    page.add_init_script("""localStorage.setItem('slipstream-hyper',
-      JSON.stringify({gfx:'low',gfxAuto:AUTO,laps:3,sound:false}));
-      const raf=requestAnimationFrame.bind(window);
+    # Stored once, from another file: storage opened by the very first script of a file:// page can come up empty or old
+    page.goto((ROOT/'package.json').as_uri())
+    page.evaluate("auto=>localStorage.setItem('slipstream-hyper',JSON.stringify({gfx:'low',gfxAuto:auto,laps:3,sound:false}))",bool(os.getenv('AUTO')))
+    page.add_init_script("""const raf=requestAnimationFrame.bind(window);
       requestAnimationFrame=fn=>fn.name==='frame'?raf(t=>{if(!window.sawGarage){window.sawGarage=true;fn(t)}}):raf(fn);
-      """.replace('AUTO','true' if os.getenv('AUTO') else 'false'))
+      """)
     def snap(name):
         page.mouse.move(1,1)
         page.wait_for_timeout(100)

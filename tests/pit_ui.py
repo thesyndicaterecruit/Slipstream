@@ -12,7 +12,7 @@ def test_pits(browser):
     page.add_init_script("""
         window.requestAnimationFrame=fn=>window.frame=fn;
         localStorage.setItem('slipstream-hyper',JSON.stringify({
-          track:'marinabae', laps:5, sound:false, gfx:'low', gfxAuto:false, opp:1
+          track:'marinabae', laps:5, sound:false, gfx:'low', gfxAuto:false, opp:1, fps:0
         }));
         window.testPad={connected:true, axes:[0],buttons:Array.from({length:17},
             ()=>({pressed:false,value:0}))};
@@ -44,7 +44,10 @@ def test_pits(browser):
     click('[data-device="keys"][data-action="box"]')
     page.keyboard.press('KeyW')
     assert 'Reserved' in page.locator('#bindStatus').text_content()
+    click('[data-device="keys"][data-action="box"]')
     page.keyboard.press('KeyV')
+    assert 'Reserved' in page.locator('#bindStatus').text_content(), 'V answers the team radio'
+    page.keyboard.press('KeyK')
     click('[data-device="pad"][data-action="wing"]')
     draw()
     run("testPad.buttons[14]={pressed:true,value:1}")
@@ -64,8 +67,11 @@ def test_pits(browser):
     assert run("pit.next==='H' && pit.plan[0].lap===2")
     page.keyboard.press('KeyX')
     assert not run("pit.call")
-    page.keyboard.press('KeyV')
+    page.keyboard.press('KeyK')
     assert run("pit.call")
+    page.keyboard.press('KeyT')
+    assert run("pit.next==='I'"), 'the key steps through the wet tyres too'
+    page.keyboard.press('KeyT')
     page.keyboard.press('KeyT')
     assert run("pit.next==='S'")
     run("testPad.buttons[14]={pressed:true,value:1}")

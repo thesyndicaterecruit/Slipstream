@@ -31,7 +31,8 @@ async def main():
         assert await pg.evaluate("SIM.TRACKS.map(t=>t.id).join()") == 'lonnato,ghenk,brandum'
         await pg.wait_for_timeout(1200); await pg.screenshot(path='shots/kart_home.png')
         await pg.click('#careerMode'); await pg.wait_for_timeout(400)
-        assert 'Formula 1 only' in await pg.text_content('#cTitle')
+        assert 'Create your driver' in await pg.text_content('#cTitle')
+        assert await pg.evaluate("document.querySelector('input[name=careerSeries]:checked').value") == 'kart', 'a career starts in the series you are in'
         assert 'Karting' in await pg.text_content('#cBody')
         await pg.click('[data-to="home"]') if await pg.locator('[data-to="home"]:visible').count() else await pg.keyboard.press('Escape')
         await pg.wait_for_timeout(300)

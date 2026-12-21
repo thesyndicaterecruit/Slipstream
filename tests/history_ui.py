@@ -43,13 +43,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         elif r.request.url.startswith('file:'):r.continue_()
         else:r.abort()
     p.route('**/*',route)
-    p.add_init_script("""if(!localStorage.getItem('slipstream-hyper'))localStorage.setItem('slipstream-hyper',
-        JSON.stringify({gfx:'low',gfxAuto:AUTO,laps:3,sound:false}));
-        const raf=requestAnimationFrame.bind(window);
+    # Stored once, from another file: storage opened by the very first script of a file:// page can come up empty or old
+    p.goto((ROOT/'package.json').as_uri())
+    p.evaluate("auto=>localStorage.setItem('slipstream-hyper',JSON.stringify({gfx:'low',gfxAuto:auto,laps:3,sound:false}))",bool(os.getenv('AUTO')))
+    p.add_init_script("""const raf=requestAnimationFrame.bind(window);
         requestAnimationFrame=fn=>fn.name!=='frame'?raf(fn):raf(function pump(t){
          if(window.__dbg && !__dbg().race && window.sawGarage)return raf(pump);
          window.sawGarage=true;fn(t);
-        });""".replace('AUTO','true' if os.getenv('AUTO') else 'false'))
+        });""")
     def ready():
         p.wait_for_function("!!window.__dbg && !document.querySelector('#boot')")
     def snap(name):
