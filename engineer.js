@@ -132,6 +132,13 @@ function createEngineer(sim,R,options={}) {
     const dry=['S','M','H'].filter(k=>!due()||k!==p.compound);
     return dry.find(k=>sim.COMPOUNDS[k].life>=left-.04)||dry.at(-1);
   }
+  // Worn tyres are only worth a stop when they will not see out the race. Hards near the end of a race without a stop
+  // look bad and get there, and boxing for a single lap would throw the place away.
+  function lasting(){
+    if(!race)return false;
+    const rate=p.age>.3?p.wear/p.age:1/sim.COMPOUNDS[p.compound].life;
+    return p.wear+rate*(R.laps-lap()+1-c.s/sim.T.len)<1.1;
+  }
   function proposal(reason,k,wing=p.wing){
     const win=sim.pitWindow(R);
     if(!win||win.first!==lap()||p.skip)return null;
@@ -151,7 +158,7 @@ function createEngineer(sim,R,options={}) {
           'It’s getting too wet for slicks.':'There’s a dry line forming.';
         offer=proposal(reason,k);
       }
-      else if(p.wear>.78)offer=proposal('We’re losing grip.',k);
+      else if(p.wear>.78&&!lasting())offer=proposal('We’re losing grip.',k);
       else if(due()&&lap()===R.laps-1)offer=proposal('We still need a second compound.',k);
       else if(R.fl.sc&&a&&a.lap>lap()&&a.lap-lap()<=1&&sim.COMPOUNDS[k].life>=R.laps-lap()-.08)
         offer=proposal('We can save time under the safety car.',k);

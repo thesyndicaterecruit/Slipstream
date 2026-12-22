@@ -2588,7 +2588,7 @@
     }
     if (service) {
       fence.visible=Q.fence;
-      const a=T.pit;
+      const a=T.pit, pit=c.pit;
       const dolly=noMotion.matches ? 0 : .75*ease(pit.elapsed/Math.max(.1,pit.service));
       cam.position.set(...atS(pit.box+6.6-dolly,a.side*(a.stall-6.5),2.43-.28*dolly));
       cam.lookAt(...atS(pit.box+.32,a.side*a.stall,.73));
@@ -4064,8 +4064,9 @@
     }).join('');
     $('stintBar').innerHTML=timeline;
     const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
+    const only=SIM.COMPOUNDS[draftPlan.start], spent=isRace()&&!stops.length&&laps>3&&laps/only.life>.9&&only.name;
     $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
-    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':spent?spent+' tyres will be almost worn out by the flag. Expect a slow last lap.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
     const advice=weatherUI.advice(tyres[0]);
     if(advice&&!illegal){$('planNote').textContent=advice;$('planNote').classList.toggle('warn',advice.includes('risk')||advice.includes('overheat')||advice.includes('too deep'));}
     const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};

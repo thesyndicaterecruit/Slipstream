@@ -4866,7 +4866,9 @@ function createSimulation(snapshot, seriesId) {
   } : {
     S: {name:'Soft',   colour:'#ff4054', life:2.15, grip:1.095},
     M: {name:'Medium', colour:'#ffce37', life:3.65, grip:1.015},
-    H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
+
+
+    H: {name:'Hard',   colour:'#f3f5fa', life:5.1,  grip:.95}
   };
   if(!KART)COMPOUNDS.I={name:'Inter',colour:'#31e481',life:6.5,grip:1};
   COMPOUNDS.W={name:'Wet',colour:'#4ca1ff',life:KART?80:8.5,grip:1};
@@ -5177,11 +5179,13 @@ function createSimulation(snapshot, seriesId) {
     if (SERIES.noPits) return { start: 'S', stops: [], wing: 'auto', assist: true };
     if (F3) { const plan = strategy(laps); if (!plan.stops.length && plan.start !== 'H' && hash(seed * 5.3 + c.id * 2.9) < .3) plan.start = rubbers[rubbers.indexOf(plan.start) + 1]; return plan; }
     if (format === 'sprint') return strategy(laps, laps > 6 ? 1 : 0);
-    if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, hash(seed + c.id * 31) > .5);
+    if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, splitStops(c, seed));
     return aiStrategyF1(c, laps, seed);
   }
+
+  const splitStops = (c, seed) => (hash(seed + teamIds.indexOf(c.team.id) * 31) > .5) !== (c.di % 2 === 1);
   function aiStrategyF1(c, laps, seed) {
-    const a = hash(seed*3.13+c.id*1.7), flip = hash(seed+c.id*31) > .5;
+    const a = hash(seed*3.13+c.id*1.7), flip = splitStops(c, seed);
     const n = laps<=2 ? 0 : laps===3 ? +(a<.37) : laps<=5 ? +(a<.72) : a < .29 ? 2 : 1;
     const plan = strategy(laps,n,flip);
     if (laps===2 && a < .27) plan.start='M';
@@ -13558,7 +13562,7 @@ const LIVERIES = (() => {
     }
     if (service) {
       fence.visible=Q.fence;
-      const a=T.pit;
+      const a=T.pit, pit=c.pit;
       const dolly=noMotion.matches ? 0 : .75*ease(pit.elapsed/Math.max(.1,pit.service));
       cam.position.set(...atS(pit.box+6.6-dolly,a.side*(a.stall-6.5),2.43-.28*dolly));
       cam.lookAt(...atS(pit.box+.32,a.side*a.stall,.73));
@@ -18227,6 +18231,13 @@ function createEngineer(sim,R,options={}) {
     const dry=['S','M','H'].filter(k=>!due()||k!==p.compound);
     return dry.find(k=>sim.COMPOUNDS[k].life>=left-.04)||dry.at(-1);
   }
+  // Worn tyres are only worth a stop when they will not see out the race. Hards near the end of a race without a stop
+  // look bad and get there, and boxing for a single lap would throw the place away.
+  function lasting(){
+    if(!race)return false;
+    const rate=p.age>.3?p.wear/p.age:1/sim.COMPOUNDS[p.compound].life;
+    return p.wear+rate*(R.laps-lap()+1-c.s/sim.T.len)<1.1;
+  }
   function proposal(reason,k,wing=p.wing){
     const win=sim.pitWindow(R);
     if(!win||win.first!==lap()||p.skip)return null;
@@ -18246,7 +18257,7 @@ function createEngineer(sim,R,options={}) {
           'It’s getting too wet for slicks.':'There’s a dry line forming.';
         offer=proposal(reason,k);
       }
-      else if(p.wear>.78)offer=proposal('We’re losing grip.',k);
+      else if(p.wear>.78&&!lasting())offer=proposal('We’re losing grip.',k);
       else if(due()&&lap()===R.laps-1)offer=proposal('We still need a second compound.',k);
       else if(R.fl.sc&&a&&a.lap>lap()&&a.lap-lap()<=1&&sim.COMPOUNDS[k].life>=R.laps-lap()-.08)
         offer=proposal('We can save time under the safety car.',k);
@@ -18856,8 +18867,9 @@ function createEngineer(sim,R,options={}) {
     }).join('');
     $('stintBar').innerHTML=timeline;
     const illegal=featureRule()&&(!stops.length||planTyres(draftPlan)<2);
+    const only=SIM.COMPOUNDS[draftPlan.start], spent=isRace()&&!stops.length&&laps>3&&laps/only.life>.9&&only.name;
     $('planNote').classList.toggle('warn',(long||illegal)&&isRace());
-    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
+    $('planNote').textContent=illegal?'Feature Race rule: make one stop and use two different compounds, or take a 30 s penalty.':long&&isRace()?'A stint exceeds the expected tyre life. Grip will drop sharply.':spent?spent+' tyres will be almost worn out by the flag. Expect a slow last lap.':featureRule()?'Feature Race: one stop and two compounds are mandatory. No tyre blankets in F2, so new tyres start cold.':JR&&isRace()?(SER.mandatory?'Sprint Race: no mandatory stop.':'No mandatory stop in '+SNAME+'.')+' No tyre blankets in '+SER.id.toUpperCase()+', so new tyres start cold.':'Soft has the most grip. Hard lasts longest. Sliding wears tyres faster.';
     const advice=weatherUI.advice(tyres[0]);
     if(advice&&!illegal){$('planNote').textContent=advice;$('planNote').classList.toggle('warn',advice.includes('risk')||advice.includes('overheat')||advice.includes('too deep'));}
     const wt=(3.25*SER.pitScale).toFixed(2), wing={auto:'Auto replaces a badly damaged front wing (+'+wt+'s).',change:'A new wing adds '+wt+'s at every stop.',keep:'The crew will leave the front wing as it is.'};

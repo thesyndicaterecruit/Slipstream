@@ -2047,7 +2047,9 @@ function createSimulation(snapshot, seriesId) {
   } : {
     S: {name:'Soft',   colour:'#ff4054', life:2.15, grip:1.095},
     M: {name:'Medium', colour:'#ffce37', life:3.65, grip:1.015},
-    H: {name:'Hard',   colour:'#f3f5fa', life:6.35, grip:.957}
+    // Five laps nearly finish a set of hards. Going without a stop saves about 12 s of pit lane and keeps track position,
+    // so the last lap has to cost something or it beats every other plan (tests/tyre_test.js).
+    H: {name:'Hard',   colour:'#f3f5fa', life:5.1,  grip:.95}
   };
   if(!KART)COMPOUNDS.I={name:'Inter',colour:'#31e481',life:6.5,grip:1};
   COMPOUNDS.W={name:'Wet',colour:'#4ca1ff',life:KART?80:8.5,grip:1};
@@ -2358,11 +2360,13 @@ function createSimulation(snapshot, seriesId) {
     if (SERIES.noPits) return { start: 'S', stops: [], wing: 'auto', assist: true };
     if (F3) { const plan = strategy(laps); if (!plan.stops.length && plan.start !== 'H' && hash(seed * 5.3 + c.id * 2.9) < .3) plan.start = rubbers[rubbers.indexOf(plan.start) + 1]; return plan; }
     if (format === 'sprint') return strategy(laps, laps > 6 ? 1 : 0);
-    if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, hash(seed + c.id * 31) > .5);
+    if (format === 'feature') return mandatoryPlan(aiStrategyF1(c, laps, seed), laps, splitStops(c, seed));
     return aiStrategyF1(c, laps, seed);
   }
+  // One box per team: the two cars take the early and the late version of a plan, so neither queues behind the other.
+  const splitStops = (c, seed) => (hash(seed + teamIds.indexOf(c.team.id) * 31) > .5) !== (c.di % 2 === 1);
   function aiStrategyF1(c, laps, seed) {
-    const a = hash(seed*3.13+c.id*1.7), flip = hash(seed+c.id*31) > .5;
+    const a = hash(seed*3.13+c.id*1.7), flip = splitStops(c, seed);
     const n = laps<=2 ? 0 : laps===3 ? +(a<.37) : laps<=5 ? +(a<.72) : a < .29 ? 2 : 1;
     const plan = strategy(laps,n,flip);
     if (laps===2 && a < .27) plan.start='M';

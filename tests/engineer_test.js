@@ -55,6 +55,13 @@ const damage=started({weather:'dry'});
 damage.player.dmg.fwL=.5;
 const crew=engineer(sim,damage,{level:'essential'});
 assert.equal(crew.poll().plan.wing,'change');
+// Worn tyres that will reach the flag are not a reason to stop. Worn tyres that will not are.
+for(const [start,lap,age,wear,offered] of [['H',4,3.95,.79,false],['H',3,2.95,.8,true],['M',3,2.95,.82,true],['S',4,3.95,1,true]]){
+  const worn=started({weather:'dry',strategy:{start,stops:[]}}),w=worn.player;
+  w.lap=w.maxLap=lap;w.s=track.len*.9;w.pit.age=age;w.pit.wear=wear;
+  const call=engineer(sim,worn).ask('strategy');
+  assert.equal(!!call.plan,offered,`${start} on lap ${lap} of 5, ${wear} worn: ${call.text}`);
+}
 const q=sim.createRace({...opts,mode:'osq'});
 assert.equal(engineer(sim,q).ask('strategy').plan,null);
 assert.equal(sim.pitWindow(q),null);
