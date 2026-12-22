@@ -294,10 +294,13 @@ function wronged(seed,mind) {
 {
   const C=begin('ferrarei',0,7);while(C.round<5)play(C,title(C));
   const outcomes=new Set();
-  for(const q of Object.keys(words.questions))for(const tone of Object.keys(words.quotes[q])) {
-    for(const x of [{},{guilty:true,first:true,rank:1,gap:0},{rank:1,gap:12}]) {
-      const K=copy(C),id=++politics(K).serial,tones=Object.keys(words.quotes[q]);
-      politics(K).desk=[{id,k:'press',x:{q,tones,other:'ver',name:'Max Verstoppen',n:3,pos:2,gap:12,rank:2,first:false,guilty:false,...x},options:tones,year:year(K),round:K.round,s:'f1'}];
+  // every question in every form it can take: a key with a slash is the same question when something else is true
+  const asks=[...new Set(Object.keys(words.questions).map(k=>k.split('/')[0]))];
+  const tonesOf=q=>[...new Set(Object.keys(words.quotes).filter(k=>k.split('/')[0]===q).flatMap(k=>Object.keys(words.quotes[k])))];
+  for(const q of asks)for(const tone of tonesOf(q)) {
+    for(const x of [{},{guilty:true,first:true,rank:1,gap:0},{rank:1,gap:12},{hold:true,road:true,n:1,gap:1},{first:true,clear:true,rank:0},{gap:0}]) {
+      const K=copy(C),id=++politics(K).serial,tones=tonesOf(q);
+      politics(K).desk=[{id,k:'press',x:{q,tones,other:'ver',name:'Max Verstoppen',n:3,pos:2,gap:12,rank:5,first:false,guilty:false,...x},options:tones,year:year(K),round:K.round,s:'f1'}];
       read(K);
       const a=POL.answer(K,id,tone);assert(a,q+' '+tone);valid(K);
       outcomes.add(say(words.outcome(a.q,tone,a.result,facts(K)),q+' '+tone));

@@ -26,8 +26,8 @@
       const note=p.retiring ? 'Retires at the end of this season.' : next ? 'Signed for '+teamById(next.team).name+' from '+next.start+' through '+next.end+'.' :
         other ? 'Replaced next season by '+other.name+'.' :
         !p.deal ? (p.tests||0)+' reserve tests completed. Strong tests can earn a new offer.' :
-        r.pressure>=50 && p.deal.end<=M.year(C) ? 'Seat under threat. '+r.losses+' defeats against the other car in '+r.n+' recent starts.' :
-        r.n ? 'Last '+r.n+' starts against team-mate · '+r.wins+' wins, '+r.losses+' losses.' : 'Performance reviews begin after the first three rounds.';
+        r.pressure>=50 && p.deal.end<=M.year(C) ? 'Seat under threat. '+M.pressureNote(r) :
+        r.n ? 'Last '+r.n+' starts against team-mate · '+r.wins+(r.wins===1?' win, ':' wins, ')+r.losses+(r.losses===1?' loss.':' losses.') : 'Performance reviews begin after the first three rounds.';
       return `<section class="mkProfile" ${tint(t)}>
         <header><div class="mkTitle">${crest(t)}<span>${p.deal?esc(t.name):'Reserve driver'}</span>${status(p,r)}</div>
           <h3>${esc(p.name)}</h3>
@@ -40,7 +40,7 @@
         <p class="mkNote">${esc(note)}</p>
         <button data-club="${p.team}" class="mkClubLink">${esc(t.name)} · Team plans ›</button>
         ${record?.starts?`<div class="mkCut"><small>Previous three seasons · F1</small>
-          <p>${record.starts} starts · ${record.wins} wins · ${record.titles} titles<br>Beat teammate in ${record.beat} of ${record.duels} shared finishes</p></div>`:''}
+          <p>${record.starts} starts · ${record.wins} wins · ${record.titles} titles<br>Beat a team-mate in ${record.beat} of ${record.duels} shared finishes</p></div>`:''}
         ${p!==C.driver?`<div class="mkCut"><small>Coaching focus</small><h4>${esc(training.label)}</h4>
           ${training.mentor?`<p>Mentor · ${esc(training.mentor)}</p>`:''}</div>`:''}
         <div class="mkCut"><small>Character</small><h4>${esc(POL.character(p))}</h4><p>${esc(politicsCopy.characters[POL.character(p)])}</p></div>

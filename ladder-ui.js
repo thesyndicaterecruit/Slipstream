@@ -54,9 +54,10 @@
       const bar=car.backingTarget(C.driver.academyId,C.stints);
       const state=done?(r.eligible?'Eligible':'Target missed'):!C.round?'Pre-season':r.onCourse?'On course':'Below target';
       const stat=(label,number,goal,ok)=>`<div><small>${label}</small><b>${number}</b><span class="${C.round&&ok?'pass':''}">${goal}</span></div>`;
-      const note=!C.round?'Score points, beat your team-mates and finish cleanly.':
+      const mates=SEATS>2?'team-mates':'team-mate';
+      const note=!C.round?'Score points, beat your '+mates+' and finish cleanly.':
         !r.scored?'You need championship points to earn a move.':r.rank>r.cut?'Your championship position is outside the top '+r.cut+'.':
-        r.grade<65?'Better qualifying and race results against your team-mates will lift your grade.':
+        r.grade<65?r.beaten*2>r.duels?'You are beating your '+mates+'. Higher finishes and clean races will lift your grade.':'Better qualifying and race results against your '+mates+' will lift your grade.':
         r.finishes*3<C.round*2?'Finish at least two thirds of the races.':
         done?'You met all three targets.':'Keep this up to qualify for a move at the end of the season.';
       const message=r.supported?(r.dropped?(done?'Backing withdrawn. You will race independently next season.':'At risk. Recover to 35 before the last review to retain support.'):

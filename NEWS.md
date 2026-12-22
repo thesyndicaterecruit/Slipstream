@@ -39,4 +39,6 @@ python tests/news_ui.py
 AUTO=1 python tests/news_ui.py
 ```
 
+A line in `news-copy.js` that starts with `[name]` is printed only when that is true of the story, for example `[climb]` for a gain of three places or more. The conditions are at the end of `write()`. Every list needs at least one line without a condition. `node tests/truth_test.js` compares the news with the race results, as described in [POLITICS.md](POLITICS.md).
+
 The news test runs eight ten-season campaigns plus scenarios for transfers, reserve work, title decisions, junior promotion and lost backing. The browser test uses a controlled finishing order and the game’s real driver market and car development. It covers filtering, saved follows and read state, mobile navigation, links to development and an F3 career.

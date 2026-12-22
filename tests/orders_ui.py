@@ -186,7 +186,7 @@ async def main():
         assert r == 'return ignore', r
         s = await look()
         print('Ignored:', s['line'])
-        assert 'isn’t responding' in s['line'], s
+        assert 'isn’t giving the place back' in s['line'], s
         await snap('ignored')
         r = await page.evaluate('until()')
         assert r == 'return refused', r

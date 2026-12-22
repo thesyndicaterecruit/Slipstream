@@ -1,5 +1,8 @@
 // Editorial copy lives outside the simulation and its qualifying worker.
 // {tokens} come from the saved issue. The reader escapes the expanded text.
+// A line that starts with [name] is only printed when that is true of the story: the conditions are at the end of write().
+// Every list keeps lines without a condition, so there is always something to print. An older save has fewer facts in its
+// stories; a condition nobody can check counts as false.
 function createPaddockCopy() {
   const stories={};
   function story(key,heads,lead,colour){
@@ -8,7 +11,7 @@ function createPaddockCopy() {
   story('first','{team} hands {who} a first shot in {series}|Meet {who}, the new name at {team}|A fresh face behind the visor of number {num}|The first chapter for {who} starts at {team}|{who} takes the long way to the front',
     'At {age}, {who} has a place at {team} and a number on the entry list. The first {series} outing will give us a proper look at the new pairing.',
     '{background} Qualifying will give the garage its first direct comparison.|{background} The most useful yardstick in the opening rounds will be the other side of the garage.');
-  story('newYear','{who} starts again in {team} colours|Another crack at {series} for {who}|{team} sets the stage for {who} in {year}|New season, familiar number for {who}|Where does {who} go from here?',
+  story('newYear','{who} starts a new season in {team} colours|Another crack at {series} for {who}|{team} sets the stage for {who} in {year}|New season, familiar number for {who}|Where does {who} go from here?',
     'Number {num} is back on the {series} grid. {past} {team} will run {who} in {year}.','{background} The standings are back to zero. The team has last year’s results on file.|{background} A winter of changes makes early comparisons particularly interesting.');
   story('step','From {prior} to {series} for {who}|The next rung for number {num}|{team} brings {who} up from {prior}|Promotion secured as {who} joins {team}',
     'A place in {series} is the reward for finishing P{previous} in {prior}. {who} will race for {team} in {year}.','{background} A new field means a new reference point for the rookie.');
@@ -21,10 +24,10 @@ function createPaddockCopy() {
   story('preview','{team} sets the winter benchmark|First look at the {year} pecking order|{other} chasing {team} before a wheel turns|The numbers put {team} ahead at launch|Winter honours go to {team}',
     'The opening car index puts {team} first on {score}, with {other} just {margin} index points away. This comparison uses a balanced circuit and leaves driver ability out.',
     'A car that looks ordinary here may be a handful to pass at Monzza. The long straights put a premium on drag and engine power.|The first test for the order will be Sakheer. Braking and tyre wear matter more there than the launch table suggests.');
-  story('link','{team} weighs a move for {who}|{who} emerges as an option at {team}|Could {who} take the seat held by {other}?|{team} looks beyond {other} as talks draw closer|A route to {team} opens for {who}|{who} enters the conversation at {team}|{other} faces fresh competition from {who}|The name that keeps coming up at {team}',
+  story('link','{team} weighs a move for {who}|{who} emerges as an option at {team}|Could {who} take the seat held by {other}?|[contested]{team} looks beyond {other} for next year|A route to {team} opens for {who}|{who} enters the conversation at {team}|[contested]{other} faces fresh competition from {who}|[vacant]{team} looks for somebody to follow {other}|The name that keeps coming up at {team}',
     'Sources in the paddock put {who} on the list for a {start} seat at {team}. The drive in question is currently held by {other}.|{team} is considering {who} for next year, according to people close to the search. {other} has the seat today.',
     'The case for the {age}-year-old rests on {reasonLower}. An agreement would still need both sides to settle on terms.|The interest reaches as far as {origin}. The case for a move centres on {reasonLower}, but other names remain in play.');
-  story('callup','{team} casts an eye over F2’s {who}|From P{rank} in F2 to a seat at {team}?|A fast track to F1 could open for {who}|The junior making a case for the {team} drive|{other} has competition from the junior ranks',
+  story('callup','{team} casts an eye over F2’s {who}|From P{rank} in F2 to a seat at {team}?|A fast track to F1 could open for {who}|The junior making a case for the {team} drive|[contested]{other} has competition from the junior ranks',
     '{who} is P{rank} in Formula 2 and features among the options for {team} in {start}. {other} currently occupies the seat.',
     'At {age}, the prospect offers a different profile. The question for {team} is how much rookie learning time it can afford.|The scouting case centres on {reasonLower}. A place on the list still leaves a lot of ground to cover.');
   story('longshot','One photograph, two coffees and a rumour about {team}|Why {who} has been linked with {team} overnight|The seating plan that put {who} in the {team} conversation|A borrowed umbrella fuels talk of a move to {team}|A familiar face at the wrong motorhome?|Is the {who} story as thin as it sounds?|One paddock sighting puts {team} in the spotlight',
@@ -36,12 +39,12 @@ function createPaddockCopy() {
   story('offer','{team} makes a play for {who} behind closed doors|Talks pick up between {team} and {who}|Could {who} be on the move to {team}?|{who} has a decision to make as {team} circles|Interest from {team} gathers pace',
     'An approach from {team} has put {who} into the picture for {start}. The parties have yet to announce an agreement.',
     'The attraction for the team is {reasonLower}. The next word belongs to the driver.|People around the deal point to {reasonLower}. Terms could still change before a decision.');
-  story('extension','{team} wants another year with {who}|Renewal talks open for {who}|{who} and {team} discuss a longer stay|A familiar face tops the list at {team}',
+  story('extension','{team} wants to keep {who}|Renewal talks open for {who}|{who} and {team} discuss a longer stay|A familiar face tops the list at {team}',
     'A continuation into {start} is on the table for {who}. The case for keeping the partnership together rests on {reasonLower}.',
     'The offer leaves the driver with a choice. News of a signature would settle one of the questions for next year.');
-  story('risk','Pressure mounts on {who} at {team}|How much time will {team} give {who}?|{other} sets the standard as {who} faces scrutiny|The seat at risk inside {team}|A difficult run puts {who} in the spotlight|{team} has a decision to make over {who}|Another uncomfortable debrief for {who}',
-    '{who} has lost {lost} of the last {n} race comparisons against the other car and scored {pts} in that spell. The contract is up for review this season.',
-    '{policy} The next few results could change the picture. No replacement has been announced.|{policy} The surest way to ease the pressure is to beat {other}.');
+  story('risk','Pressure mounts on {who} at {team}|How much time will {team} give {who}?|[trailing]{other} sets the standard as {who} faces scrutiny|[leading]Ahead of {other}, and still under pressure|The seat at risk inside {team}|A difficult run puts {who} in the spotlight|{team} has a decision to make over {who}|Another uncomfortable debrief for {who}',
+    '{riskLine} The contract is up for review this season.',
+    '{policy} The next few results could change the picture. No replacement has been announced.|[trailing]{policy} The surest way to ease the pressure is to beat {other}.|[leading]{policy} Beating {other} is a start. The team wants more places from the car.');
   story('recover','{who} takes the heat out of the seat debate|Breathing room for {who} at {team}|The numbers turn back in favour of {who}',
     'The performance pressure on {who} has eased since our round {from} report. The driver is still racing for {team}.',
     'The team will keep assessing the latest results as older ones drop out of the review period.');
@@ -104,16 +107,16 @@ function createPaddockCopy() {
   story('podium','{who} on the podium in {track}|P{pos} gives {team} something to celebrate|{who} takes home a trophy from {track}|A top-three finish for {who}|A podium and {pts} for {who}',
     '{who} took P{pos} for {team} from P{grid} on the {track} grid. That finish was worth {pts}.',comparison);
   story('rally','{who} claws back {placesWon} places in {track}|From P{grid} to P{pos} for {who}|A recovery drive from {who} earns P{pos}|{who} makes up ground in the {track} {format}|An afternoon of progress for {who}',
-    '{who} gained {placesWon} positions from the start at {track}. The result puts {pts} on the board for this race.',comparison);
-  story('fall','{who} slips from P{grid} to P{pos}|{track} leaves {who} counting lost places|A promising grid slot goes begging at {team}|{who} gives up {lostPlaces} places in the {format}|A difficult run to the flag for {who}',
-    'After lining up P{grid}, {who} finished P{pos} at {track}. The result brought in {pts}.',comparison);
+    '{who} gained {placesWon} positions from the start at {track}. {gainLine}',comparison);
+  story('fall','{who} slips from P{grid} to P{pos}|{track} leaves {who} counting lost places|[promising]A promising grid slot goes begging at {team}|{who} gives up {lostPlaces} places in the {format}|A difficult run to the flag for {who}',
+    'After lining up P{grid}, {who} finished P{pos} at {track}. {lossLine}',comparison);
   story('points','{who} pockets {pts} at {track}|P{pos} adds points for {team}|{who} comes away from {track} with {pts}|{team} adds to the tally in {track}|{who} puts P{pos} on the board|Points on the road for {who}|A scoring finish for {who} in the {format}|{track} pays out for {who}',
     'The {track} {format} yielded {pts} for {who}. The {team} car started P{grid} and finished P{pos}.|From P{grid} on the grid at {track}, {who} brought the {team} entry home in P{pos} for {pts}.',comparison);
-  story('outside','No points for {who} in {track}|{who} takes P{pos} in the {format}|The points stay out of reach for {who}|P{pos} leaves {who} empty-handed|{team} driver {who} finishes outside the points|{who} takes the flag in P{pos}|Inside the numbers behind P{pos} for {who}|{track} offers little reward for {who}|Grid to flag with {who} at {track}|How {who} fared in the {track} {format}|{who} signs off from {track} with P{pos}|{who} searches for a way into the points',
+  story('outside','No points for {who} in {track}|{who} takes P{pos} in the {format}|[dry]The points stay out of reach for {who}|P{pos} leaves {who} empty-handed|{team} driver {who} finishes outside the points|{who} takes the flag in P{pos}|Inside the numbers behind P{pos} for {who}|{track} offers little reward for {who}|Grid to flag with {who} at {track}|How {who} fared in the {track} {format}|{who} signs off from {track} with P{pos}|[dry]{who} searches for a way into the points',
     'Starting P{grid} at {track}, {who} came home in P{pos}. The result fell outside the points-paying positions.|The final classification at {track} lists {who} in P{pos} after a start from P{grid}.',comparison);
   story('shock','{who} out after a top-six start|{team} loses a front-runner in {track}|From P{grid} to retirement for {who}|{track} takes a toll on {team}',
     '{who} started the race in P{grid} and retired at {track}. {reasonOut}','The retirement cost a chance to convert a strong grid position into points.');
-  story('comeback','{who} picks up {places} places at {track}|A charge into the points for {who}|{team} finds an unlikely scorer at {track}|The recovery drive behind the podium battle',
+  story('comeback','{who} picks up {places} places at {track}|P{grid} on the grid, P{pos} at the flag for {who}|[outsider]A charge into the points for {who}|[outsider]{team} finds an unlikely scorer at {track}|[midfield]The recovery drive behind the podium battle',
     '{who} went from P{grid} to P{pos} in the final classification at {track}.','The drive was worth {pts}. A swing that large can do wonders for a driver’s standing in the team.');
   const standings='After {track}, {who} leads the {series} {contest} on {pts}. {other} is second on {second}.|The latest {series} {contest} table has {who} on {points} and {other} on {second}. The gap is {gapPts}.';
   story('tie','Nothing between {who} and {other} on points|Countback puts {who} ahead|Level at the top of the {series} {contest}|A dead heat on points after {track}',
@@ -135,7 +138,7 @@ function createPaddockCopy() {
   const duel='At {track}, {who} started P{grid} and finished P{pos}. {other} went from P{alt} to P{behind}. Their race comparison now reads {a}–{b} when both finish.';
   story('photo','Only {photo}s between the {team} cars|{who} edges {other} in a garage showdown|One team, two cars and {photo}s at the line|The team battle that went to the final metre',duel,
     'The gap was just {photo} seconds on corrected time. That is little comfort for the driver on the wrong side of it.');
-  story('swapOrder','{who} overturns the starting order at {team}|The team-mate battle swings towards {who}|{other} starts ahead but finishes behind|A change of order inside {team}|Who has the upper hand at {team}?',duel,
+  story('swapOrder','{who} overturns the starting order at {team}|{who} wins this one at {team}|{other} starts ahead but finishes behind|A change of order inside {team}|Who has the upper hand at {team}?',duel,
     'Starting ahead used to be the easy part of the argument. The drivers now have very different reasons to want a look at the data.|The next debrief has a ready-made talking point. How hard should team-mates race each other?');
   story('fight','A fight at the front puts {team} on edge|{who} takes the glory as {other} stays close|No easy way to split the {team} garage|Can {team} keep both drivers happy?',duel,
     'With a win on the line, the same garage has two good reasons to celebrate and two sets of data to pick apart. Who had the pace to lead?');
@@ -145,10 +148,10 @@ function createPaddockCopy() {
     'The intensity of their recent battles has eased. The next close finish could bring the debate straight back.');
 
   // ---------- Relationships and paddock politics ----------
-  story('orderObeyed','{who} moves over for {other} at {track}|Team orders decide the {team} running order|{team} swaps its cars at {track}|{who} plays the team game|A call from the {team} pit wall, and {who} obliges|One message, one place: how {team} settled it',
+  story('orderObeyed','{who} moves over for {other} at {track}|Team orders decide the {team} running order|{team} swaps its cars at {track}|[willing]{who} plays the team game|A call from the {team} pit wall, and {who} obliges|One message, one place: how {team} settled it',
     '{who} let {other} through at {track} after a call from the pit wall. {orderLine}',
-    '{boss} said it was the right call for the team. The driver who gave up the place was brief afterwards.|Nobody enjoys that message on the radio. {who} took it without a fuss, and {boss} will have noticed.');
-  story('orderDefied','{who} ignores the call at {track}|“No” on the {team} radio|{team} asked, {who} refused|The order {who} would not follow|Open defiance inside {team}|{who} stays put as {team} calls for a swap',
+    '{boss} said it was the right call for the team. The driver who gave up the place was brief afterwards.|[willing]Nobody enjoys that message on the radio. {who} took it without a fuss, and {boss} will have noticed.|[late]It took {who} a while to follow the call, and {boss} will have noticed that too.|[terms]{who} asked for something in return on the radio. {boss} will be reminded of it.');
+  story('orderDefied','{who} ignores the call at {track}|[flat]“No” on the {team} radio|{team} asked, {who} stayed put|[said]{who} says yes and does the opposite|The order {who} would not follow|Open defiance inside {team}|{who} stays put as {team} calls for a swap',
     '{team} told {who} to let {other} through at {track}. The message was received and the place was not given up. {orderLine}',
     '{boss} has asked for a private word. The rest of the paddock would like to listen in.|It will please anyone who hates team orders. It will not please {boss}, or {other}.');
   story('placeReturned','{who} keeps the bargain with {other}|The place comes back at {track}|{team} shows how a swap should work|A deal honoured at {track}|{who} hands the position back',
@@ -160,7 +163,7 @@ function createPaddockCopy() {
   story('promiseBroken','{team} accused of breaking its word|What {who} was promised at {team}|A promise that did not last at {team}|Sources say {who} was misled|{team} and the small print',
     'People close to {who} say {team} went back on {issue}.',
     '{boss} denies there was ever an agreement in those terms.|Drivers talk to each other. The next name on the {team} shortlist will have heard about it.');
-  story('exitClause','{who} is free to leave {team}|{team} and {who} agree a date to part|The door opens for {who}|{who} heads for the exit at {team}|A seat comes free at {team}',
+  story('exitClause','{who} is free to leave {team}|[agreed]{team} and {who} agree a date to part|The door opens for {who}|{who} heads for the exit at {team}|A seat comes free at {team}',
     '{who} will be out of contract at {team} at the end of {year}. {exitLine}',
     'Other teams can make an offer for next season. The rest of this one goes ahead as planned.|{team} now has a seat to fill, and the phones have started to ring.');
   story('outburst','{who} goes public over {issue}|“I was told one thing and got another”|{who} takes aim at {aim}|Angry words from {who} at {team}|The row at {team} spills into the media pen|{who} airs a grievance in front of the cameras|No more silence from {who}',
@@ -176,20 +179,20 @@ function createPaddockCopy() {
     'A private conversation has taken some of the heat out of things between {who} and {other}.',
     'Neither would say who picked up the phone.|It will be tested the next time they arrive at a corner together.');
   story('numberOne','{team} is built around {who}|The number one at {team} is no secret|{who} gets the big chair at {team}|Where does this leave {other}?|{team} puts its weight behind {who}',
-    'New parts, strategy calls and the pit wall’s patience all seem to favour {who} at {team}.',
-    '{boss} says both cars get the same chance. {other} may see it differently.|The results explain some of it. {other} will need better ones to change the picture.');
+    '{favourLine}',
+    '{boss} says every driver gets the same chance. {other} may see it differently.|[ahead]The points explain some of it, {points} to {theirs}. {other} will need better results to change the picture.|[outscored]{other} has scored more points this season, {theirs} to {points}. {boss} says points are not the whole story.');
   story('firstParts','{who} first in line at {team}|{other} waits as {team} upgrades one car|Only one set ready, and {team} picks {who}|A single upgrade, two hopeful drivers|{team} makes its choice for the next race',
     'One set of the new {part} is ready for the next race. {team} will fit it to the car of {who}.',
     '{other} should have the same parts a round later.|{boss} put it down to timing. The other side of the garage will do its own maths.');
-  story('quoteJab','{who} has a dig at {other}|“You would have to ask {other}”|{who} and {other} swap looks and words|One question, one jab at {other}|{who} leaves no doubt about {other}|No love lost between {who} and {other}',
+  story('quoteJab','{who} has a dig at {other}|Sharp words from {who} about {other}|{who} and {other} swap looks and words|One question, one jab at {other}|{who} leaves no doubt about {other}|No love lost between {who} and {other}',
     'Asked about {other}, {who} did not hold back.|{who} used the press conference to have a go at {other}.',
     'It got a laugh in the room. It may not get one from {other}.|{other} had already left the paddock when the quote started to travel.');
-  story('quoteBlame','{who} points the finger at the pit wall|“I can only drive the car I’m given”|{who} questions the work of {team}|The car, not the driver, says {who}',
-    '{who} put the result down to the team rather than the driving.|It was a short interview, and most of it was about what {team} got wrong.',
+  story('quoteBlame','{who} points the finger at {team}|[drought]“I can only drive the car I’m given”|{who} questions the work of {team}|[machine]The car, not the driver, says {who}',
+    '[result]{who} put the result down to the team rather than the driving.|{who} was asked about {team} and did not hold back.|It was a short interview, and most of it was about what {team} got wrong.',
     '{boss} heard about it before the trucks were packed.|Engineers read the papers too. The next debrief could be a quiet one.');
-  story('quoteDemand','{who} wants to be the number one at {team}|“I expect the team to back me”|{who} asks {team} to choose|A public demand from {who}|{boss} gets a message through the media',
-    '{who} has asked {team} for clear priority over {other}.|Asked where things stand at {team}, {who} said it was time to put one car first.',
-    '{answerLine}|{other} did not need the question repeated. {answerLine}');
+  story('quoteDemand','A public demand from {who}|{boss} gets a message through the media|{who} wants more from {team}|[top]{who} wants to be the number one at {team}|[top]{who} asks {team} to choose|[same]{who} wants the same treatment as {other}|[debt]{who} expects {team} to return the favour|[parts]{who} asks why {other} got the new parts first',
+    '{who} used the press conference to put some pressure on {boss}.|[top]{who} has asked {team} for clear priority over {other}.|[same]{who} has asked {team} for the same treatment as {other}.|[debt]{who} did as {team} asked for {other}, and expects the next call to go the other way.|[parts]{who} wants to know what it takes to get new parts before {other}.|[racer]{who} says the job is to race, not to follow {other}.|[push]{who} wants {team} to take more risks on race day.',
+    '{answerLine}|[personal]{other} did not need the question repeated. {answerLine}');
   story('quoteOpen','{who} refuses to commit to {team}|“We’ll see what’s out there”|{who} keeps the options open|A pause, a smile and no promise from {who}',
     'Asked about next season, {who} would not promise to stay at {team}.|{who} was offered an easy question about loyalty to {team} and did not take it.',
     '{boss} would have preferred a different answer.|Every rival with a free seat will have written that one down.');
@@ -206,7 +209,7 @@ function createPaddockCopy() {
     '{who} is one of {count} drivers making the step from F3 to F2. The destination is {team} for {next}.','{academyLine} A winter of preparation separates the new recruit from the first sprint.');
   story('backing','{academy} puts {who} under the microscope|Backing in doubt for {who}|A nervous wait inside the {team} garage',
     'Support for {who} stands at {confidence} out of 100 after {track}. {academy} is keeping a close eye on the season.',
-    'A year-end score below 35 costs the driver that backing. A run of clean finishes against the other cars in the team could still turn it around.');
+    'A year-end score below 35 costs the driver that backing. Better results could still turn it around.');
   story('lost','{who} loses academy backing|{academy} cuts ties with {who}|A tougher route ahead for {who}',
     '{academy} has ended its backing for {who} after a P{rank} finish in {series}. The final confidence score was {confidence} out of 100.',
     'The old programme can no longer help place the driver. Results will carry more weight when teams compare candidates.');
@@ -226,7 +229,7 @@ function createPaddockCopy() {
     'The cost still counts against this year’s allowance. The team has committed {spend} million of its {budget} million parts budget.');
   story('delay','{team} sends the {part} back for another try|A redesign delays the {team} upgrade|The factory misses its {track} deadline|Another week on the bench for the {part}',
     'The {part} will miss its planned debut in round {at}. {detail}',budget);
-  story('gains','{team} tops the development table|The most improved car on the grid belongs to {team}|Who found the most pace this season?|The biggest step from winter testing to round 12',
+  story('gains','{team} finds more this season than anybody else|The most improved car on the grid belongs to {team}|Who found the most pace this season?|The biggest step from winter testing to round 12',
     '{team} has moved {gain} index points since launch. Its car now sits P{rank} on the balanced circuit comparison.',
     'The factory fitted {fitted} packages and rejected {failed}. Engine revisions also count towards the change in the car index.');
   story('aduo','{unit} earns extra testing time|How much ground can {unit} recover?|The engine review gives {unit} room to work|{unit} qualifies for development relief|The latest ADUO numbers for {unit}',
@@ -235,7 +238,7 @@ function createPaddockCopy() {
   const shared='The same specification goes to every supplied team. The current list includes {users}.';
   story('engine','{unit} clears a new engine specification|Revised {unit} hardware for round {at}|A step forward on the dyno for {unit}|New parts leave the {unit} engine shop|{unit} finds more combustion power|What the latest {unit} revision delivers',
     '{unit} has signed off its latest revision. {detail} Combustion output now measures {power} kW.',shared);
-  story('surge','A breakthrough on the dyno for {unit}|Big power gain puts {unit} back in the conversation|{unit} lands a major upgrade|The engine step that could shift the order',
+  story('surge','A breakthrough on the dyno for {unit}|Big power gain for {unit}|{unit} lands a major upgrade|The engine step that could shift the order',
     'The {unit} test programme delivered one of the bigger gains of the season for round {at}. {detail} Output now stands at {power} kW.',shared);
   story('dynoFail','Durability stops the latest {unit} engine|{unit} keeps its old specification|A setback in the {unit} test cell|The {unit} revision that failed on the bench',
     '{unit} could not sign off {part} for round {at}. {detail}',
@@ -284,16 +287,16 @@ function createPaddockCopy() {
     fanReport,'Put the pitchforks down. We need to hear what happened first.|Can we get a race with a finish next time? My Sunday plans depend on it.|Half my row stayed right to the flag. Give us a reason to bring the banner back.|I’ll judge a driver over a season. I’ve seen enough comebacks to know better.');
   story('fansPenalty','The call that split the {team} fans|Supporters debate the penalty for {who}|The stewards have company in the comments',
     fanReport,'The rule is the rule until it’s our car, apparently.|I would like to see that one more time from the other car before I make my mind up.|Everyone in my row became a steward at exactly the same moment.');
-  story('fansGain','The {team} fans loved that climb|A recovery worth the price of a ticket|{who} has the grandstand talking|The drive the timing screen could barely follow|Supporters pick out a charge from P{grid}',
-    fanReport,'Imagine what happens if we start a bit further forward next time.|I went to get a drink and spent the next lap asking everyone how we got up there.|I was counting places on my fingers. Best afternoon I’ve had at the track in ages.|That drive deserved more airtime. I watched most of it on the timing screen.');
-  story('fansLoss','From P{grid} to P{pos} and a divided grandstand|Hard questions from the {team} fans|Supporters want answers after {track}|Where did the places go for {who}?|A tough watch for the {team} faithful',
-    fanReport,'Before we blame the driver, can we talk about what that car was like in traffic?|I had the finishing order planned out before the lights went out. That was my first mistake.|Getting it right over one lap is only half the job.|I would trade the early excitement for a quiet race and a decent result.');
+  story('fansGain','{who} has the grandstand talking|P{grid} to P{pos}, and the {team} fans noticed|Supporters like the direction {who} took|[climb]The {team} fans loved that climb|[climb]A recovery worth the price of a ticket|[climb]The drive the timing screen could barely follow|[climb]Supporters pick out a charge from P{grid}',
+    fanReport,'Imagine what happens if we start a bit further forward next time.|[climb]I went to get a drink and spent the next lap asking everyone how we got up there.|[climb]I was counting places on my fingers. Best afternoon I’ve had at the track in ages.|A place is a place. I’ll take it every weekend.|That drive deserved more airtime. I watched most of it on the timing screen.');
+  story('fansLoss','From P{grid} to P{pos} and a divided grandstand|The {team} fans go over it again after {track}|P{pos} leaves the {who} fans wanting more|[slide]Hard questions from the {team} fans|[slide]Supporters want answers after {track}|[slide]Where did the places go for {who}?|[slide]A tough watch for the {team} faithful',
+    fanReport,'[slide]Before we blame the driver, can we talk about what that car was like in traffic?|I had the finishing order planned out before the lights went out. That was my first mistake.|Getting it right over one lap is only half the job.|[slide]I would trade the early excitement for a quiet race and a decent result.|It was close to a good day. That’s what bothers me.');
   story('fansTurn','{who} wins back the doubters|The {team} fans change their tune|A good day to dig out old predictions|The grandstand swings back behind {who}|A reason for the {team} faithful to believe again',
     fanReport,'I owe the driver an apology. I had the reserve in that car by Tuesday.|The banner never went in the bin. I just left it in the boot for a few weekends.|Look who’s back in all the profile pictures.|That was the drive I knew we had in us.');
   story('fansDip','A reality check for the {team} faithful|A sharp turn in the verdict on {who}|One result at {track} takes the shine off|Doubts creep in after P{pos}',
     fanReport,'Are we allowed to be disappointed yet?|I still rate the driver. I want to know what went wrong between the grid and the flag.|Suddenly all the people who said we’d struggle have found their passwords.|I think we all got a little carried away.');
-  story('fansPodium','A trophy for {who} and a debate in the stands|Was there more on offer than P{pos}?|P{pos} has the {team} crowd split|The view from the rostrum looks different from the stands|How the {team} fans saw the fight for the podium|How much is P{pos} worth to the {team} faithful?|The argument over a {track} podium|{who} delivers a trophy from the same grid spot',
-    fanReport,'The person next to me wanted the win. I’d take that result every weekend.|I love that we can be fussy about a podium now.|We brought the flags and they gave us a reason to wave them.|At least the trip to the podium was shorter than the queue to get out of the car park.|We finished where we started and I still lost my voice.|I’m saving the photo. We can worry about the top step tomorrow.');
+  story('fansPodium','A trophy for {who} and a debate in the stands|Was there more on offer than P{pos}?|P{pos} has the {team} crowd split|The view from the rostrum looks different from the stands|How the {team} fans saw the fight for the podium|How much is P{pos} worth to the {team} faithful?|The argument over a {track} podium|[held]{who} delivers a trophy from the same grid spot',
+    fanReport,'The person next to me wanted the win. I’d take that result every weekend.|I love that we can be fussy about a podium now.|We brought the flags and they gave us a reason to wave them.|At least the trip to the podium was shorter than the queue to get out of the car park.|[held]We finished where we started and I still lost my voice.|I’m saving the photo. We can worry about the top step tomorrow.');
   story('fansHold','Fans weigh up a steady run for {who}|Same spot at the flag and different views in the stands|Was P{pos} the limit for {team}?|Where could {who} have found a place?|From P{grid} to P{pos} the long way round|The numbers stand still at {track}|Fans take stock after a quiet result for {who}|A case for patience in the {team} stand|The {track} verdict on {who}|A day to stick or twist at {team}?',
     fanReport,'Some days bringing it home where you started is a result in itself.|All that action and we ended up exactly where we began.|I kept waiting for the big move. Maybe there wasn’t one to make.|One more place would have given us something to sing about.|I could have taken a picture of the grid and gone home a lot earlier.|Does anyone else think we need a better qualifying lap more than anything?|An entire race and my prediction survived. That never happens.');
   story('gossip','The curious case of {subject} at {team}|Somebody at {team} has been shopping|A curious rumour escapes the {team} motorhome|Did {team} really ask for {subject}?|A quiet morning in the paddock gets out of hand|The rumour doing the rounds at {team}|{team}, {subject} and a very long lunch|A wild theory from the back of the {team} garage',
@@ -320,8 +323,8 @@ function createPaddockCopy() {
     fansWin:['The team deserves some credit too.','Let me enjoy this one before we start talking about the championship.','And suddenly everyone wants a cap.'],
     fansOut:['I’d settle for seeing the chequered flag.','I’m keeping my ticket for the next one.','Spare a thought for the crew packing the car away.'],
     fansPenalty:['I’m still waiting for the onboard.','Would you say that if the cars were the other way round?','Half my group chat disagrees with the other half.'],
-    fansGain:['Just once I’d like that pace in qualifying.','The replay is going straight into the season highlights.','More of this from the first lap next time.'],
-    fansLoss:['Being quick on Saturday only gets you so far.','We’ll learn more from the next circuit.','I hope the team has a better explanation than we do.'],
+    fansGain:['Just once I’d like that pace in qualifying.','[climb]The replay is going straight into the season highlights.','More of this from the first lap next time.'],
+    fansLoss:['Being quick on Saturday only gets you so far.','We’ll learn more from the next circuit.','[slide]I hope the team has a better explanation than we do.'],
     fansTurn:['Welcome back. We kept your seat.','Can we give it another race before we change our minds again?','Someone save these comments for the next bad weekend.'],
     fansDip:['One bad result doesn’t undo all that work.','Go back and read what you wrote last week.','The circuit matters too. Give it a round.'],
     fansPodium:['I still think there was a win there.','Try telling the teams further back to turn down a trophy.','I’m happy. The people behind me were already talking about next week.'],
@@ -334,13 +337,15 @@ function createPaddockCopy() {
   };
   // What a grievance is about, by the promise that was broken
   const issues={lead:'a promise of number one status',equal:'a promise of equal treatment',parts:'a promise of new parts first',car:'a promise about the car',
-    exit:'an exit clause',upgrade:'a promise of the next upgrade',favour:'a favour the team owed',noorders:'a promise of no more team orders'};
-  const feuds={clash:'Contact on the track started it and neither side has let it go.',title:'A championship fight has turned into something more.',
+    exit:'an exit clause',upgrade:'a promise of the next new part',favour:'a favour the team owed',noorders:'a promise of no more team orders'};
+  // The latest reason, not the first one: a feud can be older than what keeps it going
+  const feuds={clash:'Contact on the track is the latest chapter, and neither side has let it go.',title:'A championship fight has turned into something more.',
     duels:'They keep meeting on the same piece of track.',press:'Each has had plenty to say about the other in public.',
-    mates:'Sharing a team has made it worse.',betrayal:'It goes back to a place that was never returned.',order:'A team order sits at the heart of it.',
-    seat:'A change of seat is behind it.',juniors:'It goes back to their days in the junior categories.'};
+    mates:'Sharing a team has made it worse.',betrayal:'A place that was never returned is the latest chapter.',order:'A team order has made it worse.',
+    seat:'A change of seat has made it worse.',juniors:'They have known each other since their days in the junior categories.'};
   const handles=['TurnOneTom','PurpleSector','TinTopTess','DirtyAirClub','PitBoardPete','KerbWatcher','GrandstandG','OneMoreLap','NoLiftNell','LateApex'];
   const count=(n,noun)=>n+' '+noun+(n===1?'':'s');
+  const times=n=>n===1?'once':n===2?'twice':n+' times';
   const ordinal=n=>n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
   const initials=s=>s?s[0].toLowerCase()+s.slice(1):'';
   function write(a) {
@@ -363,23 +368,43 @@ function createPaddockCopy() {
       // relationships and politics
       issue:issues[d.kind]||'a place that was never given back',aim:d.by===false?d.team:d.other,
       orderLine:{title:'The championship was the reason given.',status:'It says plenty about the order inside the team.',
-        pace:'The car behind had the speed to go after the group in front.'}[d.reason]||'',
+        pace:'The pit wall judged the car behind to be quicker.'}[d.reason]||'',
       causeLine:{betrayal:'It follows a place on the track that was never given back.',promise:'It follows a promise the team did not keep.',
         unhappy:'The mood in the garage has been poor for some time.'}[d.cause]||'',
       feudLine:feuds[d.cause]||feuds.duels,
       sharing:d.mates?'They share a garage at '+d.team+', which makes it the pit wall’s problem as well.':'Race control will be watching the next meeting closely.',
       exitLine:d.agreed?d.boss+' has agreed to an early release.':'An exit clause depended on the car, which ranks P'+d.at+' after round 8. The target was P'+d.goal+'.',
       answerLine:d.ok?d.boss+' did not argue with it.':d.boss+' said the team decides who gets what, and when.',
+      riskLine:d.lost>(d.won??d.n-d.lost)?d.who+' finished behind the other car '+times(d.lost)+' in the last '+d.n+' races'+(d.won?', and ahead of it '+times(d.won):'')+'. That spell brought '+count(d.points,'point')+'.':
+        d.won>d.lost?d.who+' finished ahead of the other car '+times(d.won)+' in the last '+d.n+' races'+(d.lost?', and behind it '+times(d.lost):'')+'. The results are still short of what the car should manage, with '+count(d.points,'point')+' in that spell.':
+        'The last '+d.n+' races brought '+d.who+' '+count(d.points,'point')+', short of what the car should manage.',
+      gainLine:d.points?'The result puts '+count(d.points,'point')+' on the board for this race.':'It was not enough for points.',
+      lossLine:d.points?'The result still brought in '+count(d.points,'point')+'.':'There were no points for it.',
+      favourLine:d.series==='Karting'?d.who+' has become the first name on the list at '+d.team+'.':
+        d.series==='F1'?'New parts, strategy calls and the pit wall’s patience all seem to favour '+d.who+' at '+d.team+'.':'Strategy calls and the pit wall’s patience seem to favour '+d.who+' at '+d.team+'.',
       meetings:d.events===1?'round':'rounds',academyLine:d.academy==='Independent route'?'This is an independent campaign.':'The driver is part of '+d.academy+'.',
       fanFinish:d.pos?'The result was P'+d.pos+' from P'+d.grid+(d.pen?' with a penalty.':'.'):'The driver retired after starting P'+d.grid+'.',
       clue:['A photograph shows two coffees on the same table.','Someone spotted a shared taxi outside the circuit.','Their names appeared together on a dinner plan.','A team umbrella changed hands outside the motorhome.','One of the crew held a door open for the driver.','They were in the same lift at the hotel.','The driver walked through the team’s garage on the way to scrutineering.'][v%7],
       sighting:sightings[d.index]?.[0],answer:sightings[d.index]?.[1]};
+    const about=k=>d.about===k, moved=Math.abs(d.grid-d.pos);
+    const facts={contested:d.vacant===false,vacant:!!d.vacant,trailing:d.lost>(d.won??d.n-d.lost),leading:d.won>d.lost,
+      promising:d.grid<=10,dry:d.tally===0,outsider:d.grid>10,midfield:d.pos>3,
+      willing:d.late===false&&!d.terms,late:!!d.late,terms:!!d.terms,flat:!!d.flat,said:!!d.said,agreed:!!d.agreed,
+      ahead:d.points>d.theirs,outscored:d.points<d.theirs,
+      drought:about('drought'),machine:about('drought')||about('car'),result:about('drought')||about('out'),
+      top:about('mateBehind')||about('status')&&d.first,same:about('mateAhead')||about('status')&&d.first===false,debt:about('order'),
+      parts:about('parts'),racer:about('defied'),push:about('quiet'),personal:!!d.about&&!about('quiet'),
+      climb:moved>=3,slide:moved>=3,held:d.grid===d.pos};
+    const choose=(list,n)=>{
+      const open=list.filter(s=>{const c=/^\[(\w+)\]/.exec(s);return !c||facts[c[1]];});
+      return open[n%open.length].replace(/^\[\w+\]/,'');
+    };
     // Preserve the clue in a correction even when the next edition uses
     // another headline. A byline is fictional, like the grid it covers.
     const fill=s=>s.replace(/\{(\w+)\}/g,(_,key)=>String(f[key])).trim();
-    const title=fill(t.heads[v%t.heads.length]);
-    const lead=fill(t.lead[Math.floor(v/2)%t.lead.length]);
-    let text=fill(t.colour[v%t.colour.length]);
+    const title=fill(choose(t.heads,v));
+    const lead=fill(choose(t.lead,Math.floor(v/2)));
+    let text=fill(choose(t.colour,v));
     if(d.contest)text+=' '+d.contest;
     if(d.role)text+=' The team sees '+d.who+' as a'+(/^[aeiou]/i.test(d.role)?'n':'')+' '+d.role.toLowerCase()+'.';
     if(d.decision)text+=' '+d.team+' also reviewed its development plan. '+d.decision;
@@ -387,7 +412,7 @@ function createPaddockCopy() {
     if(replies[a.k]){
       const i=(v+a.id*3)%handles.length;
       written.handle=handles[i];written.replyTo=handles[(i+1+a.id%9)%handles.length];
-      written.reply=replies[a.k][v%replies[a.k].length];
+      written.reply=choose(replies[a.k],v);
     }
     return written;
   }

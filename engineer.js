@@ -215,7 +215,7 @@ function createEngineer(sim,R,options={}) {
       back?'No. You get the place back if they can’t catch '+t+'. That’s the deal.':'No conditions. We need you to let '+m+' past.';
     // the other driver's
     if(what==='obey')return o.k==='hold'?null:m+(o.k==='return'?' is backing off for you now.':' is moving over. Go when it’s safe.');
-    if(what==='ignore')return o.k==='hold'?null:o.k==='return'?m+' isn’t responding. We’ve asked twice.':m+' isn’t moving over. You’ll have to pass them on the road.';
+    if(what==='ignore')return o.k==='hold'?null:o.k==='return'?m+' isn’t giving the place back.':m+' isn’t moving over. You’ll have to pass them on the road.';
     if(what==='done'||what==='late'){
       if(o.k==='hold')return null;
       if(mine)return o.k==='return'?'Thank you. That’s the deal done.':back?'Thank you. Stay with them. The place comes back if they don’t catch '+t+'.':'Thank you. We won’t forget that.';

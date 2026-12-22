@@ -26,21 +26,26 @@
       return `<span class="ppFace" ${tint(t)}>${d?`<b>${esc(d.num)}</b>`:id?.startsWith('boss/')?LIVERIES.crest(t.id):icon(id==='press'?'press':'crew')}</span>`;
     }
     // the colours change where the words do
-    const tone=v=>v>=58?'good':v<44?'bad':'', trusted=v=>v>=62?'good':v<48?'bad':'', honest=v=>v>=62?'good':v<45?'bad':'';
+    const shade=n=>n>0?'good':n<0?'bad':'';
+    const tone=v=>shade(W.tone.view(v)), trusted=v=>shade(W.tone.trust(v)), honest=v=>shade(W.tone.word(v));
+    // What this series has: junior teams get no new parts, karts have no pit stops
     const meter=(label,v,note,cls=tone(v))=>`<div class="ppMeter ${cls}"><span>${esc(label)}</span><strong>${esc(note)}</strong><i><b style="width:${pct(v)}%"></b></i></div>`;
-    const facts=q=>({boss:POL.office(career.team).name,mate:POL.circle(career)?.mates[0]?.name,team:garage().name,
+    const has={pits:!SER.noPits,parts:!NOF1,kart:KART};
+    const facts=q=>({boss:POL.office(career.team).name,mate:POL.circle(career)?.place.mate,team:garage().name,...has,
       claim:q?.k==='press'?POL.claim(career,q.x):null});
     // Who the garage works for, as a tug-of-war between two cars. Three-car teams get a bar each.
     function leanBar(ds,big){
       if(ds.length===2){
         const [a,b]=ds,x=clamp(50-a.lean*.62,3,97);
         return `<div class="ppLean ${big?'big':''}"><span class="${a.mine?'me':''}">${esc(W.last(a.name))}</span>
-          <i role="img" aria-label="${esc(Math.abs(a.lean)<14?'Even':'Leans towards '+(a.lean>0?a.name:b.name))}"><b style="left:${Math.min(50,x)}%;width:${Math.abs(x-50)}%"></b><u style="left:${x}%"></u></i>
+          <i role="img" aria-label="${esc(Math.abs(Math.round(a.lean))<14?'Even':'Leans towards '+(a.lean>0?a.name:b.name))}"><b style="left:${Math.min(50,x)}%;width:${Math.abs(x-50)}%"></b><u style="left:${x}%"></u></i>
           <span class="${b.mine?'me':''}">${esc(W.last(b.name))}</span></div>`;
       }
       return `<div class="ppLeans">${ds.map(d=>`<div class="ppMeter"><span class="${d.mine?'me':''}">${esc(W.last(d.name))}</span><strong>${place3(d)}</strong><i><b style="width:${share(d)}%"></b></i></div>`).join('')}</div>`;
     }
-    const share=d=>clamp(Math.round(50+d.lean*.62),3,97), place3=d=>d.lean>=14?'Ahead':d.lean<=-14?'Behind':'Level';
+    const share=d=>clamp(Math.round(50+d.lean*.62),3,97), place3=d=>Math.round(d.lean)>=14?'Ahead':Math.round(d.lean)<=-14?'Behind':'Level';
+    // the time left for private talks, before the next race or before the winter
+    const until=c=>c.over?'left before the winter':'left before the next race';
     const mine=()=>POL.paddock(career).teams.find(t=>t.id===career.team);
 
     // ---------- What a decision or a conversation changed ----------
@@ -79,13 +84,13 @@
         '<p>Every decision you take is kept here.</p>';
     }
     function standing(){
-      const c=POL.circle(career),t=mine(),mate=W.last(c.mates[0]?.name)||'the other car',[title,text]=W.garage(c.lean,mate),[name,about]=W.reputations[c.rep.k];
+      const c=POL.circle(career),t=mine(),[title,text]=W.garage(c.place.lean,W.last(c.place.mate)||'the other car',has),[name,about]=W.reputations[c.rep.k];
       return `<aside class="ppSide"><section class="ppBox" ${tint(garage())}><small>Who the garage works for</small><h4>${esc(title)}</h4>
           ${leanBar(t.drivers,true)}<p>${esc(text)}</p></section>
         <section class="ppBox" ${tint(garage())}><small>How they see you</small>
           ${meter(c.boss.name,c.boss.view,W.trust(c.boss.view),trusted(c.boss.view))}${meter(c.crew.name,c.crew.view,W.bond(c.crew.view))}
           ${c.mates.map(m=>meter(m.name,m.view,W.bond(m.view))).join('')}
-          <button class="ppLink" data-tab="people">Talk to someone <span>${c.left} left before the next race</span> ›</button></section>
+          <button class="ppLink" data-tab="people">Talk to someone <span>${c.left} ${until(c)}</span> ›</button></section>
         <section class="ppBox"><small>Your reputation</small><h4>${esc(name)}</h4><p>${esc(about)}</p></section>
         <section class="ppBox"><small>Your story</small>${story()}</section></aside>`;
     }
@@ -107,7 +112,7 @@
     }
     const odds=v=>v==null?'':(v>=.7?'Likely':v>=.5?'Good chance':v>=.32?'Uncertain':'Unlikely')+' · '+Math.round(v*100)+'%';
     function topicButton(p,t){
-      const x={...facts(),other:p.name,name:W.last(p.name)},{label,line}=W.topic(t.k,x);
+      const x={...facts(),other:p.name,name:W.last(p.name),scene:p.scene},{label,line}=W.topic(t.k,x);
       return `<button data-topic="${t.k}" data-with="${esc(p.id)}" ${t.why?'disabled':''}><b>${esc(label)}</b><span>${esc(t.why||line)}</span><small>${t.why?'':odds(t.chance)}</small></button>`;
     }
     // Each cause once, with its most recent year
@@ -115,8 +120,8 @@
     function panel(p){
       const boss=p.kind==='boss',crew=p.kind==='crew',name=W.last(p.name),o=boss?POL.office(p.team):null;
       const said=spoken?.who===p.id?spoken:null, d=!boss&&!crew?driver(p.id):null;
-      const about=boss?`${o.authority>=80?'Runs the team with a firm hand.':o.authority>=64?'Expects to be listened to.':'Prefers to talk things through.'} ${o.fair>=75?'Treats both cars the same.':o.fair>=55?'Has a favourite, but listens.':'Builds the team around one driver.'}`:
-        crew?'On your radio in every race. The better you get on, the sharper the calls.':(W.characters[p.character]||'');
+      const about=boss?W.manner(o.authority,o.fair):
+        crew?KART?'Looks after your kart. A full debrief is how your technical feedback grows.':'On your radio in every race. The better you get on, the sharper the calls.':(W.characters[p.character]||'');
       const log=(p.log||[]).map(n=>({n,text:W.entry(n,lookup)})).filter(x=>x.text);
       return `<section class="ppPerson mkScroll" ${tint(teamById(p.team))}>
         <header>${face(p.id)}<div><small>${esc(p.role)}${d?' · #'+d.num:''}</small><h3>${esc(p.name)}</h3><p>${d?`<b>${esc(p.character)}.</b> `:''}${esc(about)}</p></div></header>
@@ -126,7 +131,7 @@
           ${d?meter('Rivalry',p.heat,W.rivalry(p.heat),p.heat>=40?'hot':'warm'):''}</div>
         ${d&&(p.why.length||p.pact||p.rep)?`<div class="ppWhy">${p.pact?pill('Clean racing agreed','ok'):''}${p.rep?pill(W.reputations[p.rep][0],'warm'):''}${causes(p.why).map(w=>pill(W.reason(w))).join('')}</div>`:''}
         ${said?`<div class="ppReply" role="status"><p>${esc(W.reply(said.k,said.result,{...facts(),other:p.name,name}))}</p>${changes(said.changes)}</div>`:''}
-        <div class="mkBar"><b>${boss?'Private conversation':crew?'In the garage':'Have a word'}</b><span>${POL.talksLeft(career)} left before the next race</span></div>
+        <div class="mkBar"><b>${boss?'Private conversation':crew?'In the garage':'Have a word'}</b><span>${POL.talksLeft(career)} ${until(POL.circle(career))}</span></div>
         <div class="ppTopics">${p.topics.map(t=>topicButton(p,t)).join('')}</div>
         ${log.length?`<div class="mkBar"><b>Between you</b></div><ol class="ppStory">${log.map(({n,text})=>`<li><time>${when(n)}</time><span>${esc(text)}</span></li>`).join('')}</ol>`:''}</section>`;
     }
@@ -237,15 +242,16 @@
     }
     function brief(){
       const c=POL.circle(career);
-      return c?W.garage(c.lean,W.last(c.mates[0]?.name)||'Your team-mate')[0]:'';
+      return c?W.garage(c.place.lean,W.last(c.place.mate)||'Your team-mate',has)[0]:'';
     }
     // Before a race: who has first call on the pit wall, and who is running the older part
     function raceNote(){
       const c=KART?null:POL.circle(career);if(!c)return '';
       const mate=W.last(c.mates[0]?.name),b=POL.brief(career)?.teams[career.team],notes=[];
-      if(b){
+      // a sprint has no planned stops to argue about
+      if(b&&SIM.career.format(career)!=='sprint'){
         const own=b.lean[career.driver.id]||0,top=c.mates.map(m=>({m,v:b.lean[m.id]||0})).sort((a,z)=>z.v-a.v)[0];
-        if(own>=14&&own>=(top?.v||0))notes.push('You have first call on the pit wall. If both cars plan the same lap, '+mate+' moves.');
+        if(own>=14&&own>=(top?.v||0))notes.push('You have first call on the pit wall. If '+(c.mates.length>1?'two cars plan':'both cars plan')+' the same lap, '+(c.mates.length>1?'yours goes first':mate+' moves')+'.');
         else if(top&&top.v>=14)notes.push(W.last(top.m.name)+' has first call on the pit wall. Stop on the same lap and you wait in the lane.');
       }
       const late=!NOF1&&SIM.career.development.late(career.market.dev,CAL[career.round])[career.team];

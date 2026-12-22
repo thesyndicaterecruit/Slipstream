@@ -93,9 +93,9 @@ You can ask for one promise in each contract offer. The card shows the odds and 
 | New parts first | The other car gets a new part before yours |
 | A car in the top *n* | It isn’t there on the development table after round 8 |
 | An exit clause | The car misses its target at round 8 and the team won’t let you go |
-| The next big part | The other car gets it |
+| The next new part | The other car gets it |
 | The next call | The next close call goes against you |
-| No more team orders | You are told to move over again this season |
+| No more team orders | You are told to move over this season |
 
 A team breaks its word when it suits the team, and a principal with a poor record does it more often. A broken promise costs that principal trust with the driver, a place in the promise table and sometimes a headline. The driver then has the same four answers as above. AI drivers sign with promises too, and the **Promises** tab lists the ones broken elsewhere.
 
@@ -110,6 +110,8 @@ You have two private conversations before each race.
 | Team principal | Where you stand, the next part, equal treatment, no more orders, next season, a release, your support, an apology |
 | Race engineer | A full debrief, thanks, criticism of the calls |
 | Another driver | Clearing the air, a compliment, a dig, and with a team-mate an agreement to race clean |
+
+The answer follows from your season. Scoring more than your team-mate helps when you ask for the next new part, and a principal who says no gives the real reason: the part is promised to the other car, the other car has more points, the two of you are level, there isn’t enough trust, or they won’t promise it to either side of the garage even though you have the points.
 
 Two drivers who agreed to race clean and then touch are worse off than before. A debrief is also how your technical feedback grows during a season.
 
@@ -138,7 +140,7 @@ Views, rivalries and grievances fade over the winter. Contracts and their promis
 | --- | --- |
 | `sim.js`, `makePolitics()` | Views, rivalries, reputations, promises, the desk, press, talks and AI behaviour. Exposed as `SIM.career.politics`. |
 | `sim.js`, team orders | The live pit walls: `wallTick`, `orderReply`, `wallReport`. A race gets a plain-data brief: `createRace({politics: SIM.career.politics.brief(C)})`. Without one, nothing here runs. |
-| `politics-copy.js` | Every line anybody says. Lines can be changed without touching a save. |
+| `politics-copy.js` | Every line anybody says. Lines can be changed without touching a save. See below before adding one. |
 | `politics-ui.js`, `politics.css` | The four tabs |
 | `engineer.js`, `radio-ui.js` | Orders in the engineer’s words, the answer card and the line on the HUD |
 
@@ -146,9 +148,16 @@ Views, rivalries and grievances fade over the winter. Contracts and their promis
 python build.py
 python build.py test.html
 node tests/politics_test.js
+node tests/truth_test.js
 node tests/orders_test.js
 python tests/politics_ui.py
 python tests/orders_ui.py
 ```
 
 `politics_test.js` runs careers of several seasons: answers and their effects, promises, favouritism, AI behaviour, old saves and a save round trip. `orders_test.js` plays each kind of order in short live races, including the Ferrarei case above, and checks that a race without a brief is unchanged. The two browser tests click through the tabs and answer a call from the car, on a desktop and on a phone in both orientations. Screenshots go to `shots/`.
+
+### Lines that state a fact
+
+A line may only say what the save bears out. “Parts go where the points are” is an answer for a driver with fewer points than the team-mate and for nobody else. The simulation passes the facts with each answer (`refusal`, `tally`, `position`, `context`) and the words are picked by them. In `politics-copy.js` a key with a slash, such as `order/hold` or `needle/beaten`, is the same line when something else is true.
+
+`truth_test.js` plays careers in all four series with random results. It reads every line on the desk, in each open conversation, in the news and in the contract talks, and compares the ones that state a fact with the race results. A new line that states a fact needs a row there. `SAVES=60` plays more careers, `FROM=60` plays different ones, and `SHOW=1` lists how often each claim came up.
