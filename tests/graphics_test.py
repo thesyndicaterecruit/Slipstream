@@ -156,11 +156,11 @@ def check(browser, circuit, quality):
           }
           const {SIM,meshes}=__dbg(), c=[...meshes.keys()][0];
           const team=SIM.TEAMS.find(t=>t.id===c.team.id);
-          const old=meshes.get(c).lv.pod.map.image.toDataURL();
+          const old=meshes.get(c).lv.skin.map.image.toDataURL();
           team.sponsors={title:null};
           click('lookNext');click('lookPrev');drawFrame();
           const m=[...__dbg().meshes.values()][0];
-          const next=m.lv.pod.map.image.toDataURL();
+          const next=m.lv.skin.map.image.toDataURL();
           delete team.sponsors;
           click('applyChoice');
           return old!==next && document.querySelectorAll('#teams .crest').length===11

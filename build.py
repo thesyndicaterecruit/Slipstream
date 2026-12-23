@@ -39,6 +39,10 @@ for cut, family, weight in [('Regular','Grid',400), ('Bold','Grid',700), ('Wide'
         encoded = base64.b64encode(data).decode('ascii')
         source = f'url(data:font/ttf;base64,{encoded}) format("truetype")'
     faces.append(f'@font-face{{font-family:{family};font-weight:{weight};font-display:swap;src:{source}}}')
+# Sponsor lettering: open-licence faces cut down to the letters on the cars (fonts/OFL.txt)
+for source in sorted(Path('fonts').glob('*.woff2')):
+    encoded = base64.b64encode(source.read_bytes()).decode('ascii')
+    faces.append(f'@font-face{{font-family:Sign{source.stem.capitalize()};src:url(data:font/woff2;base64,{encoded}) format("woff2")}}')
 shell = shell.replace('/*UI*/', '\n'.join(faces) + '\n' + style)
 debug = args.output is not None
 if debug:

@@ -24,6 +24,18 @@ for (const team of sim.TEAMS) {
     assert.deepEqual(art.resolve(id),l);
   }
 }
+// Every partner of every team in every series has a place on its car, and the garage names it.
+const seen = [];
+for(const series of ['f1','f2','f3','kart']){
+  const {TEAMS} = new Function('THREE',readFileSync('sim.js','utf8')+';return createSimulation(null, "'+series+'");')(require('three'));
+  seen.push(...TEAMS.map(t=>t.id));
+  for(const {id} of TEAMS){
+    const l = art.resolve(id);
+    for(const key of new Set(Object.values(l.deals).filter(Boolean)))
+      assert.ok(art.slots.some(s=>l.deals[s]===key&&art.where(id,s)),series+' '+id+' has nowhere for '+key);
+  }
+}
+assert.equal(new Set(seen).size,seen.length);assert.ok(seen.length>=41,seen.length+' teams');
 assert.equal(marks.size,sim.TEAMS.length);
 assert.equal(schemes.size,sim.TEAMS.length);
 // One sponsor on two panels, with an unrelated deal already in place.

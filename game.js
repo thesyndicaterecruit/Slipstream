@@ -31,7 +31,7 @@
   const NIGHT = TH.sky === 'night', DUSK = TH.sky === 'dusk';
 
 
-  try { await Promise.race([Promise.all(['700 64px "Barlow Condensed"', '600 64px "Barlow Condensed"', 'italic 600 64px "Barlow Condensed"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  try { await Promise.race([Promise.all(['700 64px "Barlow Condensed"', '600 64px "Barlow Condensed"', 'italic 600 64px "Barlow Condensed"', ...['Wide', 'Fast', 'Sans', 'Round', 'Script', 'Retro', 'Serif', 'Roman', 'Block'].map(f => `64px Sign${f}`)].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   // ---------- quality presets ----------
   const QUAL = {
     low: { sh: 1024, shR: 26, trees: 790, fence: false, crowd: true, smoke: 160 },
@@ -1429,39 +1429,41 @@
     shadow:new THREE.MeshBasicMaterial({map:shadowT,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1}),
     lens:new THREE.MeshBasicMaterial({map:softDot,color:0xff2010,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false})
   };
-  // Six texture references per car. Material changes do not add meshes or
-  // draws. The three large panels are shared by matching sponsor contracts.
+  // Six texture references per car. A team's cars share the paint sheet, its finish and the wing maps when their sponsor
+  // contracts match. The finish sheet holds roughness and metalness, so chrome, satin and bare carbon sit on one material.
   const teamMaps = new Map(), liveryMaps = new Set();
   function livery(c,num){
     const art=LIVERIES, team=c.team;
-    const l=art.resolve(team.id, {...team.sponsors,...c.sponsors});
+    const l=art.resolve(team.id, {...team.sponsors,...c.sponsors}), look=art.lookOf(l).wing;
     let shared=teamMaps.get(l.key);
     if(!shared){
+      const k=Q===QUAL.low&&!c.player ? .5 : 1;
       shared={
-        pod:draw(1024,512,g=>art.sidepods(g,l,team.name)),
-        cover:draw(1024,512,g=>art.cowling(g,l,team.name)),
+        skin:draw(art.sheet.w*k,art.sheet.h*k,g=>art.skin(g,l,false)),
+        finish:draw(512,256,g=>art.skin(g,l,true),false),
         wing:draw(1024,256,g=>art.wings(g,l))
       };
       teamMaps.set(l.key,shared);
     }
-    const {pod,cover,wing}=shared;
-    const body=draw(512,512,g=>art.nose(g,l,num));
+    const {skin,finish,wing}=shared;
     // The player's halo is inches from the camera. Give its existing atlas
     // more pixels without allocating bigger maps for the rest of the field.
     const detail=c.player && Q!==QUAL.low ? 2 : 1;
     const end=draw(512*detail,256*detail,g=>{
       g.scale(detail,detail);art.smallParts(g,l,num);
     });
-    const helm=draw(256,128,g=>art.helmet(g,l,num,c.player));
-    const maps=[body,pod,cover,wing,end,helm];
+    const helm=draw(512,256,g=>art.helmet(g,l,num,c.player)), digits=draw(256,256,g=>art.number(g,l,num));
+    const maps=[skin,finish,wing,end,helm,digits];
     for(const t of maps){
       t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
       liveryMaps.add(t);
     }
-    const paint=(map,props={})=>std({map,roughness:.285,metalness:.22,envMapIntensity:.72,...props});
-    return {body:paint(body),pod:paint(pod),cover:paint(cover),
-      wing:paint(wing,{emissiveMap:wing,emissive:L(0xb6c8de),emissiveIntensity:.47}),end:paint(end),
-      helm:paint(helm),acc:paint(null,{color:L(c.acc)}),base:paint(null,{color:L(c.color)}),maps};
+    const paint=(map,props={})=>std({map,roughness:.25,metalness:.16,envMapIntensity:.8,...props});
+    return {skin:paint(skin,{roughnessMap:finish,metalnessMap:finish,roughness:1,metalness:1,envMapIntensity:1}),
+      wing:paint(wing,{emissiveMap:wing,emissive:L(0xb6c8de),emissiveIntensity:.14,...look.finish}),end:paint(end,look.finish&&{metalness:.45,roughness:.24}),helm:paint(helm,{roughness:.16}),
+      digits:paint(digits,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
+      vane:paint(null,{color:L(look.vane)}),flap:paint(null,{color:L(look.field.c),roughness:look.field.r,metalness:look.field.m}),
+      base:paint(null,{color:L(c.color)}),maps};
   }
 
   // Atlas coordinates are measured from the top-left, like Canvas2D.
@@ -1473,28 +1475,29 @@
     }
     return geo;
   }
-  function podPanel(geo,sign){
-    return wrapPanel(geo,1024,512,(x,y,z,u,v)=>{
-      // Give the outer shoulder most of the pixels. Unroll the top edge
-      // onto the deck so the small partners read from the TV camera.
-      const a=sign===1?u:1-u, t=(a-.25)*Math.PI*2;
-      const h=Math.sign(t)*Math.pow(Math.abs(Math.sin(t)),2/3.6);
-      const row=a<.08?245:a<.417?162-h*74:a<.584?95-(a-.417)*534:6;
-      return [(sign===1?1-v:v)*1024,(sign===1?0:256)+row];
-    });
-  }
-  function enginePanel(geo){
-    // Split the top seam so the other side never interpolates through
-    // half a texture, even where the cover meets the central fin.
-    const flat=geo.index?geo.toNonIndexed():geo,p=flat.attributes.position;
-    return wrapPanel(flat,1024,512,(x,y,z,u,v,i)=>{
-      const t=i-i%3, port=p.getX(t)+p.getX(t+1)+p.getX(t+2)>0;
-      const d=clamp((-z-.17)*484,2,1022);
-      return [port?d:1024-d,(port?0:256)+clamp((1.20-y)*320,3,252)];
+  // Wrap bodywork onto the team's paint sheet by where it sits on the car (see `sheet` in liveries.js). Each triangle belongs
+  // to the left flank, the right flank, the top of the nose or a sidepod deck, so no panel samples across a seam.
+  function paintPanel(geo,kind){
+    const flat=geo.index?geo.toNonIndexed():geo, p=flat.attributes.position, {w,h,px,flank,deck}=LIVERIES.sheet;
+    const a=new V3(),b=new V3(),c=new V3(),e=new V3(),n=new V3();
+    let left, view;
+    return wrapPanel(flat,w,h,(x,y,z,u,v,i)=>{
+      if(i%3===0){
+        a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
+        n.crossVectors(e.subVectors(b,a),c.sub(a)).normalize();c.add(a);
+        left=a.x+b.x+c.x>0;
+        const up=n.y>.72, back=(a.z+b.z+c.z)/3;
+        view=up&&kind==='tub'&&back>.72?'nose':up&&kind==='pod'?'deck':'side';
+      }
+      const X=clamp((2.98-z)*100*px,1,w-1);
+      if(view==='nose')return [Math.min(X,848),2*flank+106+clamp(x*100,-27.8,27.8)*px];
+      if(view==='deck')return [X,2*flank+(left?0:106)+clamp((Math.abs(x)-.3)*100*deck,1,105)];
+      return [X,(left?0:flank)+clamp((1.16-y)*100*px,1,flank-2)];
     });
   }
   // smooth bodywork: rounded-box cross-sections lofted along the car (u = around, v = along)
   function loft(secs, M = 22, n = 3.2) {
+    if (secs[secs.length - 1].z < secs[0].z) secs = [...secs].reverse();   // rows given front to back would come out inside out
     const pos = [], uv = [], idx = [], z0 = secs[0].z, z1 = secs[secs.length - 1].z;
     secs.forEach(s => { for (let k = 0; k <= M; k++) { const t = -Math.PI / 2 + k / M * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t);
       pos.push((s.x || 0) + s.w / 2 * Math.sign(c) * Math.abs(c) ** (2 / n), s.y + s.h / 2 * Math.sign(sn) * Math.abs(sn) ** (2 / n), s.z); uv.push(k / M, (s.z - z0) / (z1 - z0)); } });
@@ -1556,14 +1559,62 @@
     }
     return {rubber,side:merge(sides)};
   }
+  // A full-face helmet pressed out of a unit sphere, so the artwork and the visor share its longitudes and latitudes: a chin
+  // bar pushed forward, a flat base, a tucked nape and a lip across the back. `out` lifts the visor off the shell.
+  function helmetShape(geo,out=0){
+    const p=geo.attributes.position, ease=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),jaw=ease(.08,-.55,y)*Math.max(0,z),nape=ease(-.12,-.8,y)*Math.max(0,-z);
+      const full=y<0?(1-Math.abs(y)**3)**(1/3)/Math.sqrt(Math.max(1e-6,1-y*y)):1;   // squarer below the brow than a ball
+      let X=x*full*(.147+out)*(1-.13*jaw), Y=y*(y>0?.166:.172), Z=z*full*(.172+out)+jaw*.022+nape*.022;
+      Y+=out*y; if(z<0)Z-=.008*Math.exp(-(((y+.3)/.16)**2))*ease(-.35,-.8,z);
+      if(Y<-.122)Y=-.122+(Y+.122)*.34;
+      p.setXYZ(i,X,Y+.865,Z-.02);
+    }
+    geo.computeVertexNormals();
+    // the sphere's seam and poles would shade as a crease
+    const n=geo.attributes.normal, w=geo.parameters.widthSegments, h=geo.parameters.heightSegments;
+    if(geo.parameters.phiLength>6)for(let j=0;j<=h;j++){
+      const a=j*(w+1),b=a+w,v=new THREE.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();
+      n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z);
+    }
+    return geo;
+  }
+  // Visor pivots and chin vent: black, from the bottom edge of the helmet artwork.
+  function helmetTrim(){
+    const parts=[put(new THREE.BoxGeometry(.05,.012,.014),0,.77,.158,.2)];
+    for(const s of [-1,1])parts.push(put(new THREE.CylinderGeometry(.017,.019,.01,14),s*.1445,.862,.012,0,0,Math.PI/2));
+    for(const g of parts){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,.5,.03);}
+    return parts;
+  }
   const CG=(()=>{
-    const tub=shell([
+    const tubRows=[
       [-2.52,.34,.16,.17],[-2.17,.36,.28,.31],[-1.35,.375,.46,.46],[-.86,.395,.67,.56],
       [-.45,.404,.75,.61],[-.28,.342,.774,.46],[.05,.326,.775,.445],[.33,.314,.755,.458],
       [.56,.422,.724,.637],[.76,.426,.65,.645],[.92,.417,.604,.632],[1.23,.421,.51,.54],
       [1.63,.442,.408,.416],[1.97,.447,.359,.294],[2.27,.394,.32,.213],
       [2.55,.306,.278,.178],[2.83,.201,.21,.135],[2.945,.16,.158,.105],[2.98,.155,.072,.053]
-    ],32,3.1);
+    ], tub=shell(tubRows,32,3.1);
+    // The race number: on the nose, read from in front, and on both sides of the fin.
+    const digits=[];
+    {
+      const [z0,z1]=[2.075,2.205], at=z=>{
+        const k=tubRows.findIndex(r=>r[0]>z), [p,q]=[tubRows[k-1],tubRows[k]], t=(z-p[0])/(q[0]-p[0]);
+        return p.map((v,i)=>v+(q[i]-v)*t);
+      };
+      const top=shell([at(z0),at(z1)],32,3.1), {position:p}=top.attributes, keep=[];
+      for(let i=0;i<top.index.count;i+=3){
+        const t=[0,1,2].map(k=>top.index.getX(i+k));
+        if(t.every(k=>k<66&&p.getY(k)>at(z1)[1]+.02)&&new Set(t.map(k=>p.getZ(k))).size>1)keep.push(...t);
+      }
+      top.setIndex(keep);
+      digits.push(wrapPanel(top.toNonIndexed(),256,256,(x,y,z)=>[128+x/.26*254,1+(z-z0)/(z1-z0)*125]).translate(0,.004,0));
+      const [cz,cy,w,h]=JR?[-2.02,.965,.36,.18]:[-1.80,.742,.22,.11];
+      for(const s of [-1,1]){
+        const g=new THREE.PlaneGeometry(w,h);g.rotateY(s*Math.PI/2);g.translate(s*.0165,cy,cz);
+        digits.push(wrapPanel(g,256,256,(x,y,z)=>[128-s*(z-cz)/w*254,192-(y-cy)/h*126]));
+      }
+    }
     const cover=shell([
       [-2.26,.457,.144,.146],[-2.01,.466,.235,.248],[-1.59,.49,.308,.35],[-1.24,.533,.385,.468],
       [-.87,.598,.489,.626],[-.63,.654,.537,.761],[-.44,.716,.54,.849],[-.322,.815,.441,.685],
@@ -1572,7 +1623,6 @@
     // the junior spec chassis carry a tall shark fin that runs right back to the rear wing
     const fin=JR?plate([[-2.36,.5],[-2.33,1.06],[-1.3,1.12],[-.52,1.135],[-.43,.74],[-1.52,.48]],0,.017)
       :plate([[-2.125,.495],[-2.08,.79],[-1.04,.99],[-.49,1.115],[-.43,.74],[-1.52,.48]],0,.017);
-    wrapPanel(tub,512,512,(x,y,z,u)=>[u*512,clamp((2.98-z)*176,1,510)]);
     const carbon=[],dark=[],pods=[],paint=[],trim=[],metal=[],glass=[];
     dark.push(put(new THREE.SphereGeometry(1,24,12),0,.545,.085,0,0,0,.328,.04,.41),
       put(new THREE.CircleGeometry(1,30),0,1.03,-.187,0,0,0,.116,.103,1));
@@ -1617,12 +1667,12 @@
     dark.push(put(new THREE.CircleGeometry(.08,24),0,.558,-2.334,0,Math.PI));
     for(const s of [-1,1]){
       // The high inlet lip rolls into an undercut sidepod and a narrow coke-bottle tail.
-      pods.push(podPanel(shell([
+      pods.push(shell([
         [-1.63,.335,.083,.108,.283*s],[-1.42,.362,.197,.208,.332*s],[-1.18,.371,.286,.257,.383*s],
         [-.956,.385,.343,.294,.439*s],[-.7,.424,.427,.331,.519*s],[-.388,.468,.53,.361,.584*s],
         [-.12,.504,.564,.377,.605*s],[.245,.537,.575,.372,.616*s],[.429,.556,.56,.338,.625*s],
         [.591,.57,.531,.291,.62*s],[.681,.58,.494,.234,.612*s],[.711,.599,.425,.185,.607*s]
-      ],24,3.6),s));
+      ],24,3.6));
       dark.push(shell([[.705,.594,.422,.159,.605*s],[.716,.592,.393,.141,.606*s]],16,3.8));
       carbon.push(B(.019,.15,.026,.587*s,.594,.722),B(.44,.018,.159,.605*s,.502,.729,-.1),
         shell([[.331,.356,.341,.154,.532*s],[.599,.418,.381,.151,.56*s],[.786,.498,.436,.035,.592*s]],16,3));
@@ -1687,11 +1737,11 @@
     const light=[], leds=[];
     for(let k=-1;k<=1;k++)for(let j=-3;j<=3;j++)light.push(B(.022,.019,.01,k*.031,.361+j*.026,-2.544));
     for(const s of [-1,1])for(let k=0;k<9;k++)leds.push(B(.017,.017,.015,s*.569,.838+k*.029,-.255));
-    return {tub,cover:enginePanel(merge([cover,fin])),pods:merge(pods),paint:merge(paint),trim:merge([...trim,hoop]),glass:merge(glass),metal:merge(metal),
+    return {skin:merge([paintPanel(tub,'tub'),paintPanel(merge([cover,fin,...paint]),'side'),paintPanel(merge(pods),'pod')]),digits:merge(digits),trim:merge([...trim,hoop]),glass:merge(glass),metal:merge(metal),
       carbon:merge(carbon),dark:merge(dark),fw,rw:{carbon:merge(rearCarbon),plates:merge(plates),flap,
         back:B(1.107,.207,.035,0,.104,0),leds:merge(leds)},light:merge(light),front:wheelGeometry(.345),rear:wheelGeometry(.422),
-      helmet:put(new THREE.SphereGeometry(.156,24,14),0,.865,-.02,0,0,0,1,1.105,1.15),
-      visor:put(new THREE.SphereGeometry(.161,20,6,.38,Math.PI-.76,1.194,.52),0,.863,-.014,0,0,0,1,1.073,1.163),
+      helmet:merge([helmetShape(new THREE.SphereGeometry(1,32,22)),...helmetTrim()]),
+      visor:helmetShape(new THREE.SphereGeometry(1,20,6,.36,Math.PI-.72,1.205,.6),.0045),
       shadow:new THREE.PlaneGeometry(3.5,7),flare:put(new THREE.PlaneGeometry(.58,.58),0,.36,-2.573,0,Math.PI)};
   })();
   // One shared silhouette per material beyond the close camera range.
@@ -1729,7 +1779,7 @@
     };
     detail.add(b);g.add(detail,distant);
     mk(farCar.body,lv.base,distant);mk(farCar.carbon,MC.dark,distant);
-    mk(CG.tub,lv.body);mk(CG.cover,lv.cover);mk(CG.paint,lv.base);mk(CG.pods,lv.pod);mk(CG.trim,lv.end);
+    mk(CG.skin,lv.skin);mk(CG.digits,lv.digits,b,false);mk(CG.trim,lv.end);
     mk(CG.carbon,MC.carbon);mk(CG.metal,MC.metal,b,false);mk(CG.dark,MC.dark);
     const mirrors=mk(CG.glass,MC.glass,b,false);
     const head=new THREE.Group();b.add(head);
@@ -1743,14 +1793,14 @@
     ['fwL','fwR'].forEach((key,k)=>{
       const p=parts[key]=new THREE.Group(),fw=CG.fw[k];
       p.position.set(0,.11,2.66);b.add(p);
-      mk(fw.carbon,MC.carbon,p);mk(fw.paint,lv.acc,p);mk(fw.end,lv.end,p);
+      mk(fw.carbon,MC.carbon,p);mk(fw.paint,lv.vane,p);mk(fw.end,lv.end,p);
       flaps.push(mk(fw.flap,lv.wing,p));
     });
     const wing=parts.rw=new THREE.Group(), hinge=new THREE.Group();
     wing.position.set(0,0,-2.35);b.add(wing);
     mk(CG.rw.carbon,MC.carbon,wing);mk(CG.rw.plates,lv.end,wing);if(!JR)mk(CG.rw.leds,lightM,wing,false);
     hinge.position.set(0,.946,-.098);wing.add(hinge);
-    mk(CG.rw.back,lv.acc,hinge);mk(CG.rw.flap,lv.wing,hinge,false);
+    mk(CG.rw.back,lv.flap,hinge);mk(CG.rw.flap,lv.wing,hinge,false);
     const wheels=[],pivots=[];
     WPOS.forEach(([x,z,f])=>{
       const pv=new THREE.Group(),w=new THREE.Group(),geo=f?CG.front:CG.rear;
@@ -4482,7 +4532,7 @@
       tile.append(mark);
       const description=document.createElement('small');
       const positions=Object.keys(l.deals).filter(slot=>l.deals[slot]===key);
-      description.textContent=copy||positions.map(k=>LIVERIES.locations[k]).join(' · ');
+      description.textContent=copy||[...new Set(positions.map(k=>LIVERIES.where(l.id,k)).filter(Boolean))].join(' · ');
       tile.append(description);grid.append(tile);
     }
   }
