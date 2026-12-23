@@ -2331,12 +2331,15 @@
   function clearDebris() { for (const d of debris) scene.remove(d.o); debris.length = 0; }
   function spawnPart(c, part) {
     const m = meshes.get(c); if (!m) return;
-    const src = part[0] === 'w' ? m.wheels[+part[1]] : m.parts[part];
+    const wheel = part[0] === 'w', src = wheel ? m.wheels[+part[1]] : m.parts[part];
+    // nothing to throw: a kart's rear bumper is part of its body, and its two front corners share one nose
+    if (!src || !src.visible) return;
     src.updateWorldMatrix(true, false);
     const o = src.clone(true); src.matrixWorld.decompose(o.position, o.quaternion, o.scale); o.traverse(x => { x.castShadow = true; }); scene.add(o);
+    if (!wheel) src.visible = false;   // drawn again by updateMeshes once it is repaired
     const sp = 0.55 + Math.random() * 0.3;
     debris.push({ o, vx: c.vx * sp + (Math.random() - 0.5) * 8, vy: 3 + Math.random() * 5, vz: c.vz * sp + (Math.random() - 0.5) * 8,
-      ax: (Math.random() - 0.5) * 18, ay: (Math.random() - 0.5) * 14, az: (Math.random() - 0.5) * 18, r: part[0] === 'w' ? 0.36 : 0.12, life: 40 });
+      ax: (Math.random() - 0.5) * 18, ay: (Math.random() - 0.5) * 14, az: (Math.random() - 0.5) * 18, r: !wheel ? 0.12 : KART ? KR[part[1] < 2 ? 0 : 1] : 0.36, life: 40 });
     if (debris.length > 40) scene.remove(debris.shift().o);
   }
   function updateDebris(dt) {
@@ -3071,7 +3074,7 @@
     setClass(aids[1], (pc.assist.tc ? 'on' : '') + (pc.tcAct ? ' act' : ''));
     if (KART) {
       setClass(aids[2], pc.fairing ? 'on act' : 'on');
-      showText(aids[2], pc.fairing ? 'Fairing +5 s' : 'Fairing OK');
+      showText(aids[2], pc.fairing ? 'Fairing +5 s' : pc.dmg.lost.fwL || pc.dmg.lost.fwR ? 'Fairing lost' : 'Fairing OK');
     } else if (JR) {
       setClass(aids[2], pc.sm ? 'on drs' : pc.drsZone >= 0 ? 'on act' : '');
       showText(aids[2], pc.sm ? 'DRS open' : pc.drsZone >= 0 ? 'DRS armed' : 'DRS');
@@ -3136,53 +3139,57 @@
     showTower(R,st,me);
     drawMap(R);
   }
+  // One event that fails is reported and dropped. Left in the queue it would fail again on every frame and freeze the race.
   function handleEvents(R) {
-    for (const e of R.events) {
-      if (e.type === 'hit') { if (e.m > 2.5) emit(e.x, 0.25 + T.y[e.a.idx], e.z, e.a.vx, e.a.vz, Math.min(30, e.m * 2) | 0); if (Math.hypot(e.x - cam.position.x, e.z - cam.position.z) < 160) AU.hit(e.m, e.x, e.z); continue; }
-      if (e.type === 'part') { spawnPart(e.car, e.part); if (Math.hypot(e.car.x - cam.position.x, e.car.z - cam.position.z) < 160) AU.hit(10, e.car.x, e.car.z); if (race && e.car.player) toast(e.part[0] === 'w' ? 'Wheel gone. Esc to retire' : e.part === 'rw' ? 'Rear wing lost' : 'Front wing lost', 2400, 'var(--red)'); continue; }
-      if (!race) continue;
-      if (R.mode==='osq' && qualifyingEvent(R,e)) continue;
-      if(e.type==='pit'){
-        pitTimer=0;
-        if(e.kind==='service' || e.kind==='fitted')AU.wheelGun(e.kind==='fitted');
-        if(e.kind==='release')AU.beep(true);
-        if(e.kind==='missed')toast('Missed pit entry · stay out',1800,'var(--yel)');
-        if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
-        continue;
-      }
-      if (e.type === 'derate') toast('Power unit overheating · Reduced engine output',4400,'var(--yel)','power',3);
-      if (e.type === 'go') { toast(KART && e.rolling ? 'Green flag!  ·  Go go go' : JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',NOF1?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
-      else if (e.type === 'drs') {
-        if (!e.open) { /* DRS not enabled yet */ }
-        else if (e.on && !e.was) toast(`DRS enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 1600, 'var(--grn)');
-        else if (!e.on && e.gap < 2.5) toast(`DRS detection · ${e.gap.toFixed(2)} s · need under ${SER.drsGap.toFixed(1)} s`, 1300);
-      }
-      else if (e.type === 'ot') { if (e.on && !e.was) toast(`Overtake enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 2000, 'var(--grn)'); else if (e.on) toast('Overtake enabled for another lap', 1500, 'var(--grn)'); else if (e.was) toast(`Overtake lost · ${e.gap < 9 ? e.gap.toFixed(1) + ' s' : 'over a second'} behind`, 1600, 'var(--yel)'); else if (e.gap < 2.5) toast(`Detection · ${e.gap.toFixed(2)} s · need under 1.0 s for Overtake`, 1500); }
-      else if (e.type === 'damage') { const D = e.car.dmg; if (toastT <= 0.2) toast(D.rw > D.fwL + D.fwR ? 'Rear wing damage' : 'Front wing damage', 1400, 'var(--yel)'); }
-      else if (e.type === 'retire' && !e.car.player) toast(`${e.car.name} is out of the race`, 2000);
-      else if (e.type === 'lap') {
-        const final=R.mode==='race' && R.player.lap===R.laps;
-        const label=final?'Final lap':e.inv?'Lap deleted':e.pb?'Personal best':'Lap complete';
-        toast(label+' · '+fmt(e.t)+(e.inv?'  /  Track limits':''),2250,e.inv?'var(--yel)':final?'white':e.pb?'var(--grn)':'',final?'flag':'time',final?3:1);
-      }
-      else if (e.type === 'steward') notice(e);
-      else if (e.type === 'order') { if (!radio.relay(e)) orderNews(R, e); }
-      else if (e.type === 'flag') flagEvent(R, e);
-      else if (e.type === 'restart') { const pc = R.player; toast(`Restart · ${R.rolling ? 'rolling' : 'standing'} start · lap ${clamp(pc.lap + 1, 1, R.laps)} of ${R.laps}`, 2600, 'var(--grn)', 'flag', 4); lastLights = -1; secEls.forEach(s => s.style.background = ''); }
-      else if (e.type==='fastest' && R.cars.length>1 && !R.playerDone) {
-        toast('Fastest lap · '+e.car.name+'   '+fmt(e.t),2200,'var(--pur)','time',2);
-      }
-      else if (e.type === 'sector') {
-        if (e.i === 0) secEls[1].style.background = secEls[2].style.background = '';
-        const pb = !bestSec[e.i] || e.t < bestSec[e.i]; if (pb) bestSec[e.i] = e.t;
-        secEls[e.i].style.background = pb ? 'var(--grn)' : 'var(--yel)';
-      } else if ((e.type === 'finish' || e.type === 'retire') && e.car.player) { if(e.type==='finish'){
-        AU.cheer(1);
-        toast('Chequered flag · P'+(SIM.standings(R).indexOf(R.player)+1)+'   /   '+T.name,2000,'#fff','flag',5);
-      }else toast('Retired · '+(R.player.why||'Out of the race'),1100,'var(--red)','warn',5);
-      setTimeout(() => { if (race === R) showResults(); }, e.type === 'finish' ? 2100 : 1100); }
-    }
+    for (let k = 0; k < R.events.length; k++) attempt(raceEvent, R, R.events[k]);
     R.events.length = 0;
+  }
+  // A kart has a front fairing and a rear bumper where a car has wings
+  const FRONT = KART ? 'Front fairing' : 'Front wing', REAR = KART ? 'Rear bumper' : 'Rear wing';
+  function raceEvent(R, e) {
+    if (e.type === 'hit') { if (e.m > 2.5) emit(e.x, 0.25 + T.y[e.a.idx], e.z, e.a.vx, e.a.vz, Math.min(30, e.m * 2) | 0); if (Math.hypot(e.x - cam.position.x, e.z - cam.position.z) < 160) AU.hit(e.m, e.x, e.z); return; }
+    if (e.type === 'part') { spawnPart(e.car, e.part); if (Math.hypot(e.car.x - cam.position.x, e.car.z - cam.position.z) < 160) AU.hit(10, e.car.x, e.car.z); if (race && e.car.player) toast(e.part[0] === 'w' ? 'Wheel gone. Esc to retire' : e.part === 'rw' ? REAR + (KART ? ' broken' : ' lost') : FRONT + ' lost', 2400, 'var(--red)'); return; }
+    if (!race) return;
+    if (R.mode==='osq' && qualifyingEvent(R,e)) return;
+    if(e.type==='pit'){
+      pitTimer=0;
+      if(e.kind==='service' || e.kind==='fitted')AU.wheelGun(e.kind==='fitted');
+      if(e.kind==='release')AU.beep(true);
+      if(e.kind==='missed')toast('Missed pit entry · stay out',1800,'var(--yel)');
+      if(e.kind==='merge')toast('You have control',1400,'var(--grn)','helmet',3);
+      return;
+    }
+    if (e.type === 'derate') toast('Power unit overheating · Reduced engine output',4400,'var(--yel)','power',3);
+    if (e.type === 'go') { toast(KART && e.rolling ? 'Green flag!  ·  Go go go' : JR && R.mode === 'race' ? 'Go!  ·  DRS from lap '+SER.drsLap : 'Go!',NOF1?1600:900,'var(--grn)','flag',2); AU.cheer(1); }
+    else if (e.type === 'drs') {
+      if (!e.open) { /* DRS not enabled yet */ }
+      else if (e.on && !e.was) toast(`DRS enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 1600, 'var(--grn)');
+      else if (!e.on && e.gap < 2.5) toast(`DRS detection · ${e.gap.toFixed(2)} s · need under ${SER.drsGap.toFixed(1)} s`, 1300);
+    }
+    else if (e.type === 'ot') { if (e.on && !e.was) toast(`Overtake enabled · ${e.gap.toFixed(2)} s behind ${e.who ? e.who.name : ''}`, 2000, 'var(--grn)'); else if (e.on) toast('Overtake enabled for another lap', 1500, 'var(--grn)'); else if (e.was) toast(`Overtake lost · ${e.gap < 9 ? e.gap.toFixed(1) + ' s' : 'over a second'} behind`, 1600, 'var(--yel)'); else if (e.gap < 2.5) toast(`Detection · ${e.gap.toFixed(2)} s · need under 1.0 s for Overtake`, 1500); }
+    else if (e.type === 'damage') { const D = e.car.dmg; if (toastT <= 0.2) toast((D.rw > D.fwL + D.fwR ? REAR : FRONT) + ' damage', 1400, 'var(--yel)'); }
+    else if (e.type === 'retire' && !e.car.player) toast(`${e.car.name} is out of the race`, 2000);
+    else if (e.type === 'lap') {
+      const final=R.mode==='race' && R.player.lap===R.laps;
+      const label=final?'Final lap':e.inv?'Lap deleted':e.pb?'Personal best':'Lap complete';
+      toast(label+' · '+fmt(e.t)+(e.inv?'  /  Track limits':''),2250,e.inv?'var(--yel)':final?'white':e.pb?'var(--grn)':'',final?'flag':'time',final?3:1);
+    }
+    else if (e.type === 'steward') notice(e);
+    else if (e.type === 'order') { if (!radio.relay(e)) orderNews(R, e); }
+    else if (e.type === 'flag') flagEvent(R, e);
+    else if (e.type === 'restart') { const pc = R.player; toast(`Restart · ${R.rolling ? 'rolling' : 'standing'} start · lap ${clamp(pc.lap + 1, 1, R.laps)} of ${R.laps}`, 2600, 'var(--grn)', 'flag', 4); lastLights = -1; secEls.forEach(s => s.style.background = ''); }
+    else if (e.type==='fastest' && R.cars.length>1 && !R.playerDone) {
+      toast('Fastest lap · '+e.car.name+'   '+fmt(e.t),2200,'var(--pur)','time',2);
+    }
+    else if (e.type === 'sector') {
+      if (e.i === 0) secEls[1].style.background = secEls[2].style.background = '';
+      const pb = !bestSec[e.i] || e.t < bestSec[e.i]; if (pb) bestSec[e.i] = e.t;
+      secEls[e.i].style.background = pb ? 'var(--grn)' : 'var(--yel)';
+    } else if ((e.type === 'finish' || e.type === 'retire') && e.car.player) { if(e.type==='finish'){
+      AU.cheer(1);
+      toast('Chequered flag · P'+(SIM.standings(R).indexOf(R.player)+1)+'   /   '+T.name,2000,'#fff','flag',5);
+    }else toast('Retired · '+(R.player.why||'Out of the race'),1100,'var(--red)','warn',5);
+    setTimeout(() => { if (race === R) showResults(); }, e.type === 'finish' ? 2100 : 1100); }
   }
 
   // Another team's orders, as the broadcast would pick them up: near the front or near you, and only now and then
@@ -4581,6 +4588,27 @@
 
   // ---------- loop ----------
   let last = performance.now(), acc = 0, nextAt = 0;
+  // Each step of a frame stands alone: when one fails, the rest of the race still runs and is drawn. The first failure of
+  // each kind goes to the console and on screen, so it can be reported instead of showing up as a frozen picture.
+  const faults = new Set();
+  function attempt(step, a, b, c) {
+    try { step(a, b, c); }
+    catch (e) {
+      const text = String(e && e.message || e);
+      if (faults.has(text)) return;
+      faults.add(text);
+      setTimeout(() => { throw e; });
+      toast('Game error · ' + text.slice(0, 110), 7000, 'var(--red)', 'warn', 6);
+    }
+  }
+  function advance(R, dt) {
+    let left = acc + dt, k = 0;
+    acc = 0;   // a step that fails must not leave more and more time to catch up
+    while (left >= SIM.H && k < 40) { SIM.update(R, SIM.H); left -= SIM.H; k++; }
+    acc = k === 40 ? 0 : left;
+  }
+  function raceSound(dt) { AU.update(race, race.player, dt, camMode); }
+  function raceEffects(R, dt) { wheelFx(R, dt); updateDebris(dt); updateSparks(dt); smoke.update(dt); dust.update(dt); }
   // Frame limit (Display > Frame rate). A 120-165 Hz laptop panel would otherwise draw two or three times as many
   // frames as a 60 Hz one; integrated graphics run hot within minutes and then throttle into a stutter. Frames are
   // held to the limit on average, never by a timer (a skipped vsync just waits for the next one).
@@ -4608,28 +4636,27 @@
     redraw = false;
     const R = race || attract;
     if (R && !paused && !resultsFinal && (race || watch)) {
-      if (race) { readInput(dt); if(paused)return; }
+      if (race) { attempt(readInput, dt); if(paused)return; }
       if (race && resumeT > 0) { resumeT = Math.max(0, (resumeAt - now) / 1000); acc = 0; }   // held until the resume lights go out
       else {
-      acc += dt; let k = 0;
-      while (acc >= SIM.H && k < 40) { SIM.update(R, SIM.H); acc -= SIM.H; k++; }
-      if (k === 40) acc = 0;
-      handleEvents(R); wheelFx(R, dt); updateDebris(dt); updateSparks(dt); smoke.update(dt); dust.update(dt);
+        attempt(advance, R, dt);
+        handleEvents(R);
+        attempt(raceEffects, R, dt);
       }
     }
     if (!R) return;
-    if (race) { updateCamera(race.player, dt, camMode);
+    if (race) { attempt(updateCamera, race.player, dt, camMode);
       if (!race.playerDone || $('results').classList.contains('hidden')) {
-        updateLine(race.player); hud(dt); pitHud(race.player,dt); weatherUI.hud(race); radio.update();
+        attempt(updateLine, race.player); attempt(hud, dt); attempt(pitHud, race.player, dt); attempt(weatherUI.hud, race); attempt(radio.update);
       } else lineMesh.visible = false;
-      AU.update(race, race.player, dt, camMode);
+      attempt(raceSound, dt);
     }
 
-    else { const lead = SIM.standings(attract)[0]; updateCamera(lead, dt, 3); AU.update(attract, null, dt, 3); }
-    updateMeshes(R, dt);
-    rainFX.update(R,paused||resumeT>0?0:dt);
-    if (R.mode==='osq') updateGhost(R);
-    updateCrews(R);
+    else { const lead = SIM.standings(attract)[0]; attempt(updateCamera, lead, dt, 3); AU.update(attract, null, dt, 3); }
+    attempt(updateMeshes, R, dt);
+    attempt(rainFX.update, R, paused||resumeT>0?0:dt);
+    if (R.mode==='osq') attempt(updateGhost, R);
+    attempt(updateCrews, R);
     if(flagMat.userData.shader && !noMotion.matches)flagMat.userData.shader.uniforms.breeze.value+=dt*5;
     skyMat.uniforms.wind.value += dt * 0.0012;
     const ps = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); smoke.mat.uniforms.scale.value = dust.mat.uniforms.scale.value = ps;

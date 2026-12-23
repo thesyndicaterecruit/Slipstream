@@ -3,6 +3,7 @@
   // centre of mass: front axle at z +0.60, rear axle at z -0.44 (the simulation's a and b).
   const KWHEELS = [[.56,.60,1],[-.56,.60,1],[.65,-.44,0],[-.65,-.44,0]];
   const KR = [.13,.14], KW = [.135,.205];   // tyre radius and width, front and rear (10x4.50-5, 11x7.10-5)
+  const NOSE = [0,.12,.9];   // the front fairing turns and comes off about its own middle
   const kartSideT = draw(256,256,(g,w)=>{
     // sidewall: black rubber with a moulded ring of lettering
     g.translate(w/2,w/2);
@@ -156,7 +157,7 @@
     const visor=CG.visor.clone().translate(-hp.x,-hp.y,-hp.z).scale(.86,.86,.86).translate(0,.75,-.3);
     const forearm=suitUV(new THREE.CylinderGeometry(.04,.045,1,10,1).translate(0,.5,0),256,384,120,256,true);
     return {frame:merge(frame),chrome:merge(chrome),alu:merge(alu),black:merge([...black,seat]),chain:merge(chain),tank:merge(tank),rad:merge(rad),
-      body:merge(body),nose:noseCone,plates:merge(plates),wheel:merge(sw),hub:merge(swHub),legs:merge(suit),gloves:merge(gl),torso:merge(torso),brace:merge(rib),
+      body:merge(body),nose:noseCone.translate(0,-NOSE[1],-NOSE[2]),plates:merge(plates),wheel:merge(sw),hub:merge(swHub),legs:merge(suit),gloves:merge(gl),torso:merge(torso),brace:merge(rib),
       helmet,visor,forearm,glove:new THREE.SphereGeometry(.036,10,8),elbows,hands,
       front:kartWheel(KR[0],KW[0]),rear:kartWheel(KR[1],KW[1]),shadow:new THREE.PlaneGeometry(1.75,2.3)};
   })();
@@ -196,8 +197,8 @@
     mk(farKart.body,lv.base,distant);mk(farKart.dark,KM.black,distant);
     mk(KG.frame,lv.frame);mk(KG.chrome,KM.chrome,b,false);mk(KG.alu,KM.alu);mk(KG.black,KM.black);mk(KG.chain,KM.chain,b,false);
     mk(KG.tank,KM.tank,b,false);mk(KG.rad,KM.rad);mk(KG.plates,lv.plate,b,false);mk(KG.legs,lv.suit);mk(KG.gloves,KM.glove,b,false);
-    // the nose cone is its own part: contact pushes it back on its mounts (the fairing rule)
-    mk(KG.body,lv.body);const body=mk(KG.nose,lv.body);
+    // the nose cone is its own part: contact pushes it back on its mounts (the fairing rule) and a hard hit breaks it off
+    mk(KG.body,lv.body);const body=new THREE.Group();body.position.set(...NOSE);b.add(body);mk(KG.nose,lv.body,body);
     // upper body pivots at the hips so the driver can lean out of the corners
     const upper=new THREE.Group();upper.position.set(0,.15,-.2);b.add(upper);
     const up=new THREE.Group();up.position.set(0,-.15,.2);upper.add(up);
@@ -220,7 +221,7 @@
     const proxy=mk(kartShadow,shadowOnly,g);proxy.visible=proxy.receiveShadow=false;
     scene.add(g);
     const lightM=new THREE.MeshBasicMaterial();
-    const m={kart:true,g,b,proxy,casters,prepared:0,wheels,pivots,parts:{},lightM,lv,flare:new THREE.Object3D(),hinge:new THREE.Object3D(),flaps:[],
+    const m={kart:true,g,b,proxy,casters,prepared:0,wheels,pivots,parts:{fwL:body,fwR:body},lightM,lv,flare:new THREE.Object3D(),hinge:new THREE.Object3D(),flaps:[],
       head,wheel,distant,detail,sh,upper,arms,gloves,body,lean:0};
     poseArms(m);return m;
   }
@@ -245,7 +246,8 @@
     m.b.rotation.z=clamp(c.ay*.0016,-.02,.02);m.b.rotation.x=clamp(-c.ax*.001,-.012,.012);
     poseArms(m);
     // the front fairing slides back on its mounts after a nose-to-tail touch
-    m.body.position.z+=((c.fairing?-.045:0)-m.body.position.z)*.3;
+    m.body.position.z+=(NOSE[2]-(c.fairing?.045:0)-m.body.position.z)*.3;
+    m.body.visible=!(D.lost.fwL||D.lost.fwR);
     for(let k=0;k<4;k++){
       const pv=m.pivots[k], s=D.susp[k];
       pv.visible=!D.off[k];

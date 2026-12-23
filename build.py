@@ -45,8 +45,9 @@ if debug:
     game = game.replace('/*DBG*/', '''window.__dbg = () => ({
       race, showResults, SIM, cam, meshes, AU, scene, renderer, perf, adaptQuality, qualifying, careerRace, updateCamera
     });''')
-    game = game.replace('if (race) { updateCamera(',
-                        'if (race) { if (!window.__camLock) updateCamera(')
+    hook = 'if (race) { attempt(updateCamera,'
+    assert hook in game, 'The camera hook for tests has moved'
+    game = game.replace(hook, 'if (race) { if (!window.__camLock) attempt(updateCamera,')
 else:
     # Keep the single-page release small. Preserve the original line numbers
     # and all comments in the debug output and in the source.

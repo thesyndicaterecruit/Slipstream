@@ -116,6 +116,8 @@ def test_pits(browser):
 def test_every_frame(browser):
     """Draw a whole stop, from turn-in to rejoining, in each camera and with a new front wing."""
     page = browser.new_page(viewport={'width': 480, 'height': 270})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
     page.route('**/*', local_assets)
     page.add_init_script("""
         window.requestAnimationFrame=fn=>window.frame=fn;
@@ -140,7 +142,7 @@ def test_every_frame(browser):
           for(let k=0;k<240;k++) {
             for(let n=0;n<72;n++)db.SIM.update(r,db.SIM.H);
             const before=db.renderer.info.render.frame;
-            frame(performance.now());   // throws here if any part of the picture fails
+            frame(performance.now());   // a step that fails is reported as a page error
             if(db.renderer.info.render.frame===before)throw Error('Nothing drawn in '+c.pit.phase);
             const phase=c.pit.phase||'track';
             seen[phase]=(seen[phase]||0)+1;
@@ -151,6 +153,9 @@ def test_every_frame(browser):
         assert {'entry', 'lane', 'service', 'exit', 'merge', 'track'} <= set(seen), (camera, seen)
         assert seen['service'] > 8, (camera, seen)
         page.keyboard.press('KeyC')
+    page.evaluate('new Promise(done=>setTimeout(done,60))')
+    page.wait_for_timeout(200)
+    assert not errors, errors
     page.close()
 
 
