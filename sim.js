@@ -787,6 +787,12 @@ function createSimulation(snapshot, seriesId) {
         if (!fast && st >= 0) { if ((q - st) * ds > 60 && !drs.some(z => z.b === ((q - 4) % n) * ds)) { const a = ((st + 4) % n) * ds, b = ((q - 4) % n) * ds; drs.push({ a, b, det: (a - 40 + len) % len }); } st = -1; }
         if (q >= n && st < 0) break; }
       if (drs.length) break; } }
+    // F2 and F3 paint their DRS detection lines on the road. One on the starting grid looks like a start line with the front
+    // rows beyond it, so it goes just behind the last row instead.
+    if (JR) {
+      const last = len - 14 - (TEAMS.length * SEATS - 1) * SERIES.grid - 12;
+      for (const z of drs) if (z.det > last) z.det = last;
+    }
     // Overtake detection: one line a lap, just before the braking point for the corner onto the longest straight
     const main = drs.reduce((p, z) => (z.b - z.a + len) % len > (p.b - p.a + len) % len ? z : p, drs[0]);
     let oi = Math.floor(main.a / ds), lo = oi;
@@ -1233,6 +1239,12 @@ function createSimulation(snapshot, seriesId) {
   // with no extra mistakes on every circuit (about 0.5-1.2% a lap, most at Marina Bae). Not on the bunched opening lap, when
   // attacking (that has its own late-braking margin) or with a car close ahead, where it only causes pile-ups. Karts, rear brakes only, could not.
   const AIBRK = KART ? 1 : 1.045;
+  // F2 and F3. In F1 the leaders also have the best cars, worth about 1.6% a lap over a midfield team. In a spec series every
+  // car is the same, so a front-runner has to find that much by driving better, or anyone at home in a midfield F1 car wins by
+  // seconds. The car has no extra grip: they brake later (look, brake), carry the braking speed only up to the turn-in and not
+  // through the corner (trail), and steer for the slip angle the front tyres need, as the player's steering help does.
+  // corner and stop are the most the car can do anywhere; faster than that, they run off the road (tests/junior_pace_test.js).
+  const SHARP = JR ? { look: 0.2, brake: 0.4, up: 1.012, late: 1.06, corner: 1.04, stop: 1.11, trail: 0.12 } : null;
   function aiDrive(c, cars, t, dt, blk, bg, push) {
     const A = c.ai, I = c.in, { n, ds, off, px, pz, lx, lz } = T, vp = c.wetMap || c.prof.vb, i = c.idx, lim = W - 1.2 * SZ, D = c.dmg;
     if (c.out) {
@@ -1248,14 +1260,22 @@ function createSimulation(snapshot, seriesId) {
     }
     A.pt -= dt; if (A.pt <= 0 && !c.roll) { A.pt = 0.1; plan(c, cars, t); }
     if (c.roll) A.tOff = c.roll.lat - off[i];
-    const look = Math.max(3, Math.round((c.u * 0.45 + 4 * VL) / ds));
+    const look = Math.max(3, Math.round((c.u * (SHARP ? SHARP.look : 0.45) + 4 * VL) / ds));
     let vt = 1e9; for (let q = 0; q <= look; q++) { const v = vp[(i + q) % n]; if (v < vt) vt = v; }
     const braking = vt < c.u - VS, inCorner = vp[i] < 70 * VS || braking;
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
     const form = 1 + (hash(c.id * 13.1 + Math.max(0, c.lap) * 7.3) - 0.5) * 0.014 * (2 - A.cons);
     if (c.gb) vt *= 0.86;
     else if (c.yld?.on) vt = Math.min(vt * c.yld.ease, c.yld.cap || 1e9);
-    vt *= A.skill * hurtF * form * (braking ? A.brk * A.err * (A.attacking || c.lap < 2 || t - (c.rsT ?? -99) < 40 || (blk && bg < 30 * VL) ? 1 : AIBRK) * (A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1) : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 || t - (c.rsT ?? -99) < 8 ? 0.96 : 1);
+    const care = A.attacking || c.lap < 2 || t - (c.rsT ?? -99) < 40 || (blk && bg < 30 * VL), dive = A.attacking ? 1 + 0.035 * (A.ag || A.aggr) : 1;
+    let limit = 0;
+    if (SHARP && !c.wetMap) {
+      const s = A.skill * SHARP.up, kc = Math.min(SHARP.corner, s * A.cor), kb = Math.min(SHARP.stop, s * A.brk * (care ? 1 : SHARP.late) * dive) * A.err;
+      const { vb, vc } = c.prof; limit = 1e9;
+      for (let q = 0; q <= look; q++) { const z = (i + q) % n, v = vb[z] * (kc + (kb - kc) * clamp((1 - vb[z] / vc[z]) / SHARP.trail, 0, 1)); if (v < limit) limit = v; }
+    }
+    if (limit) vt = limit;
+    vt *= (limit ? 1 : A.skill) * hurtF * form * (limit ? 1 : braking ? A.brk * A.err * (care ? 1 : AIBRK) * dive : A.cor) * (1 + 0.005 * Math.sin(t * 0.13 + A.seed * 7.1)) * (c.lap < 1 || t - (c.rsT ?? -99) < 8 ? 0.96 : 1);
     if(c.wetMap){
       // No extra adhesion. Raincraft affects the driver's margin, not the car.
       const wet=clamp(c.water*3.2,0,1);
@@ -1293,10 +1313,15 @@ function createSimulation(snapshot, seriesId) {
     const fw = dx * sh + dz * ch, lf = dx * ch - dz * sh, al = Math.atan2(lf, Math.max(fw, 0.5)), dd = Math.hypot(dx, dz);
     const rd = c.u * 2 * Math.sin(al) / dd;
     I.steerRad = Math.atan(2 * c.P.L * Math.sin(al) / dd) + (rd - c.r) * 0.06 + Math.atan2(c.v, Math.max(c.u, 3)) * 0.5;
+    if (SHARP && c.u > 6) {
+      const x = clamp((rd + (rd - c.r) * 0.6) * c.u * GRIPK / (grip(c.u, c.P) * (c.pit ? c.pit.grip : 1) * (c.roadGrip ?? 1)), -1, 1);
+      const slip = 0.55 * x / (1 - 0.45 * Math.abs(x)) * c.P.ap, at = Math.atan2(c.v + c.P.a * c.r, c.u);
+      I.steerRad += (at + slip - I.steerRad) * clamp((c.u - 6) / 10, 0, 1);
+    }
     const e = vt - c.u;
     if (e > 0.5 * VS) { I.thr = Math.min(1, 0.35 + e * 0.3 / VS); I.brk = 0; }
     else if (e > -0.7 * VS) { I.thr = 0.15; I.brk = 0; }
-    else { I.thr = 0; I.brk = Math.min(KART ? KBRAKE : 1, -e / VS * (blk && bg < 25 * VL ? 0.4 : 0.22)); }
+    else { I.thr = 0; I.brk = Math.min(KART ? KBRAKE : 1, -e / VS * (blk && bg < 25 * VL ? 0.4 : SHARP ? SHARP.brake : 0.22)); }
   }
 
   // ---------- Stewards: track limits, corner cuts and collisions, judged for every car ----------

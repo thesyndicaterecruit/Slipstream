@@ -105,6 +105,8 @@ kbd{display:inline-block;border:1px solid #7a8398;border-bottom-width:2px;border
 .stint i,#pitRubber{display:inline-grid;place-content:center;flex-shrink:0;width:26px;height:26px;color:var(--compound);border:3px solid currentColor;border-radius:50%;background:#0f1219;font:italic 700 16px 'Barlow Condensed',sans-serif}
 #strategy p,.bindFoot{font:500 14px/1.35 Barlow,sans-serif;margin:9px 0 12px;color:#bec7d7}
 #strategy #planNote.warn{color:#ffd263}
+#results #resNote{margin:-4px 0 12px;color:#ffd263;font-size:15px;line-height:1.4}
+#results #resNote[hidden]{display:none}
 .pitOptions{padding-top:11px;border-top:1px solid var(--line)}
 #pitAssist{width:18px;height:18px;margin:0;accent-color:var(--red)}
 #strategy summary{cursor:pointer;font:600 17px 'Barlow Condensed',sans-serif;padding:9px 0;border-top:1px solid var(--line)}

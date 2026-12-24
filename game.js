@@ -3312,6 +3312,7 @@
   let resTimer = 0, resultsFinal = false, lastTable = '';
   function renderResults() {
     if (race.mode==='osq') { qualifyingResults(); return; }
+    $('resNote').hidden=true;
     const R = race, st = SIM.standings(R), lead = st[0];
     const done = st.every(c => c.finished || c.out) && !R.incs.some(i => i.stage < 2);
     const pos = st.indexOf(R.player) + 1;
@@ -3592,6 +3593,11 @@
   function LAPS(){return careerRace?careerRace.laps:+S.laps;}
   const eventFormat=()=>careerRace?careerRace.format:S.f2format;
   const raceGridSlot=q=>JR && eventFormat()==='sprint' && q<=SER.reverse?SER.reverse+1-q:q;
+  // The Sprint starts the leading qualifiers in reverse, as in the real F2 and F3. Say so wherever a grid place is shown,
+  // or a pole that starts twelfth looks like a fault.
+  const gridFlipped=q=>raceGridSlot(q)!==q;
+  const flipNote=q=>'Reverse grid: the top '+SER.reverse+' in qualifying start the Sprint in reverse order, so '+(q===1?'pole':'P'+q)+' starts P'+raceGridSlot(q)+'.'+
+    (careerRace?' Your P'+q+' counts in full for the Feature Race.':' Choose the Feature format to start where you qualify.');
   const trackInfo = id => SIM.TRACKS.find(t => t.id === id);
   const allTeams=new Map(Object.values(SIM.LADDER).flat().map(t=>[t.id,t]));
   const teamById = id => allTeams.get(id);
@@ -4074,7 +4080,7 @@
     $('planTitle').textContent=JR && careerRace?(eventFormat()==='sprint'?'Sprint strategy':'Feature strategy'):isRace()?'Race strategy':'Practice setup';
     const start=qualifying?.position;
     const gridPos=raceGridSlot(start);
-    $('planTrack').textContent=(start?'Grid P'+gridPos:'02')+'   /   '+track.name+'   /   '+(isRace()?LAPS()+' laps':'Open session');
+    $('planTrack').textContent=(start?'Grid P'+gridPos+(gridFlipped(start)?' (qualified P'+start+', reverse grid)':''):'02')+'   /   '+track.name+'   /   '+(isRace()?LAPS()+' laps':'Open session');
     $('confirmPlan').textContent=isRace()?'Go to grid':'Drive out';
     // In a career the pit wall already knows which car comes first if both plan the same lap
     const word=careerRace&&isRace()?politicsUI.raceNote():'';
@@ -4388,7 +4394,7 @@
     q.position=q.grid.indexOf(-1)+1;
     const valid=row.time!==null;
     if (valid) AU.cheer(1);
-    toast((valid?fmt(row.time):row.reason)+' · Grid position P'+raceGridSlot(q.position),1300,
+    toast((valid?fmt(row.time):row.reason)+(gridFlipped(q.position)?' · Qualified P'+q.position+' · Sprint grid P'+raceGridSlot(q.position):' · Grid position P'+raceGridSlot(q.position)),1300,
       valid?'white':'var(--yel)',valid?'flag':'warn',5);
     setTimeout(()=>{if (race===R) showResults();},valid?1300:600);
     return true;
@@ -4396,8 +4402,9 @@
   function qualifyingResults() {
     const {results,position}=qualifying, me=results[position-1];
     $('resEvent').textContent=(careerRace?'Career  /  Season '+careerRace.season+'  /  Round '+(Math.floor(careerRace.round/(JR?2:1))+1)+'  /  ':'')+T.name+'  /  One-shot qualifying  /  '+(me.time?fmt(me.time):'No valid lap');
-    $('resTitle').textContent=JR && careerRace && eventFormat()==='sprint'?
-      'Sprint P'+raceGridSlot(position)+'  /  Feature P'+position:position===1 && me.time ? 'Pole position' : 'Starting P'+position+' of '+results.length;
+    $('resNote').hidden=!gridFlipped(position);$('resNote').textContent=gridFlipped(position)?flipNote(position):'';
+    $('resTitle').textContent=JR && eventFormat()==='sprint'?
+      careerRace?'Sprint P'+raceGridSlot(position)+'  /  Feature P'+position:'Qualified P'+position+'  /  Sprint P'+raceGridSlot(position):position===1 && me.time ? 'Pole position' : 'Starting P'+position+' of '+results.length;
     const best=[0,1,2].map(i=>Math.min(...results.filter(r=>r.time).map(r=>r.sectors[i])));
     const rows=results.map((r,k)=>{
       const team=SIM.TEAMS.find(t=>t.id===r.team);
