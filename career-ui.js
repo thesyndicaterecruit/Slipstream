@@ -248,7 +248,7 @@
       const laps=car.laps({round:i,laps:C.laps});
       const wx=SIM.weather;
       const outlook=wx.init(wx.event(C,id,laps)),later=wx.forecast(outlook,outlook.duration*.56);
-      const report=wx.label(outlook.intensity)+' start · '+later.chance+'% rain risk later';
+      const report=t.indoor?'Indoors · Always dry':wx.label(outlook.intensity)+' start · '+later.chance+'% rain risk later';
       stage.innerHTML=`<div class="crPoster">${careerArt.scene(id)}${careerArt.map(id)}
         <div class="crCopy"><div class="crKicker"><i></i>${label}<span>Round ${pad(round(i))} / ${pad(round(CAL.length-1))}</span></div>
         <h3 class="${t.name.length>13?'crLong':t.name.length>9?'crMedium':''}">${esc(t.name)}</h3>

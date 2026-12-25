@@ -18287,12 +18287,37 @@ const politicsCopy=(()=>{
       lonnato:['#283c70','#dd846e','#ffdd95','forest','LON'],
       ghenk:['#113246','#3c9089','#ffdca0','forest','GHE'],
       brandum:['#293457','#7791c0','#f3ae83','stands','BRD'],
-      worrington:['#0b1c2e','#1a86c4','#8fe3ff','stands','WOR']
+      worrington:['#0b131d','#27506e','#8fe3ff','hall','WOR']
     };
     const code=id=>venues[id]?.[4]||id.slice(0,3).toUpperCase();
     const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+    // Indoors: a roof on trusses, rows of lights, and the raised track on its columns.
+    function hall([sky,haze,gold]){
+      const lamp=(row,i)=>{const z=.2+.8*Math.pow(row/6,1.7),w=46*z,x=560+(i-3.5)*230*z,y=136-150*z;return `<path d="M${x-w} ${y}h${w*2}l${w*.16} ${7*z}h-${w*2.32}Z" fill="#effaff" opacity="${.35+.6*z}"/>`;};
+      const deck=(d,h,w)=>`<path d="${d}" fill="none" stroke="#0a2c55" stroke-width="${h+w}"/><path d="${d}" fill="none" stroke="#0d5fb8" stroke-width="${h}"/>
+        <path d="${d}" fill="none" stroke="#1ba9e8" stroke-width="${h}" stroke-dasharray="34 34"/>`;
+      return `<svg class="crArt" viewBox="0 0 900 290" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <defs><linearGradient id="crRoof" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="#1d2c3c"/></linearGradient>
+          <linearGradient id="crWall" x2="0" y2="1"><stop stop-color="#33475a"/><stop offset="1" stop-color="${haze}"/></linearGradient>
+          <linearGradient id="crFloor" x2="0" y2="1"><stop stop-color="#4b5b69"/><stop offset="1" stop-color="#1b2530"/></linearGradient>
+          <pattern id="crRib" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M2 0V9" stroke="#0d1721" stroke-width="2" opacity=".34"/></pattern></defs>
+        <path fill="url(#crRoof)" d="M0 0H900V290H0Z"/>
+        <g stroke="#2d4154" fill="none">${repeat(6,i=>{const z=.2+.8*Math.pow(i/5,1.6),y=134-128*z,h=15*z;return `<path d="M0 ${y}H900M0 ${y+h}H900" stroke-width="${1+2.4*z}"/><path d="M0 ${y}${repeat(Math.ceil(450/(26*z)),()=>`l${26*z} ${h}l${26*z} -${h}`)}" stroke-width="${.6+1.5*z}"/>`;})}</g>
+        ${repeat(6,r=>repeat(8,i=>lamp(r+1,i)))}
+        <path fill="url(#crWall)" d="M0 126H900V182H0Z"/><path fill="url(#crRib)" d="M0 126H900V182H0Z"/><path d="M0 178H900" stroke="${gold}" stroke-width="2" opacity=".5"/>
+        <path fill="url(#crFloor)" d="M0 182H900V290H0Z"/>
+        <g fill="#8795a3">${[392,470,556,640,724,808,884].map((x,i)=>`<path d="M${x} ${150+i*2}h7v${50+i*3}h-7Z"/><path fill="#e0a21a" d="M${x-1} ${186+i*5}h9v14h-9Z"/>`).join('')}</g>
+        <path d="M340 160Q520 138 640 152T900 168V176Q770 164 640 162T340 168Z" fill="#39424d"/>
+        ${deck('M340 163Q520 142 640 157T900 173',13,7)}
+        <g stroke="#a9bccb" stroke-width="1" opacity=".5">${repeat(38,i=>`<path d="M${346+i*15} ${Math.round(150-6*Math.sin(i/9)+i*.32)}v-17"/>`)}<path d="M340 143Q520 122 640 137T900 153" fill="none"/></g>
+        <path d="M900 212C402 214 398 233 811 311H188V240Q364 206 900 212" fill="#2c333d"/>
+        <path d="M918 214C269 211 429 237 551 302" fill="none" stroke="#0a2c55" stroke-width="19"/><path d="M918 211C269 208 429 234 551 299" fill="none" stroke="#0d5fb8" stroke-width="13"/><path d="M918 211C269 208 429 234 551 299" fill="none" stroke="#1ba9e8" stroke-width="13" stroke-dasharray="40 40"/>
+        <path d="M902 236C560 232 610 252 716 296" fill="none" stroke="#fff" stroke-width="3.5" opacity=".8"/>
+      </svg>`;
+    }
     function scene(id){
       const [sky,haze,gold,style]=venues[id]||venues.sakheer;
+      if(style==='hall')return hall(venues[id]);
       const noise=i=>Math.abs(Math.sin((i+id.length)*7.638+1.6));
       const water=['lake','bridge','night','hotel','harbour','coast'].includes(style);
       const night=style==='night'||style==='hotel';
@@ -18624,7 +18649,7 @@ const politicsCopy=(()=>{
       const laps=car.laps({round:i,laps:C.laps});
       const wx=SIM.weather;
       const outlook=wx.init(wx.event(C,id,laps)),later=wx.forecast(outlook,outlook.duration*.56);
-      const report=wx.label(outlook.intensity)+' start · '+later.chance+'% rain risk later';
+      const report=t.indoor?'Indoors · Always dry':wx.label(outlook.intensity)+' start · '+later.chance+'% rain risk later';
       stage.innerHTML=`<div class="crPoster">${careerArt.scene(id)}${careerArt.map(id)}
         <div class="crCopy"><div class="crKicker"><i></i>${label}<span>Round ${pad(round(i))} / ${pad(round(CAL.length-1))}</span></div>
         <h3 class="${t.name.length>13?'crLong':t.name.length>9?'crMedium':''}">${esc(t.name)}</h3>
