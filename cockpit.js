@@ -280,7 +280,7 @@
           const depth=.65-sn*dx-cs*dz;
           if(depth<1.3||depth<.65*d){prev=null;continue;}
           const scale=179/depth, x=mid-(cs*dx-sn*dz-side*.62)*scale;
-          const y=21+(.83+T.y[c.idx]-p[1])*scale;
+          const y=21+(.83+roadY(c)-p[1])*scale;
           const l=x-W*scale,r=x+W*scale;
           if(prev){
             poly(prev.l,prev.r,r,l,prev.y,y+.8,NIGHT?'#4c5365':'#686b74');
@@ -303,7 +303,7 @@
           const scale=179/v.depth,x=mid-(v.x-side*.62)*scale;
           if(x<-scale||x>256+scale)continue;
           const o=v.other,paint=css(o.color),stripe=css(o.acc);
-          g.save();g.translate(x,21+(.83+T.y[c.idx]-T.y[o.idx])*scale);g.scale(scale,scale);
+          g.save();g.translate(x,21+(.83+roadY(c)-roadY(o))*scale);g.scale(scale,scale);
           g.fillStyle='#12141d';g.fillRect(-1,-.12,2,.17);
           g.fillRect(-.54,-1.08,1.08,.21);
           g.fillStyle=paint;g.fillRect(-.53,-1.08,1.06,.12);

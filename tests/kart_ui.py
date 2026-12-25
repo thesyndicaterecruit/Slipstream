@@ -1,5 +1,5 @@
 # Karting through the real menus: switch series, the showroom kart, three seats, team ties down to F1,
-# three kart circuits, no strategy screen, rolling start, race HUD without ERS, DRS or pit widget.
+# four kart circuits, no strategy screen, rolling start, race HUD without ERS, DRS or pit widget.
 import asyncio, os, pathlib
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent.as_uri()
@@ -28,7 +28,7 @@ async def main():
         await pg.wait_for_timeout(1500); await booted()
         assert await pg.evaluate("SIM.SERIES.id") == 'kart', 'series did not switch'
         assert await pg.evaluate("SIM.DRIVERS.length") == 30
-        assert await pg.evaluate("SIM.TRACKS.map(t=>t.id).join()") == 'lonnato,ghenk,brandum'
+        assert await pg.evaluate("SIM.TRACKS.map(t=>t.id).join()") == 'lonnato,ghenk,brandum,worrington'
         await pg.wait_for_timeout(1200); await pg.screenshot(path='shots/kart_home.png')
         await pg.click('#careerMode'); await pg.wait_for_timeout(400)
         assert 'Create your driver' in await pg.text_content('#cTitle')
@@ -45,7 +45,7 @@ async def main():
         assert len(groups) == 4 and rows == 10 + 10 + 11 + 11, (groups, rows)
         await pg.screenshot(path='shots/kart_ties.png')
         await pg.click('#nav [data-to="calendar"]'); await pg.wait_for_timeout(500)
-        assert await pg.evaluate("document.querySelectorAll('input[name=track]').length") == 3
+        assert await pg.evaluate("document.querySelectorAll('input[name=track]').length") == 4
         kind = await pg.text_content('#cKind'); print('circuit:', kind); assert 'inspired by' in kind
         await pg.screenshot(path='shots/kart_circuits.png')
         await pg.click('#nav [data-to="home"]'); await pg.wait_for_timeout(300)

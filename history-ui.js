@@ -72,7 +72,7 @@
           })) + note('Select a driver to open their results across seasons, or a team for its performance chart. FL counts fastest laps.');
     }
     const trackCode={sakheer:'BAH',melbun:'AUS',suzooka:'JPN',monoco:'MON',montreel:'CAN',silverstown:'GBR',spa:'BEL',sandfoort:'NED',
-      monzza:'ITA',marinabae:'SGP',interlagoon:'BRA',yasmarinaa:'UAE',lonnato:'LON',ghenk:'GHE',brandum:'BRD',worldfinal:'OK'};
+      monzza:'ITA',marinabae:'SGP',interlagoon:'BRA',yasmarinaa:'UAE',lonnato:'LON',ghenk:'GHE',brandum:'BRD',worrington:'WOR',worldfinal:'OK'};
     const legend=()=>`<div class="hbLegend"><span><i class="hbFL"></i>Fastest lap</span><span><i class="hbP1"></i>Win</span><span><i class="hbP2"></i>Second</span><span><i class="hbP3"></i>Third</span><span>◆ Pole</span><span>DNF · Retired</span></div>`;
     function box(e,id){
       if(!e)return '<td></td>';

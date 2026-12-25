@@ -14,7 +14,7 @@ F1 contracts show the current car index, gains since launch and announced engine
 
 | Starting series | Starting age | Season | Championship target |
 | --- | --- | --- | --- |
-| Karting | 15 | 3 rolling-start finals | Top 8 for F3 |
+| Karting | 15 | 4 rolling-start finals | Top 8 for F3 |
 | Formula 3 | 16 | 10 sprint and feature weekends | Top 6 for F2 |
 | Formula 2 | 17 | 12 sprint and feature weekends | Top 4 for F1 consideration |
 | Formula 1 | 19 | 12 Grands Prix | Earn a new contract |
@@ -34,7 +34,7 @@ Open **Career → Driver market** once in F1. Starting directly in F1 replaces o
 - **My offers** shows salary, duration, proposed start, car rank and expiry. For a future deal you can counter once for another season or a 15% raise. You can also ask for one promise per offer, such as equal treatment, new parts first or an exit clause. The card shows the odds and how well that principal keeps promises. A rejected counter or promise leaves the original offer open. Declining or missing the deadline removes that team from your offers for the rest of the season.
 - **Team plans** lets you inspect all eleven teams, compare seat requirements, see who is being scouted and ask your agent for an introduction. A scout’s confidence reflects their knowledge of a driver’s potential. The list shows AI candidates. Your own assessment appears separately.
 - **F1 seats** shows the current driver, the current contract and who has signed for the following year. Select a driver to see the team's recruitment policy. The loyalty score is a personal tendency. A team bond measures the relationship with one specific employer.
-- **Juniors** shows the three background competitions. F2 and F3 have annual seats and race weekends. The background karting simulation uses a single world final and sends prospects to regional training. The playable karting season uses all three circuits and compresses regional training into the move to F3.
+- **Juniors** shows the three background competitions. F2 and F3 have annual seats and race weekends. The background karting simulation uses a single world final and sends prospects to regional training. The playable karting season uses all four circuits and compresses regional training into the move to F3.
 - **Activity** records approaches, transfers, renewals, releases, promotions and retirements. The latest 160 notices stay in the save.
 
 Teams assess up to six recent starts in the same car, with more weight on newer results. They compare qualifying and race results to the car's expected positions and the other driver in that team. A DNF carries a smaller penalty here than in the player's overall rating. Repeated defeats can trigger action. The lead driver is assessed by pace, relationships and head-to-head results, independently of seat order.

@@ -15,7 +15,7 @@ Open **Career → Career history** from the F1, junior or reserve hub. On a phon
 
 ## What counts
 
-The game archives the player's series alongside the background championships. Background karting runs one world final. A karting career runs all three events. Background F1 races use simulated pace for fastest lap, without awarding points or generating a lap time. Only a timed lap sets a circuit record.
+The game archives the player's series alongside the background championships. Background karting runs one world final. A karting career runs all four events. Background F1 races use simulated pace for fastest lap, without awarding points or generating a lap time. Only a timed lap sets a circuit record.
 
 Each driver keeps a stable identity through promotions, transfers and retirement. The first recorded year distinguishes drivers who share a name. Race points stay with the constructor that entered the car. A constructor start counts once per race. Career totals are for this save, including the live season. Quick Race is separate.
 

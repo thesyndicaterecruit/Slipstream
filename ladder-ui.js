@@ -79,7 +79,7 @@
         <p>${done?(r.retained?'Your team offered a renewal.':'Your team released you. Choose a seat from the offers above.'):
           'Finish in the top '+r.target+' with a grade of 45 and keep any current backing to earn a renewal.'}</p>
         <details><summary>How performance is judged</summary><p>Race finish counts for 55%, qualifying for 15%, beating team-mates for 20% and finishing for 10%. A penalty costs nine grade points. Sprints use the race result for the qualifying share because the grid is reversed.</p>
-        <p>${KART?'Three rolling-start finals. Points go to the first ten finishers in each race.':'One qualifying lap sets both grids. The sprint reverses the first '+SER.reverse+' places. The feature follows qualifying order and awards two points for pole. Fastest lap earns one point for a top-ten finisher.'}</p></details>
+        <p>${KART?(['','One','Two','Three','Four','Five','Six'][car.calendar().length]||car.calendar().length)+' rolling-start finals. Points go to the first ten finishers in each race.':'One qualifying lap sets both grids. The sprint reverses the first '+SER.reverse+' places. The feature follows qualifying order and awards two points for pole. Fastest lap earns one point for a top-ten finisher.'}</p></details>
         ${history()}
         ${C.market.news.length?`<details><summary>Latest F1 moves</summary>${C.market.news.slice(0,6).map(n=>`<p>${n.year} · ${esc(n.title)}</p>`).join('')}</details>`:''}
       </section>`;

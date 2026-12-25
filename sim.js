@@ -644,9 +644,40 @@ function createSimulation(snapshot, seriesId) {
       kind: 'Fast, flowing, over the bridge', inspired: 'PF International, Brandon', cross: { h: 4.6, flat: 12, ramp: 46 },
       prog: [['S', 130], ['T', 90, 22], ['S', 60], ['T', 40, 35], ['T', -40, 35], ['S', 50], ['T', 170, 12], ['S', 110], ['T', -80, 25], ['S', 70], ['T', -50, 30], ['T', 40, 30], ['S', 50],
         ['T', -100, 15], ['S', 50], ['T', 60, 25], ['T', -130, 14], ['S', 130]],
-      theme: { sky: 'overcast', ground: 'grass', trees: { oak: 1, density: 0.45 }, hills: 'none', city: 'none', karting: { stands: 'bank', paddock: 'outside', colour: 0x1c9a4a } } }];
+      theme: { sky: 'overcast', ground: 'grass', trees: { oak: 1, density: 0.45 }, hills: 'none', city: 'none', karting: { stands: 'bank', paddock: 'outside', colour: 0x1c9a4a } } },
+    // Indoors, traced from the venue's own circuit map. way: the corners of the centre line as [x, y, radius] in map units, from the
+    // start line; len sets the scale. rise: [corner, height in metres], corners counted along the lap, so 18.4 is just after corner 18.
+    // The road climbs evenly between two of them. The lower road runs under both decks. pace and form: a slower, later rolling start.
+    // look: computer drivers judge their speed over a shorter stretch, because one corner follows straight after another.
+    { id: 'worrington', kart: true, indoor: true, name: 'Worrington', place: 'TeemSport Indoor, Worrington', country: 'Grate Britain', real: 'karting', len: 1000, width: 3.8, wall: 4.4, runoff: 'street',
+      kind: 'Indoor, tight, over and under', inspired: 'TeamSport, Warrington', step: 1.25, pace: 28 / 3.6, form: 44, look: 0.2,
+      way: [
+        [961,229,0], [1041,229,36], [1041,314,36], [773,314,34], [773,396,34], [931,396,34], [931,478,36], [806,478,34], [736,560,34], [668,560,40],
+        [568,471,60], [462,471,60], [377,553,50], [198,553,32], [198,474,34], [302,378,40], [302,319,28], [158,319,40], [158,233,40], [384,233,26],
+        [384,406,26], [292,406,26], [329,336,40], [329,282,26], [155,282,22], [155,202,22], [91,202,22], [91,322,24], [262,322,22], [262,368,22],
+        [133,368,22], [133,483,24], [240,483,60], [325,494,50], [425,450,60], [490,392,40], [721,392,26], [721,229,32]],
+      rise: [[18.5, 0], [20, 3.3], [22.6, 3.3], [24, 4.8], [27, 4.8], [28, 3.3], [32, 3.3], [34, 0]],
+      theme: { sky: 'indoor', ground: 'hall', trees: { density: 0 }, hills: 'none', city: 'none', karting: { stands: 'none', paddock: 'infield', colour: 0x12a5e0 } } }];
+  // The centre line of a circuit given as corners: straights joined by arcs. at[k]: how far round the lap corner k is, 0 to 1.
+  function follow(def) {
+    const P = def.way, m = P.length, pts = [], at = [0]; let run = 0, x = P[0][0], y = P[0][1];
+    const go = (nx, ny) => { run += Math.hypot(nx - x, ny - y); x = nx; y = ny; pts.push([x - P[0][0], y - P[0][1]]); };
+    pts.push([0, 0]);
+    const straight = (nx, ny) => { const d = Math.hypot(nx - x, ny - y), q = Math.max(1, Math.round(d / 9)), ax = x, ay = y; for (let j = 1; j <= q; j++) go(ax + (nx - ax) * j / q, ay + (ny - ay) * j / q); };
+    for (let k = 1; k < m; k++) {
+      const [ax, ay] = P[k - 1], [bx, by, r] = P[k], [cx, cy] = P[(k + 1) % m];
+      const h0 = Math.atan2(by - ay, bx - ax), h1 = Math.atan2(cy - by, cx - bx), turn = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)), cut = r * Math.tan(Math.abs(turn) / 2);
+      straight(bx - Math.cos(h0) * cut, by - Math.sin(h0) * cut);
+      const q = Math.max(2, Math.ceil(Math.abs(turn) * r / 7)), chord = 2 * r * Math.sin(Math.abs(turn) / q / 2); let h = h0; at[k] = run + Math.abs(turn) * r / 2;
+      for (let j = 0; j < q; j++) { h += turn / q / 2; go(x + Math.cos(h) * chord, y + Math.sin(h) * chord); h += turn / q / 2; }
+    }
+    straight(P[0][0], P[0][1]); pts.pop(); at[m] = run;
+    const sc = def.len / run;
+    return { unit: sc, pts: pts.map(p => [p[0] * sc, p[1] * sc]), at: at.map(v => v / run), report: `traced, ${sc.toFixed(3)} m per map unit` };
+  }
   function trace(def) {
     if (def.pts) return { pts: def.pts, report: 'fixed points' };
+    if (def.way) return follow(def);
     const D = Math.PI / 180, prog = def.prog.map(c => c.slice()), target = def.ccw ? -360 : def.cross ? 0 : 360;
     let sum = 0, abs = 0; for (const c of prog) if (c[0] === 'T') { sum += c[1]; abs += Math.abs(c[1]); }
     const fix = (target - sum) / abs; for (const c of prog) if (c[0] === 'T') c[1] += (target - sum) * Math.abs(c[1]) / abs;
@@ -679,10 +710,14 @@ function createSimulation(snapshot, seriesId) {
   }
   // each series sees its own circuits: the karting tracks are too narrow and short for the cars, and the reverse
   const OWN = TRACKS.filter(t => !!t.kart === KART);
-  const TRACK_INFO = OWN.map(({ prog, pts, ...m }) => m);
+  // corners: bends of 25 degrees or more in the design
+  const bends = t => (t.prog ? t.prog.filter(c => c[0] === 'T').map(c => c[1]) : (t.way || t.pts).map((b, k, P) => {
+    const a = P[(k || P.length) - 1], c = P[(k + 1) % P.length], d = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+    return Math.atan2(Math.sin(d), Math.cos(d)) * 180 / Math.PI; })).filter(a => Math.abs(a) >= 25).length;
+  const TRACK_INFO = OWN.map(({ prog, pts, way, rise, ...m }) => ({ ...m, corners: bends({ prog, pts, way }) }));
   function setTrack(id) {
     const def = OWN.find(t => t.id === id) || OWN[OWN.length - 1];
-    if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._report = tr.report; }
+    if (!def.pts && !def._pts) { const tr = trace(def); def._pts = tr.pts; def._at = tr.at; def._unit = tr.unit; def._report = tr.report; }
     T = buildTrack(Object.assign({}, def, { pts: def.pts || def._pts }));
     T.pit = pitLayout(T);
     for (const k in PROF) delete PROF[k]; STATS = null; developedProfiles=new WeakMap();
@@ -693,7 +728,8 @@ function createSimulation(snapshot, seriesId) {
   function buildTrack(def) {
     W = def.width; WALL = def.wall;
     const curve = new THREE.CatmullRomCurve3(def.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal');
-    const len = curve.getLength(), sp = curve.getSpacedPoints(Math.round(len / 2.5)); sp.pop();
+    if (def.step) curve.arcLengthDivisions = def.pts.length * 8;
+    const len = curve.getLength(), sp = curve.getSpacedPoints(Math.round(len / (def.step || 2.5))); sp.pop();
     const n = sp.length, ds = len / n, A = () => new Float64Array(n), w = i => ((i % n) + n) % n;
     const px = A(), pz = A(), fx = A(), fz = A(), lx = A(), lz = A(), k = A();
     for (let i = 0; i < n; i++) { px[i] = sp[i].x; pz[i] = sp[i].z; }
@@ -704,13 +740,13 @@ function createSimulation(snapshot, seriesId) {
     for (let i = 0; i < n; i++) { const a = w(i - 3), b = w(i + 3); k[i] = -Math.asin(clamp(fx[a] * fz[b] - fz[a] * fx[b], -1, 1)) / (6 * ds); }
     const ks = A(), kerb = new Int8Array(n), grav = new Int8Array(n);
     for (let i = 0; i < n; i++) { let s = 0; for (let d = -8; d <= 8; d++) s += k[w(i + d)]; ks[i] = s / 17; }
-    for (let i = 0; i < n; i++) { let m = 0; for (let d = -10; d <= 10; d++) { const v = ks[w(i + d)]; if (Math.abs(v) > Math.abs(m)) m = v; } kerb[i] = Math.abs(m) > 1 / 260 ? 1 : 0; grav[i] = def.runoff === 'gravel' && Math.abs(m) > 1 / 120 ? -Math.sign(m) : 0; }
+    for (let i = 0; i < n; i++) { let m = 0; for (let d = -10; d <= 10; d++) { const v = ks[w(i + d)]; if (Math.abs(v) > Math.abs(m)) m = v; } kerb[i] = Math.abs(m) > 1 / 260 && !def.indoor ? 1 : 0; grav[i] = def.runoff === 'gravel' && Math.abs(m) > 1 / 120 ? -Math.sign(m) : 0; }
     // barriers: the circuit's usual distance, closer where the definition says so (street sections, walls of champions)
     const wall = new Float32Array(n).fill(def.wall);
     for (const [a, b, d] of def.walls || []) for (let i = Math.floor(a * n); i <= Math.floor(b * n); i++) wall[w(i)] = d;
     // a kart circuit folds back on itself: the tyre wall between two stretches stands halfway between them
     // (at a flyover both branches get narrow parapets)
-    if (def.kart) for (let i = 0; i < n; i++) for (let j = 0; j < n; j += 2) {
+    if (def.kart && !def.indoor) for (let i = 0; i < n; i++) for (let j = 0; j < n; j += 2) {
       const gap = Math.min(Math.abs(i - j), n - Math.abs(i - j)) * ds; if (gap < 60) continue;
       const d = Math.hypot(sp[i].x - sp[j].x, sp[i].z - sp[j].z);
       if (d / 2 - 0.5 < wall[i]) wall[i] = Math.max(W + 1.6, d / 2 - 0.5);
@@ -735,27 +771,54 @@ function createSimulation(snapshot, seriesId) {
       sl[i] = Math.hypot(Lx[w(i + 1)] - Lx[i], Lz[w(i + 1)] - Lz[i]);
     }
     for (let pass = 0; pass < 2; pass++) { const c = kl.slice(); for (let i = 0; i < n; i++) kl[i] = (c[w(i - 2)] + c[w(i - 1)] + c[i] + c[w(i + 1)] + c[w(i + 2)]) / 5; }
+    // Heights. A ramp eases into its gradient and out of it over the first and last third, so there is no edge at the foot or the top.
+    const y = new Float32Array(n); let cross = null;
+    const ease = t => { const e = 0.35, m = 1 / (1 - e); return t <= 0 ? 0 : t >= 1 ? 1 : t < e ? m * t * t / (2 * e) : t > 1 - e ? 1 - m * (1 - t) * (1 - t) / (2 * e) : m * (t - e / 2); };
+    // a figure-of-eight crosses itself once: the later branch goes over a bridge
+    if (def.cross) {
+      let best = 1e9, bi = 0, bj = 0;
+      for (let i = 0; i < n; i += 2) for (let j = i + Math.floor(n / 8); j < n - Math.floor(n / 8) + i && j < n; j += 2) { const d = (px[i] - px[j]) ** 2 + (pz[i] - pz[j]) ** 2; if (d < best) { best = d; bi = i; bj = j; } }
+      // a kart circuit's flyover is lower and its ramps much shorter than a Grand Prix bridge
+      const cd = typeof def.cross === 'object' ? def.cross : { h: 7.5, flat: 55, ramp: 150 }, reach = Math.ceil((cd.flat + cd.ramp) / ds) + 2;
+      cross = { lower: bi, upper: bj, h: cd.h };
+      for (let q = -reach; q <= reach; q++) { const d = Math.abs(q * ds), t = d < cd.flat ? 1 : d > cd.flat + cd.ramp ? 0 : 1 - (d - cd.flat) / cd.ramp; y[w(bj + q)] = cross.h * ease(t); }
+    }
+    if (def.rise) {
+      const mark = v => { const k = Math.floor(v), a = def._at; return (a[k] + (v - k) * (a[Math.min(k + 1, a.length - 1)] - a[k])) * len; };
+      const R = def.rise.map(([c, h]) => [mark(c), h]);
+      for (let i = 0; i < n; i++) { const s = i * ds; for (let q = 1; q < R.length; q++) if (s >= R[q - 1][0] && s < R[q][0]) y[i] = R[q - 1][1] + (R[q][1] - R[q - 1][1]) * ease((s - R[q - 1][0]) / (R[q][0] - R[q - 1][0])); }
+    }
+    // gradient of the road, and how sharply it bends: positive in a dip, negative over a crest
+    const slope = A(), bend = A(), hilly = y.some(v => v > 0);
+    if (hilly) {
+      for (let i = 0; i < n; i++) slope[i] = (y[w(i + 1)] - y[w(i - 1)]) / (2 * ds);
+      const near = Math.max(1, Math.round(2.5 / ds));
+      for (let i = 0; i < n; i++) bend[i] = (slope[w(i + near)] - slope[w(i - near)]) / (2 * near * ds);
+    }
+    const climbs = KART && hilly;
     // speed profile for one car: cornering limit, then acceleration (forward) and braking (backward) passes
     function profile(P) {
       const vp = A(), vc = A();
+      // on a hill a kart weighs less over the crest and more in the dip, and gravity helps or hinders
+      const hold = climbs ? (v, i) => grip(v, P) * clamp(1 + v * v * bend[i] / G, 0.4, 1.5) : v => grip(v, P), pull = climbs ? i => G * slope[i] : () => 0;
       const maxDrive = v => { let best = 0; for (const r of P.gears) { const rpm = v / P.R * r * 9.5493; if (rpm > P.red) continue;
         const we = Math.max(rpm, P.floor) / 9.5493, tk = SERIES.ers && v > ERS.start ? Math.min(ERS.tMax, (.8 * P.drive) * taper(v) / we) : 0;
         best = Math.max(best, (tq(Math.max(rpm, P.floor)) * P.iceS + tk) * r * P.eff / P.R); } return best; };
-      for (let i = 0; i < n; i++) { let lo = 5, hi = 110; for (let it = 0; it < 40; it++) { const v = (lo + hi) / 2; if (v * v * kl[i] < grip(v, P)) lo = v; else hi = v; } vp[i] = vc[i] = lo; }
-      const comb = (v, i) => { const aT = grip(v, P), aL = v * v * kl[i]; return Math.sqrt(Math.max(0, aT * aT - aL * aL)); };
+      for (let i = 0; i < n; i++) { let lo = 5, hi = 110; for (let it = 0; it < 40; it++) { const v = (lo + hi) / 2; if (v * v * kl[i] < hold(v, i)) lo = v; else hi = v; } vp[i] = vc[i] = lo; }
+      const comb = (v, i) => { const aT = hold(v, i), aL = v * v * kl[i]; return Math.sqrt(Math.max(0, aT * aT - aL * aL)); };
       const vb = vp.slice();
       for (let pass = 0; pass < 2; pass++) for (let q = n - 1; q >= 0; q--) {
         const i = w(q + 1), v = vb[i];
-        vb[q] = Math.min(vb[q], Math.sqrt(v * v + 2 * (comb(v, i) * 0.92 + P.kd * v * v / P.m) * sl[q]));
+        vb[q] = Math.min(vb[q], Math.sqrt(v * v + 2 * (comb(v, i) * 0.92 + P.kd * v * v / P.m + pull(i)) * sl[q]));
       }
       for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {
         const j = w(i + 1), v = vp[i];
-        const ae = Math.min(comb(v, i) * 0.55, maxDrive(v) / P.m) - P.kd * v * v / P.m - 0.012 * G;
+        const ae = Math.min(comb(v, i) * 0.55, maxDrive(v) / P.m) - P.kd * v * v / P.m - 0.012 * G - pull(i);
         vp[j] = Math.min(vp[j], Math.sqrt(v * v + 2 * Math.max(0, ae) * sl[i]));
       }
       for (let pass = 0; pass < 2; pass++) for (let q = n - 1; q >= 0; q--) {
         const i = w(q + 1), v = vp[i];
-        vp[q] = Math.min(vp[q], Math.sqrt(v * v + 2 * (comb(v, i) * 0.92 + P.kd * v * v / P.m) * sl[q]));
+        vp[q] = Math.min(vp[q], Math.sqrt(v * v + 2 * (comb(v, i) * 0.92 + P.kd * v * v / P.m + pull(i)) * sl[q]));
       }
       let est = 0; for (let i = 0; i < n; i++) est += sl[i] / vp[i];
       return { vp, vb, vc, est };
@@ -781,10 +844,10 @@ function createSimulation(snapshot, seriesId) {
     }
     if (drs.length) break; }
     // karts never reach those speeds: take the fastest stretches of this circuit instead
-    if (!drs.length) { const top = Math.max(...vp); for (const f of [0.9, 0.82, 0.74]) { drs = []; st = -1;
+    if (!drs.length) { const top = Math.max(...vp); for (const [f, min] of [[0.9, 60], [0.82, 60], [0.74, 60], [0.74, 30], [0.6, 15]]) { drs = []; st = -1;
       for (let q = 0; q < n * 2; q++) { const fast = vp[q % n] > top * f;
         if (fast && st < 0) st = q;
-        if (!fast && st >= 0) { if ((q - st) * ds > 60 && !drs.some(z => z.b === ((q - 4) % n) * ds)) { const a = ((st + 4) % n) * ds, b = ((q - 4) % n) * ds; drs.push({ a, b, det: (a - 40 + len) % len }); } st = -1; }
+        if (!fast && st >= 0) { if ((q - st) * ds > min && !drs.some(z => z.b === ((q - 4) % n) * ds)) { const a = ((st + 4) % n) * ds, b = ((q - 4) % n) * ds; drs.push({ a, b, det: (a - 40 + len) % len }); } st = -1; }
         if (q >= n && st < 0) break; }
       if (drs.length) break; } }
     // F2 and F3 paint their DRS detection lines on the road. One on the starting grid looks like a start line with the front
@@ -799,17 +862,7 @@ function createSimulation(snapshot, seriesId) {
     for (let q = 0; q < 160; q++) { const j = w(oi - q); if (vp[j] < vp[lo]) lo = j; }
     let bp = lo; for (let q = 0; q < 200 && vp[w(bp - 1)] > vp[bp] + 0.02; q++) bp = w(bp - 1);
     const otI = w(bp - 14), ot = { i: otI, s: otI * ds, zone: drs.indexOf(main) };
-    // a figure-of-eight crosses itself once: the later branch goes over a bridge
-    const y = new Float32Array(n); let cross = null;
-    if (def.cross) {
-      let best = 1e9, bi = 0, bj = 0;
-      for (let i = 0; i < n; i += 2) for (let j = i + Math.floor(n / 8); j < n - Math.floor(n / 8) + i && j < n; j += 2) { const d = (px[i] - px[j]) ** 2 + (pz[i] - pz[j]) ** 2; if (d < best) { best = d; bi = i; bj = j; } }
-      // a kart circuit's flyover is lower and its ramps much shorter than a Grand Prix bridge
-      const cd = typeof def.cross === 'object' ? def.cross : { h: 7.5, flat: 55, ramp: 150 }, reach = Math.ceil((cd.flat + cd.ramp) / ds) + 2;
-      cross = { lower: bi, upper: bj, h: cd.h };
-      for (let q = -reach; q <= reach; q++) { const d = Math.abs(q * ds), t = d < cd.flat ? 1 : d > cd.flat + cd.ramp ? 0 : 1 - (d - cd.flat) / cd.ramp; y[w(bj + q)] = cross.h * t * t * (3 - 2 * t); }
-    }
-    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, kl, sl, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
+    return { def, id: def.id, name: def.name, W, wall, runoff: def.runoff, y, slope, bend, climbs, cross, len, n, ds, px, pz, fx, fz, lx, lz, k, kerb, grav, off, Lx, Lz, kl, sl, vp, est, inside: Math.sign(turn), w, nextApex, side, apexes, drs, sm: drs, vb, acc, ot, profile };
   }
   const taper = (v, ot) => v < (ot ? ERS.vOt : ERS.v0) ? 1 : clamp((ERS.v1 - v) / (ERS.v1 - (ot ? ERS.vOt : ERS.v0)), 0, 1);
   // ---------- Cars ----------
@@ -855,6 +908,19 @@ function createSimulation(snapshot, seriesId) {
     const i = Math.floor(((s % T.len) + T.len) % T.len / T.ds) % T.n, fr = s - i * T.ds;
     c.x = T.px[i] + T.fx[i] * fr + T.lx[i] * lat; c.z = T.pz[i] + T.fz[i] * fr + T.lz[i] * lat;
     c.h = Math.atan2(T.fx[i], T.fz[i]); c.idx = i; locate(c); c.prevS = c.s;
+  }
+  // Height and gradient of the road under a car, continuous along the lap: T.y only has a value every couple of metres, and
+  // reading the nearest one makes whatever follows the car climb a ramp in steps.
+  const level = { y: 0, slope: 0 };
+  function ground(c, out = level) {
+    let i = c.idx, d = (c.x - T.px[i]) * T.fx[i] + (c.z - T.pz[i]) * T.fz[i];
+    if (d < 0) { i = i ? i - 1 : T.n - 1; d += T.ds; }
+    const j = i + 1 === T.n ? 0 : i + 1, t = clamp(d / T.ds, 0, 1), a = T.y[i], b = T.y[j], m = T.slope[i] * T.ds, q = T.slope[j] * T.ds;
+    if (!a && !b && !m && !q) { out.y = out.slope = 0; return out; }
+    const t2 = t * t, t3 = t2 * t;
+    out.y = (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * m + (3 * t2 - 2 * t3) * b + (t3 - t2) * q;
+    out.slope = ((6 * t2 - 6 * t) * (a - b) + (3 * t2 - 4 * t + 1) * m + (3 * t2 - 2 * t) * q) / T.ds;
+    return out;
   }
   function sync(c) { const sh = Math.sin(c.h), ch = Math.cos(c.h); c.u = c.vx * sh + c.vz * ch; c.v = c.vx * ch - c.vz * sh; }
 
@@ -952,7 +1018,9 @@ function createSimulation(snapshot, seriesId) {
     const drag = P.kd * (1 - 0.2 * D.rw) * c.draft * (1 - AE.drag * c.smA);
     // wheel loads: static, longitudinal and lateral transfer, downforce
     const dL = P.m * c.ax * P.h / P.L, dLf = P.m * c.ay * P.h * P.rsdF / P.tf, dLr = P.m * c.ay * P.h * (1 - P.rsdF) / P.tr;
-    const sF = P.m * G * P.b / P.L / 2, sR = P.m * G * P.a / P.L / 2, Fz = c.Fz;
+    // Hills, in karting: the kart goes light over a crest and heavy in a dip, and gravity pulls it back down the slope (below)
+    const hill = T.climbs && !c.test ? ground(c).slope : 0, press = T.climbs && !c.test ? clamp(1 + q * T.bend[c.idx] / G, 0.3, 1.6) : 1;
+    const sF = P.m * G * P.b / P.L / 2 * press, sR = P.m * G * P.a / P.L / 2 * press, Fz = c.Fz;
     Fz[0] = Math.max(0, sF - dL / 2 + dfF / 2 - dLf); Fz[1] = Math.max(0, sF - dL / 2 + dfF / 2 + dLf);
     Fz[2] = Math.max(0, sR + dL / 2 + dfR / 2 - dLr); Fz[3] = Math.max(0, sR + dL / 2 + dfR / 2 + dLr);
     // steering: AI commands an angle; the steering help targets peak front slip and counter-steers for you
@@ -1049,7 +1117,10 @@ function createSimulation(snapshot, seriesId) {
       if (gate > 0.5 && Math.abs(ex) > 0.3) c.tcAct = true;
     }
     const axn = Fx / P.m, ayn = Fy / P.m;
-    c.u += (axn + c.v * c.r) * dt; c.v += (ayn - c.u * c.r) * dt; c.r += Mz / P.Iz * dt;
+    // Lift on the way up and the kart slows, stop there without the brake and it rolls back down
+    let gu = 0, gv = 0;
+    if (hill) { const sn = Math.sin(c.h), cs = Math.cos(c.h), j = c.idx; gu = -G * hill * (sn * T.fx[j] + cs * T.fz[j]); gv = -G * hill * (cs * T.fx[j] - sn * T.fz[j]); }
+    c.u += (axn + gu + c.v * c.r) * dt; c.v += (ayn + gv - c.u * c.r) * dt; c.r += Mz / P.Iz * dt;
     c.ax += (axn - c.ax) * Math.min(1, dt * 14); c.ay += (ayn - c.ay) * Math.min(1, dt * 14);
     if (Math.abs(c.u) < 0.3 && brk > 0.3 && thr < 0.1) { c.u *= 0.9; c.v *= 0.9; c.r *= 0.9; }
     c.h += c.r * dt;
@@ -1260,7 +1331,7 @@ function createSimulation(snapshot, seriesId) {
     }
     A.pt -= dt; if (A.pt <= 0 && !c.roll) { A.pt = 0.1; plan(c, cars, t); }
     if (c.roll) A.tOff = c.roll.lat - off[i];
-    const look = Math.max(3, Math.round((c.u * (SHARP ? SHARP.look : 0.45) + 4 * VL) / ds));
+    const look = Math.max(3, Math.round((c.u * (SHARP ? SHARP.look : T.def.look || 0.45) + 4 * VL) / ds));
     let vt = 1e9; for (let q = 0; q <= look; q++) { const v = vp[(i + q) % n]; if (v < vt) vt = v; }
     const braking = vt < c.u - VS, inCorner = vp[i] < 70 * VS || braking;
     const hurtF = 1 - 0.07 * (D.fwL + D.fwR) - 0.1 * D.rw - 0.05 * D.floor - 0.04 * (D.susp[0] + D.susp[1] + D.susp[2] + D.susp[3]);
@@ -1620,7 +1691,7 @@ function createSimulation(snapshot, seriesId) {
   function scPlace(sc) {
     const L = T.len; sc.s = ((sc.tot % L) + L) % L;
     const i = Math.floor(sc.s / T.ds) % T.n, fr = sc.s - i * T.ds; sc.idx = i; sc.lat = T.off[i] * 0.6;
-    sc.x = T.px[i] + T.fx[i] * fr + T.lx[i] * sc.lat; sc.z = T.pz[i] + T.fz[i] * fr + T.lz[i] * sc.lat; sc.h = Math.atan2(T.fx[i], T.fz[i]); sc.y = T.y[i];
+    sc.x = T.px[i] + T.fx[i] * fr + T.lx[i] * sc.lat; sc.z = T.pz[i] + T.fz[i] * fr + T.lz[i] * sc.lat; sc.h = Math.atan2(T.fx[i], T.fz[i]); sc.y = ground({ idx: i, x: sc.x, z: sc.z }).y;
   }
   function scTick(R, dt, lead) {
     const F = R.fl, sc = F.sc; sc.t += dt;
@@ -1674,11 +1745,11 @@ function createSimulation(snapshot, seriesId) {
     run.forEach((c, k) => {
       if (c.pit?.phase) { c.pit.phase = ''; c.pit.call = false; }
       const lap = c.lap;
-      if (R.rolling) { const col = (k % 2 ? -1 : 1) * (T.inside || 1); place(c, T.len - 130 - Math.floor(k / 2) * SERIES.grid, col * 1.35); c.roll = { k, lat: col * 1.35, v: SERIES.pace }; }
+      if (R.rolling) { const col = (k % 2 ? -1 : 1) * (T.inside || 1); place(c, T.len - formUp() - Math.floor(k / 2) * SERIES.grid, col * 1.35); c.roll = { k, lat: col * 1.35, v: rollPace() }; }
       else place(c, T.len - 14 - k * SERIES.grid, (k % 2 ? -1 : 1) * 3.2);
       c.lap = c.maxLap = lap;   // crossing the line makes it the next lap: the lap under way when the red flag came out counts as done
       c.u = c.v = c.r = c.vx = c.vz = 0; c.w = [0, 0, 0, 0]; c.gear = 1; c.steer = 0; c.clutch = 0; c.shiftT = 0;
-      if (R.rolling) { c.u = SERIES.pace; c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
+      if (R.rolling) { c.u = rollPace(); c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
       c.in.thr = c.in.brk = 0; c.hold = !R.rolling; c.holdT = 0; c.ers.start = true; c.ers.otOn = false;
       if (!R.rolling) delete c.roll;
       c.dmg = newDmg();   // repairs are allowed under a red flag (a displaced kart fairing still counts at the finish)
@@ -2095,10 +2166,11 @@ function createSimulation(snapshot, seriesId) {
     function event(C,track,laps) {
       return {weather:'dynamic',weatherSeed:[C.market.dev?.seed??C.market.seed,SID,C.season,C.round,track].join('/'),track,laps};
     }
+    const roofed=id=>!!OWN.find(t=>t.id===id)?.indoor;   // nothing gets wet indoors
     function pattern(o,id) {
       const key=(o.weatherSeed??o.seed??1)+'/'+id;
       const pick=s=>sh(key+'/'+s);
-      let mode=modes.includes(o.weather)?o.weather:'dry';
+      let mode=modes.includes(o.weather)&&!roofed(id)?o.weather:'dry';
       if(mode==='dynamic'){
         const r=pick('wet'),t=pick('type');
         mode=r>(climates[id]??.4)?'dry':t<.24?'showers':t<.49?'front':t<.69?'drying':t<.81?'light':t<.93?'rain':'heavy';
@@ -2141,7 +2213,7 @@ function createSimulation(snapshot, seriesId) {
       for(let j=0;j<N;j++)axis[j]=(axis[j]-low)/Math.max(1,high-low)*2-1;
       const lapTime=match?T.est*1.13:(def.len||4000)/(KART?20:53);
       const arr=()=>new Float32Array(N);
-      Object.assign(w,{axis,laps,lapTime,duration:lapTime*laps,qualifying,fixedDry:o.weather==='dry',
+      Object.assign(w,{axis,laps,lapTime,duration:lapTime*laps,qualifying,fixedDry:o.weather==='dry'||roofed(id),
         progress:qualifying?-.18:0,clock:0,elapsed:0,serial:0,rain:arr(),water:arr(),line:arr(),
         pools:arr(),passes:arr(),sectors:[0,0,0],restricted:false});
       const drainage=sh(id)*6;
@@ -2320,7 +2392,7 @@ function createSimulation(snapshot, seriesId) {
       if (s && Number.isInteger(s.lap) && s.lap > (stops.length ? stops[0].lap : 0) &&
           s.lap < laps && tyreChoices.includes(s.compound)) stops.push({lap:s.lap,compound:s.compound});
     }
-    return {start:tyreChoices.includes(value.start) ? value.start : 'M', stops,
+    return {start:tyreChoices.includes(value.start) ? value.start : KART ? 'S' : 'M', stops,
       wing:['auto','change','keep'].includes(value.wing) ? value.wing : 'auto', assist:value.assist !== false};
   }
   // Signed metres from start/finish, with all service bays BEFORE the timing line.
@@ -2651,8 +2723,8 @@ function createSimulation(snapshot, seriesId) {
     const osq = o.mode === 'osq', attract = o.mode === 'attract', race = o.mode === 'race' || attract || osq;
     const R = { mode: o.mode, laps: osq ? 1 : o.mode === 'race' ? o.laps : Infinity, cars: [], t: 0, state: osq || o.mode === 'race' ? 'lights' : 'run',
       lightT: 0, lights: 0, goAt: 5.5 + Math.random() * 1.3, events: [], clock: 0, incs: [], clashes: [], wall: null, rules: rulesFor(o), fl: { zones: [], outs: [], sc: null, red: null, onT: 0, nSC: 0, restarts: 0 }, goT: 0, restart: false, fastest: null, player: null, playerDone: false, damage: o.damage === undefined ? 1 : o.damage };
-    const rainy=(o.weather&&o.weather!=='dry')||weather.wet(o.strategy?.start)||
-      (Array.isArray(o.strategy?.stops)&&o.strategy.stops.some(s=>weather.wet(s?.compound)));
+    const rainy=!T.def.indoor&&((o.weather&&o.weather!=='dry')||weather.wet(o.strategy?.start)||
+      (Array.isArray(o.strategy?.stops)&&o.strategy.stops.some(s=>weather.wet(s?.compound))));
     R.weather=rainy&&!attract?weather.init({...o,track:T.id},osq):null;
     R.pitSeed=o.seed || 1; R.pitSerial=0;
     R.series = SERIES.id; R.format = JR && o.mode === 'race' ? (o.format === 'sprint' ? 'sprint' : 'feature') : null;
@@ -2697,8 +2769,8 @@ function createSimulation(snapshot, seriesId) {
       } else if (R.rolling) {
         // two columns at formation speed, the pole-sitter on the inside of the first corner
         const col = (k % 2 ? -1 : 1) * (T.inside || 1);
-        place(c, T.len - 130 - Math.floor(k / 2) * SERIES.grid, col * 1.35);
-        c.roll = { k, lat: col * 1.35, v: SERIES.pace };
+        place(c, T.len - formUp() - Math.floor(k / 2) * SERIES.grid, col * 1.35);
+        c.roll = { k, lat: col * 1.35, v: rollPace() };
       } else place(c, T.len - 14 - k * SERIES.grid, (k % 2 ? -1 : 1) * 3.2);
       c.ers.start = R.state !== 'run';
       if (isP) { c.player = true; c.auto = o.auto; c.assist = o.assist; c.trace = new Float32Array(Math.ceil(T.len / 10) + 2); R.player = c; }
@@ -2711,7 +2783,7 @@ function createSimulation(snapshot, seriesId) {
         c.ai.off = c.ai.tOff = c.lat - T.off[c.idx];
       }
       c.hold = R.state !== 'run' && !R.rolling;
-      if (R.rolling) { c.u = SERIES.pace; c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
+      if (R.rolling) { c.u = rollPace(); c.vx = c.u * Math.sin(c.h); c.vz = c.u * Math.cos(c.h); c.w.fill(c.u / c.P.R); c.clutch = 1; c.rpm = c.u / c.P.R * c.P.gears[0] * 9.5493; }
       else if (!c.hold) { c.u = 0; }
       if (!attract && (race || o.strategy || R.weather)) {
         const plan = osq ? {start:'S', stops:[]} : isP ? cleanPlan(o.strategy, o.laps || 3) : aiStrategy(c,R.laps,seed,R.format);
@@ -2727,6 +2799,7 @@ function createSimulation(snapshot, seriesId) {
     if (o.mode === 'race' && o.politics && !KART) openWall(R, o.politics, seed);
     return R;
   }
+  const rollPace = () => T.def.pace || SERIES.pace, formUp = () => T.def.form || 130;
   function rollingStart(R, dt) {
     R.lightT += dt; R.lights = 5;
     const order = [];
@@ -2737,8 +2810,8 @@ function createSimulation(snapshot, seriesId) {
       const k = c.roll.k;
       // keep station: the car two places ahead is in the same column; the front row runs at the pace
       const ref = k >= 2 ? order[k - 2] : k === 1 ? lead : null;
-      let v = SERIES.pace;
-      if (ref) { const want = k === 1 ? 0 : SERIES.grid, gap = wrapD(ref.s - c.s); v = clamp(ref.u + (gap - want) * 0.7, SERIES.pace - 5, SERIES.pace + 4); }
+      const pace = rollPace(); let v = pace;
+      if (ref) { const want = k === 1 ? 0 : SERIES.grid, gap = wrapD(ref.s - c.s); v = clamp(ref.u + (gap - want) * 0.7, pace - 5, pace + 4); }
       c.roll.v = v;
     }
     const toLine = T.len - lead.s;
@@ -2899,6 +2972,7 @@ function createSimulation(snapshot, seriesId) {
   };
   const rules=steps[SID], up=path[path.indexOf(SID)+1];
   const calendar=JR ? rules.rounds.flatMap(t=>[t,t]) : rules.rounds;
+  const roundsIn=C=>C.closed?C.round:calendar.length;   // rounds in this season: a kart season finished before Worrington joined had three
   const orderFor=s=>LADDER[s].slice().sort((a,b)=>a.last-b.last).map(t=>t.id);
   const rosterSize=s=>s==='kart'||s==='f3'?3:2;
   function rookieFor(s) {
@@ -3048,7 +3122,7 @@ function createSimulation(snapshot, seriesId) {
       });
     },
     trackOf: C => career.calendar()[C.round],
-    done: C => C.round >= career.calendar().length,
+    done: C => !!C.closed || C.round >= career.calendar().length,
     record(C, R) {
       if (career.done(C)) return null;
       if (C.market?.reserve) return null;
@@ -3059,6 +3133,7 @@ function createSimulation(snapshot, seriesId) {
         orders:wallReport(R)||[],clashes:contacts(R),...(R.heed?{heed:R.heed.slice()}:{}) };
       if(SID!=='f1') scoreJunior(C,entry,R);
       C.results.push(entry); C.round++;
+      if(KART)C.rounds=calendar.length;
       career.rate(C, entry);
       if(SID!=='f1') {
         archive.capture(C,C.series,entry,C.round-1);
@@ -3125,7 +3200,7 @@ function createSimulation(snapshot, seriesId) {
       C.history.push({ series:SID,team:C.team,season: C.season, champion: st[0] ? st[0].name : '', pos: me + 1, points: me >= 0 ? st[me].points : 0, wins: me >= 0 ? st[me].wins : 0,
         overall: C.driver ? C.driver.overall : 0 });
       if (C.market) career.market.close(C);
-      C.season++; C.round = 0; C.results = [];
+      C.season++; C.round = 0; C.results = []; delete C.closed;
       if (C.driver) { C.driver.age = (C.driver.age || 19) + 1; C.base = career.snap(C); }
       return archive.start(career.politics.start(career.market.press.start(C)));
     },
@@ -3135,6 +3210,8 @@ function createSimulation(snapshot, seriesId) {
       const C = Object.assign({ series:'f1',history: [], form: [] }, data);
       if(C.series!==SID || !Array.isArray(C.history) || !Number.isInteger(C.round) || C.round<0 || C.round>calendar.length)return null;
       if(SID!=='f1' && (!C.driver || !C.market || !C.driver.links || C.results.length!==C.round))return null;
+      // Karting had three rounds before the indoor circuit joined. A season already finished then stays finished.
+      if(KART && C.round===3 && !C.rounds)C.closed=true;
       // a career from before custom drivers: the seat's driver becomes yours, ratings start moving from here
       if (!C.driver || typeof C.driver !== 'object') { const p = profiles[TEAMS.findIndex(t => t.id === C.team) * SEATS + clamp(C.seat | 0, 0, SEATS - 1)]; C.driver = { ...p, links: { ...p.links } }; }
       if (!C.base) C.base = career.snap(C);
@@ -3268,7 +3345,7 @@ function createSimulation(snapshot, seriesId) {
     const scores=C.results.filter(e=>e.rows.some(r=>r.player)).map(e=>e.review||marks(e));
     const sum=k=>scores.reduce((a,b)=>a+b[k],0);
     const grade=Math.round(sum('grade')/Math.max(1,scores.length)),finishes=sum('finish');
-    const target=teamTarget(SID,C.team), minimum=Math.ceil(calendar.length*2/3);
+    const target=teamTarget(SID,C.team), minimum=Math.ceil(roundsIn(C)*2/3);
     const supported=C.driver.academyId!=='independent', dropped=supported && C.confidence<35;
     const scored=rank>0 && standings[rank-1].points>0;
     const onCourse=scored && rank<=rules.cut && grade>=65 && finishes*3>=C.round*2;
@@ -3348,7 +3425,7 @@ function createSimulation(snapshot, seriesId) {
       if(offer.reserve){p.deal=null;p.tests=0;p.freeSince=p.debut;}
     }
     C.stints=s===SID?(C.stints||0)+1:0;
-    C.season++;C.round=0;C.results=[];C.base=career.snap(C);
+    C.season++;C.round=0;C.results=[];delete C.closed;C.base=career.snap(C);
     return archive.start(career.politics.start(career.market.press.start(C)));
   }
 
@@ -4885,7 +4962,7 @@ function createSimulation(snapshot, seriesId) {
     const world=C=>({...C,activeOrder:raceOrder(C),results:C.market.results,round:C.market.results.length});
     function background(C) {
       const season=world(C);
-      const target=Math.floor(C.round*roundsF1.length/calendar.length);
+      const target=Math.floor(C.round*roundsF1.length/roundsIn(C));
       while(season.round<target)simulate(season);
     }
     function graduateSeats(C,record) {
@@ -5615,7 +5692,7 @@ function createSimulation(snapshot, seriesId) {
       };
       // Can another new part still arrive this season? One on the bench, or money and time for one more.
       const partsDue=(C,team)=>{const t=C.market.dev?.teams[team];return !!t&&(t.queue.length>0||C.round<t.stop&&t.funds-t.spent>=3.1);};
-      const roundsOf=s=>s==='f1'?roundsF1.length:calendar.length;
+      const roundsOf=(s,C)=>s==='f1'?roundsF1.length:roundsIn(C);
       const seniority=r=>({'Lead driver':10,'Development leader':5,'Race winner':3,'Support driver':-8,'Young challenger':-3,'Academy prospect':-2})[r]||0;
       function favour(C,s,opening) {
         const pts=new Map(opening?[]:career.standings(C).map(d=>[d.name,d.points]));
@@ -5840,7 +5917,7 @@ function createSimulation(snapshot, seriesId) {
         const who=d=>({other:d.id,name:d.name});
         const dig=now.barbs[p.id]||P(C).barbs[p.id],barb=dig&&find(C,dig);
         if(barb)add('barb',62,['praise','jab','dodge'],who(barb));
-        const S=p.series||'f1',left=roundsOf(S)-C.round,at2=position(C,p),L=at2.lean,mates=matesOf(C,p);
+        const S=p.series||'f1',left=roundsOf(S,C)-C.round,at2=position(C,p),L=at2.lean,mates=matesOf(C,p);
         for(const x of now.orders) {
           const hold=x.o.k==='hold'?{hold:true}:{};
           if(x.a===p&&x.o.end==='done'&&!['refused','far','lost'].includes(x.o.back))add('order',56,['team','demand','dodge'],{...who(x.b),...hold});
@@ -5871,7 +5948,7 @@ function createSimulation(snapshot, seriesId) {
         const near=foe&&Math.abs((foe.r.pos||40)-(r.pos||60))<=2;
         // meeting on track is one reason to ask, bad blood from somewhere else is another
         if(foe&&(near||foe.h>70))add('rival',34+foe.h*.12,['praise','jab','dodge'],{...who(foe.d),...(near&&reasons(C,p.id,foe.d.id).some(w=>w.year===y&&['duels','clash'].includes(w.k))?{road:true}:{})});
-        const st=career.standings(C),i=st.findIndex(d=>d.name===p.name),done=C.round/Math.max(1,roundsOf(S));
+        const st=career.standings(C),i=st.findIndex(d=>d.name===p.name),done=C.round/Math.max(1,roundsOf(S,C));
         const best=S==='f1'||S==='kart'?25*left:calendar.slice(C.round).reduce((n,k,i)=>n+((i+C.round)%2?28:11),0);
         if(done>=.4&&left>0&&i>=0&&i<4&&st[0].points&&st[0].points-st[i].points<=Math.min(best,25*(1.2-done)*2)) {
           const q=i?st[0]:st[1],d=q&&ds.find(d=>d.name===q.name);
@@ -6036,8 +6113,8 @@ function createSimulation(snapshot, seriesId) {
       // What you could raise with someone now. `why` explains a topic that is closed.
       function topics(C,who) {
         const me=C.driver,o=office(me.team),list=[],f1=C.series==='f1',used=P(C).talks.round===C.round&&P(C).talks.year===year(C)?P(C).talks.list:[];
-        const add=(k,x=null,why='')=>list.push({k,chance:x==null?null:chance(C,me,k,x),why:why||(used.includes(who+'/'+k)?'You have raised this already.':k!=='status'&&used.length>=TALKS?C.round>=career.calendar().length?'No time left before the winter.':'No time left before the next race.':'')});
-        const late=C.round>=career.calendar().length;
+        const add=(k,x=null,why='')=>list.push({k,chance:x==null?null:chance(C,me,k,x),why:why||(used.includes(who+'/'+k)?'You have raised this already.':k!=='status'&&used.length>=TALKS?career.done(C)?'No time left before the winter.':'No time left before the next race.':'')});
+        const late=career.done(C);
         if(who===o.id) {
           add('status');
           const L=Math.round(position(C,me).lean);
@@ -6058,7 +6135,7 @@ function createSimulation(snapshot, seriesId) {
         else {
           const q=find(C,who),h=q?heat(C,me.id,who):0; if(!q)return list;
           if(h>=26||view(C,who,me.id)<45)add('air',q);
-          if(q.team===me.team)add('pact',q,P(C).pact[pair(me.id,who)]===year(C)?'You have an agreement for this season.':C.round>=career.calendar().length?'The season is over.':view(C,who,me.id)<42?'You are not on good enough terms.':'');
+          if(q.team===me.team)add('pact',q,P(C).pact[pair(me.id,who)]===year(C)?'You have an agreement for this season.':career.done(C)?'The season is over.':view(C,who,me.id)<42?'You are not on good enough terms.':'');
           add('respect');add('needle',q);
         }
         return list;
@@ -6198,7 +6275,7 @@ function createSimulation(snapshot, seriesId) {
           if(tight)stir(C,a.id,b.id,(a.aggression+b.aggression)/160*(x.pos<=3?4.2:2.7),'duels');
         }
         // A championship within reach turns the cars around you into the enemy
-        const n=s==='f1'?roundsF1.length:calendar.length,left=n-C.round;
+        const n=s==='f1'?roundsF1.length:roundsIn(C),left=n-C.round;
         if(C.round>=n*.33&&left>=0) {
           const st=career.standings(C).slice(0,4).map(d=>({d,p:ds.find(p=>p.name===d.name)})).filter(o=>o.p&&o.d.points);
           for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++) {
@@ -6224,7 +6301,7 @@ function createSimulation(snapshot, seriesId) {
       }
       // Promises that come due on a date rather than an event
       function vows(C,s) {
-        const y=year(C),rank=new Map(development.table(C.market.dev).map((t,i)=>[t.id,i+1])),last=C.round>=(s==='f1'?roundsF1.length:calendar.length);
+        const y=year(C),rank=new Map(development.table(C.market.dev).map((t,i)=>[t.id,i+1])),last=C.round>=(s==='f1'?roundsF1.length:roundsIn(C));
         const turned=(q,p)=>q.kind==='lead'&&lean(C,p.id)<-24||q.kind==='equal'&&lean(C,p.id)<-42;
         for(const q of P(C).promises.slice()) {
           if(q.state!=='open'||q.start>y||q.s!==s)continue;
@@ -6268,7 +6345,7 @@ function createSimulation(snapshot, seriesId) {
       }
       // Between races the rest of the paddock gets on with it: apologies, demands, digs in the press, calls to agents.
       function mingle(C,ds,s) {
-        const p=P(C),y=year(C),left=(s==='f1'?roundsF1.length:calendar.length)-C.round;
+        const p=P(C),y=year(C),left=(s==='f1'?roundsF1.length:roundsIn(C))-C.round;
         for(const t of LADDER[s]) {
           // A principal steps in once two drivers stop talking
           const cars=ds.filter(d=>d.team===t.id),o=office(t.id);
@@ -6388,7 +6465,7 @@ function createSimulation(snapshot, seriesId) {
       // What a race needs to know about the people in it. Plain data: a live race never reads or writes the save.
       function brief(C,s=C.series) {
         const p=P(C); if(!p||s==='kart')return null;
-        const ds=field(C,s),st=career.standings(C),rank=new Map(st.map((d,i)=>[d.name,i])),n=s==='f1'?roundsF1.length:calendar.length;
+        const ds=field(C,s),st=career.standings(C),rank=new Map(st.map((d,i)=>[d.name,i])),n=s==='f1'?roundsF1.length:roundsIn(C);
         const left=n-C.round,top=st[0]?.points||0,open=!st[1]||top-st[1].points<=25*left;
         const stake=d=>{
           const i=rank.get(d.name),x=st[i];
@@ -6557,7 +6634,7 @@ function createSimulation(snapshot, seriesId) {
         const others=field(C,C.series).filter(d=>d.team!==me.team).map(human);
         const rivals=others.filter(q=>q.heat>=26).sort((a,b)=>b.heat-a.heat).slice(0,5);
         const allies=others.filter(q=>!rivals.includes(q)&&q.view>=59).sort((a,b)=>b.view-a.view).slice(0,3);
-        return {left:talksLeft(C),over:C.round>=career.calendar().length,lean:lean(C,me.id),place:position(C,me),rep:{...rep(C,me.id),k:repute(C,me.id)},
+        return {left:talksLeft(C),over:career.done(C),lean:lean(C,me.id),place:position(C,me),rep:{...rep(C,me.id),k:repute(C,me.id)},
           boss:link(o.id,{name:o.name,team:o.team,authority:o.authority,fair:o.fair,word:wordOf(C,o.team)}),
           crew:link(crewOf(me),{name:eng.name,team:me.team}),mates:matesOf(C,me).map(human),rivals,allies,
           rest:others.filter(q=>!rivals.includes(q)&&!allies.includes(q))};
@@ -6600,7 +6677,7 @@ function createSimulation(snapshot, seriesId) {
   return { SERIES, get T() { return T; }, get W() { return W; }, get WALL() { return WALL; }, P, H, WX, WY, TEAMS, PUS, ERS, ERS_MODES, DRIVERS, SEATS, LADDER, ABOVE, TRACKS: TRACK_INFO, setTrack, trace: id => trace(TRACKS.find(t => t.id === id)),
     profiles, driverMarket, developDriver, overall, weights, ageAt,
     qualify, qualifyingSnapshot, qualifyingOrder, qualifyingRow, ghostHz,
-    career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitWindow, changePlan, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), orderReply, orderOdds, wallReport, contacts, crewFor, tq, offAll, turnOf, carStats, carP, profFor };
+    ground, career, weather, COMPOUNDS, strategy, cleanPlan, pitDistance, pitWindow, changePlan, pitCommand, createRace, update, standings, reset, retire, total, deploySC: R => deploySC(R, leaderOf(R)), orderReply, orderOdds, wallReport, contacts, crewFor, tq, offAll, turnOf, carStats, carP, profFor };
 }
 // The series (F1, F2 or F3) is picked at page load: the hash `series=` wins, then the saved settings.
 const SLIPSTREAM_SERIES = (() => {

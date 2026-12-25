@@ -17,10 +17,10 @@ function run(team, opt={}) {
     if (!braking && c.u > vref+0.5) braking=true;
     if (braking && c.u < vref-1.5) braking=false;
     // steering: pure pursuit to a point on the racing line ahead
-    const Ld=8+c.u*0.35, j=(i+Math.max(2,Math.round(Ld/T.ds)))%n;
+    const Ld=(opt.near??8)+c.u*(opt.far??0.35), j=(i+Math.max(2,Math.round(Ld/T.ds)))%n;
     const dx=T.px[j]+T.lx[j]*T.off[j]-c.x, dz=T.pz[j]+T.lz[j]*T.off[j]-c.z, sh=Math.sin(c.h), ch=Math.cos(c.h);
     const fw=dx*sh+dz*ch, lf=dx*ch-dz*sh, al=Math.atan2(lf,Math.max(fw,0.5));
-    const dem=al/0.12;   // how much turn the driver feels is needed
+    const dem=al/(opt.gain??0.12);   // how much turn the driver feels is needed
     if (keyS===0) { if (Math.abs(dem)>0.35) keyS=Math.sign(dem); } else if (Math.sign(dem)!==keyS || Math.abs(dem)<0.12) keyS=0;
     keyB=braking?1:0;
     keyT=!braking && c.u < vref-0.5 && (Math.abs(dem)<(opt.thrGate||0.9) || c.u<12) ? 1 : 0;

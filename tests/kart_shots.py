@@ -1,5 +1,5 @@
 # Karting screenshots: chase, close-ups of a kart from four sides, the pack, an aerial view and the TV camera.
-# python tests/kart_shots.py lonnato,ghenk,brandum   (needs test.html; GFX=low|medium|high)
+# python tests/kart_shots.py lonnato,ghenk,brandum,worrington   (needs test.html; GFX=low|medium|high)
 import os, pathlib, asyncio, sys
 from playwright.async_api import async_playwright
 os.makedirs('shots', exist_ok=True)

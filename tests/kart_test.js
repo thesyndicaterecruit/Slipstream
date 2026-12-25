@@ -2,7 +2,7 @@
 // 16,000 rpm, 145 kg with driver, rear brakes only, no ERS, no DRS, no pit lane, one set of slicks, rolling
 // start, 5 s penalty for a displaced front fairing), the 10 three-kart teams and 30 drivers, the ratings
 // ladder (karting below F3), relationships (kart drivers rate every team up to F1; no one rates karting
-// teams from above), the three kart circuits, and full 30-kart AI races. Run from the project root.
+// teams from above), the four kart circuits, and full 30-kart AI races. Run from the project root.
 const THREE = require('three'), fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync('sim.js', 'utf8');
 const build = s => new Function('THREE', src + '; return createSimulation(null, "' + s + '");')(THREE);
@@ -17,8 +17,8 @@ for (const O of [F1, F2, F3]) assert.ok(K.TEAMS.every(t => !O.TEAMS.some(u => u.
 assert.ok(K.TEAMS.every(t => t.mass === 145 && t.bias === 0), '145 kg, rear brakes only');
 assert.deepStrictEqual(K.P.gears.length, 1, 'direct drive'); assert.strictEqual(K.P.lim, 16000); assert.strictEqual(K.P.kEff, 0);
 assert.ok(!K.SERIES.ers && !K.SERIES.drs && K.SERIES.noPits && K.SERIES.rolling && K.SERIES.fairing === 5 && !K.SERIES.mandatory);
-// circuits: three of their own, none of the formula circuits
-assert.deepStrictEqual(K.TRACKS.map(t => t.id), ['lonnato', 'ghenk', 'brandum']);
+// circuits: four of their own, none of the formula circuits
+assert.deepStrictEqual(K.TRACKS.map(t => t.id), ['lonnato', 'ghenk', 'brandum', 'worrington']);
 assert.ok(!F1.TRACKS.some(t => t.kart), 'kart circuits are not in the formula calendars');
 for (const t of K.TRACKS) { assert.ok(t.inspired && t.width <= 5 && t.len < 1500, t.id); }
 
@@ -44,7 +44,7 @@ function race(id, laps = 3) {
   K.setTrack(id);
   const R = K.createRace({ mode: 'race', team: K.TEAMS[4].id, opp: 29, laps, diff: 0.95, auto: true, assist: assists, damage: 1, seed: 7 });
   assert.strictEqual(R.state, 'rolling', 'rolling start');
-  assert.ok(R.cars.every(c => c.u > 10), 'karts start moving');
+  assert.ok(R.cars.every(c => c.u > (K.T.def.pace || 14) * .9), 'karts start moving');
   const pc = R.player, donor = K.createRace({ mode: 'race', opp: 1, laps: 1, diff: 0.95, seed: 1 }).cars.find(c => c.ai);
   pc.ai = { ...donor.ai }; pc.ai.off = pc.ai.tOff = pc.lat - K.T.off[pc.idx]; pc.player = false;
   const s = { go: -1, walls: 0, fair: 0, pits: 0, maxRpm: 0, maxGear: 0, sm: 0, ers: 0 };
@@ -66,7 +66,7 @@ function race(id, laps = 3) {
   assert.ok(s.walls <= 6, 'few wall hits: ' + s.walls);
   return R;
 }
-for (const id of (process.argv[2] || 'lonnato,ghenk,brandum').split(',')) race(id);
+for (const id of (process.argv[2] || 'lonnato,ghenk,brandum,worrington').split(',')) race(id);
 // fairing rule: a displaced fairing at the flag costs 5 s
 {
   K.setTrack('lonnato');

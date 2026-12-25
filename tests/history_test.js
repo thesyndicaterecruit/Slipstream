@@ -73,7 +73,7 @@ for(const s of ['kart','f3','f2','f1']){
 let b=read(sims.f1,c);
 assert.equal(b.moves.filter(m=>m.id===b.player&&m.kind==='Promotion').length,3);
 assert.equal(b.allTime().find(d=>d.id===b.player).titles,4);
-assert.equal(b.allTime().find(d=>d.id===b.player).starts,59);
+assert.equal(b.allTime().find(d=>d.id===b.player).starts,4+10*2+12*2+12);   // karting, then two races a weekend in F3 and F2, then F1
 assert.equal(b.allTime('f1').find(d=>d.id===b.player).dnf,1);
 assert(b.records().some(x=>x.label==='Fastest laps'));
 assert.equal(b.records('f1').filter(x=>x.unit==='s').length,12);

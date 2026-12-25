@@ -16,7 +16,8 @@
       yasmarinaa:['#302056','#ab5098','#ffc578','hotel','UAE'],
       lonnato:['#283c70','#dd846e','#ffdd95','forest','LON'],
       ghenk:['#113246','#3c9089','#ffdca0','forest','GHE'],
-      brandum:['#293457','#7791c0','#f3ae83','stands','BRD']
+      brandum:['#293457','#7791c0','#f3ae83','stands','BRD'],
+      worrington:['#0b1c2e','#1a86c4','#8fe3ff','stands','WOR']
     };
     const code=id=>venues[id]?.[4]||id.slice(0,3).toUpperCase();
     const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');

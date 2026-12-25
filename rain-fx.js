@@ -138,7 +138,7 @@
             const a=clamp(c.u/(KART?24:55),0,1)*Math.sqrt(c.water);
             for(let j=-1;j<=1;j+=2){
               const i=head++%size,k=i*3;
-              pos[k]=c.x-car*(sn*2.1+cs*j*.77);pos[k+1]=T.y[c.idx]+.24;pos[k+2]=c.z-car*(cs*2.1-sn*j*.77);
+              pos[k]=c.x-car*(sn*2.1+cs*j*.77);pos[k+1]=roadY(c)+.24;pos[k+2]=c.z-car*(cs*2.1-sn*j*.77);
               vel[k]=c.vx*.32-cs*j*(1+random()*2);vel[k+1]=(.55+random()*1.8)*a;vel[k+2]=c.vz*.32+sn*j*(1+random()*2);
               strength[i]=a*(c.player&&camMode===0?.34:1)*(low?.56:.36);
               age[i]=0;
@@ -196,7 +196,7 @@
           const sn=Math.sin(c.h),cs=Math.cos(c.h),x=c.x-sn*2.32,z=c.z-cs*2.32;
           const dx=cam.position.x-x,dz=cam.position.z-z,d=Math.hypot(dx,dz);
           if(d>100||d<.25||dx*sn+dz*cs>-.1*d)continue;
-          const y=T.y[c.idx];
+          const y=roadY(c);
           const length=clamp(d*.8/Math.max(.7,cam.position.y-y),.3,6)*Math.sqrt(c.water);
           pose.position.set(x+dx*length/(2*d),y+.037,z+dz*length/(2*d));
           pose.scale.set(.4+c.water,1,length);

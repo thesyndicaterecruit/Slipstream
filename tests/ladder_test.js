@@ -132,6 +132,23 @@ assert(waiting);assert(sims.f2.career.takeSeat(blocked,waiting.key));verify(load
 // The runner-up cannot be credited with the player's title after rollover.
 assert.notEqual(blocked.market.people[silver.id]?.graduate,1);
 assert(sims.f1.career.market.reserveRound(blocked));
+// Karting had three rounds before the indoor circuit joined. A save that had finished them is still finished, with its seat
+// offers, and the next season has all four. A save from the middle of that season simply gains a round.
+{
+  const car=sims.kart.career,old=start('kart');
+  play(old,1);play(old,2);
+  const half=JSON.parse(JSON.stringify(old));delete half.rounds;
+  play(old,1);assert(!car.done(old),'a new season has a fourth round');
+  delete old.rounds;
+  const over=load(old);assert(over&&car.done(over));
+  assert.equal(over.round,3);assert.equal(car.record(over,{}),null,'nothing left to race');
+  const seats=car.choices(over);assert(seats.some(o=>o.series==='f3'),'the title still earns a promotion');
+  const again=load(over);assert.deepEqual(car.choices(again),seats);verify(over);
+  const stay=seats.find(o=>o.series==='kart');
+  if(stay){const next=load(over);assert(car.takeSeat(next,stay.key));assert(!next.closed&&!car.done(next));season(next,3);assert.equal(next.round,4);verify(load(next));}
+  assert(car.takeSeat(over,seats.find(o=>o.series==='f3').key));verify(load(over));
+  const middle=load(half);assert(!car.done(middle));play(middle,1);assert(!car.done(load(middle)));play(middle,1);assert(car.done(load(middle)));assert(car.choices(middle).length);
+}
 const legacy=start('f1');delete legacy.series;delete legacy.confidence;
 assert(sims.f1.career.load(legacy));assert(!sims.f3.career.load(legacy));
 assert.equal(originals,JSON.stringify(Object.values(sims).map(s=>s.profiles)));

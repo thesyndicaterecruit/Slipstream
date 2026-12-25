@@ -138,7 +138,7 @@ with sync_playwright() as pw:
             assert saved()['round']==2 and 'featureGrid' not in saved()
         print('Weekend passed',target)
     else:
-        rescore([2,4])
+        rescore([2,4,3])
         snap('Progress')
         rescore([1])
         snap('Promotion')

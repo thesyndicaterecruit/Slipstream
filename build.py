@@ -17,6 +17,7 @@ game = game.replace('/*RAIN_FX*/', Path('rain-fx.js').read_text(encoding='utf-8'
 game = game.replace('/*WEATHER_UI*/', Path('weather-ui.js').read_text(encoding='utf-8'))
 game = game.replace('/*TEAM_RADIO*/', '\n'.join(Path(name).read_text(encoding='utf-8') for name in
     ('engineer.js', 'radio-ui.js')))
+game = game.replace('/*INDOOR*/', Path('indoor.js').read_text(encoding='utf-8'))
 game = game.replace('/*KART_MODEL*/', Path('kart.js').read_text(encoding='utf-8'))
 game = game.replace('/*NEWS_COPY*/', Path('news-copy.js').read_text(encoding='utf-8'))
 game = game.replace('/*NEWS_UI*/', Path('news-ui.js').read_text(encoding='utf-8'))

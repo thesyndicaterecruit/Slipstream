@@ -290,7 +290,7 @@
     const dark=[B(.8,.04,1.3,0,.05,.1),B(.36,.4,.3,0,.28,-.3),B(.16,.32,.2,-.38,.26,-.3),B(.05,.32,.26,.37,.36,-.14)];
     for(const [x,z,f] of KWHEELS)dark.push(put(new THREE.CylinderGeometry(KR[f?0:1],KR[f?0:1],KW[f?0:1],10),x,KR[f?0:1],z,0,0,Math.PI/2));
     for(const s of [-1,1])dark.push(seg([.15*s,.2,-.15],[.13*s,.25,.55],.06));
-    return {body:merge(paint),dark:merge(dark)};
+    return {body:merge(paint),dark:merge(dark),empty:merge(paint.slice(0,-2)),bare:merge(dark.slice(0,-2))};   // the last two of each are the driver
   })();
   const kartShadow=merge([farKart.body,farKart.dark]);
   const kartTeamMaps=new Map();

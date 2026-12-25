@@ -28,7 +28,7 @@
   SIM.setTrack(S.track);
   const { T, W } = SIM, TH = T.def.theme || {}, TRK = SIM.TRACKS.find(t => t.id === T.id);
   const WL = i => T.wall[((i % T.n) + T.n) % T.n];   // barrier distance from the centre line here
-  const NIGHT = TH.sky === 'night', DUSK = TH.sky === 'dusk';
+  const NIGHT = TH.sky === 'night', DUSK = TH.sky === 'dusk', INDOOR = !!T.def.indoor;
 
 
   try { await Promise.race([Promise.all(['700 64px "Barlow Condensed"', '600 64px "Barlow Condensed"', 'italic 600 64px "Barlow Condensed"', ...['Wide', 'Fast', 'Sans', 'Round', 'Script', 'Retro', 'Serif', 'Roman', 'Block'].map(f => `64px Sign${f}`)].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
@@ -85,7 +85,8 @@
     haze: { zen: 0x29558f, hor: 0xe6e2d6, sunCol: 0xffe2b0, sun: [-0.4, 0.55, -0.73], lit: 0xffecd5, si: 2.02, hs: 0xdde6f2, hg: 0x625959, hi: 0.4, haze: 0xb0c5da, cloud: 0.47, cl: [0xfff6e8, 0xb4b8be], fog: [250, 2400] },
     overcast: { zen: 0x485e7c, hor: 0xc4c9cf, sunCol: 0xd8dde4, sun: [-0.3, 0.7, -0.64], lit: 0xe8ecf2, si: 1.5, hs: 0xd0d8e2, hg: 0x59604a, hi: 0.6, haze: 0xb9c0c8, cloud: 0.392, cl: [0xe6e9ee, 0x7d8590], fog: [250, 2200] },
     dusk: { zen: 0x313564, hor: 0xf0a060, sunCol: 0xff8a3c, sun: [-0.85, 0.13, -0.5], lit: 0xffaf64, si: 3.7, hs: 0x8fa2d6, hg: 0x5a4636, hi: 0.45, haze: 0xd59a72, cloud: 0.55, cl: [0xffb88a, 0x5b4a6a], fog: [300, 2600] },
-    night: { zen: 0x03050c, hor: 0x141c33, sunCol: 0x1a2240, sun: [0.12, 0.96, 0.25], lit: 0xdfe8ff, si: 1.65, hs: 0xabc5fc, hg: 0x624e5e, hi: 0.65, haze: 0x1b2843, cloud: 0.62, cl: [0x2a3150, 0x0c1020], fog: [200, 1800] } };
+    night: { zen: 0x03050c, hor: 0x141c33, sunCol: 0x1a2240, sun: [0.12, 0.96, 0.25], lit: 0xdfe8ff, si: 1.65, hs: 0xabc5fc, hg: 0x624e5e, hi: 0.65, haze: 0x1b2843, cloud: 0.62, cl: [0x2a3150, 0x0c1020], fog: [200, 1800] },
+    indoor: { zen: 0x10161f, hor: 0x2b3542, sunCol: 0, sun: [0.16, 0.97, 0.2], lit: 0xf1f6ff, si: 1.5, hs: 0xdde8f8, hg: 0x59636f, hi: 0.72, haze: 0x2a3441, cloud: 9, cl: [0, 0], fog: [260, 700] } };
   const SK = SKIES[TH.sky] || SKIES.clear;
   const HAZE = L(SK.haze);
   renderer.toneMappingExposure = NIGHT ? 1.08 : DUSK ? 1.04 : .88;
@@ -163,7 +164,7 @@
       sunDir: { value: SUN }, zen: { value: L(SK.zen) }, hor: { value: HAZE }, sunCol: { value: L(SK.sunCol) },
       wind: { value: 0 }, noiseMap: { value: cloudField }, density: { value: SK.cloud },
       pearl: { value: L(SK.cl[0]) }, slate: { value: L(SK.cl[1]) }, dusk: { value: +DUSK },
-      solar: { value: NIGHT ? 0 : TH.sky === 'overcast' ? 0.13 : 1 }
+      solar: { value: NIGHT || INDOOR ? 0 : TH.sky === 'overcast' ? 0.13 : 1 }
     },
     vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position=p.xyww;}',
     fragmentShader: `
@@ -190,7 +191,7 @@
         #include <encodings_fragment>
       }` });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 40, 20), skyMat);
-  sky.renderOrder = 10; scene.add(sky);
+  sky.renderOrder = 10; sky.visible = !INDOOR; scene.add(sky);
   {
     // Low horizon and paddock strip lights give curved panels distinct highlight lines.
     // These meshes exist only while baking the environment, never in the render loop.
@@ -206,6 +207,7 @@
       panel(x, h/2-1.1, z, 6.3, h+1, a, L(NIGHT ? 0x090f1a : r()>.5 ? 0x243141 : 0x475364));
       if (i%4<2) panel(x, h+.1,z,5.8,NIGHT ? 1.2 : .45,a,new THREE.Color(3.4,3.65,4));
     }
+    if (INDOOR) for (let k = -3; k <= 3; k++) { panel(k*9,17,0,1.1,56,0,new THREE.Color(3.1,3.3,3.5)); env.children[env.children.length-1].rotation.x = Math.PI/2; }   // rows of ceiling lights
     const floor = new THREE.Mesh(new THREE.CircleGeometry(58, 40), new THREE.MeshBasicMaterial({color:L(NIGHT ? 0x141823 : 0x353940)}));
     floor.rotation.x=-Math.PI/2; floor.position.y=-1; env.add(floor);
     const pm=new THREE.PMREMGenerator(renderer);
@@ -239,7 +241,7 @@
   };
   // ---------- geometry helpers ----------
   const at = (i, lat, y) => [T.px[i] + T.lx[i] * lat, y + T.y[i], T.pz[i] + T.lz[i] * lat];
-  const atS = (s, lat, y) => { s = ((s % T.len) + T.len) % T.len; const i = Math.floor(s / T.ds) % T.n, f = s - i * T.ds; return [T.px[i] + T.fx[i] * f + T.lx[i] * lat, y + T.y[i], T.pz[i] + T.fz[i] * f + T.lz[i] * lat]; };
+  const atS = (s, lat, y) => { s = ((s % T.len) + T.len) % T.len; const i = Math.floor(s / T.ds) % T.n, f = s - i * T.ds; return [T.px[i] + T.fx[i] * f + T.lx[i] * lat, y + T.y[i] + T.slope[i] * f, T.pz[i] + T.fz[i] * f + T.lz[i] * lat]; };
   function strip(fa, fb, uvW, uvL) {
     const n = T.n, pos = new Float32Array((n + 1) * 6), uv = new Float32Array((n + 1) * 4), idx = [];
     for (let i = 0; i <= n; i++) { const j = i % n; pos.set(fa(j), i * 6); pos.set(fb(j), i * 6 + 3); const v = i * T.ds / uvL; uv.set([0, v, uvW, v], i * 4); }
@@ -283,13 +285,14 @@
   const hBl = fbm(N5, 4, 5, 11, 0.55), hAg = fbm(N5, 256, 2, 23, 0.6), hFi = fbm(N5, 32, 4, 29, 0.5);
   const asphaltMap = pix(N5, N5, (x, y, i, p) => { const ag = hAg[i]; let v = 0.295 + (hBl[i] - 0.5) * 0.07 + (hFi[i] - 0.5) * 0.08; if (ag > 0.66) v += (ag - 0.66) * 0.45; if (ag < 0.3) v -= (0.3 - ag) * 0.3; v = clamp(v, 0.05, 0.9) * 255; p[0] = v * 0.97; p[1] = v * 0.99; p[2] = v * 1.01; });
   const asphaltNrm = normalMap(hAg.map((a, i) => a * 0.75 + hFi[i] * 0.25), N5, 3);
-  await progress(0.24, 'Mowing the grass');
+  await progress(0.24, INDOOR ? 'Sweeping the floor' : 'Mowing the grass');
   const gB = fbm(N5, 128, 2, 41, 0.55), gM = fbm(N5, 8, 4, 43, 0.5);
   const grassMap = pix(N5, N5, (x, y, i, p) => { const b = gB[i], m = gM[i], k = 0.82 + b * 0.36; p[0] = (49 + m * 38) * k; p[1] = (81 + m * 31) * k; p[2] = (34 + m * 14) * k; });
   const grassNrm = normalMap(gB, N5, 4);
   // desert sand or city paving instead of grass
   const groundMap = TH.ground === 'sand' ? pix(N5, N5, (x, y, i, p) => { const b = gB[i], m = gM[i], k = 0.86 + b * 0.24; p[0] = (196 + m * 30) * k; p[1] = (166 + m * 24) * k; p[2] = (118 + m * 14) * k; })
-    : TH.ground === 'city' ? pix(N5, N5, (x, y, i, p) => { const b = gB[i], m = gM[i], tile = (x % 64 < 2 || y % 64 < 2) ? 0.82 : 1, v = (92 + m * 22 + (b - 0.5) * 16) * tile; p[0] = v; p[1] = v * 0.99; p[2] = v * 0.96; }) : grassMap;
+    : TH.ground === 'city' ? pix(N5, N5, (x, y, i, p) => { const b = gB[i], m = gM[i], tile = (x % 64 < 2 || y % 64 < 2) ? 0.82 : 1, v = (92 + m * 22 + (b - 0.5) * 16) * tile; p[0] = v; p[1] = v * 0.99; p[2] = v * 0.96; })
+    : TH.ground === 'hall' ? pix(N5, N5, (x, y, i, p) => { const v = (96 + (gM[i] - .5) * 13 + (gB[i] - .5) * 7) * (x < 3 || y < 3 ? .72 : 1); p[0] = v * .97; p[1] = v; p[2] = v * 1.04; }) : grassMap;
   const macroN = 256, mc = fbm(macroN, 4, 5, 51, 0.55), mc2 = fbm(macroN, 16, 3, 53, 0.5);
   const macroT = pix(macroN, macroN, (x, y, i, p) => { const v = mc[i], w = mc2[i]; p[0] = (0.47 + (v - 0.5) * 0.16 + (w - 0.5) * 0.05) * 255; p[1] = (0.5 + (v - 0.5) * 0.06) * 255; p[2] = (0.46 - (v - 0.5) * 0.12) * 255; }, false);
   const gvA = fbm(N5, 128, 2, 61, 0.7), gvB = fbm(N5, 64, 2, 67, 0.5);
@@ -303,7 +306,7 @@
   const kerbNrm = normalMap(Float32Array.from({ length: kerbN * kerbN }, (_, i) => { const x = i % kerbN; return (Math.sin(x / kerbN * Math.PI * 6) * 0.5 + 0.5) * 0.3 + kd[i] * 0.2; }), kerbN, 3);
   const skidT = pix(64, 256, (x, y, i, p) => { const col = hAg[(x * 7) % N5] > 0.45 ? 1 : 0.35, f = Math.sin(y / 256 * Math.PI); p[0] = p[1] = p[2] = 255; p[3] = 255 * col * f * (0.6 + 0.4 * hFi[(y * N5 + x * 5) % (N5 * N5)]); }, false);
   for (const t of [asphaltMap, asphaltNrm]) t.repeat.set(1, 1);
-  const grassMat = std({ map: groundMap, normalMap: grassNrm, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, envMapIntensity: 0.5 });
+  const grassMat = std({ map: groundMap, normalMap: INDOOR ? null : grassNrm, normalScale: new THREE.Vector2(0.6, 0.6), roughness: INDOOR ? 0.5 : 0.95, envMapIntensity: 0.5 });
   groundMap.repeat.set(2400, 2400); grassNrm.repeat.set(2400, 2400);
   grassMat.onBeforeCompile = sh => {
     sh.uniforms.macro = { value: macroT };
@@ -439,7 +442,7 @@
     g.fillStyle = '#4a4f55'; for (const x of [9, w / 2 + 9]) for (const y of [44, 68]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
   });
   const tecT = draw(512, 128, (g, w, h) => {
-    const cs = ['#c62128', '#ecebe6'];
+    const cs = INDOOR ? ['#0d5fb8', '#1ba9e8'] : ['#c62128', '#ecebe6'];
     for (let k = 0; k < 2; k++) {
       const x = k * w / 2; g.fillStyle = '#26282c'; g.fillRect(x, 0, w / 2, h);
       g.fillStyle = cs[k]; g.beginPath(); g.roundRect ? g.roundRect(x + 4, 6, w / 2 - 8, h - 10, 14) : g.rect(x + 4, 6, w / 2 - 8, h - 10); g.fill();
@@ -451,6 +454,7 @@
     ['MERIDIAN BANK', '#5c1424', '#f3e6d0', '#d6b36a'], ['TALON TYRES', '#c81d25', '#ffffff', '#ffffff'], [T.name.toUpperCase(), '#1d5e3a', '#ffffff', '#f5c518'], ['HALCYON AIR', '#2b7fd6', '#ffffff', '#ffffff']];
   if (KART) ADS.splice(0, 8, ['LeCOUNT TYRES', '#ffd51c', '#121212', '#121212'], ['MOTOOL', '#d3182b', '#ffffff', '#ffffff'], ['VORTECKS', '#121212', '#ffffff', '#18a144'], ['IAMEH ENGINES', '#14306b', '#ffffff', '#e8112d'],
     ['KIK KARTING', '#f2f3f5', '#14306b', '#ffd51c'], ['MyCRONY DATA', '#0f6b6b', '#ffffff', '#9ff0e6'], [T.name.toUpperCase(), '#1d5e3a', '#ffffff', '#f5c518'], ['OTKAY FRAMES', '#ff6b0f', '#ffffff', '#121212']);
+  if (INDOOR) { ADS[4] = ['TEEMSPORT', '#12a5e0', '#ffffff', '#0b1c2e']; ADS[6][1] = '#0b1c2e'; ADS[6][3] = '#12a5e0'; }
   const adT = draw(2048, 512, (g, w, h) => {
     ADS.forEach(([name, bg, fg, ac], k) => {
       const x = (k % 2) * 1024, y = Math.floor(k / 2) * 128;
@@ -465,25 +469,28 @@
   const onApron = (i,side) => !KART && side===T.pit.side && (i*T.ds >= T.len+T.pit.entry-3 || i*T.ds <= T.pit.merge+3);
   const wallType = new Int8Array(T.n);
   const STREET = T.runoff === 'street';
-  for (let i = 0; i < T.n; i++) { let near = 0; for (let d = -10; d <= 10; d++) { const k = (i + d + T.n) % T.n; if (T.kerb[k] || T.grav[k] || (STREET && T.vb[k] < 40)) near = 1; } wallType[i] = near ? 1 : T.vb[i] > 75 || STREET ? 2 : 0; }
-  const aq = [], tq2 = [], adq = [], capq = [];
+  for (let i = 0; i < T.n; i++) { let near = 0; for (let d = -10; d <= 10; d++) { const k = (i + d + T.n) % T.n; if (T.kerb[k] || T.grav[k] || (INDOOR ? Math.abs(d) < 5 && Math.abs(T.k[k]) > .015 : STREET && T.vb[k] < 40)) near = 1; } wallType[i] = near ? 1 : T.vb[i] > 75 || STREET ? 2 : 0; }
+  const aq = [], tq2 = [], adq = [], capq = [], backq = [];
   for (let i = 0; i < T.n; i++) {
     const j = (i + 1) % T.n, u0 = i * T.ds, t = wallType[i];
     for (const sg of [1, -1]) {
       if (onApron(i,sg)) continue;
-      const lat = sg * WL(i), lj = sg * WL(j), top = KART ? (t === 2 ? 0.95 : 0.8) : t === 0 ? 1.0 : t === 1 ? 1.1 : 1.2;
+      const lat = sg * WL(i), lj = sg * WL(j), top = INDOOR ? .6 : KART ? (t === 2 ? 0.95 : 0.8) : t === 0 ? 1.0 : t === 1 ? 1.1 : 1.2;
       const P = [at(i, lat, top), at(i, lat, 0), at(j, lj, top), at(j, lj, 0)];
       if (t === 0 && !KART) aq.push({ p: P, uv: [[u0 / 4, 1], [u0 / 4, 0], [(u0 + T.ds) / 4, 1], [(u0 + T.ds) / 4, 0]] });
       else if (t <= 1) tq2.push({ p: P, uv: [[u0 / 2.4, 1], [u0 / 2.4, 0], [(u0 + T.ds) / 2.4, 1], [(u0 + T.ds) / 2.4, 0]] });
       else { const b = Math.floor(i / 20), k = (b * 5 + (sg > 0 ? 3 : 0)) % 8, cu = (k % 2) * 0.5, cv = 1 - Math.floor(k / 2) * 0.25, f0 = (i % 4) / 4, f1 = f0 + 0.25;
         const a0 = sg < 0 ? 1 - f0 : f0, a1 = sg < 0 ? 1 - f1 : f1; adq.push({ p: P, uv: [[cu + a0 * 0.5, cv], [cu + a0 * 0.5, cv - 0.25], [cu + a1 * 0.5, cv], [cu + a1 * 0.5, cv - 0.25]] }); }
-      if (t) capq.push({ p: [at(i, lat + sg * 0.5, top), at(i, lat, top), at(j, lj + sg * 0.5, top), at(j, lj, top)] });
+      const deep = sg * (INDOOR ? .22 : 0.5);
+      if (t) capq.push({ p: [at(i, lat + deep, top), at(i, lat, top), at(j, lj + deep, top), at(j, lj, top)] });
+      if (INDOOR) backq.push({ p: P.map((_, n) => at(n < 2 ? i : j, (n < 2 ? lat : lj) + deep, n % 2 ? 0 : top)) });   // both faces are seen here
     }
   }
   add(quads(aq), std({ map: armcoT, alphaTest: 0.5, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.42 }), true);
   add(quads(tq2), std({ map: tecT, side: THREE.DoubleSide, roughness: 0.7 }), true);
   add(quads(adq), std({ map: adT, side: THREE.DoubleSide, roughness: .62, envMapIntensity: .6,emissiveMap:adT,emissive:L(NIGHT ? 0x9699ae : 0x242a31) }), true);
   add(quads(capq, true), std({ color: L(0x2b2e33), roughness: 0.8, side: THREE.DoubleSide }));
+  if (INDOOR) add(quads(backq), std({ color: L(0x0f3f78), roughness: .7, side: THREE.DoubleSide }), true);
   // r128 does not cull individual instances. Keep the source transforms and upload
   // a compact prefix only when a batch enters or leaves the camera's field of view.
   const view = new THREE.Frustum(), clip = new THREE.Matrix4(), batches = [];
@@ -522,7 +529,7 @@
     }
   }
   const fence = new THREE.Group(); scene.add(fence);
-  {
+  if (!INDOOR) {   // indoors only the decks have rails (indoor.js)
     const fq = []; for (let i = 0; i < T.n; i++) { const j = (i + 1) % T.n, u0 = i * T.ds / 2.4; for (const sg of [1, -1]) { if(onApron(i,sg))continue; const lat = sg * (WL(i) + 0.7), lj = sg * (WL(j) + 0.7), fh = KART ? 2.7 : 3.9; fq.push({ p: [at(i, lat, fh), at(i, lat, 1.0), at(j, lj, fh), at(j, lj, 1.0)], uv: [[u0, 1.2], [u0, 0], [u0 + T.ds / 2.4, 1.2], [u0 + T.ds / 2.4, 0]] }); } }
     const fm = new THREE.Mesh(quads(fq),new THREE.MeshBasicMaterial({map:fenceT,transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:.67}));
     fence.add(fm);
@@ -545,8 +552,8 @@
   const checkT = draw(64, 64, (g, s) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#f2f2f2'; g.fillRect(x * s / 2, y * s / 2, s / 2, s / 2); } });
   add(quads([{ p: [atS(0, W, 0.035), atS(0, -W, 0.035), atS(1.2, W, 0.035), atS(1.2, -W, 0.035)], uv: [[0, 0], [23, 0], [0, 2], [23, 2]] }], true), std({ map: checkT, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   if (KART) { // rolling start: two painted lanes lead to the line, the karts must stay inside them until the green light
-    const gl = []; for (const lat of [-2.75, -0.08, 2.75]) for (let s = T.len - 115; s < T.len - 0.5; s += 1.5) gl.push({ p: [atS(s, lat + 0.08, 0.034), atS(s, lat - 0.08, 0.034), atS(s + 1.5, lat + 0.08, 0.034), atS(s + 1.5, lat - 0.08, 0.034)] });
-    for (const s of [T.len - 115, T.len - 25]) gl.push({ p: [atS(s, 2.83, 0.034), atS(s, -2.83, 0.034), atS(s + 0.3, 2.83, 0.034), atS(s + 0.3, -2.83, 0.034)] });
+    const gl = [], from = T.len - (T.def.form ? T.def.form - 6 : 115), go = T.len - (T.def.form ? 12 : 25); for (const lat of [-2.75, -0.08, 2.75]) for (let s = from; s < T.len - 0.5; s += 1.5) gl.push({ p: [atS(s, lat + 0.08, 0.034), atS(s, lat - 0.08, 0.034), atS(s + 1.5, lat + 0.08, 0.034), atS(s + 1.5, lat - 0.08, 0.034)] });
+    for (const s of [from, go]) gl.push({ p: [atS(s, 2.83, 0.034), atS(s, -2.83, 0.034), atS(s + 0.3, 2.83, 0.034), atS(s + 0.3, -2.83, 0.034)] });
     add(quads(gl), std({ color: L(0xf2d43a), roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }));
   } else { const gl = []; for (let k = 0; k < SIM.DRIVERS.length; k++) { const s = T.len - 14 - k * SER.grid + 3.3, lat = (k % 2 ? -1 : 1) * 3.2; gl.push({ p: [atS(s + 0.16, lat + 1.1, 0.034), atS(s + 0.16, lat - 1.1, 0.034), atS(s, lat + 1.1, 0.034), atS(s, lat - 1.1, 0.034)] }); for (const side of [-1,1]) gl.push({p:[atS(s,lat+side*1.16,.034),atS(s,lat+side*1.06,.034),atS(s-1.3,lat+side*1.16,.034),atS(s-1.3,lat+side*1.06,.034)]}); }
     add(quads(gl), std({ color: L(0xe7e7dc), roughness: 0.76, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); }
@@ -593,7 +600,7 @@
   }
 
   // ---------- grandstands, pit building, bridge ----------
-  await progress(0.5, 'Filling the grandstands');
+  await progress(0.5, INDOOR ? 'Raising the decks' : 'Filling the grandstands');
   const concN = 256, cn = fbm(concN, 8, 5, 81, 0.55);
   const concT = pix(concN, concN, (x, y, i, p) => { const v = 168 + (cn[i] - 0.5) * 50; p[0] = v; p[1] = v * 0.99; p[2] = v * 0.96; });
   const concrete = std({ map: concT, roughness: 0.9 });
@@ -710,8 +717,8 @@
   const roomFor = (s, side, len, depth) => { for (const f of [-0.5, 0, 0.5]) for (const d of [8, depth]) { const i = Math.round((s + f * len) / T.ds), p = atS(s + f * len, side * (WL(i) + d), 0); if (clearance(p[0], p[2]) < d - 4) return false; } return true; };
   // the main grandstand faces the pits on the start straight; more at the heaviest braking zones
   const STANDS = [T.len - 110];
-  grandstand(T.len - 110, KART ? 90 : 160, OUT, KART ? 6 : 10, 6);
-  {
+  if (!INDOOR) grandstand(T.len - 110, KART ? 90 : 160, OUT, KART ? 6 : 10, 6);
+  if (!INDOOR) {
     const brakes = T.apexes.map(a => { let b = a; for (let q = 0; q < 200 && T.vp[(b - 1 + T.n) % T.n] > T.vp[b] + 0.02; q++) b = (b - 1 + T.n) % T.n; return { a, b, drop: T.vp[b] - T.vp[a] }; }).sort((x, y) => y.drop - x.drop);
     let placed = 0;
     for (const z of brakes) {
@@ -773,7 +780,7 @@
         tint(at3(base + 11.5, 1.7, 5.9, new THREE.BoxGeometry(2.5, 2.6, 2.2)), acc), tint(at3(base + 11.5, .35, -1, new THREE.BoxGeometry(2.3, .5, 13.2)), L(0x1c1e22).toArray()));
       // a spare kart on its stand and a tool chest under the awning
       karts.push(tint(at3(base + 4, .45, -2.5, new THREE.BoxGeometry(1.4, .08, .5)), L(0x2a2d33).toArray()),
-        tint(at3(base + 4, .78, -2.5, merge([farKart.body])), col), tint(at3(base + 4, .78, -2.5, merge([farKart.dark])), L(0x16181c).toArray()),
+        tint(at3(base + 4, .78, -2.5, farKart.empty), col), tint(at3(base + 4, .78, -2.5, farKart.bare), L(0x16181c).toArray()),
         tint(at3(base + 5.8, .6, 3.4, new THREE.BoxGeometry(.7, 1.2, 1.3)), acc));
     });
     if (canopy.length) {
@@ -940,9 +947,10 @@
       for (let q = 0; q < 4; q++) uv.setXY(q, cu + uv.getX(q) * 0.5, cv - 0.25 + uv.getY(q) * 0.25); b.position.set(0, 8.2, sd * 1.62); if (sd < 0) b.rotation.y = Math.PI; g.add(b); }
     scene.add(g);
   }
+/*INDOOR*/
   // TV camera platforms and marshal posts
-  const tvCams = []; for (let k = 0; k < 18; k++) { const i = Math.floor((k + 0.5) * T.n / 18), sg = onApron(i,T.pit.side) ? OUT : k % 2 ? 1 : -1; tvCams.push({ s: i * T.ds, p: new V3(...at(i, sg * (WL(i) + (KART ? 4 : 6)), KART ? 5.6 : 9.5)), i, sg }); }
-  {
+  const tvCams = HALL ? HALL.cams : []; if (!HALL) for (let k = 0; k < 18; k++) { const i = Math.floor((k + 0.5) * T.n / 18), sg = onApron(i,T.pit.side) ? OUT : k % 2 ? 1 : -1; tvCams.push({ s: i * T.ds, p: new V3(...at(i, sg * (WL(i) + (KART ? 4 : 6)), KART ? 5.6 : 9.5)), i, sg }); }
+  if (!INDOOR) {
     const tv = merge([put(new THREE.BoxGeometry(2.4, 0.2, 2.4), 0, 8.4, 0), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => put(new THREE.BoxGeometry(0.12, 8.4, 0.12), a * 1.1, 4.2, b * 1.1)), put(new THREE.BoxGeometry(0.5, 0.5, 0.9), 0, 9.0, 0)]);
     const tvm = new THREE.InstancedMesh(tv, steel, tvCams.length);
     tvCams.forEach((t, k) => { const p = at(t.i, t.sg * (WL(t.i) + (KART ? 4.2 : 6.2)), 0); _m4.compose(_p.set(p[0], p[1], p[2]), _q.setFromEuler(_e.set(0, Math.atan2(T.fx[t.i], T.fz[t.i]), 0)), _s.set(1, KART ? 0.55 : 1, 1)); tvm.setMatrixAt(k, _m4); });
@@ -982,7 +990,7 @@
     add(merge(pg), concrete, true);
   }
   // ---------- water: lakes, harbours and the sea, painted into a mask that trees and buildings keep out of ----------
-  await progress(0.6, 'Filling the harbour');
+  await progress(0.6, INDOOR ? 'Switching the lights on' : 'Filling the harbour');
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < T.n; i++) { x0 = Math.min(x0, T.px[i]); x1 = Math.max(x1, T.px[i]); z0 = Math.min(z0, T.pz[i]); z1 = Math.max(z1, T.pz[i]); }
   const CX = (x0 + x1) / 2, CZ = (z0 + z1) / 2;
   const BS = Math.max(x1 - x0, z1 - z0) + 3600, BX0 = CX - BS / 2, BZ0 = CZ - BS / 2, MN = 1024, mpx = MN / BS;
@@ -1030,7 +1038,7 @@
   const farFrom = (x, z, d) => { for (let i = 0; i < T.n; i += 6) if ((x - T.px[i]) ** 2 + (z - T.pz[i]) ** 2 < d * d) return false; return true; };
 
   // ---------- distant hills, dunes and mountains ----------
-  await progress(0.64, 'Shaping the hills');
+  if (!INDOOR) await progress(0.64, 'Shaping the hills');
   {
     const HILLS = {
       mountains: { n: 44, r: [2300, 3200], h: [140, 440], w: [480, 1000], c0: [0.12, 0.17, 0.09], c1: [0.26, 0.27, 0.19] },
@@ -1071,7 +1079,7 @@
   }
 
   // ---------- buildings: street circuits are lined with them, cities sit on the horizon ----------
-  await progress(0.68, 'Building the city');
+  if (!INDOOR) await progress(0.68, 'Building the city');
   const blds = [];
   {
     const r3 = rng(77), tall = TH.city === 'street-tall';
@@ -1143,7 +1151,7 @@
 
   // Layered crowns. Bake thousands of branch tips into alpha-tested cards once,
   // then instance the intersecting planes. Draw cost is independent of leaf count.
-  await progress(.72,'Planting trees');
+  if (!INDOOR) await progress(.72,'Planting trees');
   function foliage(kind,seed){
     const r=rng(seed);
     return draw(512,512,(g,w,h)=>{
@@ -1770,7 +1778,7 @@
     }
   }
 /*KART_MODEL*/
-  if (KART) kartPaddock();
+  if (HALL) HALL.pits(farKart); else if (KART) kartPaddock();
   function carMesh(c,num) {
     if (KART) return kartMesh(c,num);
     const g=new CarGroup(), detail=new CarGroup(), b=new THREE.Group(), distant=new CarGroup(),lv=livery(c,num);
@@ -2151,7 +2159,19 @@
       lamp.material=on?lamp.userData.on:data.off;
     });
   }
+  // How a car stands on the road: height, and the slope it sees along and across itself. Everything that follows a car reads
+  // this and not T.y[c.idx], which only changes every couple of metres and makes a camera climb a ramp in steps.
+  const level={y:0,slope:0}, stand={y:0,rise:0,roll:0};
+  function stance(c) {
+    const g=SIM.ground(c,level), i=c.idx, sh=Math.sin(c.h), ch=Math.cos(c.h);
+    stand.y=g.y;
+    stand.rise=g.slope*(sh*T.fx[i]+ch*T.fz[i]);
+    stand.roll=g.slope*(ch*T.fx[i]-sh*T.fz[i]);
+    return stand;
+  }
+  const roadY=c=>SIM.ground(c,level).y;
   function updateMeshes(R, dt) {
+    if (HALL) HALL.signalsFor(R);
     if (!R) return;
     updateView();
     updateSC(R);
@@ -2163,8 +2183,8 @@
       if (c.gone) { m.g.visible = false; continue; }
       const D = c.dmg, w = D.off, low = w[0] || w[1] || w[2] || w[3];
       const intact = !low && !D.lost.fwL && !D.lost.fwR && !D.lost.rw;
-      const cy0 = T.y[c.idx];
-      carBounds.center.set(c.x,cy0+.55,c.z);
+      const on = stance(c), cy = on.y;
+      carBounds.center.set(c.x,cy+.55,c.z);
       const inView = c.player || view.intersectsSphere(carBounds);
       // Off-camera cars can still cast visible shadows, particularly at dusk.
       const rel = _p.copy(carBounds.center).sub(sun.target.position);
@@ -2180,13 +2200,9 @@
         m.proxy.visible = proxy;
         for (const part of m.casters) part.castShadow = !proxy;
       }
-      const i=c.idx,j=(i+1)%T.n;
-      const slope=(T.y[j]-T.y[(i-1+T.n)%T.n])/(2*T.ds);
-      const delta=(c.x-T.px[i])*T.fx[i]+(c.z-T.pz[i])*T.fz[i];
-      const cy=cy0+slope*clamp(delta,-T.ds,T.ds);
       m.g.position.set(c.x,cy - (low ? .12 : 0) + (c.surf === 1 ? Math.sin(now*.08+c.id)*.006 : 0),c.z);
       const lean = -.07 * ((w[0] || w[2] ? 1 : 0) - (w[1] || w[3] ? 1 : 0));
-      m.g.rotation.set(-Math.atan(slope),c.h,lean,'YXZ');
+      m.g.rotation.set(-Math.atan(on.rise),c.h,lean+Math.atan(on.roll),'YXZ');
       m.sh.visible = !low; m.sh.position.y=c.pit?.phase ? .068 : .042;
       if (remote) {
         // Spread first-use uploads over several frames before an approaching
@@ -2459,12 +2475,12 @@
       const dx = c.x - cam.position.x, dz = c.z - cam.position.z; if (dx * dx + dz * dz > 160 * 160) continue;
       const sh = Math.sin(c.h), ch = Math.cos(c.h), sp = Math.abs(c.u);
       for (let k = 0; k < 4; k++) {
-        if (c.dmg.off[k]) { if (c.scrape[k]) { const [x, z] = WPOS[k]; emit(c.x + sh * z + ch * x, 0.08 + T.y[c.idx], c.z + ch * z - sh * x, c.vx, c.vz, 3); } continue; }
+        if (c.dmg.off[k]) { if (c.scrape[k]) { const [x, z] = WPOS[k]; emit(c.x + sh * z + ch * x, 0.08 + roadY(c), c.z + ch * z - sh * x, c.vx, c.vz, 3); } continue; }
         const [x, z] = WPOS[k], wx = c.x + sh * z + ch * x, wz = c.z + ch * z - sh * x;
-        if (!(c.water>.08) && c.sl[k] > 1.35 && sp > 2 && c.surf < 2 && Math.random() < budget * Math.min(1, (c.sl[k] - 1.35) * 1.2)) smoke.spawn(wx, 0.25 + T.y[c.idx], wz, c.vx * 0.25, c.vz * 0.25, 0.9);
+        if (!(c.water>.08) && c.sl[k] > 1.35 && sp > 2 && c.surf < 2 && Math.random() < budget * Math.min(1, (c.sl[k] - 1.35) * 1.2)) smoke.spawn(wx, 0.25 + roadY(c), wz, c.vx * 0.25, c.vz * 0.25, 0.9);
         if (c.surf >= 2 && k >= 2 && sp > 4 && Math.random() < budget * 0.9) dust.spawn(wx, 0.3, wz, c.vx * 0.2, c.vz * 0.2, 1.2);
       }
-      if (sp > 68 && c.surf === 1 && Math.random() < 0.5) emit(c.x - sh * 1.6, 0.05 + T.y[c.idx], c.z - ch * 1.6, c.vx * 0.7, c.vz * 0.7, 4);
+      if (sp > 68 && c.surf === 1 && Math.random() < 0.5) emit(c.x - sh * 1.6, 0.05 + roadY(c), c.z - ch * 1.6, c.vx * 0.7, c.vz * 0.7, 4);
     }
   }
   function scrapeSparks() {}
@@ -2528,7 +2544,7 @@
   }
   await progress(0.9, 'Warming the tyres');
   // ---------- cameras ----------
-  let camMode = 0, camYaw = 0, snapChase = true; const look = new V3(), tmpV = new V3();
+  let camMode = 0, camYaw = 0, camRise = 0, snapChase = true; const look = new V3(), tmpV = new V3();
   const CAMS = KART ? ['Chase camera', 'Pole camera', 'Helmet camera', 'TV camera'] : ['Chase camera', 'T-cam', 'Cockpit camera', 'TV camera'];
   // Mount the two onboards in car space. Match the body pose used by updateMeshes
   // even on the bridge, a kerb, a broken suspension or a steep braking event.
@@ -2538,10 +2554,9 @@
   }
   const mountQ=new THREE.Quaternion(), bodyQ=new THREE.Quaternion(), mountEuler=new THREE.Euler();
   function onboardCamera(c,driver) {
-    const i=c.idx, slope=(T.y[(i+1)%T.n]-T.y[(i+T.n-1)%T.n])/(2*T.ds);
-    const y=T.y[i]+slope*clamp((c.x-T.px[i])*T.fx[i]+(c.z-T.pz[i])*T.fz[i],-T.ds,T.ds);
+    const {y,rise,roll}=stance(c);
     const w=c.dmg.off, lean=-.07*((w[0]||w[2]?1:0)-(w[1]||w[3]?1:0));
-    mountQ.setFromEuler(mountEuler.set(-Math.atan(slope),c.h,lean,'YXZ'));
+    mountQ.setFromEuler(mountEuler.set(-Math.atan(rise),c.h,lean+Math.atan(roll),'YXZ'));
     bodyQ.setFromEuler(mountEuler.set(clamp(-c.ax*.002,-.025,.025),0,clamp(c.ay*.003,-.03,.03),'XYZ'));
     // Compliance at the helmet, rigid attachment at the airbox. Use race time so
     // a stationary or paused car never vibrates. Keep the driver's eyes on the road.
@@ -2619,7 +2634,7 @@
     // the car grow in frame on approach and pan through the pass.
     const cross=Math.abs(dx*cos-dz*sin)/Math.max(1,span);
     const lead=clamp(c.u*.021,-.45,1.5)*(.45+.55*cross);
-    const ground=T.y[c.idx], distance=Math.hypot(span,cam.position.y-ground-.55);
+    const ground=roadY(c), distance=Math.hypot(span,cam.position.y-ground-.55);
     look.set(c.x+sin*lead,ground+.57+Math.min(.29,distance*.002),c.z+cos*lead);
     cam.lookAt(look);
     let battle=false;
@@ -2630,9 +2645,11 @@
   }
   function updateCamera(c, dt, mode) {
     if (!c) return;
-    const sh = Math.sin(c.h), ch = Math.cos(c.h), cy = T.y[c.idx];
+    const sh = Math.sin(c.h), ch = Math.cos(c.h), {y:cy,rise} = stance(c);
+    // the chase camera takes a moment to tip with the road, like a head following the horizon
+    camRise = snapChase || mode!==0 ? rise : camRise+(rise-camRise)*(1-Math.exp(-dt*5));
     let fov = 62;
-    const local = (f, l, y) => tmpV.set(c.x + sh * f + ch * l, y + cy, c.z + ch * f - sh * l);
+    const local = (f, l, y) => tmpV.set(c.x + sh * f + ch * l, y + cy + f * rise, c.z + ch * f - sh * l);
     const service=pitShot(c);
     if(mode!==3 || service)activeLens=null;
     if(race) {
@@ -2651,10 +2668,10 @@
     if(mode!==0)snapChase=true;
     if (mode === 0) {
       let d = c.h - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * (1 - Math.exp(-dt * 5));
-      const back = KART ? 3.05 : 6.08, tgt = new V3(c.x - Math.sin(camYaw) * back, (KART ? 1.28 : 2.02) + cy, c.z - Math.cos(camYaw) * back);
+      const back = KART ? 3.05 : 6.08, tgt = new V3(c.x - Math.sin(camYaw) * back, (KART ? 1.28 : 2.02) + cy - camRise * back * .55, c.z - Math.cos(camYaw) * back);
       if (snapChase || cam.position.distanceToSquared(tgt)>15*15) cam.position.copy(tgt);
       snapChase=false;
-      cam.position.lerp(tgt, 1 - Math.exp(-dt * 16)); look.set(c.x + sh * (KART ? 3 : 4), (KART ? 0.42 : 0.62) + cy, c.z + ch * (KART ? 3 : 4)); cam.lookAt(look);
+      cam.position.lerp(tgt, 1 - Math.exp(-dt * 16)); look.set(c.x + sh * (KART ? 3 : 4), (KART ? 0.42 : 0.62) + cy + camRise * (KART ? 3 : 4), c.z + ch * (KART ? 3 : 4)); cam.lookAt(look);
       fov = 55 + Math.min(13, Math.abs(c.u) * (KART ? 0.3 : 0.14));
     } else if (mode === 1 || mode === 2) {
       if(KART) {
@@ -2667,7 +2684,8 @@
     } else {
       let best = tvCams[0], bd = 1e9;
       for (const t of tvCams) { let d = t.s - c.s; if (d < -T.len / 2) d += T.len; if (d > T.len / 2) d -= T.len; if (d > -55 && d < bd) { bd = d; best = t; } }
-      cam.position.copy(best.p); cam.position.y += 0.6; look.set(c.x, (KART ? 0.35 : 0.6) + cy, c.z); cam.lookAt(look);
+      if (HALL) best = tvCams[HALL.shot[c.idx]];
+      cam.position.copy(best.p); if (!HALL) cam.position.y += 0.6; look.set(c.x, (KART ? 0.35 : 0.6) + cy, c.z); cam.lookAt(look);
       fov = clamp(2 * Math.atan((KART ? 2.6 : 5) / cam.position.distanceTo(look)) * 57.3, 4, 55); camYaw = c.h;
     }
     if (mode===0 || (KART && mode<3)) { // a little road feel: kerbs and speed shake the camera
@@ -3197,7 +3215,7 @@
   // A kart has a front fairing and a rear bumper where a car has wings
   const FRONT = KART ? 'Front fairing' : 'Front wing', REAR = KART ? 'Rear bumper' : 'Rear wing';
   function raceEvent(R, e) {
-    if (e.type === 'hit') { if (e.m > 2.5) emit(e.x, 0.25 + T.y[e.a.idx], e.z, e.a.vx, e.a.vz, Math.min(30, e.m * 2) | 0); if (Math.hypot(e.x - cam.position.x, e.z - cam.position.z) < 160) AU.hit(e.m, e.x, e.z); return; }
+    if (e.type === 'hit') { if (e.m > 2.5) emit(e.x, 0.25 + roadY(e.a), e.z, e.a.vx, e.a.vz, Math.min(30, e.m * 2) | 0); if (Math.hypot(e.x - cam.position.x, e.z - cam.position.z) < 160) AU.hit(e.m, e.x, e.z); return; }
     if (e.type === 'part') { spawnPart(e.car, e.part); if (Math.hypot(e.car.x - cam.position.x, e.car.z - cam.position.z) < 160) AU.hit(10, e.car.x, e.car.z); if (race && e.car.player) toast(e.part[0] === 'w' ? 'Wheel gone. Esc to retire' : e.part === 'rw' ? REAR + (KART ? ' broken' : ' lost') : FRONT + ' lost', 2400, 'var(--red)'); return; }
     if (!race) return;
     if (R.mode==='osq' && qualifyingEvent(R,e)) return;
@@ -4575,7 +4593,6 @@
   const OUTL = {}; const outline = (id, w, h, pad) => { const pts = OUTL[id] || (OUTL[id] = SIM.trace(id).pts); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
     const sc = Math.min((w - 2 * pad) / (b - a), (h - 2 * pad) / (d - c)), ox = (w - (b - a) * sc) / 2, oz = (h - (d - c) * sc) / 2;
     return { d: 'M' + pts.filter((p, k) => k % 3 === 0).map(([x, z]) => ((x - a) * sc + ox).toFixed(1) + ' ' + ((z - c) * sc + oz).toFixed(1)).join('L') + 'Z', s: [((pts[0][0] - a) * sc + ox).toFixed(1), ((pts[0][1] - c) * sc + oz).toFixed(1)] }; };
-  const corners = id => { const t = SIM.TRACKS.find(x => x.id === id); return t.prog ? t.prog.filter(c => c[0] === 'T' && Math.abs(c[1]) >= 25).length : 12; };
   $('rounds').innerHTML = SIM.TRACKS.map((t, k) => { const o = outline(t.id, 120, 70, 6);
     return `<label><input type="radio" name="track" value="${t.id}"><span class="rd"><em>${t.real ? 'Round ' + (k + 1) : 'Test track'}</em><b>${t.name}</b><svg viewBox="0 0 120 70" aria-hidden="true"><path d="${o.d}"/></svg><small>${t.country !== 'Test track' ? t.country + ' · ' : ''}${(SIM.trace ? (t.len || 3545) / 1000 : 0).toFixed(2)} km</small></span></label>`; }).join('');
   function showTrack() {
@@ -4583,7 +4600,7 @@
     $('cMap').innerHTML = `<path d="${o.d}" class="trk"/><circle cx="${o.s[0]}" cy="${o.s[1]}" r="6" class="st"/>`;
     $('venueID').textContent=t.real?String(k+1).padStart(2,'0'):'T';
     $('cName').textContent = t.place; $('cKind').textContent = t.kind + (t.inspired ? ` · inspired by ${t.inspired}` : t.real ? ` · inspired by the ${t.real} Grand Prix` : '');
-    const f = [['Round', t.real ? `${k + 1} of ${SIM.TRACKS.filter(x => x.real).length}` : 'Test track'], ['Length', ((t.len || T.len) / 1000).toFixed(3) + ' km'], ['Corners', corners(t.id)], ['Direction', t.ccw ? 'Anticlockwise' : t.cross ? 'Figure of eight' : 'Clockwise'], ['Run-off', { asphalt: 'Wide asphalt', street: 'Walls, no run-off', gravel: 'Gravel traps', grass: 'Grass, walls close' }[t.runoff]], ['Track width', Math.round(t.width * 2) + ' m']];
+    const f = [['Round', t.real ? `${k + 1} of ${SIM.TRACKS.filter(x => x.real).length}` : 'Test track'], ['Length', ((t.len || T.len) / 1000).toFixed(3) + ' km'], ['Corners', t.corners], ['Direction', t.ccw ? 'Anticlockwise' : t.cross ? 'Figure of eight' : 'Clockwise'], ['Run-off', { asphalt: 'Wide asphalt', street: 'Walls, no run-off', gravel: 'Gravel traps', grass: 'Grass, walls close' }[t.runoff]], ['Track width', Math.round(t.width * 2) + ' m']];
     $('cFacts').innerHTML = f.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('cRound').textContent = t.id === T.id ? 'Loaded' : 'Loads when you start';
   }
