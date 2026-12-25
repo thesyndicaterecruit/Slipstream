@@ -24,25 +24,27 @@
     // Indoors: a roof on trusses, rows of lights, and the raised track on its columns.
     function hall([sky,haze,gold]){
       const lamp=(row,i)=>{const z=.2+.8*Math.pow(row/6,1.7),w=46*z,x=560+(i-3.5)*230*z,y=136-150*z;return `<path d="M${x-w} ${y}h${w*2}l${w*.16} ${7*z}h-${w*2.32}Z" fill="#effaff" opacity="${.35+.6*z}"/>`;};
-      const deck=(d,h,w)=>`<path d="${d}" fill="none" stroke="#0a2c55" stroke-width="${h+w}"/><path d="${d}" fill="none" stroke="#0d5fb8" stroke-width="${h}"/>
-        <path d="${d}" fill="none" stroke="#1ba9e8" stroke-width="${h}" stroke-dasharray="34 34"/>`;
+      // a black skirt, the tyres standing behind it, and the light strip under the deck
+      const rail=(d,h,glow)=>`<path d="${d}" transform="translate(0 ${-h*.62})" fill="none" stroke="#3a4048" stroke-width="${h*.8}" stroke-linecap="round" stroke-dasharray=".1 ${h*.62}"/>
+        <path d="${d}" fill="none" stroke="#0d0f13" stroke-width="${h}"/><path d="${d}" transform="translate(0 ${-h*.5})" fill="none" stroke="#565e68" stroke-width="1"/>
+        ${glow?`<path d="${d}" transform="translate(0 ${h*.95})" fill="none" stroke="#12365f" stroke-width="${h*.9}"/><path d="${d}" transform="translate(0 ${h*.62})" fill="none" stroke="#3fc4ff" stroke-width="1.8"/>`:''}`;
       return `<svg class="crArt" viewBox="0 0 900 290" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
         <defs><linearGradient id="crRoof" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="#1d2c3c"/></linearGradient>
           <linearGradient id="crWall" x2="0" y2="1"><stop stop-color="#33475a"/><stop offset="1" stop-color="${haze}"/></linearGradient>
           <linearGradient id="crFloor" x2="0" y2="1"><stop stop-color="#4b5b69"/><stop offset="1" stop-color="#1b2530"/></linearGradient>
           <pattern id="crRib" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M2 0V9" stroke="#0d1721" stroke-width="2" opacity=".34"/></pattern></defs>
         <path fill="url(#crRoof)" d="M0 0H900V290H0Z"/>
-        <g stroke="#2d4154" fill="none">${repeat(6,i=>{const z=.2+.8*Math.pow(i/5,1.6),y=134-128*z,h=15*z;return `<path d="M0 ${y}H900M0 ${y+h}H900" stroke-width="${1+2.4*z}"/><path d="M0 ${y}${repeat(Math.ceil(450/(26*z)),()=>`l${26*z} ${h}l${26*z} -${h}`)}" stroke-width="${.6+1.5*z}"/>`;})}</g>
+        <g stroke="#284a7d" fill="none">${repeat(6,i=>{const z=.2+.8*Math.pow(i/5,1.6),y=134-128*z,h=15*z;return `<path d="M0 ${y}H900M0 ${y+h}H900" stroke-width="${1+2.4*z}"/><path d="M0 ${y}${repeat(Math.ceil(450/(26*z)),()=>`l${26*z} ${h}l${26*z} -${h}`)}" stroke-width="${.6+1.5*z}"/>`;})}</g>
         ${repeat(6,r=>repeat(8,i=>lamp(r+1,i)))}
         <path fill="url(#crWall)" d="M0 126H900V182H0Z"/><path fill="url(#crRib)" d="M0 126H900V182H0Z"/><path d="M0 178H900" stroke="${gold}" stroke-width="2" opacity=".5"/>
         <path fill="url(#crFloor)" d="M0 182H900V290H0Z"/>
-        <g fill="#8795a3">${[392,470,556,640,724,808,884].map((x,i)=>`<path d="M${x} ${150+i*2}h7v${50+i*3}h-7Z"/><path fill="#e0a21a" d="M${x-1} ${186+i*5}h9v14h-9Z"/>`).join('')}</g>
+        <g fill="#1f54a8">${[392,470,556,640,724,808,884].map((x,i)=>`<path d="M${x} ${150+i*2}h7v${50+i*3}h-7Z"/><path fill="#0d0f13" d="M${x-2} ${172+i*5}h11v${28+i*.5}h-11Z"/>`).join('')}</g>
         <path d="M340 160Q520 138 640 152T900 168V176Q770 164 640 162T340 168Z" fill="#39424d"/>
-        ${deck('M340 163Q520 142 640 157T900 173',13,7)}
+        ${rail('M340 160Q520 139 640 154T900 170',10,true)}
         <g stroke="#a9bccb" stroke-width="1" opacity=".5">${repeat(38,i=>`<path d="M${346+i*15} ${Math.round(150-6*Math.sin(i/9)+i*.32)}v-17"/>`)}<path d="M340 143Q520 122 640 137T900 153" fill="none"/></g>
         <path d="M900 212C402 214 398 233 811 311H188V240Q364 206 900 212" fill="#2c333d"/>
-        <path d="M918 214C269 211 429 237 551 302" fill="none" stroke="#0a2c55" stroke-width="19"/><path d="M918 211C269 208 429 234 551 299" fill="none" stroke="#0d5fb8" stroke-width="13"/><path d="M918 211C269 208 429 234 551 299" fill="none" stroke="#1ba9e8" stroke-width="13" stroke-dasharray="40 40"/>
-        <path d="M902 236C560 232 610 252 716 296" fill="none" stroke="#fff" stroke-width="3.5" opacity=".8"/>
+        ${rail('M918 211C269 208 429 234 551 299',15)}
+        <g fill="#dff1ff" opacity=".2"><path d="M620 226l34 0 8 64h-60Z"/><path d="M742 224l26 0 22 66h-54Z"/><path d="M846 223l20 0 34 67h-46Z"/></g>
       </svg>`;
     }
     function scene(id){

@@ -2,42 +2,48 @@
   // Laid out in the pixels of the venue's circuit map, the same units as `way` in sim.js. plan(x, y) gives metres in the scene.
   const HALL = INDOOR && (() => {
     const U = T.def._unit, [OX, OY] = T.def.way[0], plan = (x, y) => [(x - OX) * U, (y - OY) * U];
-    const BLUE = 0x12a5e0, NAVY = 0x0b1c2e, WHITE = 0xe9eef3, STEEL = 0x59636f;
+    const BLUE = 0x12a5e0, NAVY = 0x0b1c2e, WHITE = 0xe9eef3, STEEL = 0x59636f, IRON = 0x1f54a8, BLACK = 0x121419, WRAP = 1.9;
     const lin = c => L(c).toArray(), neon = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
     const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), yaw = i => Math.atan2(T.fx[i], T.fz[i]);
-    const EDGE = .26, SLAB = .34, BACK = [plan(30, 0)[0], plan(1112, 0)[0], plan(0, 142)[1], plan(0, 640)[1]], [X0, X1, Z0, Z1] = BACK, EAVES = 10.2, RIDGE = 12, PIT = [...plan(400, 276), ...plan(706, 350)];
+    const EDGE = .74, SLAB = .34, { x0: X0, x1: X1, z0: Z0, z1: Z1, eaves: EAVES } = CEILING, RIDGE = 12, PIT = [...plan(400, 276), ...plan(706, 350)];
     // every other piece of road near a point, closest first: what stands or passes there
     const roads = (x, z, reach) => { const out = []; for (let j = 0; j < T.n; j++) { const d = Math.hypot(T.px[j] - x, T.pz[j] - z); if (d < reach) out.push([d, j]); } return out; };
+
+    // The road between two of its own bends can be tighter than its barrier is deep: d metres behind the barrier on side s, or the middle of the bend.
+    const behind = (i, s, d) => { const k = T.k[i] * s, far = WL(i) + d; return s * (k > .02 ? Math.max(WL(i), Math.min(far, 1 / k - .15)) : far); };
 
     const columns = [];   // [x, z] of everything a camera should not stand behind
 
     // ----- the decks and ramps -----
     {
-      const side = [], under = [], glowq = [], steelwork = [], lamps = [], mesh = [], rail = [];
+      const side = [], under = [], glowq = [], ledge = [], steelwork = [], lamps = [], mesh = [], rail = [];
       for (let i = 0; i < T.n; i++) {
         const j = (i + 1) % T.n, a = T.y[i], b = T.y[j];
         if (a < .03 && b < .03) continue;
-        const e = WL(i) + EDGE, f = WL(j) + EDGE, closed = Math.min(a, b) < 2.05 && !roads(T.px[i], T.pz[i], 9.3).some(([, k]) => T.y[k] < a - 1.4);
+        const e = WL(i) + EDGE, closed = Math.min(a, b) < 2.05 && !roads(T.px[i], T.pz[i], 10.2).some(([, k]) => T.y[k] < a - 1.4);
         const lowA = closed ? 0 : a - SLAB, lowB = closed ? 0 : b - SLAB;
         for (const s of [1, -1]) {
-          side.push({ p: [at(i, s * e, .012), at(i, s * e, lowA - a), at(j, s * f, .012), at(j, s * f, lowB - b)], uv: [[i * T.ds / 3, a / 3], [i * T.ds / 3, lowA / 3], [(i + 1) * T.ds / 3, b / 3], [(i + 1) * T.ds / 3, lowB / 3]] });
-          glowq.push({ p: [at(i, s * (e + .012), -.07), at(i, s * (e + .012), -.13), at(j, s * (f + .012), -.07), at(j, s * (f + .012), -.13)] });
+          const p0 = behind(i, s, EDGE), p1 = behind(j, s, EDGE);
+          side.push({ p: [at(i, p0, .012), at(i, p0, lowA - a), at(j, p1, .012), at(j, p1, lowB - b)], uv: [[i * T.ds / 3, a / 3], [i * T.ds / 3, lowA / 3], [(i + 1) * T.ds / 3, b / 3], [(i + 1) * T.ds / 3, lowB / 3]] });
+          glowq.push({ p: [at(i, p0 + s * .012, -.07), at(i, p0 + s * .012, -.13), at(j, p1 + s * .012, -.07), at(j, p1 + s * .012, -.13)] });
+          ledge.push({ p: [at(i, s * WL(i), .006), at(i, p0, .006), at(j, s * WL(j), .006), at(j, p1, .006)] });
           // a guard rail and wire mesh on top of the barrier, once a fall would matter
           if (Math.max(a, b) > .5) {
-            mesh.push({ p: [at(i, s * (WL(i) + .13), 1.5), at(i, s * (WL(i) + .13), .6), at(j, s * (WL(j) + .13), 1.5), at(j, s * (WL(j) + .13), .6)], uv: [[i * .55, .9], [i * .55, 0], [(i + 1) * .55, .9], [(i + 1) * .55, 0]] });
-            for (const y of [1.5, 1.06]) rail.push({ p: [at(i, s * (WL(i) + .13), y), at(i, s * (WL(i) + .13), y - .05), at(j, s * (WL(j) + .13), y), at(j, s * (WL(j) + .13), y - .05)] });
-            if (i % 2 === 0) { const p = at(i, s * (WL(i) + .13), 1.05); rail.push({ p: [[p[0] - T.fx[i] * .03, p[1] + .45, p[2] - T.fz[i] * .03], [p[0] - T.fx[i] * .03, p[1] - .45, p[2] - T.fz[i] * .03], [p[0] + T.fx[i] * .03, p[1] + .45, p[2] + T.fz[i] * .03], [p[0] + T.fx[i] * .03, p[1] - .45, p[2] + T.fz[i] * .03]] }); }
+            const r0 = behind(i, s, EDGE - .06), r1 = behind(j, s, EDGE - .06);
+            mesh.push({ p: [at(i, r0, 1.5), at(i, r0, .06), at(j, r1, 1.5), at(j, r1, .06)], uv: [[i * .55, 1], [i * .55, 0], [(i + 1) * .55, 1], [(i + 1) * .55, 0]] });
+            for (const y of [1.5, .8]) rail.push({ p: [at(i, r0, y), at(i, r0, y - .05), at(j, r1, y), at(j, r1, y - .05)] });
+            if (i % 2 === 0) { const [x, y, z] = at(i, r0, 0), u = T.fx[i] * .03, v = T.fz[i] * .03; rail.push({ p: [[x - u, y + 1.5, z - v], [x - u, y, z - v], [x + u, y + 1.5, z + v], [x + u, y, z + v]] }); }
           }
         }
         if (closed) continue;
-        under.push({ p: [at(i, -e, -SLAB), at(i, e, -SLAB), at(j, -f, -SLAB), at(j, f, -SLAB)] });
+        under.push({ p: [at(i, behind(i, -1, EDGE), -SLAB), at(i, behind(i, 1, EDGE), -SLAB), at(j, behind(j, -1, EDGE), -SLAB), at(j, behind(j, 1, EDGE), -SLAB)] });
         const h = yaw(i), top = a - SLAB;
         if (i % 4 === 0) {
           // a cross beam, and a column under each end where the road below leaves room. Otherwise the beam reaches out to the first gap.
           const ends = [1, -1].map(s => { for (let lat = e - .12; lat < e + 6; lat += .3) { const p = at(i, s * lat, 0); if (!roads(p[0], p[2], WL(i) + EDGE + .14).some(([d, k]) => T.y[k] < a + 1.2 && Math.min(Math.abs(k - i), T.n - Math.abs(k - i)) * T.ds > 14)) return s * lat; } return 0; });
           const l = ends[0] || e, r = ends[1] || -e, m = at(i, (l + r) / 2, 0);
-          steelwork.push(tint(put(box(l - r + .2, .2, .2), m[0], top - .1, m[2], 0, h), lin(STEEL)));
-          for (const lat of ends) if (lat) { const p = at(i, lat, 0); columns.push([p[0], p[2]]); steelwork.push(tint(put(box(.2, top - .2, .2), p[0], (top - .2) / 2, p[2], 0, h), lin(STEEL)), tint(put(box(.24, 1.1, .24), p[0], .55, p[2], 0, h), lin(0xf2b81c))); }
+          steelwork.push(tint(put(box(l - r + .2, .24, .16), m[0], top - .12, m[2], 0, h), lin(IRON)));
+          for (const lat of ends) if (lat) { const p = at(i, lat, 0); columns.push([p[0], p[2]]); steelwork.push(tint(put(box(.2, top - .24, .2), p[0], (top - .24) / 2, p[2], 0, h), lin(IRON)), tint(put(box(.32, WRAP, .32), p[0], WRAP / 2, p[2], 0, h), lin(BLACK))); }
         } else if (i % 4 === 2) for (const lat of [-2, 2]) { const p = at(i, lat, 0); lamps.push(put(box(.16, .05, 1.7), p[0], top - .03, p[2], 0, h)); }
       }
       const panel = draw(256, 256, (g, w, h) => { g.fillStyle = '#c3ccd6'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 64) { g.fillStyle = 'rgba(12,22,38,.4)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x + 2, 0, 2, h); } });
@@ -46,14 +52,53 @@
       add(quads(glowq), Object.assign(neon(0x3fc4ff), { side: THREE.DoubleSide }), false, false);
       add(merge(steelwork), std({ vertexColors: true, roughness: .5, metalness: .35 }), true);
       if (lamps.length) add(merge(lamps), neon(0xf4f8ff), false, false);
+      add(quads(ledge), std({ color: L(0x2a2e34), roughness: .6, side: THREE.DoubleSide }));
       add(quads(rail), std({ color: L(0xaeb7c1), roughness: .4, metalness: .6, side: THREE.DoubleSide }));
       add(quads(mesh), new THREE.MeshBasicMaterial({ map: fenceT, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5 }), false, false);
+    }
+
+    // ----- the barrier: a low black skirt with a row of tyres standing behind it, and a padded tub on the inside of a tight bend -----
+    let detail;
+    {
+      const skirt = [], lip = [], pad = [], tyres = [], tilt = rng(71);
+      for (let i = 0; i < T.n; i++) {
+        const j = (i + 1) % T.n, u = i * T.ds / 2.5, v = u + T.ds / 2.5;
+        for (const s of [1, -1]) {
+          const a = s * WL(i), b = s * WL(j), tub = q => T.k[q] * s > .085;
+          skirt.push({ p: [at(i, a, .38), at(i, a, 0), at(j, b, .38), at(j, b, 0)], uv: [[u, 1], [u, 0], [v, 1], [v, 0]] });
+          lip.push({ p: [at(i, a, .38), at(i, a + s * .035, .38), at(j, b, .38), at(j, b + s * .035, .38)] });
+          if (tub(i) && tub(j)) {
+            const c = behind(i, s, .3), d = behind(j, s, .3), w = i / 2, x = w + .5, face = (y0, y1, l0, l1, m0, m1) => pad.push({ p: [at(i, l0, y0), at(i, l1, y1), at(j, m0, y0), at(j, m1, y1)], uv: [[w, 1], [w, 0], [x, 1], [x, 0]] });
+            face(.56, .38, a - s * .02, a - s * .02, b - s * .02, b - s * .02); face(.56, .56, c, a - s * .02, d, b - s * .02); face(.38, .56, c, c, d, d);
+          }
+        }
+      }
+      // where another road at the same height is close, its own barrier is already there
+      for (const s of [1, -1]) for (let q = 0; q < T.len; q += .262) {
+        const i = Math.floor(q / T.ds) % T.n, f = q - i * T.ds, l = WL(i) + .37, k = T.k[i] * s; if (k > .085 || 1 - k * l < .3) continue;
+        const [x, y, z] = atS(q, s * l, 0);
+        if (roads(x, z, WL(i) + .3).some(([, m]) => Math.abs(T.y[m] - y) < 1.4)) continue;
+        tyres.push([x, y + .315, z, yaw(i) + (tilt() - .5) * .16, (tilt() - .5) * .3]);
+      }
+      const rubber = draw(512, 64, (g, w, h) => { g.fillStyle = '#23262b'; g.fillRect(0, 0, w, h); for (let k = 0; k < 240; k++) { g.fillStyle = `rgba(${tilt() < .3 ? '120,128,138' : '0,0,0'},${tilt() * .16})`; g.fillRect(tilt() * w, tilt() * h, 10 + tilt() * 70, 1.5); }
+        g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(0, 0, 4, h); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(4, 0, 2, h); g.fillStyle = 'rgba(190,198,208,.75)'; for (const x of [22, w / 2, w - 22]) for (const y of [16, 48]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } });
+      const foam = draw(128, 32, (g, w, h) => { g.fillStyle = '#19aede'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,30,60,.55)'; g.fillRect(0, 0, 7, h); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(7, 3, w - 7, 6); });
+      add(quads(skirt), std({ map: rubber, roughness: .5, side: THREE.DoubleSide }), true);
+      add(quads(lip), std({ color: L(0x3b4149), roughness: .5, side: THREE.DoubleSide }), false);
+      if (pad.length) add(quads(pad), std({ map: foam, roughness: .45, side: THREE.DoubleSide }), true);
+      // a tyre stands on its tread, its axle along the road
+      const ring = (pts, n) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n).rotateX(Math.PI / 2);
+      const full = ring([[.24, -.108], [.31, -.07], [.31, .07], [.24, .108]], 11), plain = ring([[.26, -.11], [.315, 0], [.26, .11]], 8);
+      const row = new THREE.InstancedMesh(full, std({ color: L(0x1b1d21), roughness: .72, envMapIntensity: .8, side: THREE.DoubleSide }), tyres.length);
+      tyres.forEach(([x, y, z, h, r], n) => row.setMatrixAt(n, _m4.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(r, h, 0, 'YXZ')), _s.set(1, 1, 1))));
+      row.receiveShadow = true; scene.add(row); cullInstances(row, .5);
+      detail = fine => { row.geometry = fine ? full : plain; };
     }
 
     // ----- the hall itself -----
     const cladding = draw(512, 1024, (g, w, h) => {
       // top to bottom: ribbed cladding, a white line, the painted dado
-      const grad = g.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, '#46525f'); grad.addColorStop(.75, '#7f8b98'); g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      const grad = g.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, '#2b343e'); grad.addColorStop(.75, '#5d6874'); g.fillStyle = grad; g.fillRect(0, 0, w, h);
       for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(8,14,24,.34)'; g.fillRect(x, 0, 9, h * .75); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 11, 0, 4, h * .75); }
       g.fillStyle = '#e9eef3'; g.fillRect(0, h * .745, w, h * .012);
       g.fillStyle = '#12a5e0'; g.fillRect(0, h * .757, w, h * .03);
@@ -71,12 +116,12 @@
         for (const y of [EAVES, RIDGE - .25]) steelRoof.push(put(box(.2, .2, span), x, y, (Z0 + Z1) / 2));
         const m = Math.round(span / 3.2); for (let q = 0; q < m; q++) { const len = span / m, up = RIDGE - .25 - EAVES; steelRoof.push(put(box(.1, Math.hypot(len, up), .1), x, EAVES + up / 2, Z0 + (q + .5) * len, (q % 2 ? 1 : -1) * Math.atan2(len, up))); }
         if (k % 2) for (let z = Z0 + 19; z < Z1 - 8; z += 22) { const near = [0, 1.5, -1.5, 3, -3, 4.5, -4.5].find(d => clearance(x, z + d) > 1.4 && !(x > PIT[0] && x < PIT[2] && z + d > PIT[1] && z + d < PIT[3])); if (near === undefined) continue; columns.push([x, z + near]);
-          feet.push(tint(put(box(.34, EAVES, .34), x, EAVES / 2, z + near), lin(0x8d98a5)), tint(put(box(.42, 1, .42), x, .5, z + near), lin(0xf2b81c))); }
+          feet.push(tint(put(box(.34, EAVES, .34), x, EAVES / 2, z + near), lin(IRON)), tint(put(box(.48, WRAP, .48), x, WRAP / 2, z + near), lin(BLACK))); }
       }
       for (let z = Z0 + 5; z < Z1; z += 9) steelRoof.push(put(box(X1 - X0, .16, .12), (X0 + X1) / 2, RIDGE - .1, z));
       for (const f of [.27, .73]) { const z = Z0 + span * f; duct.push(put(new THREE.CylinderGeometry(.55, .55, X1 - X0 - 8, 14, 1, true), (X0 + X1) / 2, EAVES - .75, z, 0, 0, Math.PI / 2)); for (let x = X0 + 8; x < X1 - 5; x += 7) duct.push(put(new THREE.CylinderGeometry(.6, .6, .12, 14, 1, true), x, EAVES - .75, z, 0, 0, Math.PI / 2)); }
-      for (let x = X0 + 6; x < X1 - 4; x += 9) for (let z = Z0 + 6; z < Z1 - 3; z += 8.8) lights.push([x, z]);
-      add(merge(steelRoof), std({ color: L(0x55606c), roughness: .6, metalness: .4 }), false);
+      for (let a = 0; a < CEILING.nx; a++) for (let b = 0; b < CEILING.nz; b++) lights.push([X0 + 6 + a * CEILING.dx, Z0 + 6 + b * CEILING.dz]);
+      add(merge(steelRoof), std({ color: L(0x2c4a7c), roughness: .6, metalness: .4 }), false);
       add(merge(duct), std({ color: L(0xb9c2cb), roughness: .32, metalness: .75, side: THREE.DoubleSide }), false);
       add(merge(feet), std({ vertexColors: true, roughness: .55, metalness: .25 }), true);
       const tube = new THREE.InstancedMesh(box(3.4, .07, .3), neon(0xf6faff), lights.length); lights.forEach(([x, z], n) => tube.setMatrixAt(n, _m4.makeTranslation(x, EAVES - .3, z))); scene.add(tube);
@@ -114,13 +159,16 @@
     // ----- the infield: pit lane, race control, marshals -----
     {
       const paint = [], q = (x, y, x2, y2, c, h = .008) => { const [a, b] = plan(x, y), [c2, d] = plan(x2, y2); paint.push({ p: [[a, h, d], [c2, h, d], [a, h, b], [c2, h, b]], c: lin(c) }); };
-      q(405, 298, 700, 340, 0x2b77a3); q(545, 285, 700, 298, 0x2b77a3); q(405, 338, 700, 339.2, 0xe9eef3, .012);
+      q(405, 298, 700, 340, 0x0f4c78); q(545, 285, 700, 298, 0x0f4c78); q(405, 331.5, 700, 336, 0xb88200, .012);
       const wallq = []; for (const [xa, xb, y] of [[405, 545, 297], [545, 700, 284], [405, 700, 341]]) for (let x = xa, k = 0; x < xb - 1; x += (xb - xa) / Math.round((xb - xa) / 5.2), k++) {
-        const [a, b] = plan(x, y); wallq.push(tint(put(box(1.17, .6, .24), a + .6, .3, b), lin(k % 2 ? 0x0d5fb8 : 0x1ba9e8))); }
+        const [a, b] = plan(x, y); wallq.push(tint(put(box(1.19, .38, .1), a + .6, .19, b), lin(BLACK))); }
       add(merge(wallq), std({ vertexColors: true, roughness: .7 }), true);
       for (let k = 0; k < 14; k++) q(440 + k * 7.6, 300, 440.6 + k * 7.6, 313, 0xe9eef3, .012);
       q(405, 160, 675, 262, 0x1b2f45);
-      add(quads(paint, true), std({ vertexColors: true, roughness: .5 }));
+      add(quads(paint, true), std({ vertexColors: true, roughness: .42 }));
+      const chargers = []; for (let k = 0; k < 13; k++) { const [a, b] = plan(444 + k * 7.6, 299.5), c = (w, h, d, x, y, z, col) => chargers.push(tint(put(box(w, h, d), a + x, y, b + z), lin(col)));
+        c(.62, 1.75, .36, 0, .875, 0, BLACK); c(.34, .22, .06, 0, 1.36, .2, 0x2b3038); c(.1, .2, .12, .06, 1.34, .26, 0xe9eef3); c(.05, .66, .05, .13, .98, .24, 0x0a0b0d); c(.3, .05, .02, -.1, 1.62, .19, 0x2ee06a); }
+      add(merge(chargers), std({ vertexColors: true, roughness: .45 }), true);
       const lane = new THREE.Mesh(new THREE.PlaneGeometry(22, 5.5), std({ map: words('PIT LANE'), transparent: true, roughness: .6, depthWrite: false })), [lx, lz] = plan(604, 317); lane.position.set(lx, .016, lz); lane.rotation.x = -Math.PI / 2; scene.add(lane);
       // race control: a cabin on legs over the pit wall, with a stair
       const [x, z] = plan(514, 262), parts = [], c = (w, h, d, a, b, e, col, r = 0) => parts.push(tint(put(box(w, h, d), x + a, b, z + e, r), lin(col)));
@@ -146,14 +194,14 @@
       const [px, pz] = plan(x, y), k = Math.floor(c), A = T.def._at, near = Math.round((A[k] + (A[k + 1] - A[k]) * (c - k)) * T.n); let i = near, best = 1e9;
       for (let q = near - 30; q <= near + 30; q++) { const j = (q + T.n) % T.n, d = Math.hypot(T.px[j] - px, T.pz[j] - pz); if (d < best) { best = d; i = j; } }
       let bend = 0; for (let q = -2; q < 14; q++) bend += T.k[(i + q + T.n) % T.n];
-      const side = -Math.sign(bend) || 1, p = at(i, side * WL(i), 1.7);
+      const side = -Math.sign(bend) || 1, p = at(i, side * (WL(i) + .62), 1.7);
       return { i, s: i * T.ds, side, x: p[0], y: p[1], z: p[2] };
     });
     {
       const dots = draw(64, 128, (g, w, h) => { g.fillStyle = '#05080d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let a = 0; a < 2; a++) for (let b = 0; b < 4; b++) { g.beginPath(); g.arc(17 + a * 30, 16 + b * 32, 12, 0, 7); g.fill(); } });
       const frame = [];
       for (const s of signals) {
-        const p = at(s.i, s.side * (WL(s.i) + .13), 0), h = yaw(s.i) + Math.PI + s.side * .35;
+        const p = at(s.i, s.side * (WL(s.i) + .62), 0), h = yaw(s.i) + Math.PI + s.side * .35;
         frame.push(put(box(.08, 2.1, .08), p[0], p[1] + 1.05, p[2]), put(box(.62, 1.16, .1), p[0] - Math.sin(h) * .06, p[1] + 1.72, p[2] - Math.cos(h) * .06, 0, h));
         s.mat = new THREE.MeshBasicMaterial({ map: dots, color: 0x18e05a, toneMapped: false });
         const m = new THREE.Mesh(new THREE.PlaneGeometry(.54, 1.08), s.mat); m.position.set(p[0], p[1] + 1.72, p[2]); m.rotation.y = h; m.userData.signal = s.s; scene.add(m);
@@ -195,5 +243,5 @@
       for (let k = 0; k < 13; k++) { const [x, z] = plan(444 + k * 7.6, 307); body.push(tint(put(kart.empty, x, 0, z, 0, .35), lin(cols[k % 3]))); dark.push(put(kart.bare, x, 0, z, 0, .35)); }
       add(merge(body), std({ vertexColors: true, roughness: .45 }), true); add(merge(dark), std({ color: L(0x15181d), roughness: .8 }), true);
     }
-    return { cams, shot, signalsFor, signals, pits };
+    return { cams, shot, signalsFor, signals, pits, detail };
   })();

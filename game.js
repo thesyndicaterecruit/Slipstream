@@ -283,7 +283,8 @@
   await progress(0.12, 'Laying the asphalt');
   const N5 = 512;
   const hBl = fbm(N5, 4, 5, 11, 0.55), hAg = fbm(N5, 256, 2, 23, 0.6), hFi = fbm(N5, 32, 4, 29, 0.5);
-  const asphaltMap = pix(N5, N5, (x, y, i, p) => { const ag = hAg[i]; let v = 0.295 + (hBl[i] - 0.5) * 0.07 + (hFi[i] - 0.5) * 0.08; if (ag > 0.66) v += (ag - 0.66) * 0.45; if (ag < 0.3) v -= (0.3 - ag) * 0.3; v = clamp(v, 0.05, 0.9) * 255; p[0] = v * 0.97; p[1] = v * 0.99; p[2] = v * 1.01; });
+  const asphaltMap = INDOOR ? pix(N5, N5, (x, y, i, p) => { const v = 255 * clamp(.205 + (hBl[i] - .5) * .13 + (hFi[i] - .5) * .05 + (hAg[i] - .5) * .018, .05, .9); p[0] = v * .96; p[1] = v * .99; p[2] = v * 1.03; })   // painted concrete
+    : pix(N5, N5, (x, y, i, p) => { const ag = hAg[i]; let v = 0.295 + (hBl[i] - 0.5) * 0.07 + (hFi[i] - 0.5) * 0.08; if (ag > 0.66) v += (ag - 0.66) * 0.45; if (ag < 0.3) v -= (0.3 - ag) * 0.3; v = clamp(v, 0.05, 0.9) * 255; p[0] = v * 0.97; p[1] = v * 0.99; p[2] = v * 1.01; });
   const asphaltNrm = normalMap(hAg.map((a, i) => a * 0.75 + hFi[i] * 0.25), N5, 3);
   await progress(0.24, INDOOR ? 'Sweeping the floor' : 'Mowing the grass');
   const gB = fbm(N5, 128, 2, 41, 0.55), gM = fbm(N5, 8, 4, 43, 0.5);
@@ -292,7 +293,7 @@
   // desert sand or city paving instead of grass
   const groundMap = TH.ground === 'sand' ? pix(N5, N5, (x, y, i, p) => { const b = gB[i], m = gM[i], k = 0.86 + b * 0.24; p[0] = (196 + m * 30) * k; p[1] = (166 + m * 24) * k; p[2] = (118 + m * 14) * k; })
     : TH.ground === 'city' ? pix(N5, N5, (x, y, i, p) => { const b = gB[i], m = gM[i], tile = (x % 64 < 2 || y % 64 < 2) ? 0.82 : 1, v = (92 + m * 22 + (b - 0.5) * 16) * tile; p[0] = v; p[1] = v * 0.99; p[2] = v * 0.96; })
-    : TH.ground === 'hall' ? pix(N5, N5, (x, y, i, p) => { const v = (96 + (gM[i] - .5) * 13 + (gB[i] - .5) * 7) * (x < 3 || y < 3 ? .72 : 1); p[0] = v * .97; p[1] = v; p[2] = v * 1.04; }) : grassMap;
+    : TH.ground === 'hall' ? pix(N5, N5, (x, y, i, p) => { const v = (62 + (gM[i] - .5) * 13 + (gB[i] - .5) * 5) * (x < 3 || y < 3 ? .72 : 1); p[0] = v * .97; p[1] = v; p[2] = v * 1.04; }) : grassMap;
   const macroN = 256, mc = fbm(macroN, 4, 5, 51, 0.55), mc2 = fbm(macroN, 16, 3, 53, 0.5);
   const macroT = pix(macroN, macroN, (x, y, i, p) => { const v = mc[i], w = mc2[i]; p[0] = (0.47 + (v - 0.5) * 0.16 + (w - 0.5) * 0.05) * 255; p[1] = (0.5 + (v - 0.5) * 0.06) * 255; p[2] = (0.46 - (v - 0.5) * 0.12) * 255; }, false);
   const gvA = fbm(N5, 128, 2, 61, 0.7), gvB = fbm(N5, 64, 2, 67, 0.5);
@@ -324,9 +325,29 @@
     for (const side of [1,-1]) surface.push(side*(W+.48),T.off[j],braking,i*T.ds);
   }
   pavement.setAttribute('roadCoord', new THREE.Float32BufferAttribute(surface,4));
-  const asphalt = std({map:asphaltMap,normalMap:asphaltNrm,normalScale:new THREE.Vector2(.24,.24),roughness:.83,envMapIntensity:.46});
+  // Indoors the floor is polished: it shows the rows of ceiling lights, worked out from where they hang. cover: another road overhead hides them.
+  const CEILING = INDOOR && (() => { const U = T.def._unit, [ox, oy] = T.def.way[0], g = { x0: (30 - ox) * U, x1: (1112 - ox) * U, z0: (142 - oy) * U, z1: (640 - oy) * U, eaves: 10.2, dx: 9, dz: 8.8 };
+    g.nx = Math.ceil((g.x1 - 4 - g.x0 - 6) / g.dx); g.nz = Math.ceil((g.z1 - 3 - g.z0 - 6) / g.dz); return g; })();
+  const polished = (sh, cover, shine) => {
+    sh.uniforms.lampFrom = { value: new V3(CEILING.x0 + 6, CEILING.eaves - .3, CEILING.z0 + 6) }; sh.uniforms.lampGrid = { value: new THREE.Vector4(CEILING.dx, CEILING.dz, CEILING.nx, CEILING.nz) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 floorAt;${cover ? 'attribute float cover;' : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\nfloorAt=vec4((modelMatrix*vec4(transformed,1.)).xyz,${cover ? 'cover' : '0.'});`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 lampFrom; uniform vec4 lampGrid; varying vec4 floorAt;')
+      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
+        vec3 ray=normalize(floorAt.xyz-cameraPosition); ray.y=max(.02,abs(ray.y));
+        float far=(lampFrom.y-floorAt.y)/ray.y, blur=.06+.017*far;
+        vec2 hit=floorAt.xz+ray.xz*far-lampFrom.xz, cell=clamp(floor(hit/lampGrid.xy+.5),vec2(0.),lampGrid.zw-1.), gap=abs(hit-cell*lampGrid.xy);
+        gap=vec2(max(0.,gap.x-1.7),gap.y)/(vec2(.15)+blur*(1.+3.*abs(ray.xz)));
+        float lamp=exp(-dot(gap,gap))*(.3/(.3+blur));
+        outgoingLight+=${shine}*(1.-floorAt.w)*lamp*(.05+.5*pow(1.-ray.y,4.))*vec3(.93,.97,1.);
+        gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
+  };
+  if (INDOOR) { const over = []; for (let i = 0; i <= T.n; i++) { const j = i % T.n; for (const side of [1, -1]) { const x = T.px[j] + T.lx[j] * side * W, z = T.pz[j] + T.lz[j] * side * W; let c = 0; for (let k = 0; k < T.n && !c; k++) if (T.y[k] > T.y[j] + 1.5 && Math.hypot(T.px[k] - x, T.pz[k] - z) < WL(k) + .8) c = 1; over.push(c); } }
+    pavement.setAttribute('cover', new THREE.Float32BufferAttribute(over, 1)); }
+  const asphalt = std({map:asphaltMap,normalMap:asphaltNrm,normalScale:new THREE.Vector2(INDOOR?.05:.24,INDOOR?.05:.24),roughness:.83,envMapIntensity:INDOOR?1:.46});
   /*RAIN_FX*/
   asphalt.onBeforeCompile = sh => {
+    if (INDOOR) polished(sh, true, '1.9');
     sh.uniforms.wetSurface={value:rainFX.film};
     sh.uniforms.lapLength={value:T.len};
     sh.uniforms.wetSky=rainFX.sky;
@@ -367,7 +388,7 @@
         diffuseColor.rgb*=mix(vec3(1.),vec3(.41,.46,.52),gloss);`)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=mix(clamp(.87-.18*polish+grooves-.13*pool,.46,.96),.195+m.y*.36+.105*water.b,gloss);`)
+        roughnessFactor=mix(clamp(${INDOOR?'.4-.1*polish+grooves*.5,.24,.6':'.87-.18*polish+grooves-.13*pool,.46,.96'}),.195+m.y*.36+.105*water.b,gloss);`)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         normal=normalize(mix(normal,geometryNormal,.77*gloss));`)
@@ -402,7 +423,7 @@
     if(sk.length)add(quads(sk,true),decal({color:L(0x0d1015),map:skidT,opacity:.43,roughness:.86,envMapIntensity:.14}));
   }
   const paint = std({ color: L(0xeeeeea), roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  for (const sg of [1, -1]) add(strip(i => at(i, sg * (W - 0.05) + (sg < 0 ? 0.25 : 0), 0.03), i => at(i, sg * (W - 0.05) - (sg > 0 ? 0.25 : 0), 0.03), 1, 10), paint);
+  if (!INDOOR) for (const sg of [1, -1]) add(strip(i => at(i, sg * (W - 0.05) + (sg < 0 ? 0.25 : 0), 0.03), i => at(i, sg * (W - 0.05) - (sg > 0 ? 0.25 : 0), 0.03), 1, 10), paint);
   await progress(0.36, 'Building kerbs and barriers');
   const kq = [], gq = [];
   for (let i = 0; i < T.n; i++) {
@@ -442,7 +463,7 @@
     g.fillStyle = '#4a4f55'; for (const x of [9, w / 2 + 9]) for (const y of [44, 68]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
   });
   const tecT = draw(512, 128, (g, w, h) => {
-    const cs = INDOOR ? ['#0d5fb8', '#1ba9e8'] : ['#c62128', '#ecebe6'];
+    const cs = ['#c62128', '#ecebe6'];
     for (let k = 0; k < 2; k++) {
       const x = k * w / 2; g.fillStyle = '#26282c'; g.fillRect(x, 0, w / 2, h);
       g.fillStyle = cs[k]; g.beginPath(); g.roundRect ? g.roundRect(x + 4, 6, w / 2 - 8, h - 10, 14) : g.rect(x + 4, 6, w / 2 - 8, h - 10); g.fill();
@@ -469,28 +490,25 @@
   const onApron = (i,side) => !KART && side===T.pit.side && (i*T.ds >= T.len+T.pit.entry-3 || i*T.ds <= T.pit.merge+3);
   const wallType = new Int8Array(T.n);
   const STREET = T.runoff === 'street';
-  for (let i = 0; i < T.n; i++) { let near = 0; for (let d = -10; d <= 10; d++) { const k = (i + d + T.n) % T.n; if (T.kerb[k] || T.grav[k] || (INDOOR ? Math.abs(d) < 5 && Math.abs(T.k[k]) > .015 : STREET && T.vb[k] < 40)) near = 1; } wallType[i] = near ? 1 : T.vb[i] > 75 || STREET ? 2 : 0; }
-  const aq = [], tq2 = [], adq = [], capq = [], backq = [];
-  for (let i = 0; i < T.n; i++) {
+  for (let i = 0; i < T.n; i++) { let near = 0; for (let d = -10; d <= 10; d++) { const k = (i + d + T.n) % T.n; if (T.kerb[k] || T.grav[k] || (STREET && T.vb[k] < 40)) near = 1; } wallType[i] = near ? 1 : T.vb[i] > 75 || STREET ? 2 : 0; }
+  const aq = [], tq2 = [], adq = [], capq = [];
+  if (!INDOOR) for (let i = 0; i < T.n; i++) {   // indoor.js has its own
     const j = (i + 1) % T.n, u0 = i * T.ds, t = wallType[i];
     for (const sg of [1, -1]) {
       if (onApron(i,sg)) continue;
-      const lat = sg * WL(i), lj = sg * WL(j), top = INDOOR ? .6 : KART ? (t === 2 ? 0.95 : 0.8) : t === 0 ? 1.0 : t === 1 ? 1.1 : 1.2;
+      const lat = sg * WL(i), lj = sg * WL(j), top = KART ? (t === 2 ? 0.95 : 0.8) : t === 0 ? 1.0 : t === 1 ? 1.1 : 1.2;
       const P = [at(i, lat, top), at(i, lat, 0), at(j, lj, top), at(j, lj, 0)];
       if (t === 0 && !KART) aq.push({ p: P, uv: [[u0 / 4, 1], [u0 / 4, 0], [(u0 + T.ds) / 4, 1], [(u0 + T.ds) / 4, 0]] });
       else if (t <= 1) tq2.push({ p: P, uv: [[u0 / 2.4, 1], [u0 / 2.4, 0], [(u0 + T.ds) / 2.4, 1], [(u0 + T.ds) / 2.4, 0]] });
       else { const b = Math.floor(i / 20), k = (b * 5 + (sg > 0 ? 3 : 0)) % 8, cu = (k % 2) * 0.5, cv = 1 - Math.floor(k / 2) * 0.25, f0 = (i % 4) / 4, f1 = f0 + 0.25;
         const a0 = sg < 0 ? 1 - f0 : f0, a1 = sg < 0 ? 1 - f1 : f1; adq.push({ p: P, uv: [[cu + a0 * 0.5, cv], [cu + a0 * 0.5, cv - 0.25], [cu + a1 * 0.5, cv], [cu + a1 * 0.5, cv - 0.25]] }); }
-      const deep = sg * (INDOOR ? .22 : 0.5);
-      if (t) capq.push({ p: [at(i, lat + deep, top), at(i, lat, top), at(j, lj + deep, top), at(j, lj, top)] });
-      if (INDOOR) backq.push({ p: P.map((_, n) => at(n < 2 ? i : j, (n < 2 ? lat : lj) + deep, n % 2 ? 0 : top)) });   // both faces are seen here
+      if (t) capq.push({ p: [at(i, lat + sg * 0.5, top), at(i, lat, top), at(j, lj + sg * 0.5, top), at(j, lj, top)] });
     }
   }
   add(quads(aq), std({ map: armcoT, alphaTest: 0.5, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.42 }), true);
   add(quads(tq2), std({ map: tecT, side: THREE.DoubleSide, roughness: 0.7 }), true);
   add(quads(adq), std({ map: adT, side: THREE.DoubleSide, roughness: .62, envMapIntensity: .6,emissiveMap:adT,emissive:L(NIGHT ? 0x9699ae : 0x242a31) }), true);
   add(quads(capq, true), std({ color: L(0x2b2e33), roughness: 0.8, side: THREE.DoubleSide }));
-  if (INDOOR) add(quads(backq), std({ color: L(0x0f3f78), roughness: .7, side: THREE.DoubleSide }), true);
   // r128 does not cull individual instances. Keep the source transforms and upload
   // a compact prefix only when a batch enters or leaves the camera's field of view.
   const view = new THREE.Frustum(), clip = new THREE.Matrix4(), batches = [];
@@ -963,7 +981,7 @@
   }
   // ---------- run-off: wide asphalt (desert circuits) or pavement to the wall (street circuits) ----------
   if (T.runoff === 'asphalt' || STREET) {
-    const ro = std({ map: asphaltMap, normalMap: asphaltNrm, normalScale: new THREE.Vector2(0.4, 0.4), color: L(STREET ? 0x8d8f93 : 0xb4b6ba), roughness: 0.93, envMapIntensity: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const ro = std({ map: asphaltMap, normalMap: asphaltNrm, normalScale: new THREE.Vector2(INDOOR ? .05 : 0.4, INDOOR ? .05 : 0.4), color: L(INDOOR ? 0xc6ced8 : STREET ? 0x8d8f93 : 0xb4b6ba), roughness: INDOOR ? .42 : 0.93, envMapIntensity: INDOOR ? 1 : 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     for (const sg of [1, -1]) add(strip(i => at(i, sg * (sg > 0 ? WL(i) + 0.08 : W + .44), 0.012), i => at(i, sg * (sg > 0 ? W + .44 : WL(i) + .08), 0.012), 1, 7), ro);
     if (!STREET) { // red and white stripes painted across the run-off on the outside of corners
       const rs = []; for (let i = 0; i < T.n; i++) { const sg = -Math.sign(T.k[i]); if (Math.abs(T.k[i]) < 1 / 90 || (i % 6) > 2) continue; const j = (i + 1) % T.n;
@@ -1357,7 +1375,7 @@
     applyPR(); redraw = true;
     if (appliedQuality === Q) return;
     appliedQuality = Q;
-    setShadow(); fence.visible = Q.fence; crowds.forEach(c => c.visible = Q.crowd);
+    setShadow(); fence.visible = Q.fence; if (HALL) HALL.detail(Q !== QUAL.low); crowds.forEach(c => c.visible = Q.crowd);
     trees.forEach(t => { t.count = Math.min(t.userData.max, Math.round(t.userData.max * Q.trees / QUAL.high.trees)); t.castShadow = Q !== QUAL.low; });
   };
   // Observe real frame intervals, independent of the physics catch-up cap.
